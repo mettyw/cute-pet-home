@@ -1,0 +1,8 @@
+{
+  "startingCoins": 1,
+  "starterFurniture": ["bed", "rug", "window", "toy"],
+  "egg": {
+    "durationRangeSeconds": [30, 60],
+    "tapCountRange": [6, 12]
+  }
+}
