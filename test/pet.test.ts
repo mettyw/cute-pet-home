@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { createEngine, tick } from '../src/engine/engine';
 import {
+  endPetInteractionIfDue,
+  isPetInteracting,
   isPetReacting,
   movePetToward,
   petReaction,
   petWanderTarget,
   pickDefaultName,
   setPetName,
+  startPetInteraction,
   ROOM_MAX_X,
   ROOM_MAX_Y,
   ROOM_MIN_X,
@@ -27,8 +30,20 @@ const config: Config = {
     reactionSeconds: 1.5,
   },
   catalog: [
-    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 } },
-    { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 } },
+    {
+      id: 'sofa',
+      kind: 'room',
+      price: 2,
+      position: { x: 74, y: 66 },
+      interaction: 'nap',
+    },
+    {
+      id: 'trampoline',
+      kind: 'room',
+      price: 3,
+      position: { x: 40, y: 78 },
+      interaction: 'bounce',
+    },
   ],
 };
 
@@ -136,5 +151,49 @@ describe('grown stage', () => {
     const state = grownState();
     tick(state, 10000);
     expect(state.stage).toBe('grown');
+  });
+});
+
+describe('item interactions', () => {
+  function grownWithSofa(): EngineState {
+    const state = grownState();
+    state.placedFurniture.push('sofa');
+    return state;
+  }
+
+  it('starts an interaction when the kitten is dragged onto a placed item', () => {
+    const state = grownWithSofa();
+    expect(startPetInteraction(state, config, 'sofa', 10)).toBe(true);
+    expect(state.petInteraction?.item).toBe('sofa');
+    expect(isPetInteracting(state, 10.5)).toBe(true);
+  });
+
+  it('ends after a short window and wandering resumes', () => {
+    const state = grownWithSofa();
+    startPetInteraction(state, config, 'sofa', 10);
+    expect(endPetInteractionIfDue(state, 12.1)).toBe(true);
+    expect(state.petInteraction).toBeNull();
+    expect(isPetInteracting(state, 12.1)).toBe(false);
+  });
+
+  it('refuses interactions with unplaced or unknown items', () => {
+    const state = grownState();
+    expect(startPetInteraction(state, config, 'sofa', 10)).toBe(false);
+    expect(startPetInteraction(state, config, 'unicorn', 10)).toBe(false);
+  });
+
+  it('refuses interactions outside the grown stage', () => {
+    const state = createEngine(config, null);
+    state.placedFurniture.push('sofa');
+    expect(startPetInteraction(state, config, 'sofa', 10)).toBe(false);
+  });
+
+  it('is repeatable with no cooldown or cost', () => {
+    const state = grownWithSofa();
+    for (let i = 0; i < 3; i++) {
+      expect(startPetInteraction(state, config, 'sofa', 10 + i * 5)).toBe(true);
+      endPetInteractionIfDue(state, 12 + i * 5);
+    }
+    expect(state.coins).toBe(config.startingCoins);
   });
 });

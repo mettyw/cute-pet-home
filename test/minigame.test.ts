@@ -28,8 +28,8 @@ const config: Config = {
     reactionSeconds: 1.5,
   },
   catalog: [
-    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 } },
-    { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 } },
+    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
+    { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
   ],
 };
 

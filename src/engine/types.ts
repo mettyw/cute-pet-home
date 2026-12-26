@@ -23,6 +23,7 @@ export interface CatalogItem {
   kind: 'room';
   price: number;
   position: { x: number; y: number };
+  interaction: string | null;
 }
 
 export interface Config {
@@ -87,6 +88,7 @@ export interface EngineState {
   petName: string;
   petPosition: { x: number; y: number };
   petReactionUntil: number;
+  petInteraction: { item: string; until: number } | null;
   ownedItems: string[];
   placedFurniture: string[];
   paused: boolean;

@@ -93,6 +93,15 @@ export function renderRoom(
     kitten.style.left = `${state.petPosition.x}%`;
     kitten.style.top = `${state.petPosition.y}%`;
     if (state.petReactionUntil > 0) kitten.dataset.reacting = 'true';
+    if (state.petInteraction) {
+      kitten.dataset.interaction = state.petInteraction.item;
+      const item = config.catalog.find((entry) => entry.id === state.petInteraction!.item);
+      if (item) {
+        kitten.style.left = `${item.position.x}%`;
+        kitten.style.top = `${item.position.y - 8}%`;
+      }
+    }
+    kitten.draggable = true;
     room.appendChild(kitten);
 
     if (!state.petName) {
