@@ -72,6 +72,31 @@ export function renderRoom(root: HTMLElement, state: EngineState): void {
     room.appendChild(bottle);
   }
 
+  if (state.stage === 'grown') {
+    const kitten = document.createElement('img');
+    kitten.src = 'assets/kitten.svg';
+    kitten.alt = `${state.petName || 'Kitten'} the kitten`;
+    kitten.className = 'kitten';
+    kitten.dataset.testid = 'kitten';
+    kitten.style.left = `${state.petPosition.x}%`;
+    kitten.style.top = `${state.petPosition.y}%`;
+    if (state.petReactionUntil > 0) kitten.dataset.reacting = 'true';
+    room.appendChild(kitten);
+
+    if (!state.petName) {
+      const nameButton = document.createElement('button');
+      nameButton.className = 'name-button';
+      nameButton.textContent = 'Name your kitten';
+      nameButton.dataset.testid = 'name-kitten';
+      room.appendChild(nameButton);
+    } else {
+      const nameLabel = document.createElement('div');
+      nameLabel.className = 'pet-name';
+      nameLabel.textContent = state.petName;
+      room.appendChild(nameLabel);
+    }
+  }
+
   const minigameButton = document.createElement('button');
   minigameButton.className = 'minigame-button';
   minigameButton.textContent = '🎮 Play';

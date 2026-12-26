@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { createEngine, tick } from '../src/engine/engine';
+import {
+  isPetReacting,
+  movePetToward,
+  petReaction,
+  petWanderTarget,
+  pickDefaultName,
+  setPetName,
+  ROOM_MAX_X,
+  ROOM_MAX_Y,
+  ROOM_MIN_X,
+  ROOM_MIN_Y,
+} from '../src/engine/pet';
+import type { Config, EngineState } from '../src/engine/types';
+
+const config: Config = {
+  startingCoins: 1,
+  starterFurniture: ['bed'],
+  egg: { durationRangeSeconds: [30, 60], tapCountRange: [6, 12] },
+  baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
+  memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
+  pet: {
+    defaultNames: ['Mimi', 'Luna', 'Momo'],
+    wanderSpeed: 8,
+    reactionSeconds: 1.5,
+  },
+};
+
+function grownState(): EngineState {
+  const state = createEngine(config, null);
+  state.stage = 'grown';
+  return state;
+}
+
+describe('default name', () => {
+  it('picks a name from the configured list', () => {
+    for (let i = 0; i < 20; i++) {
+      expect(config.pet.defaultNames).toContain(pickDefaultName(config));
+    }
+  });
+});
+
+describe('naming', () => {
+  it('sets a nickname', () => {
+    const state = grownState();
+    setPetName(state, '  Snowball  ');
+    expect(state.petName).toBe('Snowball');
+  });
+
+  it('rejects empty names', () => {
+    const state = grownState();
+    state.petName = 'Mimi';
+    setPetName(state, '   ');
+    expect(state.petName).toBe('Mimi');
+  });
+
+  it('caps very long names', () => {
+    const state = grownState();
+    setPetName(state, 'a'.repeat(50));
+    expect(state.petName).toHaveLength(20);
+  });
+
+  it('round-trips the name through a save', () => {
+    const state = grownState();
+    setPetName(state, 'Pip');
+    const restored = createEngine(config, {
+      ...{
+        version: 1,
+        stage: state.stage,
+        coins: state.coins,
+        eggElapsedSeconds: 0,
+        eggTapsDone: 0,
+        eggDurationSeconds: 30,
+        eggTapTarget: 6,
+        lastTapAtSeconds: -1,
+        babyElapsedSeconds: 0,
+        babyDurationSeconds: 90,
+        babyFeedTarget: 2,
+        babyFeedsDone: 2,
+        babyPromptDue: false,
+        petName: state.petName,
+        petPosition: state.petPosition,
+        placedFurniture: state.placedFurniture,
+      },
+    });
+    expect(restored.petName).toBe('Pip');
+  });
+});
+
+describe('wandering', () => {
+  it('picks targets within the room bounds', () => {
+    const state = grownState();
+    for (let i = 0; i < 30; i++) {
+      const target = petWanderTarget(state);
+      expect(target.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
+      expect(target.x).toBeLessThanOrEqual(ROOM_MAX_X);
+      expect(target.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
+      expect(target.y).toBeLessThanOrEqual(ROOM_MAX_Y);
+    }
+  });
+
+  it('moves toward a target without overshooting', () => {
+    const state = grownState();
+    state.petPosition = { x: 50, y: 60 };
+    movePetToward(state, { x: 60, y: 60 }, 0.5, 8);
+    expect(state.petPosition.x).toBe(54);
+    movePetToward(state, { x: 60, y: 60 }, 10, 8);
+    expect(state.petPosition.x).toBe(60);
+  });
+});
+
+describe('playful reaction', () => {
+  it('reacts for the configured duration when tapped', () => {
+    const state = grownState();
+    petReaction(state, 10, config.pet.reactionSeconds);
+    expect(isPetReacting(state, 10.5)).toBe(true);
+    expect(isPetReacting(state, 12)).toBe(false);
+  });
+
+  it('does not react outside the grown stage', () => {
+    const state = createEngine(config, null);
+    petReaction(state, 10, config.pet.reactionSeconds);
+    expect(isPetReacting(state, 10.1)).toBe(false);
+  });
+});
+
+describe('grown stage', () => {
+  it('is terminal with no further timers', () => {
+    const state = grownState();
+    tick(state, 10000);
+    expect(state.stage).toBe('grown');
+  });
+});

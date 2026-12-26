@@ -25,6 +25,9 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       babyFeedTarget: save.babyFeedTarget,
       babyFeedsDone: save.babyFeedsDone,
       babyPromptDue: save.babyPromptDue,
+      petName: save.petName,
+      petPosition: { ...save.petPosition },
+      petReactionUntil: 0,
       placedFurniture: [...save.placedFurniture],
       paused: false,
       minigame: null,
@@ -49,6 +52,9 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     babyFeedTarget: randomIntBetween(minFeeds, maxFeeds),
     babyFeedsDone: 0,
     babyPromptDue: false,
+    petName: '',
+    petPosition: { x: 50, y: 60 },
+    petReactionUntil: 0,
     placedFurniture: [...config.starterFurniture],
     paused: false,
     minigame: null,
@@ -70,6 +76,8 @@ export function toSave(state: EngineState): SaveState {
     babyFeedTarget: state.babyFeedTarget,
     babyFeedsDone: state.babyFeedsDone,
     babyPromptDue: state.babyPromptDue,
+    petName: state.petName,
+    petPosition: { ...state.petPosition },
     placedFurniture: [...state.placedFurniture],
   };
 }

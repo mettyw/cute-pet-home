@@ -26,6 +26,11 @@ export interface Config {
   memory: {
     toyIds: string[];
   };
+  pet: {
+    defaultNames: string[];
+    wanderSpeed: number;
+    reactionSeconds: number;
+  };
 }
 
 export interface SaveState {
@@ -42,6 +47,8 @@ export interface SaveState {
   babyFeedTarget: number;
   babyFeedsDone: number;
   babyPromptDue: boolean;
+  petName: string;
+  petPosition: { x: number; y: number };
   placedFurniture: string[];
 }
 
@@ -58,6 +65,9 @@ export interface EngineState {
   babyFeedTarget: number;
   babyFeedsDone: number;
   babyPromptDue: boolean;
+  petName: string;
+  petPosition: { x: number; y: number };
+  petReactionUntil: number;
   placedFurniture: string[];
   paused: boolean;
   minigame: MinigameRound | null;
