@@ -25,6 +25,11 @@ const config: Config = {
   memory: {
     toyIds: ['ball', 'fish', 'star', 'heart'],
   },
+  pet: {
+    defaultNames: ['Mimi', 'Luna', 'Momo'],
+    wanderSpeed: 8,
+    reactionSeconds: 1.5,
+  },
 };
 
 describe('fresh save', () => {

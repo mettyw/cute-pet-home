@@ -1,5 +1,13 @@
 import { createEngine, giveBottle, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
+  isPetReacting,
+  movePetToward,
+  petReaction,
+  petWanderTarget,
+  pickDefaultName,
+  setPetName,
+} from './engine/pet';
+import {
   completeMemoryRound,
   isMemoryRoundComplete,
   leaveMinigame,
@@ -14,6 +22,12 @@ import { renderRoom } from './ui/room';
 async function main(): Promise<void> {
   const config = (await fetch('config/game.json').then((r) => r.json())) as Config;
   const state: EngineState = createEngine(config, loadSave(localStorage));
+  if (state.stage === 'grown' && !state.petName) {
+    state.petName = pickDefaultName(config);
+  }
+
+  let wanderTarget: { x: number; y: number } | null = null;
+  let elapsed = 0;
 
   const roomRoot = document.querySelector<HTMLElement>('#room')!;
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
@@ -93,6 +107,19 @@ async function main(): Promise<void> {
       save();
       render();
     }
+    if (target.dataset.testid === 'kitten') {
+      petReaction(state, elapsed, config.pet.reactionSeconds);
+      save();
+      render();
+    }
+    if (target.dataset.testid === 'name-kitten') {
+      const name = window.prompt('What is your kitten called?', state.petName);
+      if (name !== null) {
+        setPetName(state, name);
+        save();
+        render();
+      }
+    }
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -103,17 +130,43 @@ async function main(): Promise<void> {
   function frame(now: number): void {
     const delta = (now - last) / 1000;
     last = now;
+    elapsed += delta;
     const before = state.stage;
     const tapsBefore = state.eggTapsDone;
     const promptBefore = state.babyPromptDue;
+    const positionBefore = { ...state.petPosition };
     tick(state, delta);
+
+    if (state.stage === 'grown' && !state.paused) {
+      if (!wanderTarget || Math.hypot(
+        wanderTarget.x - state.petPosition.x,
+        wanderTarget.y - state.petPosition.y,
+      ) < 1) {
+        wanderTarget = petWanderTarget(state);
+      }
+      movePetToward(state, wanderTarget, delta, config.pet.wanderSpeed);
+    }
+
+    const reacting = isPetReacting(state, elapsed);
+    const kitten = roomRoot.querySelector<HTMLElement>('[data-testid="kitten"]');
+    if (kitten) {
+      kitten.style.left = `${state.petPosition.x}%`;
+      kitten.style.top = `${state.petPosition.y}%`;
+      if (reacting) kitten.dataset.reacting = 'true';
+      else delete kitten.dataset.reacting;
+    }
+
     if (
       state.stage !== before ||
       state.eggTapsDone !== tapsBefore ||
-      state.babyPromptDue !== promptBefore
+      state.babyPromptDue !== promptBefore ||
+      Math.hypot(
+        state.petPosition.x - positionBefore.x,
+        state.petPosition.y - positionBefore.y,
+      ) > 0.5
     ) {
       save();
-      render();
+      if (state.stage !== before) render();
     }
     requestAnimationFrame(frame);
   }
