@@ -314,6 +314,7 @@ async function main(): Promise<void> {
   }
 
   render();
+  save();
   requestAnimationFrame(frame);
   window.addEventListener('beforeunload', save);
 }
