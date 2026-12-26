@@ -1,5 +1,7 @@
 import type { Config, EngineState, SaveState } from './types';
 
+export const MIN_TAP_INTERVAL_SECONDS = 1;
+
 export function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
@@ -17,6 +19,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       eggTapsDone: save.eggTapsDone,
       eggDurationSeconds: save.eggDurationSeconds,
       eggTapTarget: save.eggTapTarget,
+      lastTapAtSeconds: save.lastTapAtSeconds,
       placedFurniture: [...save.placedFurniture],
       paused: false,
     };
@@ -32,6 +35,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     eggTapsDone: 0,
     eggDurationSeconds: randomBetween(minDuration, maxDuration),
     eggTapTarget: randomIntBetween(minTaps, maxTaps),
+    lastTapAtSeconds: -MIN_TAP_INTERVAL_SECONDS,
     placedFurniture: [...config.starterFurniture],
     paused: false,
   };
@@ -46,6 +50,7 @@ export function toSave(state: EngineState): SaveState {
     eggTapsDone: state.eggTapsDone,
     eggDurationSeconds: state.eggDurationSeconds,
     eggTapTarget: state.eggTapTarget,
+    lastTapAtSeconds: state.lastTapAtSeconds,
     placedFurniture: [...state.placedFurniture],
   };
 }
@@ -65,9 +70,12 @@ export function tick(state: EngineState, seconds: number): void {
   }
 }
 
-export function tapEgg(state: EngineState): void {
+export function tapEgg(state: EngineState, nowSeconds: number): void {
   if (state.stage !== 'egg') return;
-  if (state.eggTapsDone < state.eggTapTarget) {
-    state.eggTapsDone += 1;
-  }
+  if (state.eggTapsDone >= state.eggTapTarget) return;
+  // A deliberate tap: only counts when enough time passed since the last one,
+  // so rapid tapping cannot speed up hatching.
+  if (nowSeconds - state.lastTapAtSeconds < MIN_TAP_INTERVAL_SECONDS) return;
+  state.lastTapAtSeconds = nowSeconds;
+  state.eggTapsDone += 1;
 }

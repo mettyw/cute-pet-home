@@ -50,6 +50,30 @@ body {
   width: 30%;
   transform: translate(-50%, -50%);
   cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.egg:active {
+  transform: translate(-50%, -50%) scale(0.96);
+}
+
+.egg[data-cracks='1'] .cracks-1,
+.egg[data-cracks='2'] .cracks-2,
+.egg[data-cracks='3'] .cracks-3,
+.egg[data-cracks='4'] .cracks-4 {
+  display: block;
+}
+
+.egg .cracks {
+  display: none;
+}
+
+.hatchling {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 32%;
+  transform: translate(-50%, -50%);
 }
 
 @media (min-width: 720px) {
