@@ -1,7 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">
-  <path d="M30 4 L37 21 L56 23 L42 36 L46 55 L30 46 L14 55 L18 36 L4 23 L23 21 Z" fill="#ffd93d"/>
+  <defs>
+    <linearGradient id="star" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe680"/>
+      <stop offset="1" stop-color="#ffd93d"/>
+    </linearGradient>
+  </defs>
+  <path d="M30 4 L37 21 L56 23 L42 36 L46 55 L30 46 L14 55 L18 36 L4 23 L23 21 Z" fill="url(#star)"/>
   <path d="M30 4 L37 21 L56 23 L42 36 L46 55 L30 46 L14 55 L18 36 L4 23 L23 21 Z" fill="none" stroke="#f0b429" stroke-width="2.5" stroke-linejoin="round"/>
   <circle cx="26" cy="28" r="2" fill="#4a3b32"/>
   <circle cx="34" cy="28" r="2" fill="#4a3b32"/>
+  <circle cx="26.6" cy="27.4" r="0.7" fill="#fff"/>
+  <circle cx="34.6" cy="27.4" r="0.7" fill="#fff"/>
   <path d="M27 34 Q30 37 33 34" fill="none" stroke="#4a3b32" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="21" cy="33" rx="3" ry="2" fill="#ff8fb3" opacity="0.6"/>
+  <ellipse cx="39" cy="33" rx="3" ry="2" fill="#ff8fb3" opacity="0.6"/>
 </svg>

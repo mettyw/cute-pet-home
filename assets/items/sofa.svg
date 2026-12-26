@@ -1,13 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 80">
-  <rect x="10" y="30" width="120" height="26" rx="13" fill="#ff8fab"/>
-  <rect x="10" y="30" width="120" height="26" rx="13" fill="none" stroke="#f06e93" stroke-width="3"/>
+  <defs>
+    <linearGradient id="cushion" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffa3c0"/>
+      <stop offset="1" stop-color="#f76e93"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="30" width="120" height="26" rx="13" fill="url(#cushion)"/>
+  <rect x="10" y="30" width="120" height="26" rx="13" fill="none" stroke="#e0526f" stroke-width="3"/>
   <rect x="10" y="50" width="120" height="24" rx="12" fill="#f76e93"/>
+  <rect x="10" y="50" width="120" height="24" rx="12" fill="none" stroke="#e0526f" stroke-width="2.5"/>
   <rect x="18" y="12" width="34" height="32" rx="11" fill="#ffb3c6"/>
   <rect x="18" y="12" width="34" height="32" rx="11" fill="none" stroke="#f78fb0" stroke-width="2.5"/>
   <rect x="88" y="12" width="34" height="32" rx="11" fill="#ffb3c6"/>
   <rect x="88" y="12" width="34" height="32" rx="11" fill="none" stroke="#f78fb0" stroke-width="2.5"/>
   <rect x="52" y="18" width="36" height="26" rx="9" fill="#ffd6e0"/>
   <rect x="52" y="18" width="36" height="26" rx="9" fill="none" stroke="#f7a8c0" stroke-width="2.5"/>
-  <circle cx="70" cy="31" r="5" fill="#fff" opacity="0.6"/>
+  <path d="M70 24 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ff8fab"/>
+  <circle cx="30" cy="28" r="3" fill="#fff" opacity="0.6"/>
+  <circle cx="105" cy="28" r="3" fill="#fff" opacity="0.6"/>
   <ellipse cx="70" cy="62" rx="44" ry="7" fill="#ffd6e0" opacity="0.5"/>
+  <circle cx="24" cy="66" r="2.5" fill="#fff" opacity="0.5"/>
+  <circle cx="116" cy="66" r="2.5" fill="#fff" opacity="0.5"/>
 </svg>

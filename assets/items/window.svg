@@ -1,11 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 110">
-  <rect x="4" y="4" width="82" height="102" rx="12" fill="#bde3ff"/>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#aee3ff"/>
+      <stop offset="1" stop-color="#dff3ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="82" height="102" rx="12" fill="url(#sky)"/>
+  <circle cx="62" cy="26" r="10" fill="#fff3b0"/>
+  <circle cx="62" cy="26" r="13" fill="#fff3b0" opacity="0.4"/>
+  <path d="M62 12 v4 M62 36 v4 M48 26 h4 M72 26 h4 M52 16 l3 3 M72 40 l-3 -3 M72 16 l-3 3 M52 40 l3 -3" stroke="#ffd93d" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="20" cy="82" rx="12" ry="7" fill="#8fce8f"/>
+  <ellipse cx="66" cy="88" rx="14" ry="8" fill="#a8d8a8"/>
+  <path d="M20 76 q3 -6 6 0 M66 82 q3 -6 6 0" stroke="#6fae70" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <g fill="#fff" opacity="0.8">
+    <ellipse cx="24" cy="34" rx="10" ry="4.5"/>
+    <ellipse cx="32" cy="31" rx="7" ry="3.5"/>
+  </g>
   <rect x="4" y="4" width="82" height="102" rx="12" fill="none" stroke="#e8a8c0" stroke-width="7"/>
   <line x1="45" y1="4" x2="45" y2="106" stroke="#e8a8c0" stroke-width="5"/>
   <line x1="4" y1="55" x2="86" y2="55" stroke="#e8a8c0" stroke-width="5"/>
-  <circle cx="62" cy="28" r="9" fill="#fff3b0"/>
-  <ellipse cx="20" cy="80" rx="10" ry="6" fill="#a8d8a8"/>
-  <ellipse cx="66" cy="86" rx="12" ry="7" fill="#8fce8f"/>
-  <path d="M14 30 Q20 24 26 30" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <path d="M52 68 Q58 62 64 68" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="45" cy="55" r="4" fill="#ff8fab"/>
 </svg>

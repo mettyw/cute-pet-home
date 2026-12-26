@@ -3,7 +3,7 @@ import { isPromptComplete } from '../engine/prompts';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
   window: { x: '70%', y: '12%', width: '18%' },
-  bed: { x: '6%', y: '62%', width: '34%' },
+  bed: { x: '22%', y: '60%', width: '32%' },
   rug: { x: '30%', y: '82%', width: '40%' },
   toy: { x: '72%', y: '70%', width: '14%' },
 };
