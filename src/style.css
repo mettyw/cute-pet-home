@@ -324,6 +324,54 @@ body {
   }
 }
 
+.shop-button {
+  right: 4%;
+  bottom: 16%;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 1rem;
+  width: min(100%, 30rem);
+}
+
+.catalog-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.8rem;
+  background: #fff;
+  border: 3px solid #ffb3c6;
+  border-radius: 1rem;
+}
+
+.catalog-card img {
+  width: 5rem;
+  height: auto;
+}
+
+.catalog-price {
+  font-weight: 700;
+  color: #6b3a4e;
+}
+
+.catalog-card button {
+  padding: 0.35rem 1rem;
+  font-weight: 700;
+  color: #6b3a4e;
+  background: #ffd6e0;
+  border: 2px solid #ff8fab;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.catalog-card button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .leave-button {
   padding: 0.5rem 1.2rem;
   font-size: 1rem;

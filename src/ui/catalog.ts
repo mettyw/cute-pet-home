@@ -1,0 +1,71 @@
+import type { Config, EngineState } from '../engine/types';
+
+export function renderCatalog(
+  root: HTMLElement,
+  state: EngineState,
+  config: Config,
+  onBuy: (id: string) => void,
+  onRemove: (id: string) => void,
+  onPlace: (id: string) => void,
+  onLeave: () => void,
+): void {
+  root.innerHTML = '';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'minigame';
+
+  const title = document.createElement('h2');
+  title.textContent = 'Shop';
+  wrap.appendChild(title);
+
+  const grid = document.createElement('div');
+  grid.className = 'catalog-grid';
+  grid.dataset.testid = 'catalog-grid';
+
+  for (const item of config.catalog) {
+    const card = document.createElement('div');
+    card.className = 'catalog-card';
+    card.dataset.testid = `catalog-${item.id}`;
+
+    const img = document.createElement('img');
+    img.src = `assets/items/${item.id}.svg`;
+    img.alt = item.id;
+    card.appendChild(img);
+
+    const price = document.createElement('div');
+    price.className = 'catalog-price';
+    price.textContent = `🪙 ${item.price}`;
+    card.appendChild(price);
+
+    const owned = state.ownedItems.includes(item.id);
+    const placed = state.placedFurniture.includes(item.id);
+
+    const action = document.createElement('button');
+    if (!owned) {
+      action.textContent = 'Buy';
+      action.disabled = state.coins < item.price;
+      action.addEventListener('click', () => onBuy(item.id));
+    } else if (placed) {
+      action.textContent = 'Remove';
+      action.addEventListener('click', () => onRemove(item.id));
+    } else {
+      action.textContent = 'Place';
+      action.addEventListener('click', () => onPlace(item.id));
+    }
+    action.dataset.testid = `catalog-action-${item.id}`;
+    card.appendChild(action);
+
+    grid.appendChild(card);
+  }
+
+  wrap.appendChild(grid);
+
+  const leave = document.createElement('button');
+  leave.className = 'leave-button';
+  leave.textContent = 'Back to room';
+  leave.dataset.testid = 'leave-catalog';
+  leave.addEventListener('click', onLeave);
+  wrap.appendChild(leave);
+
+  root.appendChild(wrap);
+}

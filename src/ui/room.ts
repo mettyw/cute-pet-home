@@ -1,4 +1,4 @@
-import type { EngineState } from '../engine/types';
+import type { Config, EngineState } from '../engine/types';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
   window: { x: '70%', y: '12%', width: '18%' },
@@ -9,7 +9,12 @@ const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string 
 
 const EGG_CRACK_STAGES = 4;
 
-export function renderRoom(root: HTMLElement, state: EngineState): void {
+export function renderRoom(
+  root: HTMLElement,
+  state: EngineState,
+  config: Config,
+  onRemoveItem: (id: string) => void,
+): void {
   root.innerHTML = '';
 
   const room = document.createElement('div');
@@ -18,7 +23,10 @@ export function renderRoom(root: HTMLElement, state: EngineState): void {
   room.setAttribute('aria-label', 'The pet room');
 
   for (const item of state.placedFurniture) {
-    const position = FURNITURE_POSITIONS[item];
+    const catalogEntry = config.catalog.find((entry) => entry.id === item);
+    const position = catalogEntry
+      ? { x: `${catalogEntry.position.x}%`, y: `${catalogEntry.position.y}%`, width: '30%' }
+      : FURNITURE_POSITIONS[item];
     if (!position) continue;
     const el = document.createElement('img');
     el.src = `assets/items/${item}.svg`;
@@ -27,6 +35,10 @@ export function renderRoom(root: HTMLElement, state: EngineState): void {
     el.style.left = position.x;
     el.style.top = position.y;
     el.style.width = position.width;
+    if (catalogEntry) {
+      el.dataset.testid = `placed-${item}`;
+      el.addEventListener('click', () => onRemoveItem(item));
+    }
     room.appendChild(el);
   }
 
@@ -108,6 +120,12 @@ export function renderRoom(root: HTMLElement, state: EngineState): void {
   huntButton.textContent = '🔍 Seek';
   huntButton.dataset.testid = 'open-toy-hunt';
   room.appendChild(huntButton);
+
+  const shopButton = document.createElement('button');
+  shopButton.className = 'minigame-button shop-button';
+  shopButton.textContent = '🛍️ Shop';
+  shopButton.dataset.testid = 'open-catalog';
+  room.appendChild(shopButton);
 
   root.appendChild(room);
 }
