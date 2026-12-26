@@ -26,6 +26,10 @@ const config: Config = {
     wanderSpeed: 8,
     reactionSeconds: 1.5,
   },
+  catalog: [
+    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 } },
+    { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 } },
+  ],
 };
 
 function grownState(): EngineState {
@@ -82,6 +86,7 @@ describe('naming', () => {
         babyPromptDue: false,
         petName: state.petName,
         petPosition: state.petPosition,
+        ownedItems: [],
         placedFurniture: state.placedFurniture,
       },
     });

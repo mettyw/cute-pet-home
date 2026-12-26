@@ -17,7 +17,9 @@ import {
   startToyHuntRound,
 } from './engine/minigame';
 import { loadSave, persistSave } from './engine/storage';
-import type { Config, EngineState } from './engine/types';
+import { buyItem, placeRoomItem, removeRoomItem } from './engine/shop';
+import type { Config, EngineState } from '../src/engine/types';
+import { renderCatalog } from './ui/catalog';
 import { renderHud } from './ui/hud';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom } from './ui/room';
@@ -35,6 +37,8 @@ async function main(): Promise<void> {
 
   const roomRoot = document.querySelector<HTMLElement>('#room')!;
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
+
+  let showCatalog = false;
 
   function render(): void {
     const round = state.minigame;
@@ -76,8 +80,38 @@ async function main(): Promise<void> {
           render();
         },
       );
+    } else if (showCatalog) {
+      renderCatalog(
+        roomRoot,
+        state,
+        config,
+        (id) => {
+          buyItem(state, config, id);
+          save();
+          render();
+        },
+        (id) => {
+          removeRoomItem(state, id);
+          save();
+          render();
+        },
+        (id) => {
+          placeRoomItem(state, id);
+          save();
+          render();
+        },
+        () => {
+          showCatalog = false;
+          save();
+          render();
+        },
+      );
     } else {
-      renderRoom(roomRoot, state);
+      renderRoom(roomRoot, state, config, (id) => {
+        removeRoomItem(state, id);
+        save();
+        render();
+      });
     }
     renderHud(hudRoot, state);
   }
@@ -101,6 +135,10 @@ async function main(): Promise<void> {
     if (target.dataset.testid === 'open-toy-hunt') {
       startToyHuntRound(state, config);
       save();
+      render();
+    }
+    if (target.dataset.testid === 'open-catalog') {
+      showCatalog = true;
       render();
     }
   });

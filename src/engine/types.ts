@@ -18,6 +18,13 @@ export interface ToyHuntRound {
 
 export type MinigameRound = MemoryRound | ToyHuntRound;
 
+export interface CatalogItem {
+  id: string;
+  kind: 'room';
+  price: number;
+  position: { x: number; y: number };
+}
+
 export interface Config {
   startingCoins: number;
   starterFurniture: string[];
@@ -41,6 +48,7 @@ export interface Config {
     wanderSpeed: number;
     reactionSeconds: number;
   };
+  catalog: CatalogItem[];
 }
 
 export interface SaveState {
@@ -59,6 +67,7 @@ export interface SaveState {
   babyPromptDue: boolean;
   petName: string;
   petPosition: { x: number; y: number };
+  ownedItems: string[];
   placedFurniture: string[];
 }
 
@@ -78,6 +87,7 @@ export interface EngineState {
   petName: string;
   petPosition: { x: number; y: number };
   petReactionUntil: number;
+  ownedItems: string[];
   placedFurniture: string[];
   paused: boolean;
   minigame: MinigameRound | null;

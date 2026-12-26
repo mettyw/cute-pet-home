@@ -28,6 +28,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       petName: save.petName,
       petPosition: { ...save.petPosition },
       petReactionUntil: 0,
+      ownedItems: [...save.ownedItems],
       placedFurniture: [...save.placedFurniture],
       paused: false,
       minigame: null,
@@ -55,6 +56,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     petName: '',
     petPosition: { x: 50, y: 60 },
     petReactionUntil: 0,
+    ownedItems: [],
     placedFurniture: [...config.starterFurniture],
     paused: false,
     minigame: null,
@@ -78,6 +80,7 @@ export function toSave(state: EngineState): SaveState {
     babyPromptDue: state.babyPromptDue,
     petName: state.petName,
     petPosition: { ...state.petPosition },
+    ownedItems: [...state.ownedItems],
     placedFurniture: [...state.placedFurniture],
   };
 }
