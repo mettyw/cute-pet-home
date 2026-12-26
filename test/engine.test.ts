@@ -25,6 +25,10 @@ const config: Config = {
   memory: {
     toyIds: ['ball', 'fish', 'star', 'heart'],
   },
+  toyHunt: {
+    toyIds: ['ball', 'fish', 'star', 'heart', 'ball', 'fish'],
+    count: 5,
+  },
   pet: {
     defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,

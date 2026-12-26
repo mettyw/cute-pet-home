@@ -20,6 +20,7 @@ const config: Config = {
   egg: { durationRangeSeconds: [30, 60], tapCountRange: [6, 12] },
   baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
+  toyHunt: { toyIds: ['ball', 'fish', 'star', 'heart', 'ball', 'fish'], count: 5 },
   pet: {
     defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,
