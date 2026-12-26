@@ -45,6 +45,7 @@ const config: Config = {
       interaction: 'bounce',
     },
   ],
+  roomPrompts: [],
 };
 
 function grownState(): EngineState {
@@ -104,6 +105,8 @@ describe('naming', () => {
         equippedOutfits: [],
         ownedItems: [],
         placedFurniture: state.placedFurniture,
+        completedPrompts: [],
+        interactedItems: [],
       },
     });
     expect(restored.petName).toBe('Pip');

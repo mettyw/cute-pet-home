@@ -32,6 +32,8 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       equippedOutfits: [...save.equippedOutfits],
       ownedItems: [...save.ownedItems],
       placedFurniture: [...save.placedFurniture],
+      completedPrompts: [...save.completedPrompts],
+      interactedItems: [...save.interactedItems],
       paused: false,
       minigame: null,
     };
@@ -62,6 +64,8 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     equippedOutfits: [],
     ownedItems: [],
     placedFurniture: [...config.starterFurniture],
+    completedPrompts: [],
+    interactedItems: [],
     paused: false,
     minigame: null,
   };
@@ -87,6 +91,8 @@ export function toSave(state: EngineState): SaveState {
     equippedOutfits: [...state.equippedOutfits],
     ownedItems: [...state.ownedItems],
     placedFurniture: [...state.placedFurniture],
+    completedPrompts: [...state.completedPrompts],
+    interactedItems: [...state.interactedItems],
   };
 }
 

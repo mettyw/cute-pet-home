@@ -1,4 +1,5 @@
 import type { Config, EngineState } from '../engine/types';
+import { isPromptComplete } from '../engine/prompts';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
   window: { x: '70%', y: '12%', width: '18%' },
