@@ -6,14 +6,26 @@ export function catalogItem(config: Config, id: string): CatalogItem | undefined
 
 export function buyItem(state: EngineState, config: Config, id: string): boolean {
   const item = catalogItem(config, id);
-  if (!item || item.kind !== 'room') return false;
+  if (!item) return false;
   if (state.ownedItems.includes(id)) return false;
   if (state.coins < item.price) return false;
 
   state.coins -= item.price;
   state.ownedItems.push(id);
-  // Room items auto-place at their fixed configured position on purchase.
-  state.placedFurniture.push(id);
+  if (item.kind === 'room') {
+    // Room items auto-place at their fixed configured position on purchase.
+    state.placedFurniture.push(id);
+  }
+  return true;
+}
+
+export function equipOutfit(state: EngineState, id: string): boolean {
+  if (!state.ownedItems.includes(id)) return false;
+  if (state.equippedOutfits.includes(id)) {
+    state.equippedOutfits = state.equippedOutfits.filter((entry) => entry !== id);
+  } else {
+    state.equippedOutfits.push(id);
+  }
   return true;
 }
 

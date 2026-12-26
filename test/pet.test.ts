@@ -101,6 +101,7 @@ describe('naming', () => {
         babyPromptDue: false,
         petName: state.petName,
         petPosition: state.petPosition,
+        equippedOutfits: [],
         ownedItems: [],
         placedFurniture: state.placedFurniture,
       },
