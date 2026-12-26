@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createEngine,
+  giveBottle,
   randomIntBetween,
   setPaused,
   tapEgg,
@@ -16,6 +17,10 @@ const config: Config = {
   egg: {
     durationRangeSeconds: [30, 60],
     tapCountRange: [6, 12],
+  },
+  baby: {
+    durationRangeSeconds: [90, 120],
+    feedCountRange: [2, 5],
   },
   memory: {
     toyIds: ['ball', 'fish', 'star', 'heart'],
@@ -202,6 +207,105 @@ describe('storage', () => {
     const storage = makeStorage();
     storage.setItem('kitten-game-save', JSON.stringify({ version: 99 }));
     expect(loadSave(storage)).toBeNull();
+  });
+});
+
+describe('baby stage', () => {
+  function hatchedState() {
+    const state = createEngine(config, null);
+    state.eggDurationSeconds = 1;
+    tick(state, 1);
+    return state;
+  }
+
+  it('draws baby duration and feed count within configured ranges', () => {
+    for (let i = 0; i < 50; i++) {
+      const state = createEngine(config, null);
+      expect(state.babyDurationSeconds).toBeGreaterThanOrEqual(90);
+      expect(state.babyDurationSeconds).toBeLessThanOrEqual(120);
+      expect(state.babyFeedTarget).toBeGreaterThanOrEqual(2);
+      expect(state.babyFeedTarget).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('shows a bottle prompt partway through the stage', () => {
+    const state = hatchedState();
+    state.babyDurationSeconds = 100;
+    state.babyFeedTarget = 2;
+    tick(state, 34);
+    expect(state.babyPromptDue).toBe(true);
+  });
+
+  it('pauses growth while a prompt is pending', () => {
+    const state = hatchedState();
+    state.babyDurationSeconds = 100;
+    state.babyFeedTarget = 2;
+    tick(state, 34);
+    expect(state.babyPromptDue).toBe(true);
+    const elapsedAtPause = state.babyElapsedSeconds;
+    tick(state, 50);
+    expect(state.babyElapsedSeconds).toBe(elapsedAtPause);
+    expect(state.stage).toBe('hatchling');
+  });
+
+  it('resumes growth after feeding and never resets progress', () => {
+    const state = hatchedState();
+    state.babyDurationSeconds = 100;
+    state.babyFeedTarget = 2;
+    tick(state, 34);
+    giveBottle(state);
+    expect(state.babyPromptDue).toBe(false);
+    expect(state.babyFeedsDone).toBe(1);
+    tick(state, 20);
+    expect(state.babyElapsedSeconds).toBeGreaterThan(34);
+  });
+
+  it('grows up only after both time and all feeds are complete', () => {
+    const state = hatchedState();
+    state.babyDurationSeconds = 100;
+    state.babyFeedTarget = 2;
+    tick(state, 100);
+    // First prompt appears; feed it.
+    expect(state.babyPromptDue).toBe(true);
+    giveBottle(state);
+    // Second prompt appears at the next due point; feed it.
+    tick(state, 0);
+    expect(state.babyPromptDue).toBe(true);
+    giveBottle(state);
+    expect(state.stage).toBe('grown');
+  });
+
+  it('does not grow up on time alone when feeds are missing', () => {
+    const state = hatchedState();
+    state.babyDurationSeconds = 100;
+    state.babyFeedTarget = 2;
+    tick(state, 100);
+    expect(state.stage).toBe('hatchling');
+  });
+
+  it('ignores the bottle outside the hatchling stage or without a prompt', () => {
+    const state = hatchedState();
+    giveBottle(state);
+    expect(state.babyFeedsDone).toBe(0);
+  });
+
+  it('pauses baby timers while the page is hidden', () => {
+    const state = hatchedState();
+    setPaused(state, true);
+    tick(state, 500);
+    expect(state.babyElapsedSeconds).toBe(0);
+  });
+
+  it('round-trips baby progress through a save', () => {
+    const state = hatchedState();
+    state.babyDurationSeconds = 100;
+    state.babyFeedTarget = 3;
+    tick(state, 30);
+    giveBottle(state);
+    const restored = createEngine(config, toSave(state));
+    expect(restored.babyFeedsDone).toBe(1);
+    expect(restored.babyElapsedSeconds).toBe(state.babyElapsedSeconds);
+    expect(restored.babyFeedTarget).toBe(3);
   });
 });
 
