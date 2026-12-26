@@ -40,6 +40,7 @@ const config: Config = {
     { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
     { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
   ],
+  roomPrompts: [],
 };
 
 describe('fresh save', () => {

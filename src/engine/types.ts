@@ -26,6 +26,13 @@ export interface CatalogItem {
   interaction: string | null;
 }
 
+export interface RoomPrompt {
+  id: string;
+  description: string;
+  requiresOwned: string[];
+  requiresInteraction: string | null;
+}
+
 export interface Config {
   startingCoins: number;
   starterFurniture: string[];
@@ -50,6 +57,7 @@ export interface Config {
     reactionSeconds: number;
   };
   catalog: CatalogItem[];
+  roomPrompts: RoomPrompt[];
 }
 
 export interface SaveState {
@@ -71,6 +79,8 @@ export interface SaveState {
   equippedOutfits: string[];
   ownedItems: string[];
   placedFurniture: string[];
+  completedPrompts: string[];
+  interactedItems: string[];
 }
 
 export interface EngineState {
@@ -93,6 +103,8 @@ export interface EngineState {
   equippedOutfits: string[];
   ownedItems: string[];
   placedFurniture: string[];
+  completedPrompts: string[];
+  interactedItems: string[];
   paused: boolean;
   minigame: MinigameRound | null;
 }

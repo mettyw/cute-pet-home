@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { createEngine, toSave } from '../src/engine/engine';
+import { buyItem } from '../src/engine/shop';
+import { checkPrompts, isPromptComplete, recordInteraction } from '../src/engine/prompts';
+import type { Config } from '../src/engine/types';
+
+const config: Config = {
+  startingCoins: 1,
+  starterFurniture: ['bed'],
+  egg: { durationRangeSeconds: [30, 60], tapCountRange: [6, 12] },
+  baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
+  memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
+  toyHunt: { toyIds: ['ball', 'fish', 'star', 'heart', 'ball', 'fish'], count: 5 },
+  pet: {
+    defaultNames: ['Mimi', 'Luna', 'Momo'],
+    wanderSpeed: 8,
+    reactionSeconds: 1.5,
+  },
+  catalog: [
+    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
+    { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
+    { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
+    { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
+  ],
+  roomPrompts: [
+    {
+      id: 'try-trampoline',
+      description: 'Bounce on the trampoline!',
+      requiresOwned: ['trampoline'],
+      requiresInteraction: 'trampoline',
+    },
+    {
+      id: 'cozy-corner',
+      description: 'Make a cozy corner with a sofa.',
+      requiresOwned: ['sofa'],
+      requiresInteraction: null,
+    },
+  ],
+};
+
+function stateWithCoins(coins: number) {
+  const state = createEngine(config, null);
+  state.coins = coins;
+  return state;
+}
+
+describe('prompt completion', () => {
+  it('completes an ownership prompt once the item is owned', () => {
+    const state = stateWithCoins(5);
+    buyItem(state, config, 'sofa');
+    const completed = checkPrompts(state, config);
+    expect(completed).toEqual(['cozy-corner']);
+    expect(state.completedPrompts).toContain('cozy-corner');
+  });
+
+  it('requires the interaction when the prompt asks for one', () => {
+    const state = stateWithCoins(5);
+    buyItem(state, config, 'trampoline');
+    expect(checkPrompts(state, config)).toEqual([]);
+    recordInteraction(state, 'trampoline');
+    expect(checkPrompts(state, config)).toEqual(['try-trampoline']);
+  });
+
+  it('never completes the same prompt twice', () => {
+    const state = stateWithCoins(5);
+    buyItem(state, config, 'sofa');
+    expect(checkPrompts(state, config)).toEqual(['cozy-corner']);
+    expect(checkPrompts(state, config)).toEqual([]);
+  });
+
+  it('awards no coins for completing a prompt', () => {
+    const state = stateWithCoins(5);
+    buyItem(state, config, 'sofa');
+    const coinsBefore = state.coins;
+    checkPrompts(state, config);
+    expect(state.coins).toBe(coinsBefore);
+  });
+
+  it('records interactions idempotently', () => {
+    const state = stateWithCoins(5);
+    recordInteraction(state, 'trampoline');
+    recordInteraction(state, 'trampoline');
+    expect(state.interactedItems).toEqual(['trampoline']);
+  });
+
+  it('checks a single prompt directly', () => {
+    const state = stateWithCoins(5);
+    const prompt = config.roomPrompts[0];
+    expect(isPromptComplete(state, prompt)).toBe(false);
+    buyItem(state, config, 'trampoline');
+    recordInteraction(state, 'trampoline');
+    expect(isPromptComplete(state, prompt)).toBe(true);
+  });
+
+  it('persists completed prompts through a save round-trip', () => {
+    const state = stateWithCoins(5);
+    buyItem(state, config, 'sofa');
+    checkPrompts(state, config);
+    const restored = createEngine(config, toSave(state));
+    expect(restored.completedPrompts).toEqual(['cozy-corner']);
+  });
+});

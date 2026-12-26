@@ -50,5 +50,19 @@
       "position": { "x": 0, "y": 0 },
       "interaction": null
     }
+  ],
+  "roomPrompts": [
+    {
+      "id": "try-trampoline",
+      "description": "Bounce on the trampoline!",
+      "requiresOwned": ["trampoline"],
+      "requiresInteraction": "trampoline"
+    },
+    {
+      "id": "cozy-corner",
+      "description": "Make a cozy corner with a sofa.",
+      "requiresOwned": ["sofa"],
+      "requiresInteraction": null
+    }
   ]
 }

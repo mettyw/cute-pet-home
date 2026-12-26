@@ -473,6 +473,54 @@ body {
   animation: sofa-nap 2s ease-in-out infinite;
 }
 
+.room-prompt {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  padding: 0.4rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #6b3a4e;
+  background: #fff;
+  border: 3px solid #ffd93d;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.prompt-done {
+  position: absolute;
+  right: 6%;
+  top: 6%;
+  font-size: 1.4rem;
+}
+
+.celebration {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  font-size: 4rem;
+  animation: celebration-pop 2s ease forwards;
+  pointer-events: none;
+  z-index: 10;
+}
+
+@keyframes celebration-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.5);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -80%) scale(1);
+  }
+}
+
 .leave-button {
   padding: 0.5rem 1.2rem;
   font-size: 1rem;

@@ -21,6 +21,7 @@ import {
 } from './engine/minigame';
 import { loadSave, persistSave } from './engine/storage';
 import { buyItem, placeRoomItem, removeRoomItem } from './engine/shop';
+import { checkPrompts, recordInteraction } from './engine/prompts';
 import type { Config, EngineState } from '../src/engine/types';
 import { renderCatalog } from './ui/catalog';
 import { renderCloset } from './ui/closet';
@@ -107,6 +108,7 @@ async function main(): Promise<void> {
         config,
         (id) => {
           buyItem(state, config, id);
+          checkAndCelebrate();
           save();
           render();
         },
@@ -138,6 +140,18 @@ async function main(): Promise<void> {
 
   function save(): void {
     persistSave(localStorage, toSave(state));
+  }
+
+  function checkAndCelebrate(): void {
+    const completed = checkPrompts(state, config);
+    if (completed.length > 0) {
+      const celebration = document.createElement('div');
+      celebration.className = 'celebration';
+      celebration.dataset.testid = 'celebration';
+      celebration.textContent = '🎉';
+      document.body.appendChild(celebration);
+      setTimeout(() => celebration.remove(), 2000);
+    }
   }
 
   roomRoot.addEventListener('pointerdown', (event) => {
@@ -239,6 +253,8 @@ async function main(): Promise<void> {
       event.preventDefault();
       draggingKitten = false;
       if (startPetInteraction(state, config, placedId, elapsed)) {
+        recordInteraction(state, placedId);
+        checkAndCelebrate();
         save();
         render();
       }
