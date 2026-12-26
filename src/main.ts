@@ -1,11 +1,14 @@
 import { createEngine, giveBottle, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
+  endPetInteractionIfDue,
+  isPetInteracting,
   isPetReacting,
   movePetToward,
   petReaction,
   petWanderTarget,
   pickDefaultName,
   setPetName,
+  startPetInteraction,
 } from './engine/pet';
 import {
   completeMemoryRound,
@@ -191,6 +194,30 @@ async function main(): Promise<void> {
     setPaused(state, document.hidden);
   });
 
+  let draggingKitten = false;
+  roomRoot.addEventListener('dragstart', (event) => {
+    const target = event.target as HTMLElement;
+    if (target.dataset.testid === 'kitten') {
+      draggingKitten = true;
+      event.dataTransfer?.setData('text/plain', 'kitten');
+    }
+  });
+  roomRoot.addEventListener('dragover', (event) => {
+    if (draggingKitten) event.preventDefault();
+  });
+  roomRoot.addEventListener('drop', (event) => {
+    const target = event.target as HTMLElement;
+    const placedId = target.dataset.testid?.replace('placed-', '');
+    if (draggingKitten && placedId) {
+      event.preventDefault();
+      draggingKitten = false;
+      if (startPetInteraction(state, config, placedId, elapsed)) {
+        save();
+        render();
+      }
+    }
+  });
+
   let last = performance.now();
   function frame(now: number): void {
     const delta = (now - last) / 1000;
@@ -203,13 +230,20 @@ async function main(): Promise<void> {
     tick(state, delta);
 
     if (state.stage === 'grown' && !state.paused) {
-      if (!wanderTarget || Math.hypot(
+      if (state.petInteraction) {
+        if (endPetInteractionIfDue(state, elapsed)) {
+          save();
+          render();
+        }
+      } else if (!wanderTarget || Math.hypot(
         wanderTarget.x - state.petPosition.x,
         wanderTarget.y - state.petPosition.y,
       ) < 1) {
         wanderTarget = petWanderTarget(state);
       }
-      movePetToward(state, wanderTarget, delta, config.pet.wanderSpeed);
+      if (!state.petInteraction) {
+        movePetToward(state, wanderTarget!, delta, config.pet.wanderSpeed);
+      }
     }
 
     const reacting = isPetReacting(state, elapsed);

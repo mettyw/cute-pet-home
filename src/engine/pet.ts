@@ -48,3 +48,29 @@ export function setPetName(state: EngineState, name: string): void {
     state.petName = trimmed;
   }
 }
+
+export function startPetInteraction(
+  state: EngineState,
+  config: Config,
+  itemId: string,
+  nowSeconds: number,
+): boolean {
+  if (state.stage !== 'grown') return false;
+  if (!state.placedFurniture.includes(itemId)) return false;
+  const item = config.catalog.find((entry) => entry.id === itemId);
+  if (!item || !item.interaction) return false;
+  state.petInteraction = { item: itemId, until: nowSeconds + 2 };
+  return true;
+}
+
+export function isPetInteracting(state: EngineState, nowSeconds: number): boolean {
+  return state.petInteraction !== null && nowSeconds < state.petInteraction.until;
+}
+
+export function endPetInteractionIfDue(state: EngineState, nowSeconds: number): boolean {
+  if (state.petInteraction && nowSeconds >= state.petInteraction.until) {
+    state.petInteraction = null;
+    return true;
+  }
+  return false;
+}

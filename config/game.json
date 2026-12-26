@@ -26,13 +26,15 @@
       "id": "sofa",
       "kind": "room",
       "price": 2,
-      "position": { "x": 74, "y": 66 }
+      "position": { "x": 74, "y": 66 },
+      "interaction": "nap"
     },
     {
       "id": "trampoline",
       "kind": "room",
       "price": 3,
-      "position": { "x": 40, "y": 78 }
+      "position": { "x": 40, "y": 78 },
+      "interaction": "bounce"
     }
   ]
 }
