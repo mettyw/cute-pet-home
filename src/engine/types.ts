@@ -1,6 +1,6 @@
 export type PetStage = 'egg' | 'hatchling' | 'grown';
 
-export type MinigameKind = 'memory';
+export type MinigameKind = 'memory' | 'toy-hunt';
 
 export interface MemoryRound {
   kind: 'memory';
@@ -10,7 +10,13 @@ export interface MemoryRound {
   wrongPair: number[] | null;
 }
 
-export type MinigameRound = MemoryRound;
+export interface ToyHuntRound {
+  kind: 'toy-hunt';
+  toys: { id: string; x: number; y: number }[];
+  found: string[];
+}
+
+export type MinigameRound = MemoryRound | ToyHuntRound;
 
 export interface Config {
   startingCoins: number;
@@ -25,6 +31,10 @@ export interface Config {
   };
   memory: {
     toyIds: string[];
+  };
+  toyHunt: {
+    toyIds: string[];
+    count: number;
   };
   pet: {
     defaultNames: string[];

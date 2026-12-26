@@ -1,4 +1,4 @@
-import type { Config, EngineState, MemoryRound } from './types';
+import type { Config, EngineState, MemoryRound, ToyHuntRound } from './types';
 
 export function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
@@ -59,5 +59,35 @@ export function completeMemoryRound(state: EngineState): void {
 }
 
 export function leaveMinigame(state: EngineState): void {
+  state.minigame = null;
+}
+
+export function startToyHuntRound(state: EngineState, config: Config): void {
+  const { toyIds, count } = config.toyHunt;
+  const chosen = shuffle(toyIds).slice(0, count);
+  const toys = chosen.map((id) => ({
+    id,
+    x: 8 + Math.random() * 84,
+    y: 12 + Math.random() * 76,
+  }));
+  state.minigame = { kind: 'toy-hunt', toys, found: [] };
+}
+
+export function findToy(state: EngineState, toyId: string): void {
+  const round = state.minigame;
+  if (!round || round.kind !== 'toy-hunt') return;
+  if (round.found.includes(toyId)) return;
+  if (!round.toys.some((t) => t.id === toyId)) return;
+  round.found.push(toyId);
+}
+
+export function isToyHuntRoundComplete(round: ToyHuntRound): boolean {
+  return round.toys.every((t) => round.found.includes(t.id));
+}
+
+export function completeToyHuntRound(state: EngineState): void {
+  const round = state.minigame;
+  if (!round || round.kind !== 'toy-hunt' || !isToyHuntRoundComplete(round)) return;
+  state.coins += 1;
   state.minigame = null;
 }

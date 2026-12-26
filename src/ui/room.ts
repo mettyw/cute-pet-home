@@ -103,5 +103,11 @@ export function renderRoom(root: HTMLElement, state: EngineState): void {
   minigameButton.dataset.testid = 'open-minigame';
   room.appendChild(minigameButton);
 
+  const huntButton = document.createElement('button');
+  huntButton.className = 'minigame-button hunt-button';
+  huntButton.textContent = '🔍 Seek';
+  huntButton.dataset.testid = 'open-toy-hunt';
+  room.appendChild(huntButton);
+
   root.appendChild(room);
 }

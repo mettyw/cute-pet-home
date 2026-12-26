@@ -9,15 +9,19 @@ import {
 } from './engine/pet';
 import {
   completeMemoryRound,
+  completeToyHuntRound,
   isMemoryRoundComplete,
+  isToyHuntRoundComplete,
   leaveMinigame,
   startMemoryRound,
+  startToyHuntRound,
 } from './engine/minigame';
 import { loadSave, persistSave } from './engine/storage';
 import type { Config, EngineState } from './engine/types';
 import { renderHud } from './ui/hud';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom } from './ui/room';
+import { renderToyHunt } from './ui/toy-hunt';
 
 async function main(): Promise<void> {
   const config = (await fetch('config/game.json').then((r) => r.json())) as Config;
@@ -33,18 +37,36 @@ async function main(): Promise<void> {
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
 
   function render(): void {
-    if (state.minigame) {
+    const round = state.minigame;
+    if (round?.kind === 'memory') {
       renderMemoryGame(
         roomRoot,
         state,
         () => {
-          if (state.minigame && isMemoryRoundComplete(state.minigame)) {
+          if (state.minigame?.kind === 'memory' && isMemoryRoundComplete(state.minigame)) {
             completeMemoryRound(state);
           }
           save();
           render();
         },
         () => {
+          save();
+          render();
+        },
+        () => {
+          leaveMinigame(state);
+          save();
+          render();
+        },
+      );
+    } else if (round?.kind === 'toy-hunt') {
+      renderToyHunt(
+        roomRoot,
+        state,
+        () => {
+          if (state.minigame?.kind === 'toy-hunt' && isToyHuntRoundComplete(state.minigame)) {
+            completeToyHuntRound(state);
+          }
           save();
           render();
         },
@@ -73,6 +95,11 @@ async function main(): Promise<void> {
     }
     if (target.dataset.testid === 'open-minigame') {
       startMemoryRound(state, config);
+      save();
+      render();
+    }
+    if (target.dataset.testid === 'open-toy-hunt') {
+      startToyHuntRound(state, config);
       save();
       render();
     }
