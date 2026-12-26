@@ -419,15 +419,15 @@ body {
 }
 
 .closet-overlay-sunglasses {
-  width: 34%;
-  top: 30%;
-  left: 33%;
+  width: 27%;
+  top: 36%;
+  left: 36.5%;
 }
 
 .closet-overlay-shoes {
-  width: 34%;
-  bottom: 4%;
-  left: 33%;
+  width: 24%;
+  bottom: 5%;
+  left: 38%;
 }
 
 .kitten-wrap {
@@ -450,15 +450,15 @@ body {
 }
 
 .kitten-overlay-sunglasses {
-  width: 40%;
-  top: 22%;
-  left: 30%;
+  width: 34%;
+  top: 38%;
+  left: 33%;
 }
 
 .kitten-overlay-shoes {
-  width: 40%;
-  bottom: 2%;
-  left: 30%;
+  width: 30%;
+  bottom: 3%;
+  left: 35%;
 }
 
 .kitten-wrap[data-reacting='true'] {
