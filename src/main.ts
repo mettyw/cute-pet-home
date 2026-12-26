@@ -1,4 +1,4 @@
-import { createEngine, setPaused, tapEgg, tick, toSave } from './engine/engine';
+import { createEngine, giveBottle, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
   completeMemoryRound,
   isMemoryRoundComplete,
@@ -64,6 +64,37 @@ async function main(): Promise<void> {
     }
   });
 
+  let draggingBottle = false;
+  roomRoot.addEventListener('dragstart', (event) => {
+    const target = event.target as HTMLElement;
+    if (target.dataset.testid === 'bottle') {
+      draggingBottle = true;
+      event.dataTransfer?.setData('text/plain', 'bottle');
+    }
+  });
+  roomRoot.addEventListener('dragover', (event) => {
+    if (draggingBottle) event.preventDefault();
+  });
+  roomRoot.addEventListener('drop', (event) => {
+    const target = event.target as HTMLElement;
+    if (draggingBottle && target.dataset.testid === 'hatchling') {
+      event.preventDefault();
+      giveBottle(state);
+      draggingBottle = false;
+      save();
+      render();
+    }
+  });
+  roomRoot.addEventListener('pointerdown', (event) => {
+    // Touch fallback: tapping the bottle feeds the hatchling directly.
+    const target = event.target as HTMLElement;
+    if (target.dataset.testid === 'bottle' && state.babyPromptDue) {
+      giveBottle(state);
+      save();
+      render();
+    }
+  });
+
   document.addEventListener('visibilitychange', () => {
     setPaused(state, document.hidden);
   });
@@ -74,8 +105,13 @@ async function main(): Promise<void> {
     last = now;
     const before = state.stage;
     const tapsBefore = state.eggTapsDone;
+    const promptBefore = state.babyPromptDue;
     tick(state, delta);
-    if (state.stage !== before || state.eggTapsDone !== tapsBefore) {
+    if (
+      state.stage !== before ||
+      state.eggTapsDone !== tapsBefore ||
+      state.babyPromptDue !== promptBefore
+    ) {
       save();
       render();
     }

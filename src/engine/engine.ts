@@ -20,6 +20,11 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       eggDurationSeconds: save.eggDurationSeconds,
       eggTapTarget: save.eggTapTarget,
       lastTapAtSeconds: save.lastTapAtSeconds,
+      babyElapsedSeconds: save.babyElapsedSeconds,
+      babyDurationSeconds: save.babyDurationSeconds,
+      babyFeedTarget: save.babyFeedTarget,
+      babyFeedsDone: save.babyFeedsDone,
+      babyPromptDue: save.babyPromptDue,
       placedFurniture: [...save.placedFurniture],
       paused: false,
       minigame: null,
@@ -28,6 +33,8 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
 
   const [minDuration, maxDuration] = config.egg.durationRangeSeconds;
   const [minTaps, maxTaps] = config.egg.tapCountRange;
+  const [minBaby, maxBaby] = config.baby.durationRangeSeconds;
+  const [minFeeds, maxFeeds] = config.baby.feedCountRange;
 
   return {
     stage: 'egg',
@@ -37,6 +44,11 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     eggDurationSeconds: randomBetween(minDuration, maxDuration),
     eggTapTarget: randomIntBetween(minTaps, maxTaps),
     lastTapAtSeconds: -MIN_TAP_INTERVAL_SECONDS,
+    babyElapsedSeconds: 0,
+    babyDurationSeconds: randomBetween(minBaby, maxBaby),
+    babyFeedTarget: randomIntBetween(minFeeds, maxFeeds),
+    babyFeedsDone: 0,
+    babyPromptDue: false,
     placedFurniture: [...config.starterFurniture],
     paused: false,
     minigame: null,
@@ -53,6 +65,11 @@ export function toSave(state: EngineState): SaveState {
     eggDurationSeconds: state.eggDurationSeconds,
     eggTapTarget: state.eggTapTarget,
     lastTapAtSeconds: state.lastTapAtSeconds,
+    babyElapsedSeconds: state.babyElapsedSeconds,
+    babyDurationSeconds: state.babyDurationSeconds,
+    babyFeedTarget: state.babyFeedTarget,
+    babyFeedsDone: state.babyFeedsDone,
+    babyPromptDue: state.babyPromptDue,
     placedFurniture: [...state.placedFurniture],
   };
 }
@@ -62,13 +79,55 @@ export function setPaused(state: EngineState, paused: boolean): void {
 }
 
 export function tick(state: EngineState, seconds: number): void {
-  if (state.paused || state.stage !== 'egg') return;
-  state.eggElapsedSeconds = Math.min(
-    state.eggElapsedSeconds + seconds,
-    state.eggDurationSeconds,
-  );
-  if (state.eggElapsedSeconds >= state.eggDurationSeconds) {
-    state.stage = 'hatchling';
+  if (state.paused) return;
+
+  if (state.stage === 'egg') {
+    state.eggElapsedSeconds = Math.min(
+      state.eggElapsedSeconds + seconds,
+      state.eggDurationSeconds,
+    );
+    if (state.eggElapsedSeconds >= state.eggDurationSeconds) {
+      state.stage = 'hatchling';
+    }
+    return;
+  }
+
+  if (state.stage === 'hatchling') {
+    // Growth pauses while a bottle prompt is pending; nothing is ever lost.
+    if (state.babyPromptDue) return;
+    state.babyElapsedSeconds = Math.min(
+      state.babyElapsedSeconds + seconds,
+      state.babyDurationSeconds,
+    );
+    maybeShowBottlePrompt(state);
+    if (
+      state.babyElapsedSeconds >= state.babyDurationSeconds &&
+      state.babyFeedsDone >= state.babyFeedTarget
+    ) {
+      state.stage = 'grown';
+    }
+  }
+}
+
+function maybeShowBottlePrompt(state: EngineState): void {
+  if (state.babyPromptDue) return;
+  if (state.babyFeedsDone >= state.babyFeedTarget) return;
+  const feedsDue = state.babyFeedsDone + 1;
+  const dueAt = (state.babyDurationSeconds * feedsDue) / (state.babyFeedTarget + 1);
+  if (state.babyElapsedSeconds >= dueAt) {
+    state.babyPromptDue = true;
+  }
+}
+
+export function giveBottle(state: EngineState): void {
+  if (state.stage !== 'hatchling' || !state.babyPromptDue) return;
+  state.babyFeedsDone += 1;
+  state.babyPromptDue = false;
+  if (
+    state.babyElapsedSeconds >= state.babyDurationSeconds &&
+    state.babyFeedsDone >= state.babyFeedTarget
+  ) {
+    state.stage = 'grown';
   }
 }
 

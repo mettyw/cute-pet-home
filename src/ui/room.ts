@@ -51,6 +51,25 @@ export function renderRoom(root: HTMLElement, state: EngineState): void {
     hatchling.className = 'hatchling';
     hatchling.dataset.testid = 'hatchling';
     room.appendChild(hatchling);
+
+    if (state.babyPromptDue) {
+      const bubble = document.createElement('div');
+      bubble.className = 'prompt-bubble';
+      bubble.dataset.testid = 'bottle-prompt';
+      const bottleIcon = document.createElement('img');
+      bottleIcon.src = 'assets/bottle.svg';
+      bottleIcon.alt = 'Wants the bottle';
+      bubble.appendChild(bottleIcon);
+      room.appendChild(bubble);
+    }
+
+    const bottle = document.createElement('img');
+    bottle.src = 'assets/bottle.svg';
+    bottle.alt = 'Bottle';
+    bottle.className = 'bottle';
+    bottle.dataset.testid = 'bottle';
+    bottle.draggable = true;
+    room.appendChild(bottle);
   }
 
   const minigameButton = document.createElement('button');

@@ -19,6 +19,10 @@ export interface Config {
     durationRangeSeconds: [number, number];
     tapCountRange: [number, number];
   };
+  baby: {
+    durationRangeSeconds: [number, number];
+    feedCountRange: [number, number];
+  };
   memory: {
     toyIds: string[];
   };
@@ -33,6 +37,11 @@ export interface SaveState {
   eggDurationSeconds: number;
   eggTapTarget: number;
   lastTapAtSeconds: number;
+  babyElapsedSeconds: number;
+  babyDurationSeconds: number;
+  babyFeedTarget: number;
+  babyFeedsDone: number;
+  babyPromptDue: boolean;
   placedFurniture: string[];
 }
 
@@ -44,6 +53,11 @@ export interface EngineState {
   eggDurationSeconds: number;
   eggTapTarget: number;
   lastTapAtSeconds: number;
+  babyElapsedSeconds: number;
+  babyDurationSeconds: number;
+  babyFeedTarget: number;
+  babyFeedsDone: number;
+  babyPromptDue: boolean;
   placedFurniture: string[];
   paused: boolean;
   minigame: MinigameRound | null;
