@@ -1,7 +1,14 @@
 import { createEngine, setPaused, tapEgg, tick, toSave } from './engine/engine';
+import {
+  completeMemoryRound,
+  isMemoryRoundComplete,
+  leaveMinigame,
+  startMemoryRound,
+} from './engine/minigame';
 import { loadSave, persistSave } from './engine/storage';
 import type { Config, EngineState } from './engine/types';
 import { renderHud } from './ui/hud';
+import { renderMemoryGame } from './ui/memory';
 import { renderRoom } from './ui/room';
 
 async function main(): Promise<void> {
@@ -12,7 +19,30 @@ async function main(): Promise<void> {
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
 
   function render(): void {
-    renderRoom(roomRoot, state);
+    if (state.minigame) {
+      renderMemoryGame(
+        roomRoot,
+        state,
+        () => {
+          if (state.minigame && isMemoryRoundComplete(state.minigame)) {
+            completeMemoryRound(state);
+          }
+          save();
+          render();
+        },
+        () => {
+          save();
+          render();
+        },
+        () => {
+          leaveMinigame(state);
+          save();
+          render();
+        },
+      );
+    } else {
+      renderRoom(roomRoot, state);
+    }
     renderHud(hudRoot, state);
   }
 
@@ -24,6 +54,11 @@ async function main(): Promise<void> {
     const target = event.target as HTMLElement;
     if (target.dataset.testid === 'egg') {
       tapEgg(state, state.eggElapsedSeconds);
+      save();
+      render();
+    }
+    if (target.dataset.testid === 'open-minigame') {
+      startMemoryRound(state, config);
       save();
       render();
     }

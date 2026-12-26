@@ -1,0 +1,66 @@
+import { dismissWrongPair, flipCard } from '../engine/minigame';
+import type { EngineState, MemoryRound } from '../engine/types';
+
+export function renderMemoryGame(
+  root: HTMLElement,
+  state: EngineState,
+  onCardFlip: () => void,
+  onWrongPairDismissed: () => void,
+  onLeave: () => void,
+): void {
+  const round = state.minigame;
+  if (!round || round.kind !== 'memory') return;
+
+  root.innerHTML = '';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'minigame';
+
+  const title = document.createElement('h2');
+  title.textContent = 'Find the toy pairs!';
+  wrap.appendChild(title);
+
+  const grid = document.createElement('div');
+  grid.className = 'memory-grid';
+  grid.dataset.testid = 'memory-grid';
+
+  round.cards.forEach((toy, index) => {
+    const card = document.createElement('button');
+    card.className = 'memory-card';
+    card.dataset.testid = `card-${index}`;
+    card.dataset.toy = toy;
+    const isUp =
+      round.matched.includes(index) || round.flipped.includes(index);
+    card.dataset.face = isUp ? 'up' : 'down';
+    if (round.wrongPair?.includes(index)) card.dataset.state = 'wrong';
+    if (round.matched.includes(index)) card.dataset.state = 'matched';
+
+    const img = document.createElement('img');
+    img.src = `assets/toys/${toy}.svg`;
+    img.alt = isUp ? toy : 'face-down card';
+    card.appendChild(img);
+
+    card.addEventListener('click', () => {
+      if (round.wrongPair) {
+        dismissWrongPair(state);
+        onWrongPairDismissed();
+        return;
+      }
+      flipCard(state, index);
+      onCardFlip();
+    });
+
+    grid.appendChild(card);
+  });
+
+  wrap.appendChild(grid);
+
+  const leave = document.createElement('button');
+  leave.className = 'leave-button';
+  leave.textContent = 'Back to room';
+  leave.dataset.testid = 'leave-minigame';
+  leave.addEventListener('click', onLeave);
+  wrap.appendChild(leave);
+
+  root.appendChild(wrap);
+}

@@ -53,5 +53,11 @@ export function renderRoom(root: HTMLElement, state: EngineState): void {
     room.appendChild(hatchling);
   }
 
+  const minigameButton = document.createElement('button');
+  minigameButton.className = 'minigame-button';
+  minigameButton.textContent = '🎮 Play';
+  minigameButton.dataset.testid = 'open-minigame';
+  room.appendChild(minigameButton);
+
   root.appendChild(room);
 }

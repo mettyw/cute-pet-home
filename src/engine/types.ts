@@ -1,11 +1,26 @@
 export type PetStage = 'egg' | 'hatchling' | 'grown';
 
+export type MinigameKind = 'memory';
+
+export interface MemoryRound {
+  kind: 'memory';
+  cards: string[];
+  flipped: number[];
+  matched: number[];
+  wrongPair: number[] | null;
+}
+
+export type MinigameRound = MemoryRound;
+
 export interface Config {
   startingCoins: number;
   starterFurniture: string[];
   egg: {
     durationRangeSeconds: [number, number];
     tapCountRange: [number, number];
+  };
+  memory: {
+    toyIds: string[];
   };
 }
 
@@ -31,4 +46,5 @@ export interface EngineState {
   lastTapAtSeconds: number;
   placedFurniture: string[];
   paused: boolean;
+  minigame: MinigameRound | null;
 }

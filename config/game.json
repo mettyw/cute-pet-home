@@ -4,5 +4,8 @@
   "egg": {
     "durationRangeSeconds": [30, 60],
     "tapCountRange": [6, 12]
+  },
+  "memory": {
+    "toyIds": ["ball", "fish", "star", "heart"]
   }
 }

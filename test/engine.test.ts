@@ -17,6 +17,9 @@ const config: Config = {
     durationRangeSeconds: [30, 60],
     tapCountRange: [6, 12],
   },
+  memory: {
+    toyIds: ['ball', 'fish', 'star', 'heart'],
+  },
 };
 
 describe('fresh save', () => {
@@ -55,8 +58,7 @@ describe('config-driven values', () => {
       startingCoins: 5,
       starterFurniture: ['hammock'],
       egg: { durationRangeSeconds: [10, 10], tapCountRange: [3, 3] },
-    };
-    const state = createEngine(otherConfig, null);
+    };    const state = createEngine(otherConfig, null);
     expect(state.coins).toBe(5);
     expect(state.placedFurniture).toEqual(['hammock']);
     expect(state.eggDurationSeconds).toBe(10);
