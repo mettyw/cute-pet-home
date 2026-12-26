@@ -22,6 +22,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       lastTapAtSeconds: save.lastTapAtSeconds,
       placedFurniture: [...save.placedFurniture],
       paused: false,
+      minigame: null,
     };
   }
 
@@ -38,6 +39,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     lastTapAtSeconds: -MIN_TAP_INTERVAL_SECONDS,
     placedFurniture: [...config.starterFurniture],
     paused: false,
+    minigame: null,
   };
 }
 
