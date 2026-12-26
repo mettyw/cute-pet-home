@@ -85,11 +85,24 @@ export function renderRoom(
   }
 
   if (state.stage === 'grown') {
-    const kitten = document.createElement('img');
-    kitten.src = 'assets/kitten.svg';
-    kitten.alt = `${state.petName || 'Kitten'} the kitten`;
-    kitten.className = 'kitten';
+    const kitten = document.createElement('div');
+    kitten.className = 'kitten-wrap';
     kitten.dataset.testid = 'kitten';
+
+    const body = document.createElement('img');
+    body.src = 'assets/kitten.svg';
+    body.alt = `${state.petName || 'Kitten'} the kitten`;
+    body.className = 'kitten';
+    kitten.appendChild(body);
+
+    for (const outfitId of state.equippedOutfits) {
+      const overlay = document.createElement('img');
+      overlay.src = `assets/outfits/${outfitId}.svg`;
+      overlay.alt = outfitId;
+      overlay.className = `kitten-overlay kitten-overlay-${outfitId}`;
+      kitten.appendChild(overlay);
+    }
+
     kitten.style.left = `${state.petPosition.x}%`;
     kitten.style.top = `${state.petPosition.y}%`;
     if (state.petReactionUntil > 0) kitten.dataset.reacting = 'true';
@@ -101,7 +114,6 @@ export function renderRoom(
         kitten.style.top = `${item.position.y - 8}%`;
       }
     }
-    kitten.draggable = true;
     room.appendChild(kitten);
 
     if (!state.petName) {
@@ -135,6 +147,14 @@ export function renderRoom(
   shopButton.textContent = '🛍️ Shop';
   shopButton.dataset.testid = 'open-catalog';
   room.appendChild(shopButton);
+
+  if (state.stage === 'grown') {
+    const closetButton = document.createElement('button');
+    closetButton.className = 'minigame-button closet-button';
+    closetButton.textContent = '👗 Closet';
+    closetButton.dataset.testid = 'open-closet';
+    room.appendChild(closetButton);
+  }
 
   root.appendChild(room);
 }

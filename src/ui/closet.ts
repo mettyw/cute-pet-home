@@ -1,0 +1,87 @@
+import { equipOutfit } from '../engine/shop';
+import type { Config, EngineState } from '../engine/types';
+
+export function renderCloset(
+  root: HTMLElement,
+  state: EngineState,
+  config: Config,
+  onBuy: (id: string) => void,
+  onLeave: () => void,
+): void {
+  root.innerHTML = '';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'minigame closet';
+
+  const title = document.createElement('h2');
+  title.textContent = `${state.petName || 'Your kitten'}'s closet`;
+  wrap.appendChild(title);
+
+  const stage = document.createElement('div');
+  stage.className = 'closet-stage';
+  stage.dataset.testid = 'closet-stage';
+
+  const kitten = document.createElement('img');
+  kitten.src = 'assets/kitten.svg';
+  kitten.alt = 'Your kitten up close';
+  kitten.className = 'closet-kitten';
+  stage.appendChild(kitten);
+
+  for (const outfitId of state.equippedOutfits) {
+    const overlay = document.createElement('img');
+    overlay.src = `assets/outfits/${outfitId}.svg`;
+    overlay.alt = outfitId;
+    overlay.className = `closet-overlay closet-overlay-${outfitId}`;
+    overlay.dataset.testid = `wearing-${outfitId}`;
+    stage.appendChild(overlay);
+  }
+
+  wrap.appendChild(stage);
+
+  const outfits = config.catalog.filter((item) => item.kind === 'outfit');
+  const grid = document.createElement('div');
+  grid.className = 'catalog-grid';
+  grid.dataset.testid = 'closet-grid';
+
+  for (const item of outfits) {
+    const card = document.createElement('div');
+    card.className = 'catalog-card';
+    card.dataset.testid = `closet-${item.id}`;
+
+    const img = document.createElement('img');
+    img.src = `assets/outfits/${item.id}.svg`;
+    img.alt = item.id;
+    card.appendChild(img);
+
+    const owned = state.ownedItems.includes(item.id);
+    const worn = state.equippedOutfits.includes(item.id);
+
+    const action = document.createElement('button');
+    if (!owned) {
+      action.textContent = `Buy 🪙 ${item.price}`;
+      action.disabled = state.coins < item.price;
+      action.addEventListener('click', () => onBuy(item.id));
+    } else {
+      action.textContent = worn ? 'Take off' : 'Wear';
+      action.addEventListener('click', () => {
+        equipOutfit(state, item.id);
+        onLeave();
+      });
+    }
+    action.dataset.testid = `closet-action-${item.id}`;
+    card.appendChild(action);
+
+    grid.appendChild(card);
+  }
+
+  wrap.appendChild(grid);
+
+  const leave = document.createElement('button');
+  leave.className = 'leave-button';
+  leave.textContent = 'Back to room';
+  leave.dataset.testid = 'leave-closet';
+  leave.addEventListener('click', onLeave);
+  wrap.appendChild(leave);
+
+  root.appendChild(wrap);
+}

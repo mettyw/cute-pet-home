@@ -37,6 +37,8 @@ const config: Config = {
   catalog: [
     { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
     { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
+    { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
+    { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
   ],
 };
 

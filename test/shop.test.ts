@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEngine, toSave } from '../src/engine/engine';
-import { buyItem, placeRoomItem, removeRoomItem } from '../src/engine/shop';
+import { buyItem, equipOutfit, placeRoomItem, removeRoomItem } from '../src/engine/shop';
 import type { Config } from '../src/engine/types';
 
 const config: Config = {
@@ -18,6 +18,8 @@ const config: Config = {
   catalog: [
     { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
     { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
+    { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
+    { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
   ],
 };
 
@@ -112,5 +114,47 @@ describe('persistence', () => {
     const restored = createEngine(config, toSave(state));
     expect(restored.ownedItems).toEqual(['sofa']);
     expect(restored.placedFurniture).not.toContain('sofa');
+  });
+});
+
+describe('outfits', () => {
+  it('buys an outfit without placing it in the room', () => {
+    const state = stateWithCoins(2);
+    expect(buyItem(state, config, 'sunglasses')).toBe(true);
+    expect(state.ownedItems).toContain('sunglasses');
+    expect(state.placedFurniture).not.toContain('sunglasses');
+  });
+
+  it('equips and unequips an owned outfit at no cost', () => {
+    const state = stateWithCoins(2);
+    buyItem(state, config, 'sunglasses');
+    const coinsBefore = state.coins;
+    expect(equipOutfit(state, 'sunglasses')).toBe(true);
+    expect(state.equippedOutfits).toEqual(['sunglasses']);
+    expect(equipOutfit(state, 'sunglasses')).toBe(true);
+    expect(state.equippedOutfits).toEqual([]);
+    expect(state.coins).toBe(coinsBefore);
+  });
+
+  it('cannot equip an unowned outfit', () => {
+    const state = stateWithCoins(0);
+    expect(equipOutfit(state, 'sunglasses')).toBe(false);
+  });
+
+  it('can wear sunglasses and shoes at the same time', () => {
+    const state = stateWithCoins(2);
+    buyItem(state, config, 'sunglasses');
+    buyItem(state, config, 'shoes');
+    equipOutfit(state, 'sunglasses');
+    equipOutfit(state, 'shoes');
+    expect(state.equippedOutfits).toEqual(['sunglasses', 'shoes']);
+  });
+
+  it('equipped outfits persist across a save round-trip', () => {
+    const state = stateWithCoins(2);
+    buyItem(state, config, 'sunglasses');
+    equipOutfit(state, 'sunglasses');
+    const restored = createEngine(config, toSave(state));
+    expect(restored.equippedOutfits).toEqual(['sunglasses']);
   });
 });

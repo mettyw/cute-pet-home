@@ -23,6 +23,7 @@ import { loadSave, persistSave } from './engine/storage';
 import { buyItem, placeRoomItem, removeRoomItem } from './engine/shop';
 import type { Config, EngineState } from '../src/engine/types';
 import { renderCatalog } from './ui/catalog';
+import { renderCloset } from './ui/closet';
 import { renderHud } from './ui/hud';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom } from './ui/room';
@@ -42,6 +43,7 @@ async function main(): Promise<void> {
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
 
   let showCatalog = false;
+  let showCloset = false;
 
   function render(): void {
     const round = state.minigame;
@@ -79,6 +81,21 @@ async function main(): Promise<void> {
         },
         () => {
           leaveMinigame(state);
+          save();
+          render();
+        },
+      );
+    } else if (showCloset) {
+      renderCloset(
+        roomRoot,
+        state,
+        config,
+        (id) => {
+          buyItem(state, config, id);
+          save();
+          render();
+        },
+        () => {
           save();
           render();
         },
@@ -144,6 +161,15 @@ async function main(): Promise<void> {
       showCatalog = true;
       render();
     }
+    if (target.dataset.testid === 'open-closet') {
+      showCloset = true;
+      render();
+    }
+    if (target.dataset.testid === 'leave-closet') {
+      showCloset = false;
+      save();
+      render();
+    }
   });
 
   let draggingBottle = false;
@@ -197,7 +223,8 @@ async function main(): Promise<void> {
   let draggingKitten = false;
   roomRoot.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
-    if (target.dataset.testid === 'kitten') {
+    const wrap = target.closest('[data-testid="kitten"]');
+    if (wrap) {
       draggingKitten = true;
       event.dataTransfer?.setData('text/plain', 'kitten');
     }
