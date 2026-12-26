@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createEngine,
+  randomIntBetween,
+  setPaused,
+  tapEgg,
+  tick,
+  toSave,
+} from '../src/engine/engine';
+import { loadSave, persistSave } from '../src/engine/storage';
+import type { Config } from '../src/engine/types';
+
+const config: Config = {
+  startingCoins: 1,
+  starterFurniture: ['bed', 'rug', 'window', 'toy'],
+  egg: {
+    durationRangeSeconds: [30, 60],
+    tapCountRange: [6, 12],
+  },
+};
+
+describe('fresh save', () => {
+  it('starts in the egg stage with the configured starting coins', () => {
+    const state = createEngine(config, null);
+    expect(state.stage).toBe('egg');
+    expect(state.coins).toBe(config.startingCoins);
+  });
+
+  it('places the configured starter furniture', () => {
+    const state = createEngine(config, null);
+    expect(state.placedFurniture).toEqual(config.starterFurniture);
+  });
+
+  it('draws the egg duration within the configured range', () => {
+    for (let i = 0; i < 50; i++) {
+      const state = createEngine(config, null);
+      expect(state.eggDurationSeconds).toBeGreaterThanOrEqual(30);
+      expect(state.eggDurationSeconds).toBeLessThanOrEqual(60);
+    }
+  });
+
+  it('draws the tap target within the configured range', () => {
+    for (let i = 0; i < 50; i++) {
+      const state = createEngine(config, null);
+      expect(state.eggTapTarget).toBeGreaterThanOrEqual(6);
+      expect(state.eggTapTarget).toBeLessThanOrEqual(12);
+    }
+  });
+});
+
+describe('config-driven values', () => {
+  it('uses a different config when provided', () => {
+    const otherConfig: Config = {
+      ...config,
+      startingCoins: 5,
+      starterFurniture: ['hammock'],
+      egg: { durationRangeSeconds: [10, 10], tapCountRange: [3, 3] },
+    };
+    const state = createEngine(otherConfig, null);
+    expect(state.coins).toBe(5);
+    expect(state.placedFurniture).toEqual(['hammock']);
+    expect(state.eggDurationSeconds).toBe(10);
+    expect(state.eggTapTarget).toBe(3);
+  });
+});
+
+describe('egg timer', () => {
+  it('advances with ticks and hatches at the drawn duration', () => {
+    const state = createEngine(config, null);
+    state.eggDurationSeconds = 30;
+    tick(state, 29);
+    expect(state.stage).toBe('egg');
+    tick(state, 1);
+    expect(state.stage).toBe('hatchling');
+  });
+
+  it('does not advance while paused', () => {
+    const state = createEngine(config, null);
+    setPaused(state, true);
+    tick(state, 100);
+    expect(state.eggElapsedSeconds).toBe(0);
+    expect(state.stage).toBe('egg');
+  });
+
+  it('stops ticking once hatched', () => {
+    const state = createEngine(config, null);
+    state.eggDurationSeconds = 1;
+    tick(state, 5);
+    expect(state.stage).toBe('hatchling');
+  });
+});
+
+describe('egg taps', () => {
+  it('counts deliberate taps up to the target', () => {
+    const state = createEngine(config, null);
+    state.eggTapTarget = 3;
+    tapEgg(state);
+    tapEgg(state);
+    tapEgg(state);
+    expect(state.eggTapsDone).toBe(3);
+  });
+
+  it('never counts past the target', () => {
+    const state = createEngine(config, null);
+    state.eggTapTarget = 2;
+    for (let i = 0; i < 10; i++) tapEgg(state);
+    expect(state.eggTapsDone).toBe(2);
+  });
+
+  it('ignores taps outside the egg stage', () => {
+    const state = createEngine(config, null);
+    state.eggDurationSeconds = 0;
+    tick(state, 1);
+    tapEgg(state);
+    expect(state.eggTapsDone).toBe(0);
+  });
+});
+
+describe('save round-trip', () => {
+  it('persists and restores engine state', () => {
+    const state = createEngine(config, null);
+    state.eggDurationSeconds = 42;
+    state.eggTapTarget = 9;
+    tick(state, 10);
+    tapEgg(state);
+    tapEgg(state);
+
+    const save = toSave(state);
+    const restored = createEngine(config, save);
+    expect(restored).toMatchObject({
+      stage: 'egg',
+      coins: state.coins,
+      eggElapsedSeconds: 10,
+      eggTapsDone: 2,
+      eggDurationSeconds: 42,
+      eggTapTarget: 9,
+      placedFurniture: state.placedFurniture,
+    });
+  });
+
+  it('does not redraw random values when restoring', () => {
+    const state = createEngine(config, null);
+    const save = toSave(state);
+    const restored = createEngine(config, save);
+    expect(restored.eggDurationSeconds).toBe(state.eggDurationSeconds);
+    expect(restored.eggTapTarget).toBe(state.eggTapTarget);
+  });
+});
+
+describe('storage', () => {
+  function makeStorage(): Storage {
+    const map = new Map<string, string>();
+    return {
+      get length() {
+        return map.size;
+      },
+      clear: () => map.clear(),
+      getItem: (k: string) => map.get(k) ?? null,
+      key: (i: number) => [...map.keys()][i] ?? null,
+      removeItem: (k: string) => void map.delete(k),
+      setItem: (k: string, v: string) => void map.set(k, v),
+    } as Storage;
+  }
+
+  it('round-trips a save through storage', () => {
+    const storage = makeStorage();
+    const state = createEngine(config, null);
+    persistSave(storage, toSave(state));
+    const loaded = loadSave(storage);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.coins).toBe(state.coins);
+  });
+
+  it('returns null for a missing or corrupt save', () => {
+    const storage = makeStorage();
+    expect(loadSave(storage)).toBeNull();
+    storage.setItem('kitten-game-save', 'not json');
+    expect(loadSave(storage)).toBeNull();
+  });
+
+  it('rejects saves with an unknown version', () => {
+    const storage = makeStorage();
+    storage.setItem('kitten-game-save', JSON.stringify({ version: 99 }));
+    expect(loadSave(storage)).toBeNull();
+  });
+});
+
+describe('randomIntBetween', () => {
+  it('stays within bounds inclusive', () => {
+    for (let i = 0; i < 100; i++) {
+      const value = randomIntBetween(2, 5);
+      expect(value).toBeGreaterThanOrEqual(2);
+      expect(value).toBeLessThanOrEqual(5);
+    }
+  });
+});
