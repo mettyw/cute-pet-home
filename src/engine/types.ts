@@ -17,6 +17,7 @@ export interface SaveState {
   eggTapsDone: number;
   eggDurationSeconds: number;
   eggTapTarget: number;
+  lastTapAtSeconds: number;
   placedFurniture: string[];
 }
 
@@ -27,6 +28,7 @@ export interface EngineState {
   eggTapsDone: number;
   eggDurationSeconds: number;
   eggTapTarget: number;
+  lastTapAtSeconds: number;
   placedFurniture: string[];
   paused: boolean;
 }

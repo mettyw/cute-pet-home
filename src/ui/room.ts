@@ -7,6 +7,8 @@ const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string 
   toy: { x: '72%', y: '70%', width: '14%' },
 };
 
+const EGG_CRACK_STAGES = 4;
+
 export function renderRoom(root: HTMLElement, state: EngineState): void {
   root.innerHTML = '';
 
@@ -33,7 +35,22 @@ export function renderRoom(root: HTMLElement, state: EngineState): void {
     egg.src = 'assets/egg.svg';
     egg.alt = 'Starter Egg';
     egg.className = 'egg';
+    egg.dataset.testid = 'egg';
+    const crackStage = Math.min(
+      Math.floor((state.eggTapsDone / state.eggTapTarget) * EGG_CRACK_STAGES),
+      EGG_CRACK_STAGES,
+    );
+    if (crackStage > 0) egg.dataset.cracks = String(crackStage);
     room.appendChild(egg);
+  }
+
+  if (state.stage === 'hatchling') {
+    const hatchling = document.createElement('img');
+    hatchling.src = 'assets/hatchling.svg';
+    hatchling.alt = 'Hatchling in its broken shell';
+    hatchling.className = 'hatchling';
+    hatchling.dataset.testid = 'hatchling';
+    room.appendChild(hatchling);
   }
 
   root.appendChild(room);

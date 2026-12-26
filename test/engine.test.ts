@@ -94,16 +94,16 @@ describe('egg taps', () => {
   it('counts deliberate taps up to the target', () => {
     const state = createEngine(config, null);
     state.eggTapTarget = 3;
-    tapEgg(state);
-    tapEgg(state);
-    tapEgg(state);
+    tapEgg(state, 0);
+    tapEgg(state, 1);
+    tapEgg(state, 2);
     expect(state.eggTapsDone).toBe(3);
   });
 
   it('never counts past the target', () => {
     const state = createEngine(config, null);
     state.eggTapTarget = 2;
-    for (let i = 0; i < 10; i++) tapEgg(state);
+    for (let i = 0; i < 10; i++) tapEgg(state, i);
     expect(state.eggTapsDone).toBe(2);
   });
 
@@ -111,8 +111,26 @@ describe('egg taps', () => {
     const state = createEngine(config, null);
     state.eggDurationSeconds = 0;
     tick(state, 1);
-    tapEgg(state);
+    tapEgg(state, 5);
     expect(state.eggTapsDone).toBe(0);
+  });
+
+  it('ignores rapid tapping between deliberate taps', () => {
+    const state = createEngine(config, null);
+    state.eggTapTarget = 6;
+    // Ten frantic taps within the same second count as one deliberate tap.
+    for (let i = 0; i < 10; i++) tapEgg(state, 0.1 * i);
+    expect(state.eggTapsDone).toBe(1);
+    // A tap after the interval passes counts again.
+    tapEgg(state, 1.5);
+    expect(state.eggTapsDone).toBe(2);
+  });
+
+  it('round-trips the last tap time through a save', () => {
+    const state = createEngine(config, null);
+    tapEgg(state, 3);
+    const restored = createEngine(config, toSave(state));
+    expect(restored.lastTapAtSeconds).toBe(3);
   });
 });
 
@@ -122,8 +140,8 @@ describe('save round-trip', () => {
     state.eggDurationSeconds = 42;
     state.eggTapTarget = 9;
     tick(state, 10);
-    tapEgg(state);
-    tapEgg(state);
+    tapEgg(state, 10);
+    tapEgg(state, 11);
 
     const save = toSave(state);
     const restored = createEngine(config, save);

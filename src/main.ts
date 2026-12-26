@@ -1,4 +1,4 @@
-import { createEngine, setPaused, tick, toSave } from './engine/engine';
+import { createEngine, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import { loadSave, persistSave } from './engine/storage';
 import type { Config, EngineState } from './engine/types';
 import { renderHud } from './ui/hud';
@@ -20,6 +20,15 @@ async function main(): Promise<void> {
     persistSave(localStorage, toSave(state));
   }
 
+  roomRoot.addEventListener('pointerdown', (event) => {
+    const target = event.target as HTMLElement;
+    if (target.dataset.testid === 'egg') {
+      tapEgg(state, state.eggElapsedSeconds);
+      save();
+      render();
+    }
+  });
+
   document.addEventListener('visibilitychange', () => {
     setPaused(state, document.hidden);
   });
@@ -29,8 +38,9 @@ async function main(): Promise<void> {
     const delta = (now - last) / 1000;
     last = now;
     const before = state.stage;
+    const tapsBefore = state.eggTapsDone;
     tick(state, delta);
-    if (state.stage !== before) {
+    if (state.stage !== before || state.eggTapsDone !== tapsBefore) {
       save();
       render();
     }
