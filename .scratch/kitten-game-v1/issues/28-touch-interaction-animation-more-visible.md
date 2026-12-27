@@ -17,3 +17,5 @@
 - Note: ticket 33 (done) now switches the kitten to the very-happy face (closed smiling eyes + sparkles) on tap, so the eye-change part is largely covered; the remaining work is the more pronounced tail wiggle during the reaction.
 
 - Update: the kitten SVG now has `.paw-l` / `.paw-r` groups and a walk cycle (ticket 38), and the tail is a single clean curved shape. The remaining work is a more pronounced tail wiggle during the tap reaction (e.g. a dedicated reaction animation on `.tail` while `data-reacting='true'`).
+
+- Update: the happy and super-happy expressions were refined (ticket 33 follow-up) and the pet now stays neutral while a desire is active; the remaining work is still the pronounced tail wiggle on tap.

@@ -16,3 +16,5 @@
 ## Comments
 
 - Note: ticket 30 removes the toy-hunt minigame, so the reward animation only needs to cover the memory game (and any future minigame such as ticket 31's cannon).
+
+- Update: ticket 31 added the cannon minigame, so the reward animation should cover both memory and cannon completions.
