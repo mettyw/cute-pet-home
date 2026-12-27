@@ -760,7 +760,7 @@ describe('item desires', () => {
     const other = desired?.kind === 'item' && desired.itemId === 'sofa' ? 'trampoline' : 'sofa';
     startPetInteraction(state, config, other, 30);
     expect(state.petDesire).toEqual(desired);
-    expect(state.petExpression).toBe('very-happy');
+    expect(state.petExpression).toBe('neutral');
   });
 
   it('stays neutral while an item desire is active', () => {
@@ -773,5 +773,51 @@ describe('item desires', () => {
       random.mockRestore();
     }
     expect(state.petExpression).toBe('neutral');
+  });
+});
+
+describe('desire expression rules', () => {
+  function stateWithSofa() {
+    const state = grownState();
+    state.ownedItems.push('sofa');
+    state.placedFurniture.push('sofa');
+    return state;
+  }
+
+  it('does not become very happy from a tap while a desire is active', () => {
+    const state = stateWithSofa();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    petReaction(state, config, 30);
+    expect(state.petExpression).toBe('neutral');
+  });
+
+  it('does not become super happy from a snack while an item desire is active', () => {
+    const state = stateWithSofa();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    feedSnack(state, config, 30);
+    expect(state.petDesire).not.toBeNull();
+    expect(state.petExpression).toBe('neutral');
+  });
+
+  it('does not start a desire while the pet is interacting with an item', () => {
+    const state = stateWithSofa();
+    startPetInteraction(state, config, 'sofa', 0);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petDesire).toBeNull();
   });
 });

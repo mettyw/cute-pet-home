@@ -65,12 +65,16 @@ export function petReaction(state: EngineState, config: Config, nowSeconds: numb
 
 export function showVeryHappy(state: EngineState, config: Config, nowSeconds: number): void {
   if (state.stage !== 'grown') return;
+  // A pet with an active desire stays neutral until the desire is satisfied.
+  if (state.petDesire) return;
   state.petExpression = 'very-happy';
   state.petExpressionUntil = nowSeconds + config.pet.veryHappySeconds;
 }
 
 export function showSuperHappy(state: EngineState, config: Config, nowSeconds: number): void {
   if (state.stage !== 'grown') return;
+  // A pet with an active desire stays neutral until the desire is satisfied.
+  if (state.petDesire) return;
   state.petExpression = 'super-happy';
   state.petExpressionUntil = nowSeconds + config.pet.superHappySeconds;
 }
@@ -97,6 +101,8 @@ export function updatePetDesire(
     return;
   }
   if (nowSeconds < state.petDesireNextAt) return;
+  // No new desire while the pet is already busy interacting with an item.
+  if (state.petInteraction) return;
   const candidates = itemDesireCandidates(state, config);
   const roll = Math.random();
   if (roll < config.pet.snackCravingChance) {
@@ -130,9 +136,12 @@ export function feedSnack(state: EngineState, config: Config, nowSeconds: number
     showSuperHappy(state, config, nowSeconds);
     return true;
   }
-  // A snack without a craving is still eaten, but only makes the pet happy.
-  state.petExpression = 'happy';
-  state.petExpressionUntil = nowSeconds + config.pet.veryHappySeconds;
+  // A snack without a craving is still eaten, but only makes the pet happy —
+  // unless another desire is active, in which case the pet stays neutral.
+  if (!state.petDesire) {
+    state.petExpression = 'happy';
+    state.petExpressionUntil = nowSeconds + config.pet.veryHappySeconds;
+  }
   return true;
 }
 
