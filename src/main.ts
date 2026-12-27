@@ -234,8 +234,15 @@ async function main(): Promise<void> {
     }
   });
 
+  // Frame clock: reset when the page becomes visible again so the first frame
+  // after a hidden period does not feed the entire hidden duration into the
+  // stage timers at once (no timer catch-up).
+  let last = performance.now();
   document.addEventListener('visibilitychange', () => {
     setPaused(state, document.hidden);
+    if (!document.hidden) {
+      last = performance.now();
+    }
   });
 
   let draggingKitten = false;
@@ -265,9 +272,10 @@ async function main(): Promise<void> {
     }
   });
 
-  let last = performance.now();
   function frame(now: number): void {
-    const delta = (now - last) / 1000;
+    // Clamp the time step so a hidden tab (or clock skew) cannot fast-forward
+    // stage timers: negative deltas become 0, gaps are capped at 0.25s.
+    const delta = Math.min(Math.max((now - last) / 1000, 0), 0.25);
     last = now;
     elapsed += delta;
     const before = state.stage;
