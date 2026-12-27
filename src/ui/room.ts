@@ -189,7 +189,7 @@ export function renderRoom(
 
   const minigameButton = document.createElement('button');
   minigameButton.className = 'minigame-button';
-  minigameButton.textContent = '🎮';
+  minigameButton.innerHTML = '<img src="assets/icons/play.svg" alt="" />';
   minigameButton.title = translate(language, 'play');
   minigameButton.setAttribute('aria-label', translate(language, 'play'));
   minigameButton.dataset.testid = 'open-minigame';
@@ -197,7 +197,7 @@ export function renderRoom(
 
   const shopButton = document.createElement('button');
   shopButton.className = 'minigame-button';
-  shopButton.textContent = '🛍️';
+  shopButton.innerHTML = '<img src="assets/icons/shop.svg" alt="" />';
   shopButton.title = translate(language, 'shop');
   shopButton.setAttribute('aria-label', translate(language, 'shop'));
   shopButton.dataset.testid = 'open-catalog';
@@ -206,7 +206,7 @@ export function renderRoom(
   if (state.stage === 'grown') {
     const closetButton = document.createElement('button');
     closetButton.className = 'minigame-button';
-    closetButton.textContent = '👗';
+    closetButton.innerHTML = '<img src="assets/icons/closet.svg" alt="" />';
     closetButton.title = translate(language, 'closet');
     closetButton.setAttribute('aria-label', translate(language, 'closet'));
     closetButton.dataset.testid = 'open-closet';
