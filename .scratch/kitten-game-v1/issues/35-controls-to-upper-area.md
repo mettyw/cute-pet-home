@@ -4,14 +4,17 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The Play, Seek, Shop, and Closet buttons sit in the upper part of the room (above the room's vertical center), clear of the walkable floor area
-- [ ] The room-prompt cards sit in the upper part of the room, clear of the walkable floor area
-- [ ] The pet name label (and the "Name your kitten" button) render in the top row next to the coins, not inside the room
-- [ ] Tapping the name label still renames the pet; the rename flow is unchanged
-- [ ] The bottle (drag source for feeding) stays in the room as a game piece; it is not a button or display
-- [ ] No control overlaps the window or other furniture at phone or desktop sizes
-- [ ] Build and existing test suite pass with no regressions
+- [x] The Play, Seek, Shop, and Closet buttons sit in the upper part of the room (above the room's vertical center), clear of the walkable floor area
+- [x] The room-prompt cards sit in the upper part of the room, clear of the walkable floor area
+- [x] The pet name label (and the "Name your kitten" button) render in the top row next to the coins, not inside the room
+- [x] Tapping the name label still renames the pet; the rename flow is unchanged
+- [x] The bottle (drag source for feeding) stays in the room as a game piece; it is not a button or display
+- [x] No control overlaps the window or other furniture at phone or desktop sizes
+- [x] Build and existing test suite pass with no regressions
 
 ## Comments
+
+- Implemented in `427ecc1` (ad-hoc ticket, implemented and reviewed directly by the coordinator): buttons stack upper-left (Play 4%, Seek 15%, Shop 26%, Closet 37% from top); prompt cards stack upper-right below the window; name label moved into the HUD row next to the coins (`renderHud` gains `onRenamePet`, `renderRoom` drops it).
+- Review finding fixed during implementation: at phone width the nowrap prompt cards (290px) overlapped the Shop button and would have blocked taps. Cards now cap at 14rem with wrapping text; the e2e test asserts card↔button non-overlap at both phone and desktop sizes. Verified by measuring real element boxes at 390×844 and 1280×720.
