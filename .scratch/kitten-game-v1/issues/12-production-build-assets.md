@@ -4,10 +4,13 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The production build output contains every picture and the gameplay config
-- [ ] Opening the built app shows the room with the starter furniture and egg; the browser console shows no failed requests
-- [ ] The dev server behaves exactly as before
+- [x] The production build output contains every picture and the gameplay config
+- [x] Opening the built app shows the room with the starter furniture and egg; the browser console shows no failed requests
+- [x] The dev server behaves exactly as before
 
 ## Comments
+
+- Implemented in `e15052a` (subagent fix, reviewed directly): `assets/` and `config/` moved into `public/` via `git mv`; `src/style.css` background URL updated to the absolute `/assets/room.svg` (same effective URL); e2e spec reads config from `public/config/game.json`.
+- Verified by the coordinator against `vite preview`: dist contains all 17 SVGs and `config/game.json`; the built app renders the room with all 4 starter furniture items and the egg; 0 console errors, 0 failed requests. `tsc --noEmit` clean; 84 engine + 9 e2e tests pass on the dev server.
