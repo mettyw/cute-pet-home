@@ -48,6 +48,16 @@ This document is the design system for the game's SVG art. Every asset under `pu
 - Highlights: white ellipses at `opacity` 0.5–0.85, top-left light source.
 - No text in assets.
 
+## UI shadows (buttons and labels)
+
+Every interactive button and label must stand out from the room background with a soft shadow:
+
+- **Buttons and pill labels** (action buttons, pet name, language selector, prompt cards): a 2–3px solid bottom edge in the border color plus a soft drop shadow, e.g. `box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18)`.
+- **Pressed state**: the solid edge shrinks to 1px and the element moves down 2px.
+- **Text on the background** (coins): a subtle `text-shadow: 0 1px 2px rgba(107, 58, 78, 0.25)`.
+- **Bubbles** (prompt, desire, egg hint): a soft drop shadow `0 3px 8px rgba(107, 58, 78, 0.18)`.
+- Shadow color is always a translucent plum (`rgba(107, 58, 78, …)`), never black.
+
 ## Required structure (do not break)
 
 - **Kitten** (`kitten.svg`): keep the anchors and class names documented in `docs/layout-scheme.md` — `.tail`, `.paw-l`, `.paw-r`, `.ear-l`, `.ear-r`, `.eye`, `.face.face-neutral`, `.face.face-happy`, `.face.face-very-happy`, `.face.face-super-happy`. Outfit overlays depend on the eye and paw positions.
