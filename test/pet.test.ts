@@ -211,14 +211,17 @@ describe('item interactions', () => {
     const state = grownWithSofa();
     expect(startPetInteraction(state, config, 'sofa', 10)).toBe(true);
     expect(state.petInteraction?.item).toBe('sofa');
+    expect(state.petPosition).toEqual({ x: 74, y: 58 });
     expect(isPetInteracting(state, 10.5)).toBe(true);
   });
 
   it('ends after a short window and wandering resumes', () => {
     const state = grownWithSofa();
     startPetInteraction(state, config, 'sofa', 10);
+    const interactionPosition = { ...state.petPosition };
     expect(endPetInteractionIfDue(state, 12.1)).toBe(true);
     expect(state.petInteraction).toBeNull();
+    expect(state.petPosition).toEqual(interactionPosition);
     expect(isPetInteracting(state, 12.1)).toBe(false);
   });
 
