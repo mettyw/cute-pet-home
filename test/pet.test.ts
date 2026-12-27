@@ -694,6 +694,19 @@ describe('item desires', () => {
     expect(state.petExpression).toBe('neutral');
   });
 
+  it('starts a cookie desire even when no items are owned or placed', () => {
+    const state = grownState();
+    expect(state.ownedItems).toEqual([]);
+    expect(state.placedFurniture).toEqual(config.starterFurniture);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petDesire).toEqual({ kind: 'snack' });
+  });
+
   it('does not start an item desire without a placed interaction item', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
