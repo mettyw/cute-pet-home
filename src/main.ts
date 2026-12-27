@@ -284,6 +284,12 @@ async function main(): Promise<void> {
     const positionBefore = { ...state.petPosition };
     tick(state, delta);
 
+    // A kitten that grows up mid-session gets its default name immediately,
+    // so it is never shown nameless until the next reload.
+    if (state.stage === 'grown' && before !== 'grown' && !state.petName) {
+      state.petName = pickDefaultName(config);
+    }
+
     if (state.stage === 'grown' && !state.paused) {
       if (state.petInteraction) {
         if (endPetInteractionIfDue(state, elapsed)) {
