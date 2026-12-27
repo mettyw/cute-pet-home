@@ -57,9 +57,34 @@ export function movePetToward(
   setPetPosition(state, nextX, nextY);
 }
 
-export function petReaction(state: EngineState, nowSeconds: number, duration: number): void {
+export function petReaction(state: EngineState, config: Config, nowSeconds: number): void {
   if (state.stage !== 'grown') return;
-  state.petReactionUntil = nowSeconds + duration;
+  state.petReactionUntil = nowSeconds + config.pet.reactionSeconds;
+  showVeryHappy(state, config, nowSeconds);
+}
+
+export function showVeryHappy(state: EngineState, config: Config, nowSeconds: number): void {
+  if (state.stage !== 'grown') return;
+  state.petExpression = 'very-happy';
+  state.petExpressionUntil = nowSeconds + config.pet.veryHappySeconds;
+}
+
+export function updatePetExpression(
+  state: EngineState,
+  config: Config,
+  nowSeconds: number,
+): void {
+  if (state.stage !== 'grown') return;
+  if (state.petExpression === 'very-happy') {
+    if (nowSeconds < state.petExpressionUntil) return;
+    state.petExpression = 'neutral';
+    state.petExpressionUntil = 0;
+    state.petExpressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
+    return;
+  }
+  if (nowSeconds < state.petExpressionNextChangeAt) return;
+  state.petExpression = Math.random() < config.pet.happyChance ? 'happy' : 'neutral';
+  state.petExpressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
 }
 
 export function isPetReacting(state: EngineState, nowSeconds: number): boolean {
@@ -111,6 +136,7 @@ export function startPetInteraction(
   if (!spot) return false;
   state.petPosition = spot;
   state.petInteraction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
+  showVeryHappy(state, config, nowSeconds);
   return true;
 }
 

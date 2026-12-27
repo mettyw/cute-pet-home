@@ -1,5 +1,7 @@
 export type PetStage = 'egg' | 'hatchling' | 'grown';
 
+export type PetExpression = 'neutral' | 'happy' | 'very-happy';
+
 export type MinigameKind = 'memory' | 'toy-hunt';
 
 export interface MemoryRound {
@@ -59,6 +61,9 @@ export interface Config {
     reactionSeconds: number;
     interactionSeconds: number;
     autonomousInteractionChance: number;
+    expressionCooldownSeconds: number;
+    happyChance: number;
+    veryHappySeconds: number;
   };
   catalog: CatalogItem[];
   roomPrompts: RoomPrompt[];
@@ -103,6 +108,9 @@ export interface EngineState {
   petName: string;
   petPosition: { x: number; y: number };
   petReactionUntil: number;
+  petExpression: PetExpression;
+  petExpressionUntil: number;
+  petExpressionNextChangeAt: number;
   petInteraction: { item: string; until: number } | null;
   equippedOutfits: string[];
   ownedItems: string[];

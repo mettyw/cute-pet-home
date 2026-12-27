@@ -6,6 +6,7 @@ export function renderCloset(
   root: HTMLElement,
   state: EngineState,
   config: Config,
+  kittenSvg: string,
   onBuy: (id: string) => void,
   onLeave: () => void,
   language: Language,
@@ -23,10 +24,12 @@ export function renderCloset(
   stage.className = 'closet-stage';
   stage.dataset.testid = 'closet-stage';
 
-  const kitten = document.createElement('img');
-  kitten.src = 'assets/kitten.svg';
-  kitten.alt = translate(language, 'closetKittenAlt');
+  const kitten = document.createElement('div');
   kitten.className = 'closet-kitten';
+  kitten.dataset.expression = state.petExpression;
+  kitten.setAttribute('role', 'img');
+  kitten.setAttribute('aria-label', translate(language, 'closetKittenAlt'));
+  kitten.innerHTML = kittenSvg;
   stage.appendChild(kitten);
 
   for (const outfitId of state.equippedOutfits) {

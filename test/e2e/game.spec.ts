@@ -471,6 +471,34 @@ test('the kitten walks to a placed item and plays with it on its own', async ({ 
   await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
 });
 
+test('the kitten shows facial expressions and becomes very happy after a tap', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pet.veryHappySeconds = 1;
+  config.pet.expressionCooldownSeconds = 1;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+  await expect(kitten).toHaveAttribute('data-expression', 'neutral');
+  await expect(kitten.locator('.face-neutral')).toBeVisible();
+  await expect(kitten.locator('.face-very-happy')).toBeHidden();
+
+  // The kitten wanders continuously, so dispatch the tap directly.
+  await kitten.dispatchEvent('pointerdown');
+  await expect(kitten).toHaveAttribute('data-expression', 'very-happy');
+  await expect(kitten.locator('.face-very-happy')).toBeVisible();
+  await expect(kitten.locator('.face-neutral')).toBeHidden();
+
+  // After the very happy window the expression returns to neutral.
+  await expect(kitten).toHaveAttribute('data-expression', 'neutral', { timeout: 5000 });
+});
+
 test('completing a room prompt shows the celebration', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';

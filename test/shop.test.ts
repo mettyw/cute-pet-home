@@ -16,6 +16,9 @@ const config: Config = {
     reactionSeconds: 1.5,
     interactionSeconds: 2,
     autonomousInteractionChance: 0.25,
+    expressionCooldownSeconds: 4,
+    happyChance: 0.35,
+    veryHappySeconds: 2.5,
   },
   catalog: [
     { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },

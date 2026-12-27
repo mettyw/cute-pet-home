@@ -8,6 +8,8 @@ import {
   movePetToward,
   petReaction,
   petWanderTarget,
+  showVeryHappy,
+  updatePetExpression,
   dragPetTo,
   pickDefaultName,
   setPetName,
@@ -32,6 +34,9 @@ const config: Config = {
     reactionSeconds: 1.5,
     interactionSeconds: 2,
     autonomousInteractionChance: 0.25,
+    expressionCooldownSeconds: 4,
+    happyChance: 0.35,
+    veryHappySeconds: 2.5,
   },
   catalog: [
     {
@@ -204,14 +209,14 @@ describe('wandering', () => {
 describe('playful reaction', () => {
   it('reacts for the configured duration when tapped', () => {
     const state = grownState();
-    petReaction(state, 10, config.pet.reactionSeconds);
+    petReaction(state, config, 10);
     expect(isPetReacting(state, 10.5)).toBe(true);
     expect(isPetReacting(state, 12)).toBe(false);
   });
 
   it('does not react outside the grown stage', () => {
     const state = createEngine(config, null);
-    petReaction(state, 10, config.pet.reactionSeconds);
+    petReaction(state, config, 10);
     expect(isPetReacting(state, 10.1)).toBe(false);
   });
 });
@@ -412,5 +417,104 @@ describe('autonomous item use', () => {
     expect(endPetInteractionIfDue(state, 12.1)).toBe(true);
     expect(state.petInteraction).toBeNull();
     expect(state.coins).toBe(coinsBefore);
+  });
+});
+
+describe('facial expressions', () => {
+  it('starts neutral', () => {
+    const state = grownState();
+    expect(state.petExpression).toBe('neutral');
+  });
+
+  it('does not change expression during the cooldown', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updatePetExpression(state, config, 1);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petExpression).toBe('neutral');
+  });
+
+  it('switches to happy after the cooldown when the happy chance is met', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updatePetExpression(state, config, config.pet.expressionCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petExpression).toBe('happy');
+  });
+
+  it('stays neutral after the cooldown when the happy chance is missed', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    try {
+      updatePetExpression(state, config, config.pet.expressionCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petExpression).toBe('neutral');
+  });
+
+  it('waits another cooldown before the next change', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updatePetExpression(state, config, config.pet.expressionCooldownSeconds);
+      expect(state.petExpression).toBe('happy');
+      // Immediately after the change the cooldown blocks another switch.
+      updatePetExpression(state, config, config.pet.expressionCooldownSeconds + 1);
+      expect(state.petExpression).toBe('happy');
+      // After the cooldown elapses, the next roll happens.
+      updatePetExpression(state, config, config.pet.expressionCooldownSeconds * 2);
+      expect(state.petExpression).toBe('happy');
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('keeps neutral the most common state', () => {
+    expect(config.pet.happyChance).toBeLessThan(0.5);
+  });
+
+  it('shows very happy right after a tap', () => {
+    const state = grownState();
+    petReaction(state, config, 10);
+    expect(state.petExpression).toBe('very-happy');
+  });
+
+  it('shows very happy right after playing with an item', () => {
+    const state = grownState();
+    state.ownedItems.push('sofa');
+    state.placedFurniture.push('sofa');
+    startPetInteraction(state, config, 'sofa', 10);
+    expect(state.petExpression).toBe('very-happy');
+  });
+
+  it('returns to neutral after the very happy window and respects the cooldown', () => {
+    const state = grownState();
+    showVeryHappy(state, config, 10);
+    expect(state.petExpression).toBe('very-happy');
+    updatePetExpression(state, config, 10 + config.pet.veryHappySeconds - 0.1);
+    expect(state.petExpression).toBe('very-happy');
+    updatePetExpression(state, config, 10 + config.pet.veryHappySeconds);
+    expect(state.petExpression).toBe('neutral');
+    // Cooldown still blocks a random switch right after very happy ends.
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updatePetExpression(state, config, 10 + config.pet.veryHappySeconds + 0.5);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petExpression).toBe('neutral');
+  });
+
+  it('does not show expressions outside the grown stage', () => {
+    const state = createEngine(config, null);
+    showVeryHappy(state, config, 10);
+    expect(state.petExpression).toBe('neutral');
   });
 });

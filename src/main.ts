@@ -5,6 +5,7 @@ import {
   movePetToward,
   petReaction,
   petWanderTarget,
+  updatePetExpression,
   pickAutonomousInteraction,
   pickDefaultName,
   dragPetTo,
@@ -40,6 +41,7 @@ import {
 
 async function main(): Promise<void> {
   const config = (await fetch('config/game.json').then((r) => r.json())) as Config;
+  const kittenSvg = await fetch('assets/kitten.svg').then((r) => r.text());
   const state: EngineState = createEngine(config, loadSave(localStorage));
   if (state.stage === 'grown' && !state.petName) {
     state.petName = pickDefaultName(config);
@@ -103,6 +105,7 @@ async function main(): Promise<void> {
         roomRoot,
         state,
         config,
+        kittenSvg,
         (id) => {
           buyItem(state, config, id);
           save();
@@ -143,7 +146,7 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(roomRoot, state, config, language);
+      renderRoom(roomRoot, state, config, kittenSvg, language);
     }
     renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
       language = selectedLanguage;
@@ -239,7 +242,7 @@ async function main(): Promise<void> {
       render();
     }
     if (target.dataset.testid === 'kitten') {
-      petReaction(state, elapsed, config.pet.reactionSeconds);
+      petReaction(state, config, elapsed);
       save();
       render();
     }
@@ -388,6 +391,7 @@ async function main(): Promise<void> {
     }
 
     if (state.stage === 'grown' && !state.paused) {
+      updatePetExpression(state, config, elapsed);
       if (state.petInteraction) {
         if (endPetInteractionIfDue(state, elapsed)) {
           wanderTarget = petWanderTarget(state);
@@ -440,6 +444,7 @@ async function main(): Promise<void> {
     if (kitten) {
       kitten.style.left = `${state.petPosition.x}%`;
       kitten.style.top = `${state.petPosition.y}%`;
+      kitten.dataset.expression = state.petExpression;
       if (reacting) kitten.dataset.reacting = 'true';
       else delete kitten.dataset.reacting;
     }

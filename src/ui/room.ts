@@ -13,6 +13,7 @@ export function renderRoom(
   root: HTMLElement,
   state: EngineState,
   config: Config,
+  kittenSvg: string,
   language: Language,
 ): void {
   root.innerHTML = '';
@@ -92,10 +93,11 @@ export function renderRoom(
     kitten.className = 'kitten-wrap';
     kitten.dataset.testid = 'kitten';
 
-    const body = document.createElement('img');
-    body.src = 'assets/kitten.svg';
-    body.alt = state.petName || translate(language, 'kitten');
+    const body = document.createElement('div');
     body.className = 'kitten';
+    body.setAttribute('role', 'img');
+    body.setAttribute('aria-label', state.petName || translate(language, 'kitten'));
+    body.innerHTML = kittenSvg;
     kitten.appendChild(body);
 
     for (const outfitId of state.equippedOutfits) {
@@ -108,6 +110,7 @@ export function renderRoom(
 
     kitten.style.left = `${state.petPosition.x}%`;
     kitten.style.top = `${state.petPosition.y}%`;
+    kitten.dataset.expression = state.petExpression;
     if (state.petReactionUntil > 0) kitten.dataset.reacting = 'true';
     if (state.petInteraction) {
       kitten.dataset.interaction = state.petInteraction.item;

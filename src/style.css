@@ -136,13 +136,73 @@ body {
   width: 100%;
 }
 
-.kitten .tail {
-  transform-origin: 92px 66px;
-  animation: tail-sway 2.5s ease-in-out infinite;
+.kitten svg,
+.closet-kitten svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.kitten .eyes-blink {
-  animation: blink 4s steps(1) infinite;
+.kitten svg .tail,
+.closet-kitten svg .tail {
+  transform-origin: 86px 98px;
+  animation: tail-sway 3.2s ease-in-out infinite;
+}
+
+.kitten svg .ear-l,
+.closet-kitten svg .ear-l {
+  transform-origin: 32px 30px;
+  animation: ear-twitch 5.2s ease-in-out infinite;
+}
+
+.kitten svg .ear-r,
+.closet-kitten svg .ear-r {
+  transform-origin: 88px 30px;
+  animation: ear-twitch 5.2s ease-in-out 0.4s infinite;
+}
+
+.kitten svg .eye,
+.closet-kitten svg .eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eye-blink 4.4s infinite;
+}
+
+@keyframes ear-twitch {
+  0%,
+  90%,
+  100% {
+    transform: rotate(0deg);
+  }
+  93% {
+    transform: rotate(-7deg);
+  }
+  96% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes eye-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+/* Facial expressions: only the group matching the pet's expression shows. */
+.kitten svg .face,
+.closet-kitten svg .face {
+  display: none;
+}
+
+[data-expression='neutral'] svg .face-neutral,
+[data-expression='happy'] svg .face-happy,
+[data-expression='very-happy'] svg .face-very-happy {
+  display: inline;
 }
 
 @keyframes tail-sway {
