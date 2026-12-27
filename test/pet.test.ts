@@ -28,6 +28,7 @@ const config: Config = {
     defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,
     reactionSeconds: 1.5,
+    interactionSeconds: 2,
   },
   catalog: [
     {
@@ -199,5 +200,34 @@ describe('item interactions', () => {
       endPetInteractionIfDue(state, 12 + i * 5);
     }
     expect(state.coins).toBe(config.startingCoins);
+  });
+});
+
+describe('item interaction duration from config', () => {
+  const longConfig: Config = {
+    ...config,
+    pet: { ...config.pet, interactionSeconds: 5 },
+  };
+
+  function longGrownState(): EngineState {
+    const state = createEngine(longConfig, null);
+    state.stage = 'grown';
+    state.placedFurniture.push('sofa');
+    return state;
+  }
+
+  it('keeps the interaction active for the configured duration', () => {
+    const state = longGrownState();
+    startPetInteraction(state, longConfig, 'sofa', 10);
+    expect(isPetInteracting(state, 13)).toBe(true);
+    expect(endPetInteractionIfDue(state, 15)).toBe(true);
+    expect(isPetInteracting(state, 15)).toBe(false);
+  });
+
+  it('ends the interaction when the configured window elapses', () => {
+    const state = longGrownState();
+    startPetInteraction(state, longConfig, 'sofa', 10);
+    expect(endPetInteractionIfDue(state, 14.9)).toBe(false);
+    expect(endPetInteractionIfDue(state, 15)).toBe(true);
   });
 });

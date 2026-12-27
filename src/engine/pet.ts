@@ -59,7 +59,7 @@ export function startPetInteraction(
   if (!state.placedFurniture.includes(itemId)) return false;
   const item = config.catalog.find((entry) => entry.id === itemId);
   if (!item || !item.interaction) return false;
-  state.petInteraction = { item: itemId, until: nowSeconds + 2 };
+  state.petInteraction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
   return true;
 }
 

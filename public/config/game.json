@@ -19,7 +19,8 @@
   "pet": {
     "defaultNames": ["Mimi", "Luna", "Momo", "Pip", "Coco", "Nala"],
     "wanderSpeed": 8,
-    "reactionSeconds": 1.5
+    "reactionSeconds": 1.5,
+    "interactionSeconds": 2
   },
   "catalog": [
     {
