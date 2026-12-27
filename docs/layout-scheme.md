@@ -33,14 +33,16 @@ y%  region
 
 ## Walkable floor bounds (engine constants)
 
+The bounds are for the kitten sprite's **center** (the wrapper is anchored with `translate(-50%, -50%)` and is 22% of the room wide, 1:1 aspect). They are the floor region inset by the sprite's half-extent, so the kitten stays fully on the floor artwork and fully on-screen:
+
 | Constant | Value | Meaning |
 |----------|-------|---------|
-| `ROOM_MIN_X` | 0 | Floor left edge |
-| `ROOM_MAX_X` | 100 | Floor right edge |
-| `ROOM_MIN_Y` | 72 | Floor top edge (derived from 72.33%, rounded down) |
-| `ROOM_MAX_Y` | 100 | Floor bottom edge |
+| `ROOM_MIN_X` | 12 | Floor left edge + half sprite width |
+| `ROOM_MAX_X` | 88 | Floor right edge − half sprite width |
+| `ROOM_MIN_Y` | 78 | Floor top edge (72.33%) + half sprite height |
+| `ROOM_MAX_Y` | 92 | Floor bottom edge − half sprite height |
 
-These replace the old whole-room box (X 10–90, Y 40–85). The new box is tighter vertically (min Y 72 > old 40) so the kitten stays on the floor, and spans the full width.
+These replace the old whole-room box (X 10–90, Y 40–85). The new box is tighter vertically (min Y 78 > old 40) so the kitten stays on the floor, and keeps a margin from the room edges so the sprite never clips.
 
 ## How positioned elements relate to the scheme
 
@@ -51,5 +53,5 @@ These replace the old whole-room box (X 10–90, Y 40–85). The new box is tigh
 ## For gfx designers
 
 - Keep the floor artwork within y% 72–100 of the room canvas.
-- The walkable area spans the full width; avoid placing essential floor details at the extreme x edges if you want the kitten fully on-screen.
+- The kitten sprite is 22% of the room wide and center-anchored; the walkable bounds (X 12–88, Y 78–92) keep it fully on the floor and on-screen. Floor details the kitten should visually reach (e.g. a rug's center) belong inside that box.
 - Wall-mounted items (window, pictures) belong in y% 0–66; floor items (rug, bed, toys) belong in y% 72–100.
