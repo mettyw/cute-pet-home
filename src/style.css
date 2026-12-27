@@ -853,10 +853,16 @@ textarea {
   pointer-events: none;
 }
 
-.closet-overlay-sunglasses {
+.closet-overlay-sunglasses-cool {
   width: 32%;
   top: 36.5%;
   left: 34.5%;
+}
+
+.closet-overlay-sunglasses-cute {
+  width: 38%;
+  top: 35%;
+  left: 31.5%;
 }
 
 .closet-overlay-shoes {
@@ -884,10 +890,16 @@ textarea {
   pointer-events: none;
 }
 
-.kitten-overlay-sunglasses {
+.kitten-overlay-sunglasses-cool {
   width: 38%;
   top: 35%;
   left: 31%;
+}
+
+.kitten-overlay-sunglasses-cute {
+  width: 45%;
+  top: 33.5%;
+  left: 27.5%;
 }
 
 .kitten-overlay-shoes {

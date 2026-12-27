@@ -267,15 +267,15 @@ test('the debug purchase reset clears owned items, placed furniture and outfits'
   await expect(page.getByTestId('placed-sofa')).toBeVisible();
 
   await page.getByTestId('open-closet').click();
-  await page.getByTestId('closet-action-sunglasses').click();
-  await page.getByTestId('closet-action-sunglasses').click();
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await page.getByTestId('closet-action-sunglasses-cool').click();
   await page.getByTestId('leave-closet').click();
-  await expect(page.locator('.kitten-overlay-sunglasses')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toBeVisible();
 
   await page.getByTestId('debug-reset-purchases').click();
   await expect(page.getByTestId('placed-sofa')).toBeHidden();
-  await expect(page.locator('.kitten-overlay-sunglasses')).toHaveCount(0);
-  await expect(page.locator('.coins')).toHaveText('🪙 7');
+  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toHaveCount(0);
+  await expect(page.locator('.coins')).toHaveText('🪙 6');
 });
 
 test('buying and removing a room item persists across reload', async ({ page }) => {
@@ -313,10 +313,29 @@ test('shop lists room items only; outfits are absent', async ({ page }) => {
   await expect(page.getByTestId('catalog-sofa')).toBeVisible();
   await expect(page.getByTestId('catalog-action-sofa')).toBeVisible();
   // Wearable outfits are no longer listed in the shop.
-  await expect(page.getByTestId('catalog-sunglasses')).not.toBeVisible();
+  await expect(page.getByTestId('catalog-sunglasses-cool')).not.toBeVisible();
   await expect(page.getByTestId('catalog-shoes')).not.toBeVisible();
 
   await page.getByTestId('leave-catalog').click();
+});
+
+test('closet offers the cool and cute sunglasses at their prices', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 5;
+  });
+
+  await page.getByTestId('open-closet').click();
+  await expect(page.getByTestId('closet-action-sunglasses-cool')).toContainText('2');
+  await expect(page.getByTestId('closet-action-sunglasses-cute')).toContainText('3');
+
+  // Buy and wear the cute larger sunglasses.
+  await page.getByTestId('closet-action-sunglasses-cute').click();
+  await page.getByTestId('closet-action-sunglasses-cute').click();
+  await expect(page.getByTestId('wearing-sunglasses-cute')).toBeVisible();
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('.kitten-overlay-sunglasses-cute')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 2');
 });
 
 test('closet buys and equips sunglasses on the grown kitten', async ({ page }) => {
@@ -326,18 +345,18 @@ test('closet buys and equips sunglasses on the grown kitten', async ({ page }) =
   });
 
   await page.getByTestId('open-closet').click();
-  const action = page.getByTestId('closet-action-sunglasses');
+  const action = page.getByTestId('closet-action-sunglasses-cool');
   await action.click(); // buy
   await expect(action).toHaveText('Anziehen');
   await action.click(); // wear
-  await expect(page.getByTestId('wearing-sunglasses')).toBeVisible();
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toBeVisible();
 
   await page.getByTestId('leave-closet').click();
   await expect(page.getByTestId('kitten')).toBeVisible();
-  await expect(page.locator('.kitten-overlay-sunglasses')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toBeVisible();
 
   await page.reload();
-  await expect(page.locator('.kitten-overlay-sunglasses')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toBeVisible();
 });
 
 test("the pet's name can be changed by tapping it", async ({ page }) => {

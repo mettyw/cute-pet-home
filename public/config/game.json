@@ -65,9 +65,16 @@
       "interaction": "bounce"
     },
     {
-      "id": "sunglasses",
+      "id": "sunglasses-cool",
       "kind": "outfit",
-      "price": 1,
+      "price": 2,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null
+    },
+    {
+      "id": "sunglasses-cute",
+      "kind": "outfit",
+      "price": 3,
       "position": { "x": 0, "y": 0 },
       "interaction": null
     },

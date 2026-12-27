@@ -127,7 +127,8 @@ const itemNames: Record<Language, Record<string, string>> = {
   de: {
     sofa: 'Sofa',
     trampoline: 'Trampolin',
-    sunglasses: 'Sonnenbrille',
+    'sunglasses-cool': 'Coole Sonnenbrille',
+    'sunglasses-cute': 'Süße Sonnenbrille',
     shoes: 'Schuhe',
     rug: 'Teppich',
     window: 'Fenster',
@@ -135,7 +136,8 @@ const itemNames: Record<Language, Record<string, string>> = {
   en: {
     sofa: 'Sofa',
     trampoline: 'Trampoline',
-    sunglasses: 'Sunglasses',
+    'sunglasses-cool': 'Cool sunglasses',
+    'sunglasses-cute': 'Cute sunglasses',
     shoes: 'Shoes',
     rug: 'Rug',
     window: 'Window',

@@ -41,7 +41,8 @@ describe('language selection', () => {
 
   it('provides localized item and toy names and fixes the hatchling term', () => {
     expect(getItemName('de', 'trampoline')).toBe('Trampolin');
-    expect(getItemName('en', 'sunglasses')).toBe('Sunglasses');
+    expect(getItemName('en', 'sunglasses-cool')).toBe('Cool sunglasses');
+    expect(getItemName('en', 'sunglasses-cute')).toBe('Cute sunglasses');
     expect(getToyName('de', 'ball')).toBe('Ball');
     expect(getToyName('en', 'fish')).toBe('Fish');
     expect(translate('de', 'hatchling')).toBe('Junges Kätzchen in der zerbrochenen Schale');
