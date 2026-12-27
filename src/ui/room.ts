@@ -13,6 +13,7 @@ export function renderRoom(
   state: EngineState,
   config: Config,
   kittenSvg: string,
+  snackBoxSvg: string,
   language: Language,
   showPrompts: boolean,
 ): void {
@@ -165,11 +166,13 @@ export function renderRoom(
     }
     room.appendChild(kitten);
 
-    const snackBox = document.createElement('img');
-    snackBox.src = 'assets/snack-box.svg';
-    snackBox.alt = translate(language, 'snackBox');
+    const snackBox = document.createElement('div');
     snackBox.className = 'snack-box';
     snackBox.dataset.testid = 'snack-box';
+    snackBox.dataset.cookies = String(Math.min(state.cookies, 3));
+    snackBox.setAttribute('role', 'img');
+    snackBox.setAttribute('aria-label', translate(language, 'snackBox'));
+    snackBox.innerHTML = snackBoxSvg;
     snackBox.draggable = true;
     room.appendChild(snackBox);
 

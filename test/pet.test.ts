@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createEngine, tick } from '../src/engine/engine';
+import { buyCookies } from '../src/engine/shop';
 import {
   endPetInteractionIfDue,
   endPetEatingIfDue,
@@ -44,6 +45,7 @@ const config: Config = {
     targetYRange: [25, 55],
     targetRadius: 6,
   },
+  cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
   pet: {
     defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,
@@ -819,5 +821,44 @@ describe('desire expression rules', () => {
       random.mockRestore();
     }
     expect(state.petDesire).toBeNull();
+  });
+});
+
+describe('cookie inventory', () => {
+  it('starts with the configured number of cookies', () => {
+    const state = createEngine(config, null);
+    expect(state.cookies).toBe(config.cookies.startingCookies);
+  });
+
+  it('feeding a cookie consumes one', () => {
+    const state = grownState();
+    const before = state.cookies;
+    expect(feedSnack(state, config, 30)).toBe(true);
+    expect(state.cookies).toBe(before - 1);
+  });
+
+  it('refuses to feed when the jar is empty', () => {
+    const state = grownState();
+    state.cookies = 0;
+    expect(feedSnack(state, config, 30)).toBe(false);
+    expect(state.petEating).toBe(false);
+    expect(state.cookies).toBe(0);
+  });
+
+  it('buying cookies costs one coin for three cookies', () => {
+    const state = grownState();
+    state.coins = 2;
+    state.cookies = 0;
+    expect(buyCookies(state, config)).toBe(true);
+    expect(state.coins).toBe(1);
+    expect(state.cookies).toBe(3);
+  });
+
+  it('cannot buy cookies without enough coins', () => {
+    const state = grownState();
+    state.coins = 0;
+    state.cookies = 0;
+    expect(buyCookies(state, config)).toBe(false);
+    expect(state.cookies).toBe(0);
   });
 });

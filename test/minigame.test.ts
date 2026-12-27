@@ -35,6 +35,7 @@ const config: Config = {
     targetYRange: [25, 55],
     targetRadius: 6,
   },
+  cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
   pet: {
     defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,

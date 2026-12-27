@@ -72,6 +72,11 @@ export interface Config {
     targetYRange: [number, number];
     targetRadius: number;
   };
+  cookies: {
+    price: number;
+    bundleSize: number;
+    startingCookies: number;
+  };
   pet: {
     defaultNames: string[];
     wanderSpeed: number;
@@ -138,6 +143,7 @@ export interface EngineState {
   petDesireNextAt: number;
   petEating: boolean;
   petEatingUntil: number;
+  cookies: number;
   equippedOutfits: string[];
   ownedItems: string[];
   placedFurniture: string[];

@@ -25,6 +25,13 @@ export function buyRoomItem(state: EngineState, config: Config, id: string): boo
   return buyItem(state, config, id);
 }
 
+export function buyCookies(state: EngineState, config: Config): boolean {
+  if (state.coins < config.cookies.price) return false;
+  state.coins -= config.cookies.price;
+  state.cookies += config.cookies.bundleSize;
+  return true;
+}
+
 export function equipOutfit(state: EngineState, id: string): boolean {
   if (!state.ownedItems.includes(id)) return false;
   if (state.equippedOutfits.includes(id)) {

@@ -215,6 +215,26 @@ textarea {
   user-drag: element;
 }
 
+.snack-box svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+/* The jar shows 0, 1, 2 or 3 cookies depending on how many are left. */
+.snack-box[data-cookies='0'] .jar-cookies {
+  display: none;
+}
+
+.snack-box[data-cookies='1'] .jar-cookies circle:nth-child(n + 5) {
+  display: none;
+}
+
+.snack-box[data-cookies='2'] .jar-cookies circle:nth-child(n + 9) {
+  display: none;
+}
+
 .snack-bubble {
   left: 78%;
   top: -18%;
@@ -747,6 +767,12 @@ textarea {
 }
 
 .catalog-price {
+  font-weight: 700;
+  color: #6b3a4e;
+}
+
+.catalog-count {
+  font-size: 0.85rem;
   font-weight: 700;
   color: #6b3a4e;
 }

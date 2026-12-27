@@ -588,6 +588,33 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await expect(page.getByTestId('kitten-cookie')).toBeHidden({ timeout: 5000 });
 });
 
+test('cookies deplete, the jar empties and cookies can be bought in the shop', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 2;
+  });
+
+  const jar = page.getByTestId('snack-box');
+  await expect(jar).toHaveAttribute('data-cookies', '3');
+
+  // Eat all three cookies: the jar empties and feeding stops working.
+  for (let i = 0; i < 3; i++) {
+    await jar.click();
+  }
+  await expect(jar).toHaveAttribute('data-cookies', '0');
+  await jar.click();
+  await expect(page.getByTestId('kitten-cookie')).toHaveCount(0);
+
+  // Buy three cookies for one coin in the shop.
+  await page.getByTestId('open-catalog').click();
+  await expect(page.getByTestId('catalog-cookies-count')).toContainText('0');
+  await page.getByTestId('catalog-action-cookies').click();
+  await expect(page.getByTestId('catalog-cookies-count')).toContainText('3');
+  await page.getByTestId('leave-catalog').click();
+  await expect(jar).toHaveAttribute('data-cookies', '3');
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
+});
+
 test('the kitten desires a placed item and becomes super happy after playing with it', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),

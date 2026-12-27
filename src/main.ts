@@ -26,7 +26,7 @@ import {
 } from './engine/minigame';
 import { isDebugEnabled } from './engine/debug';
 import { loadSave, persistSave } from './engine/storage';
-import { buyItem, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
+import { buyCookies, buyItem, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
 import { checkPrompts, recordInteraction } from './engine/prompts';
 import type { Config, EngineState } from '../src/engine/types';
 import { renderCatalog } from './ui/catalog';
@@ -46,6 +46,7 @@ import {
 async function main(): Promise<void> {
   const config = (await fetch('config/game.json').then((r) => r.json())) as Config;
   const kittenSvg = await fetch('assets/kitten.svg').then((r) => r.text());
+  const snackBoxSvg = await fetch('assets/snack-box.svg').then((r) => r.text());
   const state: EngineState = createEngine(config, loadSave(localStorage));
   if (state.stage === 'grown' && !state.petName) {
     state.petName = pickDefaultName(config);
@@ -158,6 +159,11 @@ async function main(): Promise<void> {
           render();
         },
         () => {
+          buyCookies(state, config);
+          save();
+          render();
+        },
+        () => {
           showCatalog = false;
           save();
           render();
@@ -165,7 +171,7 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(roomRoot, state, config, kittenSvg, language, showPrompts);
+      renderRoom(roomRoot, state, config, kittenSvg, snackBoxSvg, language, showPrompts);
     }
     renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
       language = selectedLanguage;

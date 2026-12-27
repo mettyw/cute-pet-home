@@ -8,6 +8,7 @@ export function renderCatalog(
   onBuy: (id: string) => void,
   onRemove: (id: string) => void,
   onPlace: (id: string) => void,
+  onBuyCookies: () => void,
   onLeave: () => void,
   language: Language,
 ): void {
@@ -60,6 +61,37 @@ export function renderCatalog(
 
     grid.appendChild(card);
   }
+
+  // Cookies are a consumable: always purchasable again while coins last.
+  const cookieCard = document.createElement('div');
+  cookieCard.className = 'catalog-card';
+  cookieCard.dataset.testid = 'catalog-cookies';
+
+  const cookieImg = document.createElement('img');
+  cookieImg.draggable = false;
+  cookieImg.src = 'assets/snack-box.svg';
+  cookieImg.alt = translate(language, 'cookies');
+  cookieCard.appendChild(cookieImg);
+
+  const cookiePrice = document.createElement('div');
+  cookiePrice.className = 'catalog-price';
+  cookiePrice.textContent = `🪙 ${config.cookies.price}`;
+  cookieCard.appendChild(cookiePrice);
+
+  const cookieCount = document.createElement('div');
+  cookieCount.className = 'catalog-count';
+  cookieCount.dataset.testid = 'catalog-cookies-count';
+  cookieCount.textContent = `${translate(language, 'cookies')}: ${state.cookies}`;
+  cookieCard.appendChild(cookieCount);
+
+  const cookieAction = document.createElement('button');
+  cookieAction.textContent = `${translate(language, 'buyCookies')} (${config.cookies.bundleSize})`;
+  cookieAction.disabled = state.coins < config.cookies.price;
+  cookieAction.dataset.testid = 'catalog-action-cookies';
+  cookieAction.addEventListener('click', onBuyCookies);
+  cookieCard.appendChild(cookieAction);
+
+  grid.appendChild(cookieCard);
 
   wrap.appendChild(grid);
 

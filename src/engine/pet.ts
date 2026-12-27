@@ -126,6 +126,8 @@ export function updatePetDesire(
 
 export function feedSnack(state: EngineState, config: Config, nowSeconds: number): boolean {
   if (state.stage !== 'grown') return false;
+  if (state.cookies <= 0) return false;
+  state.cookies -= 1;
   state.petEating = true;
   state.petEatingUntil = nowSeconds + config.pet.eatingSeconds;
   if (state.petDesire?.kind === 'snack') {
