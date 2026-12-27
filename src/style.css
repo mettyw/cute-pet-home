@@ -192,10 +192,12 @@ body {
   padding: 0.3rem 0.9rem;
   font-size: 1rem;
   font-weight: 700;
+  font-family: inherit;
   color: #6b3a4e;
   background: #fff;
   border: 3px solid #ffb3c6;
   border-radius: 999px;
+  cursor: pointer;
 }
 
 .name-button {

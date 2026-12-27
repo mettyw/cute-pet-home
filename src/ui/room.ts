@@ -15,6 +15,7 @@ export function renderRoom(
   state: EngineState,
   config: Config,
   onRemoveItem: (id: string) => void,
+  onRenamePet: () => void,
 ): void {
   root.innerHTML = '';
 
@@ -124,8 +125,12 @@ export function renderRoom(
       nameButton.dataset.testid = 'name-kitten';
       room.appendChild(nameButton);
     } else {
-      const nameLabel = document.createElement('div');
+      const nameLabel = document.createElement('button');
       nameLabel.className = 'pet-name';
+      nameLabel.dataset.testid = 'pet-name';
+      // The name is editable at any time: tapping it renames the pet.
+      nameLabel.title = 'Rename your kitten';
+      nameLabel.addEventListener('click', onRenamePet);
       nameLabel.textContent = state.petName;
       room.appendChild(nameLabel);
     }

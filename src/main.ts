@@ -133,13 +133,22 @@ async function main(): Promise<void> {
         removeRoomItem(state, id);
         save();
         render();
-      });
+      }, renamePet);
     }
     renderHud(hudRoot, state);
   }
 
   function save(): void {
     persistSave(localStorage, toSave(state));
+  }
+
+  function renamePet(): void {
+    const name = window.prompt('What is your kitten called?', state.petName);
+    if (name !== null) {
+      setPetName(state, name);
+      save();
+      render();
+    }
   }
 
   function checkAndCelebrate(): void {
@@ -221,12 +230,7 @@ async function main(): Promise<void> {
       render();
     }
     if (target.dataset.testid === 'name-kitten') {
-      const name = window.prompt('What is your kitten called?', state.petName);
-      if (name !== null) {
-        setPetName(state, name);
-        save();
-        render();
-      }
+      renamePet();
     }
   });
 

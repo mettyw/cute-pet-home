@@ -168,6 +168,25 @@ test('closet buys and equips sunglasses on the grown kitten', async ({ page }) =
   await expect(page.locator('.kitten-overlay-sunglasses')).toBeVisible();
 });
 
+test("the pet's name can be changed by tapping it", async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  // A default name is assigned at startup, so only the label shows; before
+  // the fix the name button was gone and the name could never be edited.
+  const label = page.getByTestId('pet-name');
+  await expect(label).toBeVisible();
+  await expect(page.getByTestId('name-kitten')).toBeHidden();
+
+  page.once('dialog', (dialog) => dialog.accept('Snowball'));
+  await label.click();
+  await expect(label).toHaveText('Snowball');
+
+  await page.reload();
+  await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
+});
+
 test('completing a room prompt shows the celebration', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
