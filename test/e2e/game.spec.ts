@@ -51,6 +51,7 @@ async function startWithSave(
 test('fresh save shows the room with the starter egg', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.getByTestId('egg-hint')).toHaveText('Tippe auf das Ei!');
   await expect(page.locator('.furniture')).toHaveCount(2);
 });
 
@@ -232,8 +233,12 @@ test('the debug menu appears only with the debug parameter and its actions work'
   await page.getByTestId('debug-instant-hatch').click();
   await expect(page.getByTestId('hatchling')).toBeVisible();
 
+  await page.getByTestId('debug-grow-up').click();
+  await expect(page.getByTestId('kitten')).toBeVisible();
+  await expect(page.getByTestId('pet-name')).not.toHaveText('');
+
   await page.reload();
-  await expect(page.getByTestId('hatchling')).toBeVisible();
+  await expect(page.getByTestId('kitten')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 6');
 
   await page.getByTestId('debug-reset-game').click();

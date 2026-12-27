@@ -1,4 +1,5 @@
 import { createEngine } from './engine';
+import { pickDefaultName } from './pet';
 import type { Config, EngineState } from './types';
 
 export const DEBUG_COIN_AMOUNT = 5;
@@ -15,6 +16,17 @@ export function instantHatch(state: EngineState): void {
   if (state.stage !== 'egg') return;
   state.eggElapsedSeconds = state.eggDurationSeconds;
   state.stage = 'hatchling';
+}
+
+export function growUp(state: EngineState, config: Config): void {
+  if (state.stage === 'grown') return;
+  state.stage = 'grown';
+  state.babyPromptDue = false;
+  state.babyElapsedSeconds = state.babyDurationSeconds;
+  state.babyFeedsDone = state.babyFeedTarget;
+  if (!state.petName) {
+    state.petName = pickDefaultName(config);
+  }
 }
 
 export function resetPurchases(state: EngineState, config: Config): void {

@@ -154,6 +154,29 @@ body {
   display: block;
 }
 
+.egg-hint {
+  left: 62%;
+  top: 26%;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #6b3a4e;
+  white-space: nowrap;
+}
+
+.egg-hint::after {
+  content: '';
+  position: absolute;
+  left: -0.55rem;
+  top: 50%;
+  width: 0.8rem;
+  height: 0.8rem;
+  background: #fff;
+  border-left: 3px solid #ffb3c6;
+  border-bottom: 3px solid #ffb3c6;
+  transform: translateY(-50%) rotate(45deg);
+}
+
 @keyframes bubble-bounce {
   0%,
   100% {

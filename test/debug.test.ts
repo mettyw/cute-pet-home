@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDebugCoins,
+  growUp,
   instantHatch,
   isDebugEnabled,
   resetGame,
@@ -76,6 +77,24 @@ describe('debug actions', () => {
     tick(state, 1);
     instantHatch(state);
     expect(state.stage).toBe('hatchling');
+  });
+
+  it('grows the pet up immediately with a default name', () => {
+    const state = createEngine(config, null);
+    growUp(state, config);
+    expect(state.stage).toBe('grown');
+    expect(state.petName).not.toBe('');
+    expect(config.pet.defaultNames).toContain(state.petName);
+    expect(state.babyPromptDue).toBe(false);
+  });
+
+  it('grows a hatchling up and keeps an existing name', () => {
+    const state = createEngine(config, null);
+    instantHatch(state);
+    state.petName = 'Luna';
+    growUp(state, config);
+    expect(state.stage).toBe('grown');
+    expect(state.petName).toBe('Luna');
   });
 
   it('resets purchases without refunding coins', () => {
