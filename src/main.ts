@@ -282,6 +282,17 @@ async function main(): Promise<void> {
     }
   });
 
+  // Only the bottle, the snack box and the kitten are draggable game pieces;
+  // every other image/asset must never start a native browser drag.
+  document.addEventListener('dragstart', (event) => {
+    const target = event.target as HTMLElement;
+    const allowed =
+      target.dataset?.testid === 'bottle' ||
+      target.dataset?.testid === 'snack-box' ||
+      Boolean(target.closest?.('[data-testid="kitten"]'));
+    if (!allowed) event.preventDefault();
+  });
+
   let draggingBottle = false;
   let draggingSnack = false;
   roomRoot.addEventListener('dragstart', (event) => {

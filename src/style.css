@@ -201,6 +201,8 @@ textarea {
   bottom: 6%;
   width: 9%;
   cursor: grab;
+  -webkit-user-drag: element;
+  user-drag: element;
 }
 
 .snack-box {
@@ -209,6 +211,8 @@ textarea {
   bottom: 4%;
   width: 13%;
   cursor: grab;
+  -webkit-user-drag: element;
+  user-drag: element;
 }
 
 .snack-bubble {

@@ -33,6 +33,7 @@ export function renderRoom(
       : FURNITURE_POSITIONS[item];
     if (!position) continue;
     const el = document.createElement('img');
+    el.draggable = false;
     el.src = `assets/items/${item}.svg`;
     el.alt = getItemName(language, item);
     el.className = 'furniture';
@@ -47,6 +48,7 @@ export function renderRoom(
 
   if (state.stage === 'egg') {
     const egg = document.createElement('img');
+    egg.draggable = false;
     egg.src = 'assets/egg.svg';
     egg.alt = translate(language, 'starterEgg');
     egg.className = 'egg';
@@ -69,6 +71,7 @@ export function renderRoom(
 
   if (state.stage === 'hatchling') {
     const hatchling = document.createElement('img');
+    hatchling.draggable = false;
     hatchling.src = 'assets/hatchling.svg';
     hatchling.alt = translate(language, 'hatchling');
     hatchling.className = 'hatchling';
@@ -80,6 +83,7 @@ export function renderRoom(
       bubble.className = 'prompt-bubble';
       bubble.dataset.testid = 'bottle-prompt';
       const bottleIcon = document.createElement('img');
+      bottleIcon.draggable = false;
       bottleIcon.src = 'assets/bottle.svg';
       bottleIcon.alt = translate(language, 'wantsBottle');
       bubble.appendChild(bottleIcon);
@@ -109,6 +113,7 @@ export function renderRoom(
 
     for (const outfitId of state.equippedOutfits) {
       const overlay = document.createElement('img');
+      overlay.draggable = false;
       overlay.src = `assets/outfits/${outfitId}.svg`;
       overlay.alt = getItemName(language, outfitId);
       overlay.className = `kitten-overlay kitten-overlay-${outfitId}`;
@@ -128,6 +133,7 @@ export function renderRoom(
       bubble.className = 'prompt-bubble snack-bubble';
       bubble.dataset.testid = 'pet-desire';
       const icon = document.createElement('img');
+      icon.draggable = false;
       if (state.petDesire.kind === 'snack') {
         icon.src = 'assets/snack.svg';
         icon.alt = translate(language, 'wantsSnack');
@@ -140,6 +146,7 @@ export function renderRoom(
     }
     if (state.petEating) {
       const cookie = document.createElement('img');
+      cookie.draggable = false;
       cookie.src = 'assets/snack.svg';
       cookie.alt = '';
       cookie.className = 'kitten-cookie';
@@ -176,6 +183,7 @@ export function renderRoom(
       const picture = document.createElement('span');
       if (prompt.requiresOwned.length > 0) {
         const img = document.createElement('img');
+        img.draggable = false;
         img.src = `assets/items/${prompt.requiresOwned[0]}.svg`;
         img.alt = getItemName(language, prompt.requiresOwned[0]);
         picture.appendChild(img);

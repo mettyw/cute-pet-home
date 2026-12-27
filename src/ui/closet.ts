@@ -34,6 +34,7 @@ export function renderCloset(
 
   for (const outfitId of state.equippedOutfits) {
     const overlay = document.createElement('img');
+    overlay.draggable = false;
     overlay.src = `assets/outfits/${outfitId}.svg`;
     overlay.alt = getItemName(language, outfitId);
     overlay.className = `closet-overlay closet-overlay-${outfitId}`;
@@ -54,6 +55,7 @@ export function renderCloset(
     card.dataset.testid = `closet-${item.id}`;
 
     const img = document.createElement('img');
+    img.draggable = false;
     img.src = `assets/outfits/${item.id}.svg`;
     img.alt = getItemName(language, item.id);
     card.appendChild(img);

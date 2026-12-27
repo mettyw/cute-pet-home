@@ -38,6 +38,7 @@ export function renderMemoryGame(
     if (round.matched.includes(index)) card.dataset.state = 'matched';
 
     const img = document.createElement('img');
+    img.draggable = false;
     img.src = `assets/toys/${toy}.svg`;
     img.alt = isUp ? getToyName(language, toy) : translate(language, 'faceDownCard');
     card.appendChild(img);

@@ -30,6 +30,7 @@ export function renderCatalog(
     card.dataset.testid = `catalog-${item.id}`;
 
     const img = document.createElement('img');
+    img.draggable = false;
     img.src = `assets/items/${item.id}.svg`;
     img.alt = getItemName(language, item.id);
     card.appendChild(img);
