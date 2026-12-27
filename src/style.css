@@ -514,14 +514,14 @@ textarea {
   left: 4%;
   top: 4%;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.4rem;
   z-index: 6;
 }
 
 .minigame-button {
-  width: 4.125rem;
-  height: 4.125rem;
-  padding: 0.35rem;
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0.3rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -534,6 +534,11 @@ textarea {
   cursor: pointer;
   box-shadow: 0 3px 0 #ffb3c6, 0 6px 12px rgba(107, 58, 78, 0.2);
   transition: transform 0.1s ease;
+}
+
+.minigame-button[data-active='true'] {
+  background: #ffe4ec;
+  border-color: #ff6b8a;
 }
 
 .minigame-button:active {

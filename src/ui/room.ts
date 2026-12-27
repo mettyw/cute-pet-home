@@ -14,6 +14,7 @@ export function renderRoom(
   config: Config,
   kittenSvg: string,
   language: Language,
+  showPrompts: boolean,
 ): void {
   root.innerHTML = '';
 
@@ -172,50 +173,61 @@ export function renderRoom(
     snackBox.draggable = true;
     room.appendChild(snackBox);
 
-    const cards = document.createElement('div');
-    cards.className = 'prompt-cards';
-    for (const prompt of config.roomPrompts) {
-      const done = state.completedPrompts.includes(prompt.id);
-      const card = document.createElement('div');
-      card.className = `prompt-card${done ? ' done' : ''}`;
-      card.dataset.testid = done ? `prompt-card-${prompt.id}-done` : `prompt-card-${prompt.id}`;
+    if (showPrompts) {
+      const cards = document.createElement('div');
+      cards.className = 'prompt-cards';
+      for (const prompt of config.roomPrompts) {
+        const done = state.completedPrompts.includes(prompt.id);
+        const card = document.createElement('div');
+        card.className = `prompt-card${done ? ' done' : ''}`;
+        card.dataset.testid = done ? `prompt-card-${prompt.id}-done` : `prompt-card-${prompt.id}`;
 
-      const picture = document.createElement('span');
-      if (prompt.requiresOwned.length > 0) {
-        const img = document.createElement('img');
-        img.draggable = false;
-        img.src = `assets/items/${prompt.requiresOwned[0]}.svg`;
-        img.alt = getItemName(language, prompt.requiresOwned[0]);
-        picture.appendChild(img);
-      } else {
-        picture.textContent = '🎯';
+        const picture = document.createElement('span');
+        if (prompt.requiresOwned.length > 0) {
+          const img = document.createElement('img');
+          img.draggable = false;
+          img.src = `assets/items/${prompt.requiresOwned[0]}.svg`;
+          img.alt = getItemName(language, prompt.requiresOwned[0]);
+          picture.appendChild(img);
+        } else {
+          picture.textContent = '🎯';
+        }
+        card.appendChild(picture);
+
+        const description = document.createElement('span');
+        description.textContent = prompt.id === 'try-trampoline'
+          ? translate(language, 'promptTryTrampoline')
+          : prompt.id === 'cozy-corner'
+            ? translate(language, 'promptCozyCorner')
+            : translate(language, 'promptGeneric');
+        card.appendChild(description);
+
+        if (done) {
+          const badge = document.createElement('span');
+          badge.className = 'prompt-done-badge';
+          badge.textContent = '✓';
+          card.appendChild(badge);
+        }
+
+        cards.appendChild(card);
       }
-      card.appendChild(picture);
-
-      const description = document.createElement('span');
-      description.textContent = prompt.id === 'try-trampoline'
-        ? translate(language, 'promptTryTrampoline')
-        : prompt.id === 'cozy-corner'
-          ? translate(language, 'promptCozyCorner')
-          : translate(language, 'promptGeneric');
-      card.appendChild(description);
-
-      if (done) {
-        const badge = document.createElement('span');
-        badge.className = 'prompt-done-badge';
-        badge.textContent = '✓';
-        card.appendChild(badge);
-      }
-
-      cards.appendChild(card);
+      room.appendChild(cards);
     }
-    room.appendChild(cards);
   }
 
   // Icon-only action buttons sit in a row along the room's top edge, clear of
   // the walkable floor and the prompt cards.
   const actions = document.createElement('div');
   actions.className = 'room-actions';
+
+  const tasksButton = document.createElement('button');
+  tasksButton.className = 'minigame-button tasks-button';
+  tasksButton.innerHTML = '<img src="assets/icons/tasks.svg" alt="" />';
+  tasksButton.title = translate(language, 'tasks');
+  tasksButton.setAttribute('aria-label', translate(language, 'tasks'));
+  tasksButton.dataset.testid = 'toggle-prompts';
+  if (showPrompts) tasksButton.dataset.active = 'true';
+  actions.appendChild(tasksButton);
 
   const minigameButton = document.createElement('button');
   minigameButton.className = 'minigame-button';

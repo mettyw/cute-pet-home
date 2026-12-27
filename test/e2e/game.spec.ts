@@ -538,6 +538,7 @@ test('the kitten walks to a placed item and plays with it on its own', async ({ 
 
   // The kitten's own play awards no coins and does not complete the prompt.
   await expect(page.locator('.coins')).toHaveText('🪙 5');
+  await page.getByTestId('toggle-prompts').click();
   await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
 });
 
@@ -665,6 +666,10 @@ test('room prompts appear as suggestion cards and mark completion', async ({ pag
     save.coins = 5;
   });
 
+  // The prompt list is hidden until the tasks button is pressed.
+  await expect(page.getByTestId('prompt-card-try-trampoline')).toBeHidden();
+  await page.getByTestId('toggle-prompts').click();
+
   // Both prompts are incomplete: friendly cards with description and picture.
   await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
   await expect(page.getByTestId('prompt-card-try-trampoline')).toContainText('Hüpfe auf dem Trampolin!');
@@ -707,7 +712,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.locator('.furniture')).toHaveCount(2);
-  for (const id of ['open-minigame', 'open-catalog']) {
+  for (const id of ['toggle-prompts', 'open-minigame', 'open-catalog']) {
     await expect(page.getByTestId(id)).toBeVisible();
   }
 
@@ -746,7 +751,7 @@ test('controls sit in the upper area; the name label joins the coin row', async 
 
   // Every action button sits in the upper half of the room.
   const roomBox = await page.locator('#room').boundingBox();
-  for (const id of ['open-minigame', 'open-catalog', 'open-closet']) {
+  for (const id of ['toggle-prompts', 'open-minigame', 'open-catalog', 'open-closet']) {
     const box = await page.getByTestId(id).boundingBox();
     expect(box, id).not.toBeNull();
     expect(box!.y + box!.height, `${id} must sit above the room's vertical center`).toBeLessThan(
@@ -755,6 +760,7 @@ test('controls sit in the upper area; the name label joins the coin row', async 
   }
 
   // The prompt cards sit in the upper half too, clear of the walkable floor.
+  await page.getByTestId('toggle-prompts').click();
   const card = await page.getByTestId('prompt-card-try-trampoline').boundingBox();
   expect(card, 'prompt card').not.toBeNull();
   expect(card!.y + card!.height).toBeLessThan(roomBox!.y + roomBox!.height / 2);
@@ -766,7 +772,7 @@ test('controls sit in the upper area; the name label joins the coin row', async 
 
   // No control overlaps the window or other furniture.
   const windowBox = await page.locator('img[src$="window.svg"]').boundingBox();
-  const controlIds = ['open-minigame', 'open-catalog', 'open-closet'];
+  const controlIds = ['toggle-prompts', 'open-minigame', 'open-catalog', 'open-closet'];
   for (const id of controlIds) {
     const box = await page.getByTestId(id).boundingBox();
     expect(

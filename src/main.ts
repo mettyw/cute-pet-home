@@ -67,6 +67,7 @@ async function main(): Promise<void> {
 
   let showCatalog = false;
   let showCloset = false;
+  let showPrompts = false;
 
   function render(): void {
     const round = state.minigame;
@@ -164,7 +165,7 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(roomRoot, state, config, kittenSvg, language);
+      renderRoom(roomRoot, state, config, kittenSvg, language, showPrompts);
     }
     renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
       language = selectedLanguage;
@@ -261,6 +262,10 @@ async function main(): Promise<void> {
           once: true,
         });
       }
+    }
+    if (target.dataset.testid === 'toggle-prompts') {
+      showPrompts = !showPrompts;
+      render();
     }
     if (target.dataset.testid === 'open-minigame') {
       startRandomMinigame(state, config);
