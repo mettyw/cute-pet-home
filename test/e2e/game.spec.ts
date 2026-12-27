@@ -85,6 +85,46 @@ test('a fresh save plays through from egg to grown kitten', async ({ page }) => 
   expect(await kitten.getAttribute('style')).not.toBe(settled);
 });
 
+test('no timer catch-up when the page becomes visible again', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { durationRangeSeconds: [3, 4], tapCountRange: [2, 2] };
+  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  // Simulate a hidden tab: rAF callbacks receive a timestamp with a
+  // controllable offset, so one frame can carry a multi-minute gap.
+  await page.addInitScript(() => {
+    const native = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) =>
+      native((t) => cb(t + (window.__rafOffsetMs || 0)));
+  });
+
+  await startFresh(page);
+  const egg = page.getByTestId('egg');
+  await expect(egg).toBeVisible();
+
+  // Let the egg advance partway (~1s of a ~3s duration).
+  await page.waitForTimeout(1000);
+
+  // Simulate the page being hidden for a full minute: one frame now carries
+  // a 60s gap. Without the clamp the egg would hatch instantly.
+  await page.evaluate(() => {
+    window.__rafOffsetMs = 60000;
+  });
+  await page.waitForTimeout(100);
+  await expect(egg).toBeVisible();
+  await expect(page.getByTestId('hatchling')).toBeHidden();
+
+  // Page becomes visible again: the negative gap must be clamped to 0 (no
+  // crash, no rewind) and timers keep advancing normally while visible.
+  await page.evaluate(() => {
+    window.__rafOffsetMs = 0;
+  });
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+});
+
 test('completing the memory minigame awards one coin', async ({ page }) => {
   await startFresh(page);
   await page.getByTestId('open-minigame').click();
