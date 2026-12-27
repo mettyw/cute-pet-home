@@ -247,6 +247,46 @@ textarea {
   display: block;
 }
 
+.kitten-hearts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.kitten-heart {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  font-size: 1.1rem;
+  opacity: 0;
+  animation: heart-float 1.5s ease-out infinite;
+}
+
+.kitten-heart-1 { --dx: -2.2rem; --dy: -1.6rem; animation-delay: 0s; }
+.kitten-heart-2 { --dx: 2.2rem; --dy: -1.8rem; animation-delay: 0.3s; }
+.kitten-heart-3 { --dx: -1.2rem; --dy: -2.6rem; animation-delay: 0.6s; }
+.kitten-heart-4 { --dx: 1.4rem; --dy: -2.4rem; animation-delay: 0.9s; }
+.kitten-heart-5 { --dx: 0rem; --dy: -3rem; animation-delay: 1.2s; }
+
+@keyframes heart-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.5), calc(-50% + var(--dy) * 0.5)) scale(1.1);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.85), calc(-50% + var(--dy) * 0.85)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.8);
+  }
+}
+
 .kitten-cookie {
   position: absolute;
   left: 50%;

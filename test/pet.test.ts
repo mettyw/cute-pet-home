@@ -4,6 +4,7 @@ import { buyCookies } from '../src/engine/shop';
 import {
   endPetInteractionIfDue,
   endPetEatingIfDue,
+  endPetHeartsIfDue,
   isPetInteracting,
   pickAutonomousInteraction,
   isPetReacting,
@@ -63,6 +64,7 @@ const config: Config = {
     itemDesireSeconds: 12,
     itemDesireCooldownSeconds: 20,
     eatingSeconds: 1.6,
+    heartsSeconds: 3,
   },
   catalog: [
     {
@@ -873,5 +875,44 @@ describe('cookie inventory', () => {
     state.cookies = 0;
     expect(buyCookies(state, config)).toBe(false);
     expect(state.cookies).toBe(0);
+  });
+});
+
+describe('hearts on desire satisfaction', () => {
+  it('shows hearts for the configured time when a snack desire is satisfied', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    feedSnack(state, config, 30);
+    expect(state.petHearts).toBe(true);
+    expect(state.petHeartsUntil).toBe(30 + config.pet.heartsSeconds);
+    expect(endPetHeartsIfDue(state, 30 + config.pet.heartsSeconds - 0.1)).toBe(false);
+    expect(endPetHeartsIfDue(state, 30 + config.pet.heartsSeconds)).toBe(true);
+    expect(state.petHearts).toBe(false);
+  });
+
+  it('shows hearts when an item desire is satisfied', () => {
+    const state = grownState();
+    state.ownedItems.push('sofa');
+    state.placedFurniture.push('sofa');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    startPetInteraction(state, config, 'sofa', 30);
+    expect(state.petHearts).toBe(true);
+    expect(state.petHeartsUntil).toBe(30 + config.pet.heartsSeconds);
+  });
+
+  it('does not show hearts for a snack without a desire', () => {
+    const state = grownState();
+    feedSnack(state, config, 30);
+    expect(state.petHearts).toBe(false);
   });
 });

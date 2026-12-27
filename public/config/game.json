@@ -44,7 +44,8 @@
     "itemDesireChance": 0.3,
     "itemDesireSeconds": 24,
     "itemDesireCooldownSeconds": 20,
-    "eatingSeconds": 1.6
+    "eatingSeconds": 1.6,
+    "heartsSeconds": 3
   },
   "catalog": [
     {

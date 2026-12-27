@@ -146,6 +146,18 @@ export function renderRoom(
       bubble.appendChild(icon);
       kitten.appendChild(bubble);
     }
+    if (state.petHearts) {
+      const hearts = document.createElement('div');
+      hearts.className = 'kitten-hearts';
+      hearts.dataset.testid = 'kitten-hearts';
+      for (let i = 0; i < 5; i++) {
+        const heart = document.createElement('span');
+        heart.className = `kitten-heart kitten-heart-${i + 1}`;
+        heart.textContent = '💗';
+        hearts.appendChild(heart);
+      }
+      kitten.appendChild(hearts);
+    }
     if (state.petEating) {
       const cookie = document.createElement('img');
       cookie.draggable = false;

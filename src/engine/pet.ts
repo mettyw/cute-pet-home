@@ -136,6 +136,7 @@ export function feedSnack(state: EngineState, config: Config, nowSeconds: number
     state.petDesireUntil = 0;
     state.petDesireNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
     showSuperHappy(state, config, nowSeconds);
+    showHearts(state, config, nowSeconds);
     return true;
   }
   // A snack without a craving is still eaten, but only makes the pet happy —
@@ -159,7 +160,14 @@ export function satisfyItemDesire(
   state.petDesireUntil = 0;
   state.petDesireNextAt = nowSeconds + config.pet.itemDesireCooldownSeconds;
   showSuperHappy(state, config, nowSeconds);
+  showHearts(state, config, nowSeconds);
   return true;
+}
+
+export function showHearts(state: EngineState, config: Config, nowSeconds: number): void {
+  if (state.stage !== 'grown') return;
+  state.petHearts = true;
+  state.petHeartsUntil = nowSeconds + config.pet.heartsSeconds;
 }
 
 export function updatePetExpression(
@@ -188,6 +196,14 @@ export function updatePetExpression(
 export function endPetEatingIfDue(state: EngineState, nowSeconds: number): boolean {
   if (state.petEating && nowSeconds >= state.petEatingUntil) {
     state.petEating = false;
+    return true;
+  }
+  return false;
+}
+
+export function endPetHeartsIfDue(state: EngineState, nowSeconds: number): boolean {
+  if (state.petHearts && nowSeconds >= state.petHeartsUntil) {
+    state.petHearts = false;
     return true;
   }
   return false;

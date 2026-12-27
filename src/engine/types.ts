@@ -94,6 +94,7 @@ export interface Config {
     itemDesireSeconds: number;
     itemDesireCooldownSeconds: number;
     eatingSeconds: number;
+    heartsSeconds: number;
   };
   catalog: CatalogItem[];
   roomPrompts: RoomPrompt[];
@@ -143,6 +144,8 @@ export interface EngineState {
   petDesireNextAt: number;
   petEating: boolean;
   petEatingUntil: number;
+  petHearts: boolean;
+  petHeartsUntil: number;
   cookies: number;
   equippedOutfits: string[];
   ownedItems: string[];
