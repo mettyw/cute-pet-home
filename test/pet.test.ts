@@ -626,6 +626,21 @@ describe('snack craving', () => {
     expect(feedSnack(state, config, 100)).toBe(false);
   });
 
+  it('stays neutral while the pet has a desire', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updateSnackCraving(state, config, config.pet.snackCravingCooldownSeconds);
+      expect(state.petCravingSnack).toBe(true);
+      expect(state.petExpression).toBe('neutral');
+      // Even when the happy roll would succeed, a craving keeps it neutral.
+      updatePetExpression(state, config, config.pet.snackCravingCooldownSeconds + 100);
+      expect(state.petExpression).toBe('neutral');
+    } finally {
+      random.mockRestore();
+    }
+  });
+
   it('returns from super happy to neutral after its window', () => {
     const state = grownState();
     showSuperHappy(state, config, 10);

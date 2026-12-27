@@ -92,6 +92,9 @@ export function updateSnackCraving(
   if (Math.random() < config.pet.snackCravingChance) {
     state.petCravingSnack = true;
     state.petCravingUntil = nowSeconds + config.pet.snackCravingSeconds;
+    // A pet with a desire is always neutral until the desire is satisfied.
+    state.petExpression = 'neutral';
+    state.petExpressionUntil = 0;
   } else {
     state.petCravingNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
   }
@@ -127,6 +130,11 @@ export function updatePetExpression(
     return;
   }
   if (nowSeconds < state.petExpressionNextChangeAt) return;
+  if (state.petCravingSnack) {
+    state.petExpression = 'neutral';
+    state.petExpressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
+    return;
+  }
   state.petExpression = Math.random() < config.pet.happyChance ? 'happy' : 'neutral';
   state.petExpressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
 }
