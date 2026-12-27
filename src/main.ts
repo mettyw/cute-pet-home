@@ -51,6 +51,7 @@ async function main(): Promise<void> {
   let wanderTarget: { x: number; y: number } | null = null;
   let autonomousTarget: string | null = null;
   let elapsed = 0;
+  let lastWanderSaveAt = 0;
 
   const roomRoot = document.querySelector<HTMLElement>('#room')!;
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
@@ -116,6 +117,7 @@ async function main(): Promise<void> {
         kittenSvg,
         (id) => {
           buyItem(state, config, id);
+          checkAndCelebrate();
           save();
           render();
         },
@@ -143,6 +145,7 @@ async function main(): Promise<void> {
         },
         (id) => {
           placeRoomItem(state, id);
+          checkAndCelebrate();
           save();
           render();
         },
@@ -337,7 +340,7 @@ async function main(): Promise<void> {
       checkAndCelebrate();
       wanderTarget = null;
     } else {
-      wanderTarget = petWanderTarget(state);
+      wanderTarget = petWanderTarget();
     }
     save();
     render();
@@ -419,7 +422,7 @@ async function main(): Promise<void> {
       updatePetExpression(state, config, elapsed);
       if (state.petInteraction) {
         if (endPetInteractionIfDue(state, elapsed)) {
-          wanderTarget = petWanderTarget(state);
+          wanderTarget = petWanderTarget();
           autonomousTarget = null;
           save();
           render();
@@ -452,7 +455,7 @@ async function main(): Promise<void> {
             autonomousTarget = picked;
             wanderTarget = null;
           } else {
-            wanderTarget = petWanderTarget(state);
+            wanderTarget = petWanderTarget();
           }
         }
         if (autonomousTarget) {
@@ -478,13 +481,16 @@ async function main(): Promise<void> {
       // A stage change or a new bottle prompt must appear immediately.
       save();
       render();
+    } else if (state.eggTapsDone !== tapsBefore) {
+      save();
     } else if (
-      state.eggTapsDone !== tapsBefore ||
       Math.hypot(
         state.petPosition.x - positionBefore.x,
         state.petPosition.y - positionBefore.y,
-      ) > 0.5
+      ) > 0.5 &&
+      elapsed - lastWanderSaveAt >= 2
     ) {
+      lastWanderSaveAt = elapsed;
       save();
     }
     requestAnimationFrame(frame);

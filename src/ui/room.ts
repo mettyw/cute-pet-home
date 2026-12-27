@@ -1,5 +1,4 @@
 import type { Config, EngineState } from '../engine/types';
-import { isPromptComplete } from '../engine/prompts';
 import { getItemName, translate, type Language } from '../i18n';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {

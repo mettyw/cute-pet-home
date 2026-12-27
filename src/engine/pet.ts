@@ -33,7 +33,7 @@ export function dragPetTo(state: EngineState, x: number, y: number): void {
   state.petPosition = { x, y };
 }
 
-export function petWanderTarget(state: EngineState): { x: number; y: number } {
+export function petWanderTarget(): { x: number; y: number } {
   const x = ROOM_MIN_X + Math.random() * (ROOM_MAX_X - ROOM_MIN_X);
   const y = ROOM_MIN_Y + Math.random() * (ROOM_MAX_Y - ROOM_MIN_Y);
   return { x, y };

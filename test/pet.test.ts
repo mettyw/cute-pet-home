@@ -137,7 +137,7 @@ describe('wandering', () => {
   it('picks targets within the room bounds', () => {
     const state = grownState();
     for (let i = 0; i < 30; i++) {
-      const target = petWanderTarget(state);
+      const target = petWanderTarget();
       expect(target.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
       expect(target.x).toBeLessThanOrEqual(ROOM_MAX_X);
       expect(target.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
@@ -148,7 +148,7 @@ describe('wandering', () => {
   it('picks targets within the floor bounds (never on the wall)', () => {
     const state = grownState();
     for (let i = 0; i < 30; i++) {
-      const target = petWanderTarget(state);
+      const target = petWanderTarget();
       expect(target.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
       expect(target.x).toBeLessThanOrEqual(ROOM_MAX_X);
       expect(target.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
@@ -159,7 +159,7 @@ describe('wandering', () => {
   it('uses floor bounds tighter than the old whole-room box', () => {
     const state = grownState();
     for (let i = 0; i < 30; i++) {
-      const target = petWanderTarget(state);
+      const target = petWanderTarget();
       // The floor starts lower in the room than the old box top (y=40).
       expect(target.y).toBeGreaterThan(40);
     }

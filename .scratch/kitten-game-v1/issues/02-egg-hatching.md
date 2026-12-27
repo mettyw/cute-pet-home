@@ -13,3 +13,5 @@
 - [x] Egg-stage progress pauses while the page is hidden and resumes when visible (active-play time only)
 - [x] On hatch, the Hatchling is shown sitting in its broken shell
 - [x] Engine tests verify: draws within configured bounds, rapid-tap immunity, auto-hatch at duration end, pause/resume, and that changing the config ranges changes behavior
+
+- Update: the egg now waits for its taps — it hatches only when both the duration elapsed and all deliberate taps are done. A thinking bubble tells the player to tap the egg and hides once the tap target is reached.

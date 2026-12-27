@@ -1,5 +1,5 @@
 import { dismissWrongPair, flipCard } from '../engine/minigame';
-import type { EngineState, MemoryRound } from '../engine/types';
+import type { EngineState } from '../engine/types';
 import { getToyName, translate, type Language } from '../i18n';
 
 export function renderMemoryGame(

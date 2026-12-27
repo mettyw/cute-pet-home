@@ -18,3 +18,5 @@
 ## Comments
 
 Implemented: `src/engine/debug.ts` (`isDebugEnabled`, `addDebugCoins`, `instantHatch`, `resetPurchases`, `resetGame`) and `src/ui/debug.ts` rendered into a `#debug` container only when `?debug` is present (the container is removed otherwise). Actions persist through the normal save path; reset game also clears transient UI state (wander target, catalog/closet views). Engine tests in `test/debug.test.ts`; e2e tests cover visibility, coin add, instant hatch, reset game and purchase reset.
+
+- Update: added a "Grow up immediately" debug action that advances the pet straight to the grown stage with a default name.
