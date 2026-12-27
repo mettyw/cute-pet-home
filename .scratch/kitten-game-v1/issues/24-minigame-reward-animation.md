@@ -4,17 +4,19 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Reward animation (e.g. coin pop / sparkle / confetti) shown when a minigame round completes
-- [ ] Animation plays for both memory and toy hunt completions
-- [ ] Animation is short and self-dismissing; room view returns to normal afterward
-- [ ] Coin award (+1) and save behavior unchanged by the animation
-- [ ] Engine tests unchanged; UI/e2e coverage for the animation trigger if a browser-test seam exists
-- [ ] Build and existing test suite pass with no regressions
+- [x] Reward animation (e.g. coin pop / sparkle / confetti) shown when a minigame round completes
+- [x] Animation plays for both memory and toy hunt completions
+- [x] Animation is short and self-dismissing; room view returns to normal afterward
+- [x] Coin award (+1) and save behavior unchanged by the animation
+- [x] Engine tests unchanged; UI/e2e coverage for the animation trigger if a browser-test seam exists
+- [x] Build and existing test suite pass with no regressions
 
 ## Comments
 
 - Note: ticket 30 removes the toy-hunt minigame, so the reward animation only needs to cover the memory game (and any future minigame such as ticket 31's cannon).
 
 - Update: ticket 31 added the cannon minigame, so the reward animation should cover both memory and cannon completions.
+
+Implemented: `showMinigameReward()` in `main.ts` spawns a self-dismissing reward overlay (1.6 s) with a popping coin, eight sparkles bursting outward and six confetti pieces falling. It triggers on both memory and cannon round completion, after the coin is awarded and saved. e2e tests assert the reward appears and disappears for both minigames.

@@ -184,6 +184,8 @@ test('completing the memory minigame awards one coin', async ({ page }) => {
 
   await expect(page.getByTestId('memory-grid')).toBeHidden();
   await expect(page.locator('.coins')).toHaveText('🪙 2');
+  await expect(page.getByTestId('minigame-reward')).toBeVisible();
+  await expect(page.getByTestId('minigame-reward')).toBeHidden({ timeout: 4000 });
 });
 
 test('completing the cannon minigame awards one coin', async ({ page }) => {
@@ -217,6 +219,8 @@ test('completing the cannon minigame awards one coin', async ({ page }) => {
 
   await expect(page.getByTestId('cannon-scene')).toBeHidden();
   await expect(page.locator('.coins')).toHaveText('🪙 2');
+  await expect(page.getByTestId('minigame-reward')).toBeVisible();
+  await expect(page.getByTestId('minigame-reward')).toBeHidden({ timeout: 4000 });
 });
 
 test('the debug menu appears only with the debug parameter and its actions work', async ({ page }) => {

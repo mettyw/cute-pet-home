@@ -936,6 +936,110 @@ textarea {
   cursor: pointer;
 }
 
+.minigame-reward {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  width: 10rem;
+  height: 10rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 11;
+}
+
+.reward-coin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 4rem;
+  transform: translate(-50%, -50%);
+  animation: reward-coin-pop 1.5s ease forwards;
+}
+
+@keyframes reward-coin-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.3) rotate(-20deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25) rotate(8deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1) rotate(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -110%) scale(0.9) rotate(0deg);
+  }
+}
+
+.reward-sparkle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 1.4rem;
+  opacity: 0;
+  animation: reward-sparkle-burst 1.2s ease-out forwards;
+}
+
+.reward-sparkle-1 { --dx: -5rem; --dy: -3.5rem; animation-delay: 0.05s; }
+.reward-sparkle-2 { --dx: 5rem; --dy: -3.5rem; animation-delay: 0.1s; }
+.reward-sparkle-3 { --dx: -6rem; --dy: 0.5rem; animation-delay: 0.15s; }
+.reward-sparkle-4 { --dx: 6rem; --dy: 0.5rem; animation-delay: 0.2s; }
+.reward-sparkle-5 { --dx: -3.5rem; --dy: 3.5rem; animation-delay: 0.25s; }
+.reward-sparkle-6 { --dx: 3.5rem; --dy: 3.5rem; animation-delay: 0.3s; }
+.reward-sparkle-7 { --dx: 0rem; --dy: -5rem; animation-delay: 0.35s; }
+.reward-sparkle-8 { --dx: 0rem; --dy: 4.5rem; animation-delay: 0.4s; }
+
+@keyframes reward-sparkle-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.6), calc(-50% + var(--dy) * 0.6)) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.8);
+  }
+}
+
+.reward-confetti {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.8rem;
+  border-radius: 0.2rem;
+  opacity: 0;
+  animation: reward-confetti-fall 1.4s ease-in forwards;
+}
+
+.reward-confetti-1 { --dx: -4rem; background: #ff8fab; animation-delay: 0.1s; }
+.reward-confetti-2 { --dx: 4rem; background: #ffd93d; animation-delay: 0.15s; }
+.reward-confetti-3 { --dx: -2.5rem; background: #a8dcff; animation-delay: 0.2s; }
+.reward-confetti-4 { --dx: 2.5rem; background: #b9a3ee; animation-delay: 0.25s; }
+.reward-confetti-5 { --dx: -5.5rem; background: #ffb3c6; animation-delay: 0.3s; }
+.reward-confetti-6 { --dx: 5.5rem; background: #8fce8f; animation-delay: 0.35s; }
+
+@keyframes reward-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), 6rem) rotate(320deg);
+  }
+}
+
 .celebration {
   position: fixed;
   left: 50%;
