@@ -215,18 +215,6 @@ body {
   }
 }
 
-@keyframes blink {
-  0%,
-  94%,
-  100% {
-    opacity: 0;
-  }
-  96%,
-  98% {
-    opacity: 1;
-  }
-}
-
 @keyframes happy-hop {
   0%,
   100% {
