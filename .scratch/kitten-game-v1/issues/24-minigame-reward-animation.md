@@ -14,3 +14,5 @@
 - [ ] Build and existing test suite pass with no regressions
 
 ## Comments
+
+- Note: ticket 30 removes the toy-hunt minigame, so the reward animation only needs to cover the memory game (and any future minigame such as ticket 31's cannon).

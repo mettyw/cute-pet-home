@@ -7,7 +7,7 @@
 **Status:** done
 
 - [x] Dragging the kitten onto a placed item triggers that item's short animation, then wandering resumes
-- [ ] The kitten autonomously uses placed items occasionally (tracked by ticket 17)
+- [x] The kitten autonomously uses placed items occasionally (tracked by ticket 17)
 - [x] Interactions are repeatable with no cooldown, cost, or stat effect
 - [x] Interactions work with touch and mouse
 - [x] Engine tests verify: drag-to-item requests the right interaction, autonomous use stays within configured frequencies, and no state besides position/animation changes

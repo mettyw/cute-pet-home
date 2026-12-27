@@ -15,3 +15,5 @@
 - [ ] The full engine test suite passes
 
 ## Comments
+
+- Status check: still open. Done already: test-runner output is ignored/untracked, the save is written on startup, and the engine suite passes. Still open: dead imports remain (`petWanderTarget`'s unused `state` param, unused `MemoryRound` in `memory.ts`, unused `isPromptComplete` in `room.ts`, unused `bounds` in the e2e test), the toy-hunt clue item is superseded by ticket 30 (toy hunt is removed entirely), the closet purchase and re-place paths still skip `checkAndCelebrate()`, and the frame loop still saves on every >0.5% wander step.
