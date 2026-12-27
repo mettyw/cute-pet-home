@@ -73,6 +73,31 @@ export function setPetName(state: EngineState, name: string): void {
   }
 }
 
+export function interactionSpot(
+  config: Config,
+  itemId: string,
+): { x: number; y: number } | null {
+  const item = config.catalog.find((entry) => entry.id === itemId);
+  if (!item || !item.interaction) return null;
+  return { x: item.position.x, y: item.position.y - 8 };
+}
+
+// Where the kitten can actually walk to on the floor before playing with an
+// item: the interaction spot clamped into the walkable bounds (the sofa spot
+// sits above the floor, so the kitten approaches from the floor and then
+// snaps onto the item when the interaction starts).
+export function interactionApproachSpot(
+  config: Config,
+  itemId: string,
+): { x: number; y: number } | null {
+  const spot = interactionSpot(config, itemId);
+  if (!spot) return null;
+  return {
+    x: Math.min(Math.max(spot.x, ROOM_MIN_X), ROOM_MAX_X),
+    y: Math.min(Math.max(spot.y, ROOM_MIN_Y), ROOM_MAX_Y),
+  };
+}
+
 export function startPetInteraction(
   state: EngineState,
   config: Config,
@@ -80,12 +105,30 @@ export function startPetInteraction(
   nowSeconds: number,
 ): boolean {
   if (state.stage !== 'grown') return false;
+  if (!state.ownedItems.includes(itemId)) return false;
   if (!state.placedFurniture.includes(itemId)) return false;
-  const item = config.catalog.find((entry) => entry.id === itemId);
-  if (!item || !item.interaction) return false;
-  state.petPosition = { x: item.position.x, y: item.position.y - 8 };
+  const spot = interactionSpot(config, itemId);
+  if (!spot) return false;
+  state.petPosition = spot;
   state.petInteraction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
   return true;
+}
+
+export function autonomousInteractionCandidates(state: EngineState, config: Config): string[] {
+  return state.placedFurniture.filter((id) => {
+    if (!state.ownedItems.includes(id)) return false;
+    const item = config.catalog.find((entry) => entry.id === id);
+    return Boolean(item && item.interaction);
+  });
+}
+
+export function pickAutonomousInteraction(state: EngineState, config: Config): string | null {
+  if (state.stage !== 'grown') return null;
+  if (state.petInteraction) return null;
+  const candidates = autonomousInteractionCandidates(state, config);
+  if (candidates.length === 0) return null;
+  if (Math.random() >= config.pet.autonomousInteractionChance) return null;
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 export function isPetInteracting(state: EngineState, nowSeconds: number): boolean {

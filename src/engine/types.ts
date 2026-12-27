@@ -58,6 +58,7 @@ export interface Config {
     wanderSpeed: number;
     reactionSeconds: number;
     interactionSeconds: number;
+    autonomousInteractionChance: number;
   };
   catalog: CatalogItem[];
   roomPrompts: RoomPrompt[];

@@ -288,6 +288,7 @@ test("the pet's name can be changed by tapping it", async ({ page }) => {
 test('touch dragging follows the pointer and drop moves the kitten', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
+    save.ownedItems = ['trampoline'];
     save.placedFurniture = ['rug', 'window', 'trampoline'];
   });
 
@@ -378,6 +379,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
 test('the kitten can be dragged onto the sofa above the walkable floor bounds and wanders back into bounds', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
+    save.ownedItems = ['sofa'];
     save.placedFurniture = ['rug', 'window', 'sofa'];
   });
 
@@ -444,6 +446,29 @@ test('the kitten can be dragged onto the sofa above the walkable floor bounds an
       return match ? Number(match[1]) : null;
     }, { timeout: 8000 })
     .toBeGreaterThanOrEqual(70);
+});
+
+test('the kitten walks to a placed item and plays with it on its own', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pet.autonomousInteractionChance = 1;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 5;
+    save.ownedItems = ['trampoline'];
+    save.placedFurniture = ['rug', 'window', 'trampoline'];
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+  await expect(kitten).toHaveAttribute('data-interaction', 'trampoline', { timeout: 8000 });
+
+  // The kitten's own play awards no coins and does not complete the prompt.
+  await expect(page.locator('.coins')).toHaveText('🪙 5');
+  await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
 });
 
 test('completing a room prompt shows the celebration', async ({ page }) => {

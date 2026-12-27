@@ -4,11 +4,15 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A grown kitten with a placed interactive item sometimes starts using it without player input
-- [ ] It never happens while the kitten is already interacting, and the chance is configurable
-- [ ] An engine test covers the trigger: chance met starts it, chance missed or no item does not
-- [ ] Any interaction, dragged or autonomous, shows the kitten at the item's spot, ends on its own, and awards no coins
+- [x] A grown kitten with a placed interactive item sometimes starts using it without player input
+- [x] It never happens while the kitten is already interacting, and the chance is configurable
+- [x] An engine test covers the trigger: chance met starts it, chance missed or no item does not
+- [x] Any interaction, dragged or autonomous, shows the kitten at the item's spot, ends on its own, and awards no coins
 
 ## Comments
+
+## Comments
+
+- Implemented directly: `pet.autonomousInteractionChance` added to the config (shipped 0.25). `pickAutonomousInteraction` picks a placed, owned, interactive item when the chance is met (never while already interacting or outside the grown stage); the frame loop walks the kitten to the item's approach spot (clamped to the floor bounds) and starts the interaction there. `startPetInteraction` now also requires the item to be owned, so unpurchased items can never be interacted with (dragged or autonomous). Autonomous play does not call `recordInteraction`, so it does not complete room prompts and awards no coins. Engine tests cover chance met/missed, no item, unowned item, already interacting, config-driven chance, and end-with-no-coins; an e2e test forces chance 1 and asserts the kitten plays with the trampoline on its own without completing the prompt.

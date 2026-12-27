@@ -1,15 +1,16 @@
 import { createEngine, giveBottle, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
   endPetInteractionIfDue,
-  isPetInteracting,
   isPetReacting,
   movePetToward,
   petReaction,
   petWanderTarget,
+  pickAutonomousInteraction,
   pickDefaultName,
   dragPetTo,
   setPetName,
   startPetInteraction,
+  interactionApproachSpot,
 } from './engine/pet';
 import {
   completeMemoryRound,
@@ -45,6 +46,7 @@ async function main(): Promise<void> {
   }
 
   let wanderTarget: { x: number; y: number } | null = null;
+  let autonomousTarget: string | null = null;
   let elapsed = 0;
 
   const roomRoot = document.querySelector<HTMLElement>('#room')!;
@@ -300,6 +302,7 @@ async function main(): Promise<void> {
     dragPetTo(state, dropPosition.x, dropPosition.y);
 
     draggingKitten = false;
+    autonomousTarget = null;
 
     if (placedId && startPetInteraction(state, config, placedId, elapsed)) {
       recordInteraction(state, placedId);
@@ -388,17 +391,47 @@ async function main(): Promise<void> {
       if (state.petInteraction) {
         if (endPetInteractionIfDue(state, elapsed)) {
           wanderTarget = petWanderTarget(state);
+          autonomousTarget = null;
           save();
           render();
         }
-      } else if (!wanderTarget || Math.hypot(
-        wanderTarget.x - state.petPosition.x,
-        wanderTarget.y - state.petPosition.y,
-      ) < 1) {
-        wanderTarget = petWanderTarget(state);
-      }
-      if (!state.petInteraction && !draggingKitten) {
-        movePetToward(state, wanderTarget!, delta, config.pet.wanderSpeed);
+      } else if (draggingKitten) {
+        autonomousTarget = null;
+      } else if (autonomousTarget) {
+        const spot = state.placedFurniture.includes(autonomousTarget)
+          ? interactionApproachSpot(config, autonomousTarget)
+          : null;
+        if (!spot) {
+          autonomousTarget = null;
+        } else {
+          movePetToward(state, spot, delta, config.pet.wanderSpeed);
+          if (Math.hypot(spot.x - state.petPosition.x, spot.y - state.petPosition.y) < 1) {
+            startPetInteraction(state, config, autonomousTarget, elapsed);
+            autonomousTarget = null;
+            wanderTarget = null;
+            save();
+            render();
+          }
+        }
+      } else {
+        if (!wanderTarget || Math.hypot(
+          wanderTarget.x - state.petPosition.x,
+          wanderTarget.y - state.petPosition.y,
+        ) < 1) {
+          const picked = pickAutonomousInteraction(state, config);
+          if (picked) {
+            autonomousTarget = picked;
+            wanderTarget = null;
+          } else {
+            wanderTarget = petWanderTarget(state);
+          }
+        }
+        if (autonomousTarget) {
+          const spot = interactionApproachSpot(config, autonomousTarget);
+          if (spot) movePetToward(state, spot, delta, config.pet.wanderSpeed);
+        } else if (wanderTarget) {
+          movePetToward(state, wanderTarget, delta, config.pet.wanderSpeed);
+        }
       }
     }
 

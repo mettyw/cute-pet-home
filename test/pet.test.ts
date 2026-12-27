@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createEngine, tick } from '../src/engine/engine';
 import {
   endPetInteractionIfDue,
   isPetInteracting,
+  pickAutonomousInteraction,
   isPetReacting,
   movePetToward,
   petReaction,
@@ -30,6 +31,7 @@ const config: Config = {
     wanderSpeed: 8,
     reactionSeconds: 1.5,
     interactionSeconds: 2,
+    autonomousInteractionChance: 0.25,
   },
   catalog: [
     {
@@ -225,6 +227,7 @@ describe('grown stage', () => {
 describe('item interactions', () => {
   function grownWithSofa(): EngineState {
     const state = grownState();
+    state.ownedItems.push('sofa');
     state.placedFurniture.push('sofa');
     return state;
   }
@@ -255,6 +258,13 @@ describe('item interactions', () => {
 
   it('refuses interactions outside the grown stage', () => {
     const state = createEngine(config, null);
+    state.ownedItems.push('sofa');
+    state.placedFurniture.push('sofa');
+    expect(startPetInteraction(state, config, 'sofa', 10)).toBe(false);
+  });
+
+  it('refuses interactions with an item that was not purchased', () => {
+    const state = grownState();
     state.placedFurniture.push('sofa');
     expect(startPetInteraction(state, config, 'sofa', 10)).toBe(false);
   });
@@ -278,6 +288,7 @@ describe('item interaction duration from config', () => {
   function longGrownState(): EngineState {
     const state = createEngine(longConfig, null);
     state.stage = 'grown';
+    state.ownedItems.push('sofa');
     state.placedFurniture.push('sofa');
     return state;
   }
@@ -295,5 +306,111 @@ describe('item interaction duration from config', () => {
     startPetInteraction(state, longConfig, 'sofa', 10);
     expect(endPetInteractionIfDue(state, 14.9)).toBe(false);
     expect(endPetInteractionIfDue(state, 15)).toBe(true);
+  });
+});
+
+describe('autonomous item use', () => {
+  function grownWithOwnedSofa(): EngineState {
+    const state = grownState();
+    state.ownedItems.push('sofa');
+    state.placedFurniture.push('sofa');
+    return state;
+  }
+
+  it('picks an interactive item when the chance is met', () => {
+    const state = grownWithOwnedSofa();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      expect(pickAutonomousInteraction(state, config)).toBe('sofa');
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('picks nothing when the chance is missed', () => {
+    const state = grownWithOwnedSofa();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    try {
+      expect(pickAutonomousInteraction(state, config)).toBeNull();
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('picks nothing when no interactive item is placed', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      expect(pickAutonomousInteraction(state, config)).toBeNull();
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('picks nothing for an item that was not purchased', () => {
+    const state = grownState();
+    state.placedFurniture.push('sofa');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      expect(pickAutonomousInteraction(state, config)).toBeNull();
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('picks nothing while the kitten is already interacting', () => {
+    const state = grownWithOwnedSofa();
+    startPetInteraction(state, config, 'sofa', 10);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      expect(pickAutonomousInteraction(state, config)).toBeNull();
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('picks nothing outside the grown stage', () => {
+    const state = createEngine(config, null);
+    state.ownedItems.push('sofa');
+    state.placedFurniture.push('sofa');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      expect(pickAutonomousInteraction(state, config)).toBeNull();
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('follows the configured chance', () => {
+    const neverConfig: Config = {
+      ...config,
+      pet: { ...config.pet, autonomousInteractionChance: 0 },
+    };
+    const state = grownWithOwnedSofa();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      expect(pickAutonomousInteraction(state, neverConfig)).toBeNull();
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('starts the picked interaction at the item spot and ends on its own with no coins', () => {
+    const state = grownWithOwnedSofa();
+    const coinsBefore = state.coins;
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const picked = pickAutonomousInteraction(state, config);
+      expect(picked).toBe('sofa');
+      expect(startPetInteraction(state, config, picked!, 10)).toBe(true);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petInteraction?.item).toBe('sofa');
+    expect(state.petPosition).toEqual({ x: 74, y: 58 });
+    expect(isPetInteracting(state, 10.5)).toBe(true);
+    expect(endPetInteractionIfDue(state, 12.1)).toBe(true);
+    expect(state.petInteraction).toBeNull();
+    expect(state.coins).toBe(coinsBefore);
   });
 });
