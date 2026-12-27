@@ -218,6 +218,53 @@ test('completing the cannon minigame awards one coin', async ({ page }) => {
   await expect(page.locator('.coins')).toHaveText('🪙 2');
 });
 
+test('the debug menu appears only with the debug parameter and its actions work', async ({ page }) => {
+  await startFresh(page);
+  await expect(page.getByTestId('debug-menu')).toHaveCount(0);
+
+  await page.goto('/?debug');
+  const menu = page.getByTestId('debug-menu');
+  await expect(menu).toBeVisible();
+
+  await page.getByTestId('debug-add-coins').click();
+  await expect(page.locator('.coins')).toHaveText('🪙 6');
+
+  await page.getByTestId('debug-instant-hatch').click();
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 6');
+
+  await page.getByTestId('debug-reset-game').click();
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
+});
+
+test('the debug purchase reset clears owned items, placed furniture and outfits', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 10;
+  });
+
+  await page.goto('/?debug');
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-action-sofa').click();
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('placed-sofa')).toBeVisible();
+
+  await page.getByTestId('open-closet').click();
+  await page.getByTestId('closet-action-sunglasses').click();
+  await page.getByTestId('closet-action-sunglasses').click();
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('.kitten-overlay-sunglasses')).toBeVisible();
+
+  await page.getByTestId('debug-reset-purchases').click();
+  await expect(page.getByTestId('placed-sofa')).toBeHidden();
+  await expect(page.locator('.kitten-overlay-sunglasses')).toHaveCount(0);
+  await expect(page.locator('.coins')).toHaveText('🪙 7');
+});
+
 test('buying and removing a room item persists across reload', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.coins = 5;

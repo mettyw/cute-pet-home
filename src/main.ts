@@ -21,11 +21,13 @@ import {
   leaveMinigame,
   startRandomMinigame,
 } from './engine/minigame';
+import { isDebugEnabled } from './engine/debug';
 import { loadSave, persistSave } from './engine/storage';
 import { buyItem, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
 import { checkPrompts, recordInteraction } from './engine/prompts';
 import type { Config, EngineState } from '../src/engine/types';
 import { renderCatalog } from './ui/catalog';
+import { renderDebugMenu } from './ui/debug';
 import { renderCloset } from './ui/closet';
 import { renderHud } from './ui/hud';
 import { renderCannonGame } from './ui/cannon';
@@ -52,6 +54,9 @@ async function main(): Promise<void> {
 
   const roomRoot = document.querySelector<HTMLElement>('#room')!;
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
+  const debugRoot = document.querySelector<HTMLElement>('#debug')!;
+  const debugEnabled = isDebugEnabled(window.location.search);
+  if (!debugEnabled) debugRoot.remove();
   let language: Language = getStoredLanguage(localStorage);
 
   let showCatalog = false;
@@ -156,6 +161,28 @@ async function main(): Promise<void> {
       setStoredLanguage(localStorage, selectedLanguage);
       render();
     }, language);
+    if (debugEnabled) {
+      renderDebugMenu(
+        debugRoot,
+        state,
+        config,
+        {
+          onChange: () => {
+            save();
+            render();
+          },
+          onResetGame: () => {
+            wanderTarget = null;
+            autonomousTarget = null;
+            showCatalog = false;
+            showCloset = false;
+            save();
+            render();
+          },
+        },
+        language,
+      );
+    }
   }
 
   function save(): void {

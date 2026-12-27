@@ -42,6 +42,11 @@ const translations = {
     promptTryTrampoline: 'Hüpfe auf dem Trampolin!',
     promptCozyCorner: 'Gestalte eine gemütliche Ecke mit einem Sofa.',
     promptGeneric: 'Versuche eine neue Aktivität!',
+    debugTitle: 'Debug',
+    debugAddCoins: '+5 Münzen',
+    debugInstantHatch: 'Sofort schlüpfen',
+    debugResetPurchases: 'Käufe zurücksetzen',
+    debugResetGame: 'Spiel zurücksetzen',
   },
   en: {
     shop: 'Shop',
@@ -77,6 +82,11 @@ const translations = {
     promptTryTrampoline: 'Bounce on the trampoline!',
     promptCozyCorner: 'Make a cozy corner with a sofa.',
     promptGeneric: 'Try a new room activity!',
+    debugTitle: 'Debug',
+    debugAddCoins: '+5 coins',
+    debugInstantHatch: 'Instant hatch',
+    debugResetPurchases: 'Reset purchases',
+    debugResetGame: 'Reset game',
   },
 } as const;
 

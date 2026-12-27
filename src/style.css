@@ -45,6 +45,38 @@ body {
   white-space: nowrap;
 }
 
+#debug:empty {
+  display: none;
+}
+
+.debug-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #2b2b2b;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.debug-menu h3 {
+  margin: 0;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.debug-menu button {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+  color: #fff;
+  background: #444;
+  border: 1px solid #666;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
 #room {
   position: relative;
   flex: 1;
