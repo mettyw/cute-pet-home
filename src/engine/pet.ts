@@ -75,44 +75,77 @@ export function showSuperHappy(state: EngineState, config: Config, nowSeconds: n
   state.petExpressionUntil = nowSeconds + config.pet.superHappySeconds;
 }
 
-export function updateSnackCraving(
+function itemDesireCandidates(state: EngineState, config: Config): string[] {
+  return state.placedFurniture.filter((id) => {
+    if (!state.ownedItems.includes(id)) return false;
+    const item = config.catalog.find((entry) => entry.id === id);
+    return Boolean(item && item.interaction);
+  });
+}
+
+export function updatePetDesire(
   state: EngineState,
   config: Config,
   nowSeconds: number,
 ): void {
   if (state.stage !== 'grown') return;
-  if (state.petCravingSnack) {
-    if (nowSeconds >= state.petCravingUntil) {
-      state.petCravingSnack = false;
-      state.petCravingNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+  if (state.petDesire) {
+    if (nowSeconds >= state.petDesireUntil) {
+      state.petDesire = null;
+      state.petDesireNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
     }
     return;
   }
-  if (nowSeconds < state.petCravingNextAt) return;
-  if (Math.random() < config.pet.snackCravingChance) {
-    state.petCravingSnack = true;
-    state.petCravingUntil = nowSeconds + config.pet.snackCravingSeconds;
-    // A pet with a desire is always neutral until the desire is satisfied.
-    state.petExpression = 'neutral';
-    state.petExpressionUntil = 0;
+  if (nowSeconds < state.petDesireNextAt) return;
+  const candidates = itemDesireCandidates(state, config);
+  const roll = Math.random();
+  if (roll < config.pet.snackCravingChance) {
+    state.petDesire = { kind: 'snack' };
+    state.petDesireUntil = nowSeconds + config.pet.snackCravingSeconds;
+  } else if (
+    candidates.length > 0 &&
+    roll < config.pet.snackCravingChance + config.pet.itemDesireChance
+  ) {
+    const itemId = candidates[Math.floor(Math.random() * candidates.length)];
+    state.petDesire = { kind: 'item', itemId };
+    state.petDesireUntil = nowSeconds + config.pet.itemDesireSeconds;
   } else {
-    state.petCravingNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+    state.petDesireNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+    return;
   }
+  // A pet with a desire is always neutral until the desire is satisfied.
+  state.petExpression = 'neutral';
+  state.petExpressionUntil = 0;
 }
 
 export function feedSnack(state: EngineState, config: Config, nowSeconds: number): boolean {
   if (state.stage !== 'grown') return false;
-  if (state.petCravingSnack) {
+  if (state.petDesire?.kind === 'snack') {
     // A craving satisfied: the pet is super happy.
-    state.petCravingSnack = false;
-    state.petCravingUntil = 0;
-    state.petCravingNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+    state.petDesire = null;
+    state.petDesireUntil = 0;
+    state.petDesireNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
     showSuperHappy(state, config, nowSeconds);
     return true;
   }
   // A snack without a craving is still eaten, but only makes the pet happy.
   state.petExpression = 'happy';
   state.petExpressionUntil = nowSeconds + config.pet.veryHappySeconds;
+  return true;
+}
+
+export function satisfyItemDesire(
+  state: EngineState,
+  config: Config,
+  itemId: string,
+  nowSeconds: number,
+): boolean {
+  if (state.stage !== 'grown') return false;
+  if (state.petDesire?.kind !== 'item' || state.petDesire.itemId !== itemId) return false;
+  state.petDesire = null;
+  state.petDesireUntil = 0;
+  state.petDesireNextAt = nowSeconds + config.pet.itemDesireCooldownSeconds;
+  showSuperHappy(state, config, nowSeconds);
   return true;
 }
 
@@ -130,7 +163,7 @@ export function updatePetExpression(
     return;
   }
   if (nowSeconds < state.petExpressionNextChangeAt) return;
-  if (state.petCravingSnack) {
+  if (state.petDesire) {
     state.petExpression = 'neutral';
     state.petExpressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
     return;
@@ -188,6 +221,9 @@ export function startPetInteraction(
   if (!spot) return false;
   state.petPosition = spot;
   state.petInteraction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
+  if (satisfyItemDesire(state, config, itemId, nowSeconds)) {
+    return true;
+  }
   showVeryHappy(state, config, nowSeconds);
   return true;
 }

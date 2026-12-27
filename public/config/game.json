@@ -35,7 +35,10 @@
     "superHappySeconds": 4,
     "snackCravingChance": 0.5,
     "snackCravingSeconds": 24,
-    "snackCravingCooldownSeconds": 20
+    "snackCravingCooldownSeconds": 20,
+    "itemDesireChance": 0.3,
+    "itemDesireSeconds": 24,
+    "itemDesireCooldownSeconds": 20
   },
   "catalog": [
     {

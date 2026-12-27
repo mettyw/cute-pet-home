@@ -564,11 +564,11 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   const kitten = page.getByTestId('kitten');
   await expect(kitten).toBeVisible();
   await expect(page.getByTestId('snack-box')).toBeVisible();
-  await expect(page.getByTestId('snack-craving')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByTestId('pet-desire')).toBeVisible({ timeout: 5000 });
 
   // Tap the snack box (touch fallback) to feed the craving.
   await page.getByTestId('snack-box').click();
-  await expect(page.getByTestId('snack-craving')).toBeHidden();
+  await expect(page.getByTestId('pet-desire')).toBeHidden();
   await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
   await expect(kitten.locator('.face-super-happy')).toBeVisible();
 
@@ -576,6 +576,39 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await page.getByTestId('snack-box').click();
   await expect(kitten).toHaveAttribute('data-expression', 'happy');
   await expect(kitten.locator('.face-happy')).toBeVisible();
+});
+
+test('the kitten desires a placed item and becomes super happy after playing with it', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pet.snackCravingChance = 0;
+  config.pet.itemDesireChance = 1;
+  config.pet.itemDesireCooldownSeconds = 1;
+  config.pet.itemDesireSeconds = 30;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.ownedItems = ['trampoline'];
+    save.placedFurniture = ['rug', 'window', 'trampoline'];
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+  await expect(page.getByTestId('pet-desire')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByTestId('pet-desire').locator('img')).toHaveAttribute(
+    'src',
+    'assets/items/trampoline.svg',
+  );
+
+  // Drag the kitten onto the desired item to satisfy the desire.
+  const box = (await page.getByTestId('placed-trampoline').boundingBox())!;
+  await kitten.dispatchEvent('pointerdown');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.up();
+  await expect(page.getByTestId('pet-desire')).toBeHidden();
+  await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
 });
 
 test('the kitten shows facial expressions and becomes very happy after a tap', async ({ page }) => {

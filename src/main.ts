@@ -6,7 +6,7 @@ import {
   petReaction,
   petWanderTarget,
   updatePetExpression,
-  updateSnackCraving,
+  updatePetDesire,
   feedSnack,
   pickAutonomousInteraction,
   pickDefaultName,
@@ -439,7 +439,7 @@ async function main(): Promise<void> {
     const before = state.stage;
     const tapsBefore = state.eggTapsDone;
     const promptBefore = state.babyPromptDue;
-    const cravingBefore = state.petCravingSnack;
+    const desireBefore = state.petDesire;
     const positionBefore = { ...state.petPosition };
     tick(state, delta);
 
@@ -451,7 +451,7 @@ async function main(): Promise<void> {
 
     if (state.stage === 'grown' && !state.paused) {
       updatePetExpression(state, config, elapsed);
-      updateSnackCraving(state, config, elapsed);
+      updatePetDesire(state, config, elapsed);
       if (state.petInteraction) {
         if (endPetInteractionIfDue(state, elapsed)) {
           wanderTarget = petWanderTarget();
@@ -527,7 +527,7 @@ async function main(): Promise<void> {
     if (
       state.stage !== before ||
       state.babyPromptDue !== promptBefore ||
-      state.petCravingSnack !== cravingBefore
+      state.petDesire !== desireBefore
     ) {
       // A stage change, a new bottle prompt or a snack craving must appear immediately.
       save();
