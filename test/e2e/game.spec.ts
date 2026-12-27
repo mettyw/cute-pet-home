@@ -56,7 +56,7 @@ test('fresh save shows the room with the starter egg', async ({ page }) => {
 
 test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
   const config = JSON.parse(
-    readFileSync(new URL('../../config/game.json', import.meta.url), 'utf-8'),
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
   // Shorten the stage timers so the whole story plays in seconds; the
   // engine suite covers the shipped ranges.
