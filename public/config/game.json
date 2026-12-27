@@ -37,7 +37,7 @@
     "expressionCooldownSeconds": 4,
     "happyChance": 0.35,
     "veryHappySeconds": 2.5,
-    "superHappySeconds": 4,
+    "superHappySeconds": 6,
     "snackCravingChance": 0.5,
     "snackCravingSeconds": 24,
     "snackCravingCooldownSeconds": 20,
