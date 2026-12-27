@@ -1,5 +1,5 @@
 import type { Config, EngineState } from '../engine/types';
-import { translate, type Language } from '../i18n';
+import { getItemName, translate, type Language } from '../i18n';
 
 export function renderCatalog(
   root: HTMLElement,
@@ -31,7 +31,7 @@ export function renderCatalog(
 
     const img = document.createElement('img');
     img.src = `assets/items/${item.id}.svg`;
-    img.alt = item.id;
+    img.alt = getItemName(language, item.id);
     card.appendChild(img);
 
     const price = document.createElement('div');

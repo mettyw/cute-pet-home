@@ -1,6 +1,6 @@
 import { findToy } from '../engine/minigame';
 import type { EngineState } from '../engine/types';
-import { translate, type Language } from '../i18n';
+import { getToyName, translate, type Language } from '../i18n';
 
 export function renderToyHunt(
   root: HTMLElement,
@@ -27,7 +27,7 @@ export function renderToyHunt(
   for (const toy of round.toys) {
     const clue = document.createElement('img');
     clue.src = `assets/toys/${toy.id}.svg`;
-    clue.alt = toy.id;
+    clue.alt = getToyName(language, toy.id);
     clue.className = 'clue';
     clue.dataset.testid = `clue-${toy.id}`;
     if (round.found.includes(toy.id)) clue.dataset.state = 'found';
@@ -45,7 +45,7 @@ export function renderToyHunt(
     el.dataset.testid = `hunt-toy-${toy.id}`;
     el.style.left = `${toy.x}%`;
     el.style.top = `${toy.y}%`;
-    el.setAttribute('aria-label', `${translate(language, 'huntTitle')}: ${toy.id}`);
+    el.setAttribute('aria-label', `${translate(language, 'huntTitle')}: ${getToyName(language, toy.id)}`);
     const img = document.createElement('img');
     img.src = `assets/toys/${toy.id}.svg`;
     img.alt = '';

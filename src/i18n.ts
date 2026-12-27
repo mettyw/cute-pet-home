@@ -27,7 +27,7 @@ const translations = {
     takeOff: 'Ablegen',
     wear: 'Anziehen',
     starterEgg: 'Starter-Ei',
-    hatchling: 'Küken in der zerbrochenen Schale',
+    hatchling: 'Junges Kätzchen in der zerbrochenen Schale',
     wantsBottle: 'Wünscht sich die Flasche',
     bottle: 'Flasche',
     petRoom: 'Das Zimmer des Kätzchens',
@@ -39,6 +39,7 @@ const translations = {
     languageEnglish: 'Englisch',
     promptTryTrampoline: 'Hüpfe auf dem Trampolin!',
     promptCozyCorner: 'Gestalte eine gemütliche Ecke mit einem Sofa.',
+    promptGeneric: 'Versuche eine neue Aktivität!',
   },
   en: {
     shop: 'Shop',
@@ -71,6 +72,7 @@ const translations = {
     languageEnglish: 'English',
     promptTryTrampoline: 'Bounce on the trampoline!',
     promptCozyCorner: 'Make a cozy corner with a sofa.',
+    promptGeneric: 'Try a new room activity!',
   },
 } as const;
 
@@ -87,4 +89,50 @@ export function setStoredLanguage(storage: LanguageStorage, language: Language):
 
 export function translate(language: Language, key: TranslationKey): string {
   return translations[language][key];
+}
+
+const itemNames: Record<Language, Record<string, string>> = {
+  de: {
+    sofa: 'Sofa',
+    trampoline: 'Trampolin',
+    sunglasses: 'Sonnenbrille',
+    shoes: 'Schuhe',
+    bed: 'Bett',
+    rug: 'Teppich',
+    window: 'Fenster',
+    toy: 'Spielzeug',
+  },
+  en: {
+    sofa: 'Sofa',
+    trampoline: 'Trampoline',
+    sunglasses: 'Sunglasses',
+    shoes: 'Shoes',
+    bed: 'Bed',
+    rug: 'Rug',
+    window: 'Window',
+    toy: 'Toy',
+  },
+};
+
+const toyNames: Record<Language, Record<string, string>> = {
+  de: {
+    ball: 'Ball',
+    fish: 'Fisch',
+    star: 'Stern',
+    heart: 'Herz',
+  },
+  en: {
+    ball: 'Ball',
+    fish: 'Fish',
+    star: 'Star',
+    heart: 'Heart',
+  },
+};
+
+export function getItemName(language: Language, itemId: string): string {
+  return itemNames[language][itemId] ?? itemId;
+}
+
+export function getToyName(language: Language, toyId: string): string {
+  return toyNames[language][toyId] ?? toyId;
 }

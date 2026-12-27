@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   LANGUAGE_STORAGE_KEY,
   getStoredLanguage,
+  getItemName,
+  getToyName,
   setStoredLanguage,
   translate,
 } from '../src/i18n';
@@ -34,5 +36,13 @@ describe('language selection', () => {
     expect(translate('de', 'shop')).toBe('Laden');
     expect(translate('en', 'shop')).toBe('Shop');
     expect(translate('de', 'backToRoom')).toBe('Zurück zum Zimmer');
+  });
+
+  it('provides localized item and toy names and fixes the hatchling term', () => {
+    expect(getItemName('de', 'trampoline')).toBe('Trampolin');
+    expect(getItemName('en', 'sunglasses')).toBe('Sunglasses');
+    expect(getToyName('de', 'ball')).toBe('Ball');
+    expect(getToyName('en', 'fish')).toBe('Fish');
+    expect(translate('de', 'hatchling')).toBe('Junges Kätzchen in der zerbrochenen Schale');
   });
 });

@@ -1,6 +1,6 @@
 import type { Config, EngineState } from '../engine/types';
 import { isPromptComplete } from '../engine/prompts';
-import { translate, type Language } from '../i18n';
+import { getItemName, translate, type Language } from '../i18n';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
   window: { x: '70%', y: '12%', width: '18%' },
@@ -35,7 +35,7 @@ export function renderRoom(
     if (!position) continue;
     const el = document.createElement('img');
     el.src = `assets/items/${item}.svg`;
-    el.alt = item;
+    el.alt = getItemName(language, item);
     el.className = 'furniture';
     el.style.left = position.x;
     el.style.top = position.y;
@@ -103,7 +103,7 @@ export function renderRoom(
     for (const outfitId of state.equippedOutfits) {
       const overlay = document.createElement('img');
       overlay.src = `assets/outfits/${outfitId}.svg`;
-      overlay.alt = outfitId;
+      overlay.alt = getItemName(language, outfitId);
       overlay.className = `kitten-overlay kitten-overlay-${outfitId}`;
       kitten.appendChild(overlay);
     }
@@ -151,7 +151,7 @@ export function renderRoom(
       if (prompt.requiresOwned.length > 0) {
         const img = document.createElement('img');
         img.src = `assets/items/${prompt.requiresOwned[0]}.svg`;
-        img.alt = prompt.requiresOwned[0];
+        img.alt = getItemName(language, prompt.requiresOwned[0]);
         picture.appendChild(img);
       } else {
         picture.textContent = '🎯';
@@ -163,7 +163,7 @@ export function renderRoom(
         ? translate(language, 'promptTryTrampoline')
         : prompt.id === 'cozy-corner'
           ? translate(language, 'promptCozyCorner')
-          : prompt.description;
+          : translate(language, 'promptGeneric');
       card.appendChild(description);
 
       if (done) {

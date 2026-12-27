@@ -1,6 +1,6 @@
 import { dismissWrongPair, flipCard } from '../engine/minigame';
 import type { EngineState, MemoryRound } from '../engine/types';
-import { translate, type Language } from '../i18n';
+import { getToyName, translate, type Language } from '../i18n';
 
 export function renderMemoryGame(
   root: HTMLElement,
@@ -39,7 +39,7 @@ export function renderMemoryGame(
 
     const img = document.createElement('img');
     img.src = `assets/toys/${toy}.svg`;
-    img.alt = isUp ? toy : translate(language, 'faceDownCard');
+    img.alt = isUp ? getToyName(language, toy) : translate(language, 'faceDownCard');
     card.appendChild(img);
 
     card.addEventListener('click', () => {

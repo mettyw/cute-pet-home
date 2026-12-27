@@ -1,6 +1,6 @@
 import { equipOutfit } from '../engine/shop';
 import type { Config, EngineState } from '../engine/types';
-import { translate, type Language } from '../i18n';
+import { getItemName, translate, type Language } from '../i18n';
 
 export function renderCloset(
   root: HTMLElement,
@@ -52,7 +52,7 @@ export function renderCloset(
 
     const img = document.createElement('img');
     img.src = `assets/outfits/${item.id}.svg`;
-    img.alt = item.id;
+    img.alt = getItemName(language, item.id);
     card.appendChild(img);
 
     const owned = state.ownedItems.includes(item.id);
