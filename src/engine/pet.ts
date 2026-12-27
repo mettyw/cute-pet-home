@@ -76,7 +76,7 @@ export function startPetInteraction(
   if (!state.placedFurniture.includes(itemId)) return false;
   const item = config.catalog.find((entry) => entry.id === itemId);
   if (!item || !item.interaction) return false;
-  setPetPosition(state, item.position.x, item.position.y);
+  state.petPosition = { x: item.position.x, y: item.position.y - 8 };
   state.petInteraction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
   return true;
 }

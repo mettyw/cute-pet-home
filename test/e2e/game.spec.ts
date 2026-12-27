@@ -365,7 +365,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
 
   expect(itemResult.interaction).toBe('trampoline');
   expect(itemResult.style).toMatch(/left: 40%;/);
-  expect(itemResult.style).toMatch(/top: 78%;/);
+  expect(itemResult.style).toMatch(/top: 70%;/);
 });
 
 test('completing a room prompt shows the celebration', async ({ page }) => {

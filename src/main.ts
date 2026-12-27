@@ -259,8 +259,22 @@ async function main(): Promise<void> {
   }
 
   function placedItemAtPoint(target: Element | null, clientX: number, clientY: number): string | null {
-    const hit = target?.closest<HTMLElement>('[data-testid^="placed-"]')
-      ?? document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('[data-testid^="placed-"]');
+    const targetItem = target?.closest<HTMLElement>('[data-testid^="placed-"]');
+    if (targetItem) return targetItem.dataset.testid?.replace('placed-', '') ?? null;
+
+    for (const item of roomRoot.querySelectorAll<HTMLElement>('[data-testid^="placed-"]')) {
+      const bounds = item.getBoundingClientRect();
+      if (
+        clientX >= bounds.left &&
+        clientX <= bounds.right &&
+        clientY >= bounds.top &&
+        clientY <= bounds.bottom
+      ) {
+        return item.dataset.testid?.replace('placed-', '') ?? null;
+      }
+    }
+
+    const hit = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('[data-testid^="placed-"]');
     return hit?.dataset.testid?.replace('placed-', '') ?? null;
   }
 
@@ -319,11 +333,8 @@ async function main(): Promise<void> {
   }
 
   window.addEventListener('pointermove', handleKittenPointerMove);
-  roomRoot.addEventListener('pointermove', handleKittenPointerMove);
   window.addEventListener('pointerup', handleKittenPointerUp);
-  roomRoot.addEventListener('pointerup', handleKittenPointerUp);
   window.addEventListener('pointercancel', handleKittenPointerCancel);
-  roomRoot.addEventListener('pointercancel', handleKittenPointerCancel);
 
   roomRoot.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
