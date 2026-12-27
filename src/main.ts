@@ -141,11 +141,7 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(roomRoot, state, config, (id) => {
-        removeRoomItem(state, id);
-        save();
-        render();
-      }, language);
+      renderRoom(roomRoot, state, config, language);
     }
     renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
       language = selectedLanguage;

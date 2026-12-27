@@ -4,9 +4,7 @@ import { getItemName, translate, type Language } from '../i18n';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
   window: { x: '70%', y: '12%', width: '18%' },
-  bed: { x: '22%', y: '60%', width: '32%' },
   rug: { x: '30%', y: '82%', width: '40%' },
-  toy: { x: '72%', y: '70%', width: '14%' },
 };
 
 const EGG_CRACK_STAGES = 4;
@@ -15,7 +13,6 @@ export function renderRoom(
   root: HTMLElement,
   state: EngineState,
   config: Config,
-  onRemoveItem: (id: string) => void,
   language: Language,
 ): void {
   root.innerHTML = '';
@@ -44,7 +41,6 @@ export function renderRoom(
     el.style.width = position.width;
     if (catalogEntry) {
       el.dataset.testid = `placed-${item}`;
-      el.addEventListener('click', () => onRemoveItem(item));
     }
     room.appendChild(el);
   }

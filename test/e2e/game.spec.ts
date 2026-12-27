@@ -214,7 +214,14 @@ test('buying and removing a room item persists across reload', async ({ page }) 
   await page.getByTestId('leave-catalog').click();
   await expect(page.getByTestId('placed-sofa')).toBeVisible();
 
+  // Clicking a placed item in the room does not remove it.
   await page.getByTestId('placed-sofa').click();
+  await expect(page.getByTestId('placed-sofa')).toBeVisible();
+
+  // Removing happens from the shop instead.
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-action-sofa').click();
+  await page.getByTestId('leave-catalog').click();
   await expect(page.getByTestId('placed-sofa')).toBeHidden();
 
   await page.reload();
