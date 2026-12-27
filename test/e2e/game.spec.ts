@@ -348,3 +348,64 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
 
   expect(problems).toEqual([]);
 });
+
+test('controls sit in the upper area; the name label joins the coin row', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 5;
+  });
+
+  // The name label lives in the HUD row next to the coins, not inside the room.
+  const hud = page.locator('#hud');
+  await expect(hud.getByTestId('pet-name')).toBeVisible();
+  await expect(page.locator('#room').getByTestId('pet-name')).toHaveCount(0);
+
+  // Every action button sits in the upper half of the room.
+  const roomBox = await page.locator('#room').boundingBox();
+  for (const id of ['open-minigame', 'open-toy-hunt', 'open-catalog', 'open-closet']) {
+    const box = await page.getByTestId(id).boundingBox();
+    expect(box, id).not.toBeNull();
+    expect(box!.y + box!.height, `${id} must sit above the room's vertical center`).toBeLessThan(
+      roomBox!.y + roomBox!.height / 2,
+    );
+  }
+
+  // The prompt cards sit in the upper half too, clear of the walkable floor.
+  const card = await page.getByTestId('prompt-card-try-trampoline').boundingBox();
+  expect(card, 'prompt card').not.toBeNull();
+  expect(card!.y + card!.height).toBeLessThan(roomBox!.y + roomBox!.height / 2);
+
+  // The rename flow still works from the HUD row.
+  page.once('dialog', (dialog) => dialog.accept('Snowball'));
+  await hud.getByTestId('pet-name').click();
+  await expect(hud.getByTestId('pet-name')).toHaveText('Snowball');
+
+  // No control overlaps the window or other furniture.
+  const windowBox = await page.locator('img[alt="window"]').boundingBox();
+  const controlIds = ['open-minigame', 'open-toy-hunt', 'open-catalog', 'open-closet'];
+  for (const id of controlIds) {
+    const box = await page.getByTestId(id).boundingBox();
+    expect(
+      box!.x >= windowBox!.x + windowBox!.width ||
+        box!.x + box!.width <= windowBox!.x ||
+        box!.y >= windowBox!.y + windowBox!.height ||
+        box!.y + box!.height <= windowBox!.y,
+      `${id} must not overlap the window`,
+    ).toBe(true);
+  }
+
+  // The prompt cards must not cover any button (they would block taps).
+  for (const cardId of ['prompt-card-try-trampoline', 'prompt-card-cozy-corner']) {
+    const cardBox = await page.getByTestId(cardId).boundingBox();
+    for (const id of controlIds) {
+      const box = await page.getByTestId(id).boundingBox();
+      expect(
+        box!.x >= cardBox!.x + cardBox!.width ||
+          box!.x + box!.width <= cardBox!.x ||
+          box!.y >= cardBox!.y + cardBox!.height ||
+          box!.y + box!.height <= cardBox!.y,
+        `${cardId} must not overlap ${id}`,
+      ).toBe(true);
+    }
+  }
+});

@@ -19,9 +19,17 @@ body {
 }
 
 #hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   padding: 0.75rem 1rem;
   font-size: 1.25rem;
   font-weight: 700;
+}
+
+.coins {
+  white-space: nowrap;
 }
 
 #room {
@@ -185,10 +193,6 @@ body {
 }
 
 .pet-name {
-  position: absolute;
-  left: 50%;
-  top: 8%;
-  transform: translateX(-50%);
   padding: 0.3rem 0.9rem;
   font-size: 1rem;
   font-weight: 700;
@@ -198,27 +202,28 @@ body {
   border: 3px solid #ffb3c6;
   border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .name-button {
-  position: absolute;
-  left: 50%;
-  top: 8%;
-  transform: translateX(-50%);
   padding: 0.4rem 1rem;
   font-size: 0.95rem;
   font-weight: 700;
+  font-family: inherit;
   color: #6b3a4e;
   background: #fff;
   border: 3px solid #ffb3c6;
   border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
+/* Action buttons stack along the room's upper-left edge so the lower area
+   stays free for the pet and drag-and-drop play. */
 .minigame-button {
   position: absolute;
-  right: 4%;
-  bottom: 4%;
+  left: 4%;
+  top: 4%;
   padding: 0.6rem 1rem;
   font-size: 1rem;
   font-weight: 700;
@@ -279,7 +284,7 @@ body {
 }
 
 .hunt-button {
-  right: 28%;
+  top: 15%;
 }
 
 .hunt-clues {
@@ -347,8 +352,7 @@ body {
 }
 
 .shop-button {
-  right: 4%;
-  bottom: 16%;
+  top: 26%;
 }
 
 .catalog-grid {
@@ -395,8 +399,7 @@ body {
 }
 
 .closet-button {
-  right: 28%;
-  bottom: 16%;
+  top: 37%;
 }
 
 .closet-stage {
@@ -496,10 +499,12 @@ body {
   font-size: 1.4rem;
 }
 
+/* Prompt cards stack along the room's upper-right edge, below the window,
+   clear of the walkable floor area. */
 .prompt-cards {
   position: absolute;
-  left: 1%;
-  bottom: 1%;
+  right: 1%;
+  top: 26%;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -518,7 +523,9 @@ body {
   font-size: 0.85rem;
   font-weight: 700;
   color: #6b3a4e;
-  white-space: nowrap;
+  /* Keep cards compact so they never reach the left button stack on phones. */
+  max-width: 14rem;
+  white-space: normal;
   pointer-events: auto;
   cursor: pointer;
 }

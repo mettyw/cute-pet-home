@@ -133,9 +133,9 @@ async function main(): Promise<void> {
         removeRoomItem(state, id);
         save();
         render();
-      }, renamePet);
+      });
     }
-    renderHud(hudRoot, state);
+    renderHud(hudRoot, state, renamePet);
   }
 
   function save(): void {
