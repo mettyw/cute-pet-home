@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDebugCoins,
+  addDebugCookies,
   growUp,
   instantHatch,
   isDebugEnabled,
@@ -72,6 +73,13 @@ describe('debug actions', () => {
     const state = createEngine(config, null);
     addDebugCoins(state);
     expect(state.coins).toBe(config.startingCoins + 5);
+  });
+
+  it('adds three cookies', () => {
+    const state = createEngine(config, null);
+    const before = state.cookies;
+    addDebugCookies(state);
+    expect(state.cookies).toBe(before + 3);
   });
 
   it('instantly hatches the egg', () => {

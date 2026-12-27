@@ -234,12 +234,16 @@ test('the debug menu appears only with the debug parameter and its actions work'
   await page.getByTestId('debug-add-coins').click();
   await expect(page.locator('.coins')).toHaveText('🪙 6');
 
+  await page.getByTestId('debug-add-cookies').click();
+
   await page.getByTestId('debug-instant-hatch').click();
   await expect(page.getByTestId('hatchling')).toBeVisible();
 
   await page.getByTestId('debug-grow-up').click();
   await expect(page.getByTestId('kitten')).toBeVisible();
   await expect(page.getByTestId('pet-name')).not.toHaveText('');
+  // 3 starting cookies + 3 from the debug action = 6, capped display at 3.
+  await expect(page.getByTestId('snack-box')).toHaveAttribute('data-cookies', '3');
 
   await page.reload();
   await expect(page.getByTestId('kitten')).toBeVisible();

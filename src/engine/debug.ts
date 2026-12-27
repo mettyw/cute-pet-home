@@ -3,6 +3,7 @@ import { pickDefaultName } from './pet';
 import type { Config, EngineState } from './types';
 
 export const DEBUG_COIN_AMOUNT = 5;
+export const DEBUG_COOKIE_AMOUNT = 3;
 
 export function isDebugEnabled(search: string): boolean {
   return new URLSearchParams(search).has('debug');
@@ -10,6 +11,10 @@ export function isDebugEnabled(search: string): boolean {
 
 export function addDebugCoins(state: EngineState): void {
   state.coins += DEBUG_COIN_AMOUNT;
+}
+
+export function addDebugCookies(state: EngineState): void {
+  state.cookies += DEBUG_COOKIE_AMOUNT;
 }
 
 export function instantHatch(state: EngineState): void {
