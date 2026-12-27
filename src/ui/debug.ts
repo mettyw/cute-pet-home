@@ -25,24 +25,29 @@ export function renderDebugMenu(
   panel.appendChild(title);
 
   const actions: [string, TranslationKey, () => void][] = [
-    ['debug-add-coins', 'debugAddCoins', () => addDebugCoins(state)],
-    ['debug-instant-hatch', 'debugInstantHatch', () => instantHatch(state)],
-    ['debug-reset-purchases', 'debugResetPurchases', () => resetPurchases(state, config)],
-    ['debug-reset-game', 'debugResetGame', () => resetGame(state, config)],
+    ['debug-add-coins', 'debugAddCoins', () => {
+      addDebugCoins(state);
+      handlers.onChange();
+    }],
+    ['debug-instant-hatch', 'debugInstantHatch', () => {
+      instantHatch(state);
+      handlers.onChange();
+    }],
+    ['debug-reset-purchases', 'debugResetPurchases', () => {
+      resetPurchases(state, config);
+      handlers.onChange();
+    }],
+    ['debug-reset-game', 'debugResetGame', () => {
+      resetGame(state, config);
+      handlers.onResetGame();
+    }],
   ];
 
   for (const [testid, key, action] of actions) {
     const button = document.createElement('button');
     button.dataset.testid = testid;
     button.textContent = translate(language, key);
-    button.addEventListener('click', () => {
-      action();
-      if (testid === 'debug-reset-game') {
-        handlers.onResetGame();
-      } else {
-        handlers.onChange();
-      }
-    });
+    button.addEventListener('click', action);
     panel.appendChild(button);
   }
 
