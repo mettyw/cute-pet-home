@@ -52,6 +52,8 @@ async function main(): Promise<void> {
   let autonomousTarget: string | null = null;
   let elapsed = 0;
   let lastWanderSaveAt = 0;
+  let lastWalkAt = -1;
+  let facing: 'left' | 'right' = 'right';
 
   const roomRoot = document.querySelector<HTMLElement>('#room')!;
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
@@ -468,11 +470,26 @@ async function main(): Promise<void> {
     }
 
     const reacting = isPetReacting(state, elapsed);
+    const moved = Math.hypot(
+      state.petPosition.x - positionBefore.x,
+      state.petPosition.y - positionBefore.y,
+    );
+    if (state.petPosition.x < positionBefore.x - 0.01) facing = 'left';
+    else if (state.petPosition.x > positionBefore.x + 0.01) facing = 'right';
+    const walking =
+      state.stage === 'grown' &&
+      !draggingKitten &&
+      !state.petInteraction &&
+      moved > 0.01;
+    if (walking) lastWalkAt = elapsed;
     const kitten = roomRoot.querySelector<HTMLElement>('[data-testid="kitten"]');
     if (kitten) {
       kitten.style.left = `${state.petPosition.x}%`;
       kitten.style.top = `${state.petPosition.y}%`;
       kitten.dataset.expression = state.petExpression;
+      kitten.dataset.facing = facing;
+      if (elapsed - lastWalkAt < 0.15) kitten.dataset.walking = 'true';
+      else delete kitten.dataset.walking;
       if (reacting) kitten.dataset.reacting = 'true';
       else delete kitten.dataset.reacting;
     }

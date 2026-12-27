@@ -54,3 +54,37 @@ These replace the old whole-room box (X 10–90, Y 40–85). The new box is tigh
 - Keep the floor artwork within y% 62–100 of the room canvas.
 - The kitten sprite is 22% of the room wide and center-anchored; the walkable bounds (X 12–88, Y 70–92) keep it fully on the floor and on-screen. Floor details the kitten should visually reach (e.g. a rug's center) belong inside that box.
 - Wall-mounted items (window, pictures) belong in y% 0–57; floor items (rug, sofa, trampoline) belong in y% 62–100.
+
+## Kitten sprite constraints (for gfx artists)
+
+The grown kitten art is `public/assets/kitten.svg` with `viewBox="0 0 120 120"`. The sprite is rendered 22% of the room width, center-anchored (`translate(-50%, -50%)`), so the sprite's center (60, 60 in SVG units) sits on `state.petPosition`. To convert SVG units to room percentages: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the room).
+
+The following anchors are fixed by the game code (animations, expressions and outfit overlays depend on them). New kitten art must keep these parts inside the given boxes so expressions, walking and outfits keep matching:
+
+| Part | SVG box (x, y, w, h) | Center / notes |
+|------|----------------------|----------------|
+| Left eye | 39.5, 44.5, 13, 15 | center (46, 52); neutral eye ellipse rx 6.5, ry 7.5 |
+| Right eye | 67.5, 44.5, 13, 15 | center (74, 52); mirrored from the left eye |
+| Eye line (happy / very happy) | 40–52 and 68–80, y 46–53 | closed-eye arcs sit on the same centers as the neutral eyes |
+| Left paw / foot | 37.5, 106, 17, 12 | center (46, 112); ellipse rx 8.5, ry 6 |
+| Right paw / foot | 65.5, 106, 17, 12 | center (74, 112); mirrored from the left paw |
+| Tail | 84–118, 52–98 | base at (84, 98), tip near (100, 52); rotates around the base |
+| Head | 24–96, 14–86 | circle center (60, 50), r 36 |
+| Body | 32–88, 83–117 | ellipse center (60, 100), rx 28, ry 17 |
+
+Required SVG structure (class names are used by CSS animations and expressions):
+
+- `.tail` — the tail group; rotates around its base for the idle sway and the faster walk wag.
+- `.paw-l` and `.paw-r` — the two front paws; lift alternately during the walk cycle.
+- `.ear-l` and `.ear-r` — the ears; twitch on idle.
+- `.face.face-neutral`, `.face.face-happy`, `.face.face-very-happy` — the three expression groups; only the one matching `data-expression` is shown. Each neutral eye must be wrapped in `.eye` for the blink animation.
+- The sprite faces right by default; the game mirrors it with `scaleX(-1)` when walking left, so keep the tail on the right side and the face symmetric.
+
+Outfit overlays are positioned relative to the sprite box and assume the anchors above:
+
+| Outfit | Sprite box (x%, y%, w%) | Notes |
+|--------|-------------------------|-------|
+| Sunglasses | left 31%, top 35%, width 38% | covers both eyes (eye centers at 38.3% / 61.7% x, 43.3% y) |
+| Shoes | left 30%, bottom -1%, width 40% | covers both paws (paw centers at 38.3% / 61.7% x, 93.3% y) |
+
+In the closet the kitten is shown larger (80% of the closet stage); the same anchors apply, with the closet overlay positions scaled to match.

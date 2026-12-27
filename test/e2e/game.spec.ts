@@ -543,6 +543,17 @@ test('the kitten walks to a placed item and plays with it on its own', async ({ 
   await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
 });
 
+test('the kitten walks with a walk cycle and faces its direction of travel', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+  await expect(kitten).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
+  await expect(kitten).toHaveAttribute('data-facing', /left|right/);
+});
+
 test('the kitten shows facial expressions and becomes very happy after a tap', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),

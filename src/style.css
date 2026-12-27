@@ -557,15 +557,15 @@ body {
 }
 
 .closet-overlay-sunglasses {
-  width: 26%;
-  top: 36.8%;
-  left: 37%;
+  width: 32%;
+  top: 36.5%;
+  left: 34.5%;
 }
 
 .closet-overlay-shoes {
-  width: 21%;
-  bottom: 6.5%;
-  left: 39.5%;
+  width: 33%;
+  bottom: 0.5%;
+  left: 33.5%;
 }
 
 .kitten-wrap {
@@ -588,19 +588,69 @@ body {
 }
 
 .kitten-overlay-sunglasses {
-  width: 32.5%;
-  top: 36.2%;
-  left: 33.75%;
+  width: 38%;
+  top: 35%;
+  left: 31%;
 }
 
 .kitten-overlay-shoes {
-  width: 26%;
-  bottom: 2.5%;
-  left: 37%;
+  width: 40%;
+  bottom: -1%;
+  left: 30%;
 }
 
 .kitten-wrap[data-reacting='true'] {
   animation: happy-hop 0.4s ease-in-out 3;
+}
+
+.kitten-wrap[data-walking='true'] .kitten {
+  animation: walk-bob 0.5s ease-in-out infinite;
+}
+
+.kitten-wrap[data-walking='true'] .kitten svg .paw-l {
+  animation: paw-step 0.5s ease-in-out infinite;
+}
+
+.kitten-wrap[data-walking='true'] .kitten svg .paw-r {
+  animation: paw-step 0.5s ease-in-out 0.25s infinite;
+}
+
+.kitten-wrap[data-walking='true'] .kitten svg .tail {
+  animation: tail-wag 0.5s ease-in-out infinite;
+}
+
+.kitten-wrap[data-facing='left'] .kitten {
+  transform: scaleX(-1);
+}
+
+@keyframes walk-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-4%) rotate(2deg);
+  }
+}
+
+@keyframes paw-step {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes tail-wag {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
 }
 
 .kitten-wrap[data-interaction='trampoline'] {

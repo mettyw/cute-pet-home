@@ -118,6 +118,7 @@ export function renderRoom(
     kitten.style.left = `${state.petPosition.x}%`;
     kitten.style.top = `${state.petPosition.y}%`;
     kitten.dataset.expression = state.petExpression;
+    kitten.dataset.facing = 'right';
     if (state.petReactionUntil > 0) kitten.dataset.reacting = 'true';
     if (state.petInteraction) {
       kitten.dataset.interaction = state.petInteraction.item;
