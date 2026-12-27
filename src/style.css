@@ -541,6 +541,35 @@ textarea {
   border-color: #ff6b8a;
 }
 
+.minigame-button {
+  position: relative;
+}
+
+.tasks-badge {
+  position: absolute;
+  top: -0.15rem;
+  right: -0.15rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #ff5c8a;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px rgba(255, 92, 138, 0.35);
+  animation: tasks-badge-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes tasks-badge-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 2px rgba(255, 92, 138, 0.35);
+  }
+  50% {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 5px rgba(255, 92, 138, 0.15);
+  }
+}
+
 .minigame-button:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 #ffb3c6, 0 2px 4px rgba(107, 58, 78, 0.2);

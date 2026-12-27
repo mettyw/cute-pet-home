@@ -227,6 +227,15 @@ export function renderRoom(
   tasksButton.setAttribute('aria-label', translate(language, 'tasks'));
   tasksButton.dataset.testid = 'toggle-prompts';
   if (showPrompts) tasksButton.dataset.active = 'true';
+  const hasOpenPrompts = config.roomPrompts.some(
+    (prompt) => !state.completedPrompts.includes(prompt.id),
+  );
+  if (hasOpenPrompts && !showPrompts) {
+    const badge = document.createElement('span');
+    badge.className = 'tasks-badge';
+    badge.dataset.testid = 'tasks-badge';
+    tasksButton.appendChild(badge);
+  }
   actions.appendChild(tasksButton);
 
   const minigameButton = document.createElement('button');

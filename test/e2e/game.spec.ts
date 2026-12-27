@@ -666,9 +666,12 @@ test('room prompts appear as suggestion cards and mark completion', async ({ pag
     save.coins = 5;
   });
 
-  // The prompt list is hidden until the tasks button is pressed.
+  // The prompt list is hidden until the tasks button is pressed, and the
+  // button shows an unread dot while prompts are open.
   await expect(page.getByTestId('prompt-card-try-trampoline')).toBeHidden();
+  await expect(page.getByTestId('tasks-badge')).toBeVisible();
   await page.getByTestId('toggle-prompts').click();
+  await expect(page.getByTestId('tasks-badge')).toBeHidden();
 
   // Both prompts are incomplete: friendly cards with description and picture.
   await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
@@ -699,6 +702,10 @@ test('room prompts appear as suggestion cards and mark completion', async ({ pag
   await expect(page.getByTestId('celebration').first()).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId('prompt-card-cozy-corner')).toBeHidden();
   await expect(page.getByTestId('prompt-card-cozy-corner-done')).toBeVisible();
+
+  // With every prompt done, closing the list leaves no unread dot.
+  await page.getByTestId('toggle-prompts').click();
+  await expect(page.getByTestId('tasks-badge')).toBeHidden();
 });
 
 test('loads cleanly on phone and desktop layouts', async ({ page }) => {

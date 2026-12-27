@@ -58,6 +58,15 @@ Every interactive button and label must stand out from the room background with 
 - **Bubbles** (prompt, desire, egg hint): a soft drop shadow `0 3px 8px rgba(107, 58, 78, 0.18)`.
 - Shadow color is always a translucent plum (`rgba(107, 58, 78, …)`), never black.
 
+## Highlight color (unread / attention)
+
+The single highlight color for attention markers (e.g. the unread dot on the todo-list button) is **`#ff5c8a`** — a saturated pink that stands out against the pastel palette without introducing a new hue family.
+
+- Use it only for small attention markers (dots, badges), never for large fills.
+- Pair it with a white border and a soft `rgba(255, 92, 138, 0.35)` glow so it reads on any background.
+- A gentle pulse animation (`scale 1 → 1.15`) draws the eye without being loud.
+- Do not use `#ff5c8a` for regular buttons or text; those stay in the softer `#ff8fab` / `#ffb3c6` range.
+
 ## Required structure (do not break)
 
 - **Kitten** (`kitten.svg`): keep the anchors and class names documented in `docs/layout-scheme.md` — `.tail`, `.paw-l`, `.paw-r`, `.ear-l`, `.ear-r`, `.eye`, `.face.face-neutral`, `.face.face-happy`, `.face.face-very-happy`, `.face.face-super-happy`. Outfit overlays depend on the eye and paw positions.
