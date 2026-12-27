@@ -22,7 +22,7 @@ export function renderCatalog(
   grid.className = 'catalog-grid';
   grid.dataset.testid = 'catalog-grid';
 
-  for (const item of config.catalog) {
+  for (const item of config.catalog.filter((item) => item.kind === 'room')) {
     const card = document.createElement('div');
     card.className = 'catalog-card';
     card.dataset.testid = `catalog-${item.id}`;

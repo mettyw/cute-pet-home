@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEngine, toSave } from '../src/engine/engine';
-import { buyItem, equipOutfit, placeRoomItem, removeRoomItem } from '../src/engine/shop';
+import { buyItem, buyRoomItem, equipOutfit, placeRoomItem, removeRoomItem } from '../src/engine/shop';
 import type { Config } from '../src/engine/types';
 
 const config: Config = {
@@ -157,5 +157,37 @@ describe('outfits', () => {
     equipOutfit(state, 'sunglasses');
     const restored = createEngine(config, toSave(state));
     expect(restored.equippedOutfits).toEqual(['sunglasses']);
+  });
+});
+
+describe('shop purchase restricted to room items', () => {
+  it('buys a room item through the shop and auto-places it', () => {
+    const state = stateWithCoins(3);
+    expect(buyRoomItem(state, config, 'sofa')).toBe(true);
+    expect(state.coins).toBe(1);
+    expect(state.ownedItems).toEqual(['sofa']);
+    expect(state.placedFurniture).toContain('sofa');
+  });
+
+  it('rejects buying an outfit through the shop', () => {
+    const state = stateWithCoins(2);
+    expect(buyRoomItem(state, config, 'sunglasses')).toBe(false);
+    expect(state.coins).toBe(2);
+    expect(state.ownedItems).not.toContain('sunglasses');
+    expect(state.placedFurniture).not.toContain('sunglasses');
+  });
+
+  it('rejects buying an outfit through the shop even with enough coins', () => {
+    const state = stateWithCoins(10);
+    expect(buyRoomItem(state, config, 'shoes')).toBe(false);
+    expect(state.coins).toBe(10);
+    expect(state.ownedItems).not.toContain('shoes');
+  });
+
+  it('buyItem still buys an outfit for the closet path', () => {
+    const state = stateWithCoins(2);
+    expect(buyItem(state, config, 'sunglasses')).toBe(true);
+    expect(state.ownedItems).toContain('sunglasses');
+    expect(state.placedFurniture).not.toContain('sunglasses');
   });
 });

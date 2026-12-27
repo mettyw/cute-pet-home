@@ -19,6 +19,12 @@ export function buyItem(state: EngineState, config: Config, id: string): boolean
   return true;
 }
 
+export function buyRoomItem(state: EngineState, config: Config, id: string): boolean {
+  const item = catalogItem(config, id);
+  if (!item || item.kind !== 'room') return false;
+  return buyItem(state, config, id);
+}
+
 export function equipOutfit(state: EngineState, id: string): boolean {
   if (!state.ownedItems.includes(id)) return false;
   if (state.equippedOutfits.includes(id)) {

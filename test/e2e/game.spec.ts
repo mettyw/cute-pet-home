@@ -147,6 +147,22 @@ test('buying and removing a room item persists across reload', async ({ page }) 
   await expect(page.getByTestId('catalog-action-sofa')).toHaveText('Place');
 });
 
+test('shop lists room items only; outfits are absent', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.coins = 5;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  // Room items are still listed in the shop.
+  await expect(page.getByTestId('catalog-sofa')).toBeVisible();
+  await expect(page.getByTestId('catalog-action-sofa')).toBeVisible();
+  // Wearable outfits are no longer listed in the shop.
+  await expect(page.getByTestId('catalog-sunglasses')).not.toBeVisible();
+  await expect(page.getByTestId('catalog-shoes')).not.toBeVisible();
+
+  await page.getByTestId('leave-catalog').click();
+});
+
 test('closet buys and equips sunglasses on the grown kitten', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
