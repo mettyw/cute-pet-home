@@ -368,7 +368,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   expect(itemResult.style).toMatch(/top: 70%;/);
 });
 
-test('the kitten can be dragged onto the sofa above the floor and wanders back into bounds', async ({ page }) => {
+test('the kitten can be dragged onto the sofa above the walkable floor bounds and wanders back into bounds', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
     save.placedFurniture = ['bed', 'rug', 'window', 'toy', 'sofa'];
@@ -385,7 +385,7 @@ test('the kitten can be dragged onto the sofa above the floor and wanders back i
   });
   expect(sofaWidth).toBeGreaterThan(35);
 
-  // Drag the kitten onto the sofa, which sits above the walkable floor (y=66 < 78).
+  // Drag the kitten onto the sofa, which sits above the walkable floor bounds (y=66 < 70).
   const dropResult = await page.evaluate(() => {
     const room = document.querySelector<HTMLElement>('.room')!;
     const bounds = room.getBoundingClientRect();
@@ -424,19 +424,19 @@ test('the kitten can be dragged onto the sofa above the floor and wanders back i
     };
   });
 
-  // The nap starts at the sofa's spot, above the floor bounds.
+  // The nap starts at the sofa's spot, above the walkable floor bounds.
   expect(dropResult.interaction).toBe('sofa');
   expect(dropResult.style).toMatch(/left: 74%;/);
   expect(dropResult.style).toMatch(/top: 58%;/);
 
-  // Once the nap ends, wandering resumes inside the floor bounds (y >= 78).
+  // Once the nap ends, wandering resumes inside the floor bounds (y >= 70).
   await expect
     .poll(async () => {
       const style = await kitten.getAttribute('style');
       const match = style?.match(/top: ([0-9.]+)%/);
       return match ? Number(match[1]) : null;
     }, { timeout: 8000 })
-    .toBeGreaterThanOrEqual(78);
+    .toBeGreaterThanOrEqual(70);
 });
 
 test('completing a room prompt shows the celebration', async ({ page }) => {

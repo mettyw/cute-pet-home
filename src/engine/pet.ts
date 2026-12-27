@@ -1,13 +1,13 @@
 import type { Config, EngineState } from './types';
 
 // Walkable floor bounds derived from public/assets/room.svg (viewBox 0 0 400 600).
-// The floor rect runs y=434–600 px → 72.33–100% room Y, full width x=0–400 px → 0–100%.
+// The floor rect runs y=374–600 px → 62.33–100% room Y, full width x=0–400 px → 0–100%.
 // The bounds are for the kitten sprite's CENTER (the wrapper is anchored with
 // translate(-50%, -50%) and is 22% of the room wide), so they are inset by the
 // sprite's half-extent: the kitten stays fully on the floor artwork and on-screen.
 export const ROOM_MIN_X = 12;
 export const ROOM_MAX_X = 88;
-export const ROOM_MIN_Y = 78;
+export const ROOM_MIN_Y = 70;
 export const ROOM_MAX_Y = 92;
 
 export function pickDefaultName(config: Config): string {

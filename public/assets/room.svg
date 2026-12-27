@@ -5,9 +5,9 @@
       <stop offset="1" stop-color="#f9d7e4"/>
     </linearGradient>
     <pattern id="dots" width="46" height="46" patternUnits="userSpaceOnUse">
-      <circle cx="12" cy="12" r="3.5" fill="#fff" opacity="0.45"/>
-      <circle cx="34" cy="30" r="2.5" fill="#ffc7da" opacity="0.5"/>
-      <path d="M23 20 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6 Z" fill="#fff" opacity="0.35"/>
+      <circle cx="12" cy="12" r="3.5" fill="#fff" opacity="0.28"/>
+      <circle cx="34" cy="30" r="2.5" fill="#f3c3d3" opacity="0.3"/>
+      <path d="M23 20 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6 Z" fill="#fff" opacity="0.22"/>
     </pattern>
     <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#f7c8d8"/>
@@ -16,16 +16,10 @@
   </defs>
   <rect width="400" height="600" fill="url(#wall)"/>
   <rect width="400" height="600" fill="url(#dots)"/>
-  <rect x="0" y="400" width="400" height="34" fill="#fbdce8"/>
-  <rect x="0" y="400" width="400" height="34" fill="none" stroke="#f5bfd2" stroke-width="2"/>
-  <line x1="0" y1="417" x2="400" y2="417" stroke="#f5bfd2" stroke-width="1.5" stroke-dasharray="6 6"/>
-  <rect x="0" y="434" width="400" height="166" fill="url(#floor)"/>
-  <path d="M0 434 Q100 424 200 434 T400 434 L400 448 L0 448 Z" fill="#eb9fbe"/>
-  <path d="M40 470 L120 470 M200 458 L290 458 M120 500 L230 500 M300 480 L370 480 M60 530 L180 530 M250 520 L340 520 M150 560 L260 560" stroke="#e8a8c0" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
-  <g fill="#fff" opacity="0.55">
-    <ellipse cx="70" cy="70" rx="26" ry="12"/>
-    <ellipse cx="95" cy="62" rx="18" ry="10"/>
-    <ellipse cx="330" cy="95" rx="22" ry="10"/>
-    <ellipse cx="352" cy="86" rx="14" ry="8"/>
-  </g>
+  <rect x="0" y="340" width="400" height="34" fill="#f6e3ea"/>
+  <rect x="0" y="340" width="400" height="34" fill="none" stroke="#e9cdd8" stroke-width="2"/>
+  <line x1="0" y1="357" x2="400" y2="357" stroke="#e9cdd8" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <rect x="0" y="374" width="400" height="226" fill="url(#floor)"/>
+  <path d="M0 374 Q100 364 200 374 T400 374 L400 388 L0 388 Z" fill="#e3b3c6"/>
+  <path d="M40 410 L120 410 M200 398 L290 398 M120 440 L230 440 M300 420 L370 420 M60 470 L180 470 M250 460 L340 460 M150 500 L260 500 M80 540 L200 540 M240 570 L360 570" stroke="#d9a9bb" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
 </svg>
