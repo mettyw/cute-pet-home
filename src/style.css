@@ -334,19 +334,30 @@ body {
   white-space: nowrap;
 }
 
-/* Action buttons stack along the room's upper-left edge so the lower area
-   stays free for the pet and drag-and-drop play. */
-.minigame-button {
+/* Icon-only action buttons sit in a row along the room's top edge so the
+   lower area stays free for the pet and drag-and-drop play. */
+.room-actions {
   position: absolute;
   left: 4%;
   top: 4%;
-  padding: 0.6rem 1rem;
-  font-size: 1rem;
-  font-weight: 700;
+  display: flex;
+  gap: 0.5rem;
+  z-index: 6;
+}
+
+.minigame-button {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  line-height: 1;
   color: #6b3a4e;
   background: #fff5f7;
   border: 3px solid #ff8fab;
-  border-radius: 999px;
+  border-radius: 50%;
   cursor: pointer;
 }
 
@@ -484,10 +495,6 @@ body {
   cursor: default;
 }
 
-.shop-button {
-  top: 26%;
-}
-
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
@@ -529,10 +536,6 @@ body {
 .catalog-card button:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.closet-button {
-  top: 37%;
 }
 
 .closet-stage {

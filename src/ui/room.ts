@@ -164,25 +164,38 @@ export function renderRoom(
     room.appendChild(cards);
   }
 
+  // Icon-only action buttons sit in a row along the room's top edge, clear of
+  // the walkable floor and the prompt cards.
+  const actions = document.createElement('div');
+  actions.className = 'room-actions';
+
   const minigameButton = document.createElement('button');
   minigameButton.className = 'minigame-button';
-  minigameButton.textContent = `🎮 ${translate(language, 'play')}`;
+  minigameButton.textContent = '🎮';
+  minigameButton.title = translate(language, 'play');
+  minigameButton.setAttribute('aria-label', translate(language, 'play'));
   minigameButton.dataset.testid = 'open-minigame';
-  room.appendChild(minigameButton);
+  actions.appendChild(minigameButton);
 
   const shopButton = document.createElement('button');
-  shopButton.className = 'minigame-button shop-button';
-  shopButton.textContent = `🛍️ ${translate(language, 'shop')}`;
+  shopButton.className = 'minigame-button';
+  shopButton.textContent = '🛍️';
+  shopButton.title = translate(language, 'shop');
+  shopButton.setAttribute('aria-label', translate(language, 'shop'));
   shopButton.dataset.testid = 'open-catalog';
-  room.appendChild(shopButton);
+  actions.appendChild(shopButton);
 
   if (state.stage === 'grown') {
     const closetButton = document.createElement('button');
-    closetButton.className = 'minigame-button closet-button';
-    closetButton.textContent = `👗 ${translate(language, 'closet')}`;
+    closetButton.className = 'minigame-button';
+    closetButton.textContent = '👗';
+    closetButton.title = translate(language, 'closet');
+    closetButton.setAttribute('aria-label', translate(language, 'closet'));
     closetButton.dataset.testid = 'open-closet';
-    room.appendChild(closetButton);
+    actions.appendChild(closetButton);
   }
+
+  room.appendChild(actions);
 
   root.appendChild(room);
 }
