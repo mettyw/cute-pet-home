@@ -136,3 +136,9 @@ export function getItemName(language: Language, itemId: string): string {
 export function getToyName(language: Language, toyId: string): string {
   return toyNames[language][toyId] ?? toyId;
 }
+
+export function getClosetTitle(language: Language, petName: string): string {
+  return language === 'de'
+    ? `${petName}s Schrank`
+    : `${petName}'s closet`;
+}

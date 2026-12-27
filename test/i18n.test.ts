@@ -3,6 +3,7 @@ import {
   LANGUAGE_STORAGE_KEY,
   getStoredLanguage,
   getItemName,
+  getClosetTitle,
   getToyName,
   setStoredLanguage,
   translate,
@@ -44,5 +45,10 @@ describe('language selection', () => {
     expect(getToyName('de', 'ball')).toBe('Ball');
     expect(getToyName('en', 'fish')).toBe('Fish');
     expect(translate('de', 'hatchling')).toBe('Junges Kätzchen in der zerbrochenen Schale');
+  });
+
+  it('formats the closet heading naturally in both languages', () => {
+    expect(getClosetTitle('de', 'Luna')).toBe('Lunas Schrank');
+    expect(getClosetTitle('en', 'Luna')).toBe("Luna's closet");
   });
 });

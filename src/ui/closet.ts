@@ -1,6 +1,6 @@
 import { equipOutfit } from '../engine/shop';
 import type { Config, EngineState } from '../engine/types';
-import { getItemName, translate, type Language } from '../i18n';
+import { getClosetTitle, getItemName, translate, type Language } from '../i18n';
 
 export function renderCloset(
   root: HTMLElement,
@@ -16,7 +16,7 @@ export function renderCloset(
   wrap.className = 'minigame closet';
 
   const title = document.createElement('h2');
-  title.textContent = `${state.petName || translate(language, 'yourKitten')} ${translate(language, 'closetTitle')}`;
+  title.textContent = getClosetTitle(language, state.petName || translate(language, 'yourKitten'));
   wrap.appendChild(title);
 
   const stage = document.createElement('div');
@@ -32,7 +32,7 @@ export function renderCloset(
   for (const outfitId of state.equippedOutfits) {
     const overlay = document.createElement('img');
     overlay.src = `assets/outfits/${outfitId}.svg`;
-    overlay.alt = outfitId;
+    overlay.alt = getItemName(language, outfitId);
     overlay.className = `closet-overlay closet-overlay-${outfitId}`;
     overlay.dataset.testid = `wearing-${outfitId}`;
     stage.appendChild(overlay);
