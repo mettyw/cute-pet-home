@@ -97,20 +97,16 @@ const itemNames: Record<Language, Record<string, string>> = {
     trampoline: 'Trampolin',
     sunglasses: 'Sonnenbrille',
     shoes: 'Schuhe',
-    bed: 'Bett',
     rug: 'Teppich',
     window: 'Fenster',
-    toy: 'Spielzeug',
   },
   en: {
     sofa: 'Sofa',
     trampoline: 'Trampoline',
     sunglasses: 'Sunglasses',
     shoes: 'Shoes',
-    bed: 'Bed',
     rug: 'Rug',
     window: 'Window',
-    toy: 'Toy',
   },
 };
 

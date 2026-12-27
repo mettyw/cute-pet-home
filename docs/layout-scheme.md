@@ -53,4 +53,4 @@ These replace the old whole-room box (X 10–90, Y 40–85). The new box is tigh
 
 - Keep the floor artwork within y% 62–100 of the room canvas.
 - The kitten sprite is 22% of the room wide and center-anchored; the walkable bounds (X 12–88, Y 70–92) keep it fully on the floor and on-screen. Floor details the kitten should visually reach (e.g. a rug's center) belong inside that box.
-- Wall-mounted items (window, pictures) belong in y% 0–57; floor items (rug, bed, toys) belong in y% 62–100.
+- Wall-mounted items (window, pictures) belong in y% 0–57; floor items (rug, sofa, trampoline) belong in y% 62–100.

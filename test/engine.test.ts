@@ -13,7 +13,7 @@ import type { Config } from '../src/engine/types';
 
 const config: Config = {
   startingCoins: 1,
-  starterFurniture: ['bed', 'rug', 'window', 'toy'],
+  starterFurniture: ['rug', 'window'],
   egg: {
     durationRangeSeconds: [30, 60],
     tapCountRange: [6, 12],

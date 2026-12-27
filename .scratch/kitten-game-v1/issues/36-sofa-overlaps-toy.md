@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** wontfix
 
 - [ ] The placed sofa does not overlap the starter toy (or any other room item) at phone and desktop sizes
 - [ ] The sofa still sits on the floor area and its nap interaction still works
@@ -13,3 +13,4 @@
 ## Comments
 
 - Found while enlarging the sofa (width 30% → 40%): the overlap already existed at 30% (sofa box x 59–89, y 57–75 vs toy x 65–79, y 62.7–77.3) and the larger sofa makes it worse (x 54–94, y 54.1–77.9). The sofa also touches the trampoline's box at x 54–55.
+- Rejected: the starter toy was removed from the room (starter furniture is now rug + window), so the sofa no longer overlaps it. The sofa still touches the trampoline box by ~1% at the edge, which is negligible.

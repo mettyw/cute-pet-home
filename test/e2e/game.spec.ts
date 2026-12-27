@@ -51,7 +51,7 @@ async function startWithSave(
 test('fresh save shows the room with the starter egg', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect(page.locator('.furniture')).toHaveCount(4);
+  await expect(page.locator('.furniture')).toHaveCount(2);
 });
 
 test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
@@ -288,7 +288,7 @@ test("the pet's name can be changed by tapping it", async ({ page }) => {
 test('touch dragging follows the pointer and drop moves the kitten', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
-    save.placedFurniture = ['bed', 'rug', 'window', 'toy', 'trampoline'];
+    save.placedFurniture = ['rug', 'window', 'trampoline'];
   });
 
   const kitten = page.getByTestId('kitten');
@@ -378,7 +378,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
 test('the kitten can be dragged onto the sofa above the walkable floor bounds and wanders back into bounds', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
-    save.placedFurniture = ['bed', 'rug', 'window', 'toy', 'sofa'];
+    save.placedFurniture = ['rug', 'window', 'sofa'];
   });
 
   const kitten = page.getByTestId('kitten');
@@ -504,7 +504,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect(page.locator('.furniture')).toHaveCount(4);
+  await expect(page.locator('.furniture')).toHaveCount(2);
   for (const id of ['open-minigame', 'open-toy-hunt', 'open-catalog']) {
     await expect(page.getByTestId(id)).toBeVisible();
   }
@@ -512,7 +512,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.reload();
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect(page.locator('.furniture')).toHaveCount(4);
+  await expect(page.locator('.furniture')).toHaveCount(2);
 
   expect(problems).toEqual([]);
 });

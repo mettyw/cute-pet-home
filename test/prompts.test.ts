@@ -6,7 +6,7 @@ import type { Config } from '../src/engine/types';
 
 const config: Config = {
   startingCoins: 1,
-  starterFurniture: ['bed'],
+  starterFurniture: ['rug'],
   egg: { durationRangeSeconds: [30, 60], tapCountRange: [6, 12] },
   baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
