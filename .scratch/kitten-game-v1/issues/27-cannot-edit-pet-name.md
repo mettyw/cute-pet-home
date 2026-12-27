@@ -1,0 +1,15 @@
+# 27: Bug — cannot edit the pet's name after it is set
+
+**What to build:** Fix the bug that prevents the player from editing the pet's name. Today the "Name your kitten" button only renders when `state.petName` is empty, and at startup a default name is auto-assigned for a grown pet with no name. As a result the button never appears after the default name kicks in, and the read-only `pet-name` label replaces it, so the player can never change the name.
+
+**Blocked by:** None (can start immediately).
+
+**Status:** ready-for-agent
+
+- [ ] Bug confirmed: the name-kitten button disappears once a name (including the auto-assigned default) exists, so the name cannot be edited afterward
+- [ ] The player can open the name prompt to edit the pet's name at any time while grown (e.g. keep the edit button, or make the name label clickable)
+- [ ] Editing the name persists through save/restore
+- [ ] Engine tests cover setPetName behavior unchanged
+- [ ] Build and existing test suite pass with no regressions
+
+## Comments

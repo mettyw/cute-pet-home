@@ -1,0 +1,202 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+const SAVE_KEY = 'kitten-game-save';
+const CLEAR_FLAG = 'kitten-game-e2e-cleared';
+const SEED_FLAG = 'kitten-game-e2e-seeded';
+
+// The game writes its save on startup and again on page unload, so storage
+// changes made from inside the live page are overwritten immediately. One-shot
+// init scripts run after the previous page's unload save but before the game
+// boots, which is the only reliable window to clear or seed the save.
+async function startFresh(page: Page): Promise<void> {
+  await page.addInitScript(
+    ({ key, flag }) => {
+      if (!localStorage.getItem(flag)) {
+        localStorage.setItem(flag, '1');
+        localStorage.removeItem(key);
+      }
+    },
+    { key: SAVE_KEY, flag: CLEAR_FLAG },
+  );
+  await page.goto('/');
+}
+
+async function startWithSave(
+  page: Page,
+  mutate: (save: Record<string, unknown>) => void,
+): Promise<void> {
+  // Boot once so the game itself writes a save with the exact real shape,
+  // then use that save as the template to mutate.
+  await page.goto('/');
+  await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
+  const template = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!),
+    SAVE_KEY,
+  );
+  mutate(template);
+  await page.addInitScript(
+    ({ key, flag, value }) => {
+      if (!localStorage.getItem(flag)) {
+        localStorage.setItem(flag, '1');
+        localStorage.setItem(key, value);
+      }
+    },
+    { key: SAVE_KEY, flag: SEED_FLAG, value: JSON.stringify(template) },
+  );
+  await page.reload();
+}
+
+test('fresh save shows the room with the starter egg', async ({ page }) => {
+  await startFresh(page);
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.locator('.furniture')).toHaveCount(4);
+});
+
+test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../config/game.json', import.meta.url), 'utf-8'),
+  );
+  // Shorten the stage timers so the whole story plays in seconds; the
+  // engine suite covers the shipped ranges.
+  config.egg = { durationRangeSeconds: [3, 4], tapCountRange: [2, 2] };
+  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startFresh(page);
+  const egg = page.getByTestId('egg');
+  await egg.click();
+  await page.waitForTimeout(1100); // taps less than a second apart are ignored
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', /.+/);
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+
+  for (let feed = 0; feed < 2; feed++) {
+    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
+    await page.getByTestId('bottle').click();
+    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
+  }
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+  const settled = await kitten.getAttribute('style');
+  await page.waitForTimeout(2500);
+  expect(await kitten.getAttribute('style')).not.toBe(settled);
+});
+
+test('completing the memory minigame awards one coin', async ({ page }) => {
+  await startFresh(page);
+  await page.getByTestId('open-minigame').click();
+  const grid = page.getByTestId('memory-grid');
+  await expect(grid).toBeVisible();
+
+  const toys = ['ball', 'fish', 'star', 'heart'];
+  for (const [index, toy] of toys.entries()) {
+    const cards = grid.locator(`[data-toy="${toy}"]`);
+    await cards.nth(0).click();
+    await cards.nth(1).click();
+    // The last pair completes the round and dismisses the grid, so its
+    // matched state can only be observed through the coin it awards.
+    if (index < toys.length - 1) {
+      await expect(grid.locator(`[data-toy="${toy}"][data-state="matched"]`)).toHaveCount(2);
+    }
+  }
+
+  await expect(page.getByTestId('memory-grid')).toBeHidden();
+  await expect(page.locator('.coins')).toHaveText('🪙 2');
+});
+
+test('completing the toy hunt awards one coin', async ({ page }) => {
+  await startFresh(page);
+  await page.getByTestId('open-toy-hunt').click();
+  const scene = page.getByTestId('hunt-scene');
+  await expect(scene).toBeVisible();
+
+  // Toys spawn at random spots and may overlap, so a covered toy's center
+  // can be unreachable by a real tap (#21 tracks fixing the placement).
+  // Dispatch the click directly on one toy of each kind until then; finding
+  // one of each kind completes the round even when a kind is hidden twice.
+  const toys = scene.locator('[data-testid^="hunt-toy-"]');
+  const ids = await toys.evaluateAll((elements) => [
+    ...new Set(elements.map((element) => element.getAttribute('data-testid'))),
+  ]);
+  for (const id of ids) {
+    await scene.locator(`[data-testid="${id}"]`).first().dispatchEvent('click');
+  }
+
+  await expect(page.getByTestId('hunt-scene')).toBeHidden();
+  await expect(page.locator('.coins')).toHaveText('🪙 2');
+});
+
+test('buying and removing a room item persists across reload', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.coins = 5;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-action-sofa').click();
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('placed-sofa')).toBeVisible();
+
+  await page.getByTestId('placed-sofa').click();
+  await expect(page.getByTestId('placed-sofa')).toBeHidden();
+
+  await page.reload();
+  await page.getByTestId('open-catalog').click();
+  await expect(page.getByTestId('catalog-action-sofa')).toHaveText('Place');
+});
+
+test('closet buys and equips sunglasses on the grown kitten', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 5;
+  });
+
+  await page.getByTestId('open-closet').click();
+  const action = page.getByTestId('closet-action-sunglasses');
+  await action.click(); // buy
+  await expect(action).toHaveText('Wear');
+  await action.click(); // wear
+  await expect(page.getByTestId('wearing-sunglasses')).toBeVisible();
+
+  await page.getByTestId('leave-closet').click();
+  await expect(page.getByTestId('kitten')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-sunglasses')).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator('.kitten-overlay-sunglasses')).toBeVisible();
+});
+
+test('completing a room prompt shows the celebration', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 5;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-action-sofa').click();
+  await expect(page.getByTestId('celebration')).toBeVisible({ timeout: 5000 });
+});
+
+test('loads cleanly on phone and desktop layouts', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(String(error)));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startFresh(page);
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.locator('.furniture')).toHaveCount(4);
+  for (const id of ['open-minigame', 'open-toy-hunt', 'open-catalog']) {
+    await expect(page.getByTestId(id)).toBeVisible();
+  }
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.reload();
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.locator('.furniture')).toHaveCount(4);
+
+  expect(problems).toEqual([]);
+});

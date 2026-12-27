@@ -298,17 +298,18 @@ async function main(): Promise<void> {
       else delete kitten.dataset.reacting;
     }
 
-    if (
-      state.stage !== before ||
+    if (state.stage !== before || state.babyPromptDue !== promptBefore) {
+      // A stage change or a new bottle prompt must appear immediately.
+      save();
+      render();
+    } else if (
       state.eggTapsDone !== tapsBefore ||
-      state.babyPromptDue !== promptBefore ||
       Math.hypot(
         state.petPosition.x - positionBefore.x,
         state.petPosition.y - positionBefore.y,
       ) > 0.5
     ) {
       save();
-      if (state.stage !== before) render();
     }
     requestAnimationFrame(frame);
   }

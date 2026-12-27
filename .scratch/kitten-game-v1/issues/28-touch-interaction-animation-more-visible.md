@@ -1,0 +1,15 @@
+# 28: Touch interaction animation more visible — eyes change and tail wiggle more
+
+**What to build:** Make the grown kitten's touch/reaction animation more visible and expressive. When the player taps the kitten, the reaction should clearly change the eyes (e.g. a happy squint or wider blink) and wiggle the tail more pronouncedly, in addition to (or instead of) the current subtle hop. The animation should be unmistakable as a reaction to being touched.
+
+**Blocked by:** None (can start immediately).
+
+**Status:** ready-for-agent
+
+- [ ] Touch/reaction animation clearly changes the kitten's eyes (e.g. happy squint / wide blink / eye shape change)
+- [ ] Touch/reaction animation wiggles the tail more pronouncedly than the idle sway
+- [ ] Animation plays when the kitten is tapped (and on drag-drop play interactions if applicable)
+- [ ] Animation is short and self-contained; kitten returns to idle afterward
+- [ ] Build and existing test suite pass with no regressions
+
+## Comments
