@@ -293,7 +293,7 @@ async function main(): Promise<void> {
       save();
       render();
     }
-    if (target.dataset.testid === 'snack-box' && state.petCravingSnack) {
+    if (target.dataset.testid === 'snack-box') {
       if (feedSnack(state, config, elapsed)) {
         save();
         render();

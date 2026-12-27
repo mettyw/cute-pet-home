@@ -606,10 +606,12 @@ describe('snack craving', () => {
     expect(state.petExpressionUntil).toBe(30 + config.pet.superHappySeconds);
   });
 
-  it('refuses a snack when the pet is not craving one', () => {
+  it('eats a snack without a craving and only becomes happy', () => {
     const state = grownState();
-    expect(feedSnack(state, config, 30)).toBe(false);
-    expect(state.petExpression).toBe('neutral');
+    expect(feedSnack(state, config, 30)).toBe(true);
+    expect(state.petCravingSnack).toBe(false);
+    expect(state.petExpression).toBe('happy');
+    expect(state.petExpressionUntil).toBe(30 + config.pet.veryHappySeconds);
   });
 
   it('does not crave snacks outside the grown stage', () => {

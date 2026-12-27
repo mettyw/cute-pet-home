@@ -99,11 +99,17 @@ export function updateSnackCraving(
 
 export function feedSnack(state: EngineState, config: Config, nowSeconds: number): boolean {
   if (state.stage !== 'grown') return false;
-  if (!state.petCravingSnack) return false;
-  state.petCravingSnack = false;
-  state.petCravingUntil = 0;
-  state.petCravingNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
-  showSuperHappy(state, config, nowSeconds);
+  if (state.petCravingSnack) {
+    // A craving satisfied: the pet is super happy.
+    state.petCravingSnack = false;
+    state.petCravingUntil = 0;
+    state.petCravingNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+    showSuperHappy(state, config, nowSeconds);
+    return true;
+  }
+  // A snack without a craving is still eaten, but only makes the pet happy.
+  state.petExpression = 'happy';
+  state.petExpressionUntil = nowSeconds + config.pet.veryHappySeconds;
   return true;
 }
 

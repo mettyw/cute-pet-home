@@ -571,6 +571,11 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await expect(page.getByTestId('snack-craving')).toBeHidden();
   await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
   await expect(kitten.locator('.face-super-happy')).toBeVisible();
+
+  // A snack without a craving is still eaten, but only makes the pet happy.
+  await page.getByTestId('snack-box').click();
+  await expect(kitten).toHaveAttribute('data-expression', 'happy');
+  await expect(kitten.locator('.face-happy')).toBeVisible();
 });
 
 test('the kitten shows facial expressions and becomes very happy after a tap', async ({ page }) => {
