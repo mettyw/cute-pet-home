@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { STORAGE_KEY } from '../../src/engine/storage';
 
-const SAVE_KEY = 'kitten-game-save';
+const SAVE_KEY = STORAGE_KEY;
 const CLEAR_FLAG = 'kitten-game-e2e-cleared';
 const SEED_FLAG = 'kitten-game-e2e-seeded';
 

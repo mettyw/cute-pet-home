@@ -1,6 +1,6 @@
 import type { SaveState } from './types';
 
-const STORAGE_KEY = 'kitten-game-save';
+export const STORAGE_KEY = 'kitten-game-save';
 
 export function loadSave(storage: Storage): SaveState | null {
   const raw = storage.getItem(STORAGE_KEY);
