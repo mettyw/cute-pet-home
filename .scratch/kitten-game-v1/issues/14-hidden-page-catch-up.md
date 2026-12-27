@@ -4,10 +4,13 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Hiding the page for longer than the egg's whole duration and returning leaves the egg un-hatched, with its timer where it was
-- [ ] Timers advance normally while the page is visible
-- [ ] The engine test suite still passes
+- [x] Hiding the page for longer than the egg's whole duration and returning leaves the egg un-hatched, with its timer where it was
+- [x] Timers advance normally while the page is visible
+- [x] The engine test suite still passes
 
 ## Comments
+
+- Implemented in `3ba4ac5` (subagent fix, reviewed directly): frame delta clamped to [0, 0.25]s in the main.ts wiring layer (engine `tick()` semantics unchanged — engine tests still pass large deltas by design); frame clock reset on `visibilitychange` when the page becomes visible.
+- New e2e test simulates a hidden tab via a controllable rAF timestamp offset: a 60s gap leaves the egg un-hatched, then timers resume normally. Red verified by the coordinator (reverting the fix makes the test fail); 84 engine + 10 e2e tests green, `tsc --noEmit` clean. Merged as `6b725c4`.
