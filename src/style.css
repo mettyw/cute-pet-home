@@ -1126,4 +1126,10 @@ textarea {
   #room {
     margin: 0 1rem;
   }
+
+  .minigame-button {
+    width: 4.08rem;
+    height: 4.08rem;
+    padding: 0.36rem;
+  }
 }
