@@ -7,6 +7,7 @@ import {
   petReaction,
   petWanderTarget,
   pickDefaultName,
+  setPetPosition,
   setPetName,
   startPetInteraction,
 } from './engine/pet';
@@ -246,6 +247,84 @@ async function main(): Promise<void> {
   });
 
   let draggingKitten = false;
+
+  function kittenPositionAtPoint(clientX: number, clientY: number): { x: number; y: number } {
+    const room = roomRoot.querySelector<HTMLElement>('.room');
+    if (!room) return { x: 50, y: 84 };
+    const bounds = room.getBoundingClientRect();
+    return {
+      x: ((clientX - bounds.left) / bounds.width) * 100,
+      y: ((clientY - bounds.top) / bounds.height) * 100,
+    };
+  }
+
+  function placedItemAtPoint(target: Element | null, clientX: number, clientY: number): string | null {
+    const hit = target?.closest<HTMLElement>('[data-testid^="placed-"]')
+      ?? document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('[data-testid^="placed-"]');
+    return hit?.dataset.testid?.replace('placed-', '') ?? null;
+  }
+
+  function finishKittenDrag(
+    target: Element | null,
+    clientX: number,
+    clientY: number,
+  ): void {
+    if (!draggingKitten) return;
+    const placedId = placedItemAtPoint(target, clientX, clientY);
+    const dropPosition = kittenPositionAtPoint(clientX, clientY);
+    setPetPosition(state, dropPosition.x, dropPosition.y);
+
+    draggingKitten = false;
+
+    if (placedId && startPetInteraction(state, config, placedId, elapsed)) {
+      recordInteraction(state, placedId);
+      checkAndCelebrate();
+      wanderTarget = null;
+    } else {
+      wanderTarget = petWanderTarget(state);
+    }
+    save();
+    render();
+  }
+
+  roomRoot.addEventListener('pointerdown', (event) => {
+    const target = event.target as HTMLElement;
+    const wrap = target.closest('[data-testid="kitten"]');
+    if (!wrap || state.stage !== 'grown') return;
+    draggingKitten = true;
+    event.preventDefault();
+  });
+
+  function handleKittenPointerMove(event: PointerEvent): void {
+    if (!draggingKitten) return;
+    event.preventDefault();
+    const position = kittenPositionAtPoint(event.clientX, event.clientY);
+    setPetPosition(state, position.x, position.y);
+    const kitten = roomRoot.querySelector<HTMLElement>('[data-testid="kitten"]');
+    if (kitten) {
+      kitten.style.left = `${state.petPosition.x}%`;
+      kitten.style.top = `${state.petPosition.y}%`;
+    }
+  }
+
+  function handleKittenPointerUp(event: PointerEvent): void {
+    if (!draggingKitten) return;
+    event.preventDefault();
+    finishKittenDrag(event.target as HTMLElement, event.clientX, event.clientY);
+  }
+
+  function handleKittenPointerCancel(event: PointerEvent): void {
+    if (!draggingKitten) return;
+    finishKittenDrag(event.target as HTMLElement, event.clientX, event.clientY);
+  }
+
+  window.addEventListener('pointermove', handleKittenPointerMove);
+  roomRoot.addEventListener('pointermove', handleKittenPointerMove);
+  window.addEventListener('pointerup', handleKittenPointerUp);
+  roomRoot.addEventListener('pointerup', handleKittenPointerUp);
+  window.addEventListener('pointercancel', handleKittenPointerCancel);
+  roomRoot.addEventListener('pointercancel', handleKittenPointerCancel);
+
   roomRoot.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
     const wrap = target.closest('[data-testid="kitten"]');
@@ -259,16 +338,9 @@ async function main(): Promise<void> {
   });
   roomRoot.addEventListener('drop', (event) => {
     const target = event.target as HTMLElement;
-    const placedId = target.dataset.testid?.replace('placed-', '');
-    if (draggingKitten && placedId) {
+    if (draggingKitten) {
       event.preventDefault();
-      draggingKitten = false;
-      if (startPetInteraction(state, config, placedId, elapsed)) {
-        recordInteraction(state, placedId);
-        checkAndCelebrate();
-        save();
-        render();
-      }
+      finishKittenDrag(target, event.clientX, event.clientY);
     }
   });
 
@@ -293,6 +365,7 @@ async function main(): Promise<void> {
     if (state.stage === 'grown' && !state.paused) {
       if (state.petInteraction) {
         if (endPetInteractionIfDue(state, elapsed)) {
+          wanderTarget = petWanderTarget(state);
           save();
           render();
         }
@@ -302,7 +375,7 @@ async function main(): Promise<void> {
       ) < 1) {
         wanderTarget = petWanderTarget(state);
       }
-      if (!state.petInteraction) {
+      if (!state.petInteraction && !draggingKitten) {
         movePetToward(state, wanderTarget!, delta, config.pet.wanderSpeed);
       }
     }

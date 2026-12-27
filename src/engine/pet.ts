@@ -15,6 +15,17 @@ export function pickDefaultName(config: Config): string {
   return names[Math.floor(Math.random() * names.length)];
 }
 
+export function setPetPosition(
+  state: EngineState,
+  x: number,
+  y: number,
+): void {
+  state.petPosition = {
+    x: Math.min(Math.max(x, ROOM_MIN_X), ROOM_MAX_X),
+    y: Math.min(Math.max(y, ROOM_MIN_Y), ROOM_MAX_Y),
+  };
+}
+
 export function petWanderTarget(state: EngineState): { x: number; y: number } {
   const x = ROOM_MIN_X + Math.random() * (ROOM_MAX_X - ROOM_MIN_X);
   const y = ROOM_MIN_Y + Math.random() * (ROOM_MAX_Y - ROOM_MIN_Y);
@@ -36,10 +47,7 @@ export function movePetToward(
   const nextY = state.petPosition.y + (dy / distance) * step;
   // Clamp to the walkable floor area so the kitten never wanders onto the wall,
   // including when recovering from a stale save with an out-of-bounds position.
-  state.petPosition = {
-    x: Math.min(Math.max(nextX, ROOM_MIN_X), ROOM_MAX_X),
-    y: Math.min(Math.max(nextY, ROOM_MIN_Y), ROOM_MAX_Y),
-  };
+  setPetPosition(state, nextX, nextY);
 }
 
 export function petReaction(state: EngineState, nowSeconds: number, duration: number): void {
@@ -68,6 +76,7 @@ export function startPetInteraction(
   if (!state.placedFurniture.includes(itemId)) return false;
   const item = config.catalog.find((entry) => entry.id === itemId);
   if (!item || !item.interaction) return false;
+  setPetPosition(state, item.position.x, item.position.y);
   state.petInteraction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
   return true;
 }

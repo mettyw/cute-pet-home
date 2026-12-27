@@ -278,6 +278,96 @@ test("the pet's name can be changed by tapping it", async ({ page }) => {
   await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
 });
 
+test('touch dragging follows the pointer and drop moves the kitten', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.placedFurniture = ['bed', 'rug', 'window', 'toy', 'trampoline'];
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+  const dragResult = await page.evaluate(() => {
+    const room = document.querySelector<HTMLElement>('.room')!;
+    const bounds = room.getBoundingClientRect();
+    const kitten = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const kittenBounds = kitten.getBoundingClientRect();
+
+    kitten.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerId: 7,
+      pointerType: 'touch',
+      clientX: kittenBounds.x + kittenBounds.width / 2,
+      clientY: kittenBounds.y + kittenBounds.height / 2,
+      bubbles: true,
+    }));
+    const liveRoom = document.querySelector<HTMLElement>('.room')!;
+    liveRoom.dispatchEvent(new PointerEvent('pointermove', {
+      pointerId: 7,
+      pointerType: 'touch',
+      clientX: bounds.x + bounds.width * 0.15,
+      clientY: bounds.y + bounds.height * 0.84,
+      bubbles: true,
+    }));
+    const kittenDuringDrag = document.querySelector<HTMLElement>('[data-testid="kitten"]');
+    const duringDrag = kittenDuringDrag?.getAttribute('style');
+
+    liveRoom.dispatchEvent(new PointerEvent('pointerup', {
+      pointerId: 7,
+      pointerType: 'touch',
+      clientX: bounds.x + bounds.width * 0.15,
+      clientY: bounds.y + bounds.height * 0.84,
+      bubbles: true,
+    }));
+    const afterDrop = document.querySelector<HTMLElement>('[data-testid="kitten"]')?.getAttribute('style');
+
+    return { duringDrag, afterDrop };
+  });
+
+  expect(dragResult.duringDrag).toMatch(/left: 15%;/);
+  expect(dragResult.duringDrag).toMatch(/top: 84%;/);
+  expect(dragResult.afterDrop).toMatch(/left: 15%;/);
+  expect(dragResult.afterDrop).toMatch(/top: 84%;/);
+
+  const itemResult = await page.evaluate(() => {
+    const room = document.querySelector<HTMLElement>('.room')!;
+    const bounds = room.getBoundingClientRect();
+    const kitten = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+
+    kitten.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerId: 8,
+      pointerType: 'touch',
+      clientX: bounds.x + bounds.width * 0.25,
+      clientY: bounds.y + bounds.height * 0.84,
+      bubbles: true,
+    }));
+    const trampoline = document.querySelector<HTMLElement>('[data-testid="placed-trampoline"]')!;
+    const trampolineBounds = trampoline.getBoundingClientRect();
+    trampoline.dispatchEvent(new PointerEvent('pointermove', {
+      pointerId: 8,
+      pointerType: 'touch',
+      clientX: trampolineBounds.x + trampolineBounds.width / 2,
+      clientY: trampolineBounds.y + trampolineBounds.height / 2,
+      bubbles: true,
+    }));
+    trampoline.dispatchEvent(new PointerEvent('pointerup', {
+      pointerId: 8,
+      pointerType: 'touch',
+      clientX: trampolineBounds.x + trampolineBounds.width / 2,
+      clientY: trampolineBounds.y + trampolineBounds.height / 2,
+      bubbles: true,
+    }));
+
+    const kittenAfterDrop = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    return {
+      style: kittenAfterDrop.getAttribute('style'),
+      interaction: kittenAfterDrop.getAttribute('data-interaction'),
+    };
+  });
+
+  expect(itemResult.interaction).toBe('trampoline');
+  expect(itemResult.style).toMatch(/left: 40%;/);
+  expect(itemResult.style).toMatch(/top: 78%;/);
+});
+
 test('completing a room prompt shows the celebration', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
