@@ -55,6 +55,7 @@ export interface Config {
     defaultNames: string[];
     wanderSpeed: number;
     reactionSeconds: number;
+    interactionSeconds: number;
   };
   catalog: CatalogItem[];
   roomPrompts: RoomPrompt[];
