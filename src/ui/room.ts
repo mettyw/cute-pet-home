@@ -134,6 +134,40 @@ export function renderRoom(
       nameLabel.textContent = state.petName;
       room.appendChild(nameLabel);
     }
+
+    const cards = document.createElement('div');
+    cards.className = 'prompt-cards';
+    for (const prompt of config.roomPrompts) {
+      const done = state.completedPrompts.includes(prompt.id);
+      const card = document.createElement('div');
+      card.className = `prompt-card${done ? ' done' : ''}`;
+      card.dataset.testid = done ? `prompt-card-${prompt.id}-done` : `prompt-card-${prompt.id}`;
+
+      const picture = document.createElement('span');
+      if (prompt.requiresOwned.length > 0) {
+        const img = document.createElement('img');
+        img.src = `assets/items/${prompt.requiresOwned[0]}.svg`;
+        img.alt = prompt.requiresOwned[0];
+        picture.appendChild(img);
+      } else {
+        picture.textContent = '🎯';
+      }
+      card.appendChild(picture);
+
+      const description = document.createElement('span');
+      description.textContent = prompt.description;
+      card.appendChild(description);
+
+      if (done) {
+        const badge = document.createElement('span');
+        badge.className = 'prompt-done-badge';
+        badge.textContent = '✓';
+        card.appendChild(badge);
+      }
+
+      cards.appendChild(card);
+    }
+    room.appendChild(cards);
   }
 
   const minigameButton = document.createElement('button');

@@ -289,6 +289,43 @@ test('completing a room prompt shows the celebration', async ({ page }) => {
   await expect(page.getByTestId('celebration')).toBeVisible({ timeout: 5000 });
 });
 
+test('room prompts appear as suggestion cards and mark completion', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 5;
+  });
+
+  // Both prompts are incomplete: friendly cards with description and picture.
+  await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
+  await expect(page.getByTestId('prompt-card-try-trampoline')).toContainText('Bounce on the trampoline!');
+  await expect(page.getByTestId('prompt-card-cozy-corner')).toBeVisible();
+  await expect(page.getByTestId('prompt-card-cozy-corner')).toContainText('Make a cozy corner with a sofa.');
+
+  // Buying the trampoline owns it but the prompt still needs an interaction.
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-action-trampoline').click();
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
+  await expect(page.getByTestId('prompt-card-try-trampoline-done')).toBeHidden();
+
+  // Interacting with the placed trampoline completes the prompt: celebration +
+  // the incomplete card is replaced by a completion mark.
+  await page.getByTestId('kitten').dispatchEvent('dragstart');
+  await page.getByTestId('placed-trampoline').dispatchEvent('dragover');
+  await page.getByTestId('placed-trampoline').dispatchEvent('drop');
+  await expect(page.getByTestId('celebration')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByTestId('prompt-card-try-trampoline')).toBeHidden();
+  await expect(page.getByTestId('prompt-card-try-trampoline-done')).toBeVisible();
+
+  // Buying the sofa completes the ownership-only prompt immediately.
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-action-sofa').click();
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('celebration').first()).toBeVisible({ timeout: 5000 });
+  await expect(page.getByTestId('prompt-card-cozy-corner')).toBeHidden();
+  await expect(page.getByTestId('prompt-card-cozy-corner-done')).toBeVisible();
+});
+
 test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   const problems: string[] = [];
   page.on('console', (message) => {
