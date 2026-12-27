@@ -34,7 +34,7 @@
     "veryHappySeconds": 2.5,
     "superHappySeconds": 4,
     "snackCravingChance": 0.5,
-    "snackCravingSeconds": 12,
+    "snackCravingSeconds": 24,
     "snackCravingCooldownSeconds": 20
   },
   "catalog": [
