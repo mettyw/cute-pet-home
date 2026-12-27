@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** wontfix
 
 - [ ] No two toys in a round ever overlap, in any round
 - [ ] Positions still vary between rounds
@@ -13,4 +13,4 @@
 
 ## Comments
 
-- Found while writing the end-to-end toy-hunt test: a click on a covered toy's center never reaches it, and a singleton kind fully covered by another toy makes the round uncompletable.
+- Rejected: ticket 30 removes the toy-hunt minigame entirely, so fixing toy placement spacing would be wasted work. The overlap bug disappears with the minigame.
