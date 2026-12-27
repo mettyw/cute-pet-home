@@ -116,7 +116,7 @@ textarea {
 .egg {
   position: absolute;
   left: 50%;
-  top: 45%;
+  top: 52%;
   width: 30%;
   transform: translate(-50%, -50%);
   cursor: pointer;
@@ -190,7 +190,7 @@ textarea {
 .hatchling {
   position: absolute;
   left: 50%;
-  top: 45%;
+  top: 52%;
   width: 32%;
   transform: translate(-50%, -50%);
 }
