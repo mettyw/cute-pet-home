@@ -38,7 +38,8 @@
     "snackCravingCooldownSeconds": 20,
     "itemDesireChance": 0.3,
     "itemDesireSeconds": 24,
-    "itemDesireCooldownSeconds": 20
+    "itemDesireCooldownSeconds": 20,
+    "eatingSeconds": 1.6
   },
   "catalog": [
     {

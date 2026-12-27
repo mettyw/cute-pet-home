@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createEngine, tick } from '../src/engine/engine';
 import {
   endPetInteractionIfDue,
+  endPetEatingIfDue,
   isPetInteracting,
   pickAutonomousInteraction,
   isPetReacting,
@@ -59,6 +60,7 @@ const config: Config = {
     itemDesireChance: 0.3,
     itemDesireSeconds: 12,
     itemDesireCooldownSeconds: 20,
+    eatingSeconds: 1.6,
   },
   catalog: [
     {
@@ -616,6 +618,17 @@ describe('snack craving', () => {
     expect(state.petDesire).toBeNull();
     expect(state.petExpression).toBe('happy');
     expect(state.petExpressionUntil).toBe(30 + config.pet.veryHappySeconds);
+  });
+
+  it('starts an eating animation that ends after the configured time', () => {
+    const state = grownState();
+    feedSnack(state, config, 30);
+    expect(state.petEating).toBe(true);
+    expect(state.petEatingUntil).toBe(30 + config.pet.eatingSeconds);
+    expect(endPetEatingIfDue(state, 30 + config.pet.eatingSeconds - 0.1)).toBe(false);
+    expect(state.petEating).toBe(true);
+    expect(endPetEatingIfDue(state, 30 + config.pet.eatingSeconds)).toBe(true);
+    expect(state.petEating).toBe(false);
   });
 
   it('does not crave snacks outside the grown stage', () => {

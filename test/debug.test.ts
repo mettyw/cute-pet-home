@@ -45,6 +45,7 @@ const config: Config = {
     itemDesireChance: 0.3,
     itemDesireSeconds: 12,
     itemDesireCooldownSeconds: 20,
+    eatingSeconds: 1.6,
   },
   catalog: [
     { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },

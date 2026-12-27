@@ -138,6 +138,23 @@ export function renderRoom(
       bubble.appendChild(icon);
       kitten.appendChild(bubble);
     }
+    if (state.petEating) {
+      const cookie = document.createElement('img');
+      cookie.src = 'assets/snack.svg';
+      cookie.alt = '';
+      cookie.className = 'kitten-cookie';
+      cookie.dataset.testid = 'kitten-cookie';
+      kitten.appendChild(cookie);
+
+      for (const side of ['left', 'right']) {
+        for (let i = 0; i < 3; i++) {
+          const crumb = document.createElement('span');
+          crumb.className = `crumb crumb-${side} crumb-${i + 1}`;
+          crumb.dataset.testid = 'crumb';
+          kitten.appendChild(crumb);
+        }
+      }
+    }
     room.appendChild(kitten);
 
     const snackBox = document.createElement('img');

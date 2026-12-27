@@ -120,6 +120,8 @@ export function updatePetDesire(
 
 export function feedSnack(state: EngineState, config: Config, nowSeconds: number): boolean {
   if (state.stage !== 'grown') return false;
+  state.petEating = true;
+  state.petEatingUntil = nowSeconds + config.pet.eatingSeconds;
   if (state.petDesire?.kind === 'snack') {
     // A craving satisfied: the pet is super happy.
     state.petDesire = null;
@@ -170,6 +172,14 @@ export function updatePetExpression(
   }
   state.petExpression = Math.random() < config.pet.happyChance ? 'happy' : 'neutral';
   state.petExpressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
+}
+
+export function endPetEatingIfDue(state: EngineState, nowSeconds: number): boolean {
+  if (state.petEating && nowSeconds >= state.petEatingUntil) {
+    state.petEating = false;
+    return true;
+  }
+  return false;
 }
 
 export function isPetReacting(state: EngineState, nowSeconds: number): boolean {

@@ -88,6 +88,7 @@ export interface Config {
     itemDesireChance: number;
     itemDesireSeconds: number;
     itemDesireCooldownSeconds: number;
+    eatingSeconds: number;
   };
   catalog: CatalogItem[];
   roomPrompts: RoomPrompt[];
@@ -135,6 +136,8 @@ export interface EngineState {
   petDesire: PetDesire | null;
   petDesireUntil: number;
   petDesireNextAt: number;
+  petEating: boolean;
+  petEatingUntil: number;
   equippedOutfits: string[];
   ownedItems: string[];
   placedFurniture: string[];
