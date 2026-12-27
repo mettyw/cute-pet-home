@@ -59,11 +59,13 @@ export function renderRoom(
     if (crackStage > 0) egg.dataset.cracks = String(crackStage);
     room.appendChild(egg);
 
-    const hint = document.createElement('div');
-    hint.className = 'prompt-bubble egg-hint';
-    hint.dataset.testid = 'egg-hint';
-    hint.textContent = translate(language, 'eggHint');
-    room.appendChild(hint);
+    if (state.eggTapsDone < state.eggTapTarget) {
+      const hint = document.createElement('div');
+      hint.className = 'prompt-bubble egg-hint';
+      hint.dataset.testid = 'egg-hint';
+      hint.textContent = translate(language, 'eggHint');
+      room.appendChild(hint);
+    }
   }
 
   if (state.stage === 'hatchling') {

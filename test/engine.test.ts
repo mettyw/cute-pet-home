@@ -101,11 +101,32 @@ describe('config-driven values', () => {
 });
 
 describe('egg timer', () => {
-  it('advances with ticks and hatches at the drawn duration', () => {
+  function tappedState() {
     const state = createEngine(config, null);
     state.eggDurationSeconds = 30;
+    state.eggTapTarget = 1;
+    tapEgg(state, 0);
+    return state;
+  }
+
+  it('advances with ticks and hatches at the drawn duration once tapped', () => {
+    const state = tappedState();
     tick(state, 29);
     expect(state.stage).toBe('egg');
+    tick(state, 1);
+    expect(state.stage).toBe('hatchling');
+  });
+
+  it('waits for the taps before hatching even after the duration elapsed', () => {
+    const state = createEngine(config, null);
+    state.eggDurationSeconds = 30;
+    state.eggTapTarget = 2;
+    tick(state, 100);
+    expect(state.stage).toBe('egg');
+    tapEgg(state, 0);
+    tick(state, 1);
+    expect(state.stage).toBe('egg');
+    tapEgg(state, 1);
     tick(state, 1);
     expect(state.stage).toBe('hatchling');
   });
@@ -119,7 +140,7 @@ describe('egg timer', () => {
   });
 
   it('stops ticking once hatched', () => {
-    const state = createEngine(config, null);
+    const state = tappedState();
     state.eggDurationSeconds = 1;
     tick(state, 5);
     expect(state.stage).toBe('hatchling');
@@ -146,9 +167,11 @@ describe('egg taps', () => {
   it('ignores taps outside the egg stage', () => {
     const state = createEngine(config, null);
     state.eggDurationSeconds = 0;
+    state.eggTapTarget = 1;
+    tapEgg(state, 0);
     tick(state, 1);
     tapEgg(state, 5);
-    expect(state.eggTapsDone).toBe(0);
+    expect(state.eggTapsDone).toBe(1);
   });
 
   it('ignores rapid tapping between deliberate taps', () => {
@@ -174,10 +197,10 @@ describe('save round-trip', () => {
   it('persists and restores engine state', () => {
     const state = createEngine(config, null);
     state.eggDurationSeconds = 42;
-    state.eggTapTarget = 9;
+    state.eggTapTarget = 2;
+    tapEgg(state, 0);
+    tapEgg(state, 1);
     tick(state, 10);
-    tapEgg(state, 10);
-    tapEgg(state, 11);
 
     const save = toSave(state);
     const restored = createEngine(config, save);
@@ -187,7 +210,7 @@ describe('save round-trip', () => {
       eggElapsedSeconds: 10,
       eggTapsDone: 2,
       eggDurationSeconds: 42,
-      eggTapTarget: 9,
+      eggTapTarget: 2,
       placedFurniture: state.placedFurniture,
     });
   });
@@ -243,6 +266,8 @@ describe('baby stage', () => {
   function hatchedState() {
     const state = createEngine(config, null);
     state.eggDurationSeconds = 1;
+    state.eggTapTarget = 1;
+    tapEgg(state, 0);
     tick(state, 1);
     return state;
   }

@@ -114,7 +114,11 @@ export function tick(state: EngineState, seconds: number): void {
       state.eggElapsedSeconds + seconds,
       state.eggDurationSeconds,
     );
-    if (state.eggElapsedSeconds >= state.eggDurationSeconds) {
+    // The egg waits for its taps: time alone never hatches it.
+    if (
+      state.eggTapsDone >= state.eggTapTarget &&
+      state.eggElapsedSeconds >= state.eggDurationSeconds
+    ) {
       state.stage = 'hatchling';
     }
     return;

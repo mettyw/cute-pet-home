@@ -71,6 +71,7 @@ test('a fresh save plays through from egg to grown kitten', async ({ page }) => 
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   await egg.click();
   await expect(egg).toHaveAttribute('data-cracks', /.+/);
+  await expect(page.getByTestId('egg-hint')).toBeHidden();
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
 
   for (let feed = 0; feed < 2; feed++) {
@@ -140,6 +141,11 @@ test('no timer catch-up when the page becomes visible again', async ({ page }) =
   await startFresh(page);
   const egg = page.getByTestId('egg');
   await expect(egg).toBeVisible();
+
+  // The egg waits for its taps before its timer starts.
+  await egg.click();
+  await page.waitForTimeout(1100);
+  await egg.click();
 
   // Let the egg advance partway (~1s of a ~3s duration).
   await page.waitForTimeout(1000);
