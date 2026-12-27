@@ -381,7 +381,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
     liveRoom.dispatchEvent(new PointerEvent('pointermove', {
       pointerId: 7,
       pointerType: 'touch',
-      clientX: bounds.x + bounds.width * 0.15,
+      clientX: bounds.x + bounds.width * 0.8,
       clientY: bounds.y + bounds.height * 0.84,
       bubbles: true,
     }));
@@ -391,7 +391,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
     liveRoom.dispatchEvent(new PointerEvent('pointerup', {
       pointerId: 7,
       pointerType: 'touch',
-      clientX: bounds.x + bounds.width * 0.15,
+      clientX: bounds.x + bounds.width * 0.8,
       clientY: bounds.y + bounds.height * 0.84,
       bubbles: true,
     }));
@@ -400,9 +400,9 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
     return { duringDrag, afterDrop };
   });
 
-  expect(dragResult.duringDrag).toMatch(/left: 15%;/);
+  expect(dragResult.duringDrag).toMatch(/left: 80%;/);
   expect(dragResult.duringDrag).toMatch(/top: 84%;/);
-  expect(dragResult.afterDrop).toMatch(/left: 15%;/);
+  expect(dragResult.afterDrop).toMatch(/left: 80%;/);
   expect(dragResult.afterDrop).toMatch(/top: 84%;/);
 
   const itemResult = await page.evaluate(() => {
@@ -442,7 +442,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   });
 
   expect(itemResult.interaction).toBe('trampoline');
-  expect(itemResult.style).toMatch(/left: 40%;/);
+  expect(itemResult.style).toMatch(/left: 32%;/);
   expect(itemResult.style).toMatch(/top: 70%;/);
 });
 
