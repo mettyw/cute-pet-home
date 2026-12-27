@@ -4,10 +4,12 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** wontfix
 
 - [ ] The shop shows pictures for sunglasses and shoes
 - [ ] Room-item pictures in the shop are unchanged
 - [ ] The closet still shows outfit pictures correctly
 
 ## Comments
+
+- Superseded by ticket 26 (closed `edcc3eb`): the shop no longer lists wearable outfits at all, so the broken outfit image paths (`assets/items/` instead of `assets/outfits/`) no longer render anywhere. Outfits are bought and shown in the closet, which already uses the correct paths.

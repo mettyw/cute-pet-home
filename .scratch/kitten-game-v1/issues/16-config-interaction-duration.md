@@ -4,10 +4,12 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The interaction duration is read from the gameplay config
-- [ ] An engine test shows that changing the config value changes the interaction window
-- [ ] The shipped config keeps the current two-second duration
+- [x] The interaction duration is read from the gameplay config
+- [x] An engine test shows that changing the config value changes the interaction window
+- [x] The shipped config keeps the current two-second duration
 
 ## Comments
+
+- Implemented in `9d9e1d7` (subagent fix, reviewed directly): `interactionSeconds` added to the pet section of the Config type and the shipped config (value 2, preserving today's behavior); `startPetInteraction` reads it instead of the hardcoded 2. Two new engine tests prove the window follows the config value (active at t=3, ended by t=5 with `interactionSeconds: 5`). Merged as `ec852f5`.
