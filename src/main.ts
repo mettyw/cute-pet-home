@@ -20,7 +20,7 @@ import {
   startToyHuntRound,
 } from './engine/minigame';
 import { loadSave, persistSave } from './engine/storage';
-import { buyItem, placeRoomItem, removeRoomItem } from './engine/shop';
+import { buyItem, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
 import { checkPrompts, recordInteraction } from './engine/prompts';
 import type { Config, EngineState } from '../src/engine/types';
 import { renderCatalog } from './ui/catalog';
@@ -107,7 +107,7 @@ async function main(): Promise<void> {
         state,
         config,
         (id) => {
-          buyItem(state, config, id);
+          buyRoomItem(state, config, id);
           checkAndCelebrate();
           save();
           render();
