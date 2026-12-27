@@ -1,5 +1,6 @@
 import { equipOutfit } from '../engine/shop';
 import type { Config, EngineState } from '../engine/types';
+import { translate, type Language } from '../i18n';
 
 export function renderCloset(
   root: HTMLElement,
@@ -7,6 +8,7 @@ export function renderCloset(
   config: Config,
   onBuy: (id: string) => void,
   onLeave: () => void,
+  language: Language,
 ): void {
   root.innerHTML = '';
 
@@ -14,7 +16,7 @@ export function renderCloset(
   wrap.className = 'minigame closet';
 
   const title = document.createElement('h2');
-  title.textContent = `${state.petName || 'Your kitten'}'s closet`;
+  title.textContent = `${state.petName || translate(language, 'yourKitten')} ${translate(language, 'closetTitle')}`;
   wrap.appendChild(title);
 
   const stage = document.createElement('div');
@@ -23,7 +25,7 @@ export function renderCloset(
 
   const kitten = document.createElement('img');
   kitten.src = 'assets/kitten.svg';
-  kitten.alt = 'Your kitten up close';
+  kitten.alt = translate(language, 'closetKittenAlt');
   kitten.className = 'closet-kitten';
   stage.appendChild(kitten);
 
@@ -58,11 +60,11 @@ export function renderCloset(
 
     const action = document.createElement('button');
     if (!owned) {
-      action.textContent = `Buy 🪙 ${item.price}`;
+      action.textContent = `${translate(language, 'buy')} 🪙 ${item.price}`;
       action.disabled = state.coins < item.price;
       action.addEventListener('click', () => onBuy(item.id));
     } else {
-      action.textContent = worn ? 'Take off' : 'Wear';
+      action.textContent = worn ? translate(language, 'takeOff') : translate(language, 'wear');
       action.addEventListener('click', () => {
         equipOutfit(state, item.id);
         onLeave();
@@ -78,7 +80,7 @@ export function renderCloset(
 
   const leave = document.createElement('button');
   leave.className = 'leave-button';
-  leave.textContent = 'Back to room';
+  leave.textContent = translate(language, 'backToRoom');
   leave.dataset.testid = 'leave-closet';
   leave.addEventListener('click', onLeave);
   wrap.appendChild(leave);

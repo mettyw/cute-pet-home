@@ -1,5 +1,6 @@
 import type { Config, EngineState } from '../engine/types';
 import { isPromptComplete } from '../engine/prompts';
+import { translate, type Language } from '../i18n';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
   window: { x: '70%', y: '12%', width: '18%' },
@@ -16,13 +17,15 @@ export function renderRoom(
   config: Config,
   onRemoveItem: (id: string) => void,
   onRenamePet: () => void,
+  onLanguageChange: (language: Language) => void,
+  language: Language,
 ): void {
   root.innerHTML = '';
 
   const room = document.createElement('div');
   room.className = 'room';
   room.setAttribute('role', 'img');
-  room.setAttribute('aria-label', 'The pet room');
+  room.setAttribute('aria-label', translate(language, 'petRoom'));
 
   for (const item of state.placedFurniture) {
     const catalogEntry = config.catalog.find((entry) => entry.id === item);
@@ -47,7 +50,7 @@ export function renderRoom(
   if (state.stage === 'egg') {
     const egg = document.createElement('img');
     egg.src = 'assets/egg.svg';
-    egg.alt = 'Starter Egg';
+    egg.alt = translate(language, 'starterEgg');
     egg.className = 'egg';
     egg.dataset.testid = 'egg';
     const crackStage = Math.min(
@@ -61,7 +64,7 @@ export function renderRoom(
   if (state.stage === 'hatchling') {
     const hatchling = document.createElement('img');
     hatchling.src = 'assets/hatchling.svg';
-    hatchling.alt = 'Hatchling in its broken shell';
+    hatchling.alt = translate(language, 'hatchling');
     hatchling.className = 'hatchling';
     hatchling.dataset.testid = 'hatchling';
     room.appendChild(hatchling);
@@ -72,14 +75,14 @@ export function renderRoom(
       bubble.dataset.testid = 'bottle-prompt';
       const bottleIcon = document.createElement('img');
       bottleIcon.src = 'assets/bottle.svg';
-      bottleIcon.alt = 'Wants the bottle';
+      bottleIcon.alt = translate(language, 'wantsBottle');
       bubble.appendChild(bottleIcon);
       room.appendChild(bubble);
     }
 
     const bottle = document.createElement('img');
     bottle.src = 'assets/bottle.svg';
-    bottle.alt = 'Bottle';
+    bottle.alt = translate(language, 'bottle');
     bottle.className = 'bottle';
     bottle.dataset.testid = 'bottle';
     bottle.draggable = true;
@@ -93,7 +96,7 @@ export function renderRoom(
 
     const body = document.createElement('img');
     body.src = 'assets/kitten.svg';
-    body.alt = `${state.petName || 'Kitten'} the kitten`;
+    body.alt = state.petName || translate(language, 'kitten');
     body.className = 'kitten';
     kitten.appendChild(body);
 
@@ -121,15 +124,16 @@ export function renderRoom(
     if (!state.petName) {
       const nameButton = document.createElement('button');
       nameButton.className = 'name-button';
-      nameButton.textContent = 'Name your kitten';
+      nameButton.textContent = translate(language, 'nameKitten');
       nameButton.dataset.testid = 'name-kitten';
+      nameButton.addEventListener('click', onRenamePet);
       room.appendChild(nameButton);
     } else {
       const nameLabel = document.createElement('button');
       nameLabel.className = 'pet-name';
       nameLabel.dataset.testid = 'pet-name';
       // The name is editable at any time: tapping it renames the pet.
-      nameLabel.title = 'Rename your kitten';
+      nameLabel.title = translate(language, 'renameKitten');
       nameLabel.addEventListener('click', onRenamePet);
       nameLabel.textContent = state.petName;
       room.appendChild(nameLabel);
@@ -155,7 +159,11 @@ export function renderRoom(
       card.appendChild(picture);
 
       const description = document.createElement('span');
-      description.textContent = prompt.description;
+      description.textContent = prompt.id === 'try-trampoline'
+        ? translate(language, 'promptTryTrampoline')
+        : prompt.id === 'cozy-corner'
+          ? translate(language, 'promptCozyCorner')
+          : prompt.description;
       card.appendChild(description);
 
       if (done) {
@@ -172,29 +180,52 @@ export function renderRoom(
 
   const minigameButton = document.createElement('button');
   minigameButton.className = 'minigame-button';
-  minigameButton.textContent = '🎮 Play';
+  minigameButton.textContent = `🎮 ${translate(language, 'play')}`;
   minigameButton.dataset.testid = 'open-minigame';
   room.appendChild(minigameButton);
 
   const huntButton = document.createElement('button');
   huntButton.className = 'minigame-button hunt-button';
-  huntButton.textContent = '🔍 Seek';
+  huntButton.textContent = `🔍 ${translate(language, 'seek')}`;
   huntButton.dataset.testid = 'open-toy-hunt';
   room.appendChild(huntButton);
 
   const shopButton = document.createElement('button');
   shopButton.className = 'minigame-button shop-button';
-  shopButton.textContent = '🛍️ Shop';
+  shopButton.textContent = `🛍️ ${translate(language, 'shop')}`;
   shopButton.dataset.testid = 'open-catalog';
   room.appendChild(shopButton);
 
   if (state.stage === 'grown') {
     const closetButton = document.createElement('button');
     closetButton.className = 'minigame-button closet-button';
-    closetButton.textContent = '👗 Closet';
+    closetButton.textContent = `👗 ${translate(language, 'closet')}`;
     closetButton.dataset.testid = 'open-closet';
     room.appendChild(closetButton);
   }
+
+  const languageSelector = document.createElement('label');
+  languageSelector.className = 'language-selector';
+  languageSelector.dataset.testid = 'language-selector';
+  languageSelector.textContent = `${translate(language, 'languageLabel')}: `;
+
+  const languageSelect = document.createElement('select');
+  languageSelect.dataset.testid = 'language-select';
+  for (const [value, key] of [
+    ['de', 'languageGerman'],
+    ['en', 'languageEnglish'],
+  ] as const) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = translate(language, key);
+    option.selected = language === value;
+    languageSelect.appendChild(option);
+  }
+  languageSelect.addEventListener('change', () => {
+    onLanguageChange(languageSelect.value === 'en' ? 'en' : 'de');
+  });
+  languageSelector.appendChild(languageSelect);
+  room.appendChild(languageSelector);
 
   root.appendChild(room);
 }
