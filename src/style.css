@@ -117,7 +117,7 @@ textarea {
   position: absolute;
   left: 50%;
   top: 52%;
-  width: 30%;
+  width: 37.5%;
   transform: translate(-50%, -50%);
   cursor: pointer;
   transition: transform 0.1s ease;
@@ -191,7 +191,7 @@ textarea {
   position: absolute;
   left: 50%;
   top: 52%;
-  width: 32%;
+  width: 40%;
   transform: translate(-50%, -50%);
 }
 
@@ -199,7 +199,7 @@ textarea {
   position: absolute;
   left: 8%;
   bottom: 6%;
-  width: 9%;
+  width: 11.25%;
   cursor: grab;
   -webkit-user-drag: element;
   user-drag: element;
@@ -209,7 +209,7 @@ textarea {
   position: absolute;
   left: 4%;
   bottom: 4%;
-  width: 13%;
+  width: 16.25%;
   cursor: grab;
   -webkit-user-drag: element;
   user-drag: element;
@@ -291,7 +291,7 @@ textarea {
   position: absolute;
   left: 50%;
   top: 58%;
-  width: 26%;
+  width: 32.5%;
   transform: translate(-50%, -50%);
   animation: cookie-munch 0.4s ease-in-out infinite;
   pointer-events: none;
@@ -871,7 +871,7 @@ textarea {
 
 .kitten-wrap {
   position: absolute;
-  width: 22%;
+  width: 27.5%;
   transform: translate(-50%, -50%);
   cursor: pointer;
   touch-action: none;
@@ -1232,5 +1232,29 @@ textarea {
     width: 4.08rem;
     height: 4.08rem;
     padding: 0.36rem;
+  }
+
+  .kitten-wrap {
+    width: 22%;
+  }
+
+  .egg {
+    width: 30%;
+  }
+
+  .hatchling {
+    width: 32%;
+  }
+
+  .bottle {
+    width: 9%;
+  }
+
+  .snack-box {
+    width: 13%;
+  }
+
+  .kitten-cookie {
+    width: 26%;
   }
 }
