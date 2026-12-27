@@ -18,3 +18,5 @@
 
 - Implemented in `427ecc1` (ad-hoc ticket, implemented and reviewed directly by the coordinator): buttons stack upper-left (Play 4%, Seek 15%, Shop 26%, Closet 37% from top); prompt cards stack upper-right below the window; name label moved into the HUD row next to the coins (`renderHud` gains `onRenamePet`, `renderRoom` drops it).
 - Review finding fixed during implementation: at phone width the nowrap prompt cards (290px) overlapped the Shop button and would have blocked taps. Cards now cap at 14rem with wrapping text; the e2e test asserts card↔button non-overlap at both phone and desktop sizes. Verified by measuring real element boxes at 390×844 and 1280×720.
+
+- Update: the action buttons are now icon-only circles in a horizontal row along the room's top edge (Play, Shop, Closet), with title/aria-label for accessibility. The Seek button was removed by ticket 30.
