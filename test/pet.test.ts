@@ -915,4 +915,20 @@ describe('hearts on desire satisfaction', () => {
     feedSnack(state, config, 30);
     expect(state.petHearts).toBe(false);
   });
+
+  it('does not show hearts or satisfy the desire on an autonomous interaction', () => {
+    const state = grownState();
+    state.ownedItems.push('sofa');
+    state.placedFurniture.push('sofa');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petDesire).toEqual({ kind: 'item', itemId: 'sofa' });
+    startPetInteraction(state, config, 'sofa', 30, false);
+    expect(state.petDesire).toEqual({ kind: 'item', itemId: 'sofa' });
+    expect(state.petHearts).toBe(false);
+  });
 });

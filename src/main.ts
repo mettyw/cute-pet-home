@@ -534,7 +534,7 @@ async function main(): Promise<void> {
         } else {
           movePetToward(state, spot, delta, config.pet.wanderSpeed);
           if (Math.hypot(spot.x - state.petPosition.x, spot.y - state.petPosition.y) < 1) {
-            startPetInteraction(state, config, autonomousTarget, elapsed);
+            startPetInteraction(state, config, autonomousTarget, elapsed, false);
             autonomousTarget = null;
             wanderTarget = null;
             save();

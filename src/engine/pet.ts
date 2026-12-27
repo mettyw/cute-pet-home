@@ -250,6 +250,7 @@ export function startPetInteraction(
   config: Config,
   itemId: string,
   nowSeconds: number,
+  byPlayer = true,
 ): boolean {
   if (state.stage !== 'grown') return false;
   if (!state.ownedItems.includes(itemId)) return false;
@@ -258,7 +259,9 @@ export function startPetInteraction(
   if (!spot) return false;
   state.petPosition = spot;
   state.petInteraction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
-  if (satisfyItemDesire(state, config, itemId, nowSeconds)) {
+  // Only a player-driven interaction fulfils a desire (and shows hearts);
+  // the kitten's own autonomous play never does.
+  if (byPlayer && satisfyItemDesire(state, config, itemId, nowSeconds)) {
     return true;
   }
   showVeryHappy(state, config, nowSeconds);
