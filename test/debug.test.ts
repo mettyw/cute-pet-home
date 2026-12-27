@@ -14,7 +14,7 @@ import type { Config } from '../src/engine/types';
 const config: Config = {
   startingCoins: 1,
   starterFurniture: ['rug', 'window'],
-  egg: { durationRangeSeconds: [30, 60], tapCountRange: [6, 12] },
+  egg: { tapCountRange: [6, 12] },
   baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
   cannon: {
@@ -72,7 +72,7 @@ describe('debug actions', () => {
     const state = createEngine(config, null);
     instantHatch(state);
     expect(state.stage).toBe('hatchling');
-    expect(state.eggElapsedSeconds).toBe(state.eggDurationSeconds);
+    expect(state.eggTapsDone).toBe(state.eggTapTarget);
   });
 
   it('does not rewind a pet that already hatched', () => {
@@ -134,7 +134,6 @@ describe('debug actions', () => {
     expect(state.ownedItems).toEqual([]);
     expect(state.equippedOutfits).toEqual([]);
     expect(state.placedFurniture).toEqual(config.starterFurniture);
-    expect(state.eggElapsedSeconds).toBe(0);
     expect(state.eggTapsDone).toBe(0);
   });
 });

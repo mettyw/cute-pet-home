@@ -49,7 +49,6 @@ export interface Config {
   startingCoins: number;
   starterFurniture: string[];
   egg: {
-    durationRangeSeconds: [number, number];
     tapCountRange: [number, number];
   };
   baby: {
@@ -93,9 +92,7 @@ export interface SaveState {
   version: 1;
   stage: PetStage;
   coins: number;
-  eggElapsedSeconds: number;
   eggTapsDone: number;
-  eggDurationSeconds: number;
   eggTapTarget: number;
   lastTapAtSeconds: number;
   babyElapsedSeconds: number;
@@ -115,9 +112,7 @@ export interface SaveState {
 export interface EngineState {
   stage: PetStage;
   coins: number;
-  eggElapsedSeconds: number;
   eggTapsDone: number;
-  eggDurationSeconds: number;
   eggTapTarget: number;
   lastTapAtSeconds: number;
   babyElapsedSeconds: number;

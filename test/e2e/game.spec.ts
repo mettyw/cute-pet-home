@@ -61,16 +61,16 @@ test('a fresh save plays through from egg to grown kitten', async ({ page }) => 
   );
   // Shorten the stage timers so the whole story plays in seconds; the
   // engine suite covers the shipped ranges.
-  config.egg = { durationRangeSeconds: [3, 4], tapCountRange: [2, 2] };
+  config.egg = { tapCountRange: [2, 2] };
   config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startFresh(page);
   const egg = page.getByTestId('egg');
   await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '3');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', /.+/);
   await expect(page.getByTestId('egg-hint')).toBeHidden();
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
 
@@ -91,16 +91,16 @@ test('a kitten that grows up mid-session gets a default name immediately', async
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
-  config.egg = { durationRangeSeconds: [3, 4], tapCountRange: [2, 2] };
+  config.egg = { tapCountRange: [2, 2] };
   config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startFresh(page);
   const egg = page.getByTestId('egg');
   await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '3');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', /.+/);
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
 
   for (let feed = 0; feed < 2; feed++) {
@@ -122,11 +122,11 @@ test('a kitten that grows up mid-session gets a default name immediately', async
   await expect(name).not.toHaveText('');
 });
 
-test('no timer catch-up when the page becomes visible again', async ({ page }) => {
+test('the egg never hatches on a timer, only after its taps', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
-  config.egg = { durationRangeSeconds: [3, 4], tapCountRange: [2, 2] };
+  config.egg = { tapCountRange: [2, 2] };
   config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
@@ -142,29 +142,23 @@ test('no timer catch-up when the page becomes visible again', async ({ page }) =
   const egg = page.getByTestId('egg');
   await expect(egg).toBeVisible();
 
-  // The egg waits for its taps before its timer starts.
-  await egg.click();
-  await page.waitForTimeout(1100);
-  await egg.click();
-
-  // Let the egg advance partway (~1s of a ~3s duration).
-  await page.waitForTimeout(1000);
-
-  // Simulate the page being hidden for a full minute: one frame now carries
-  // a 60s gap. Without the clamp the egg would hatch instantly.
+  // A huge time gap must not hatch the egg: there is no timer.
   await page.evaluate(() => {
     window.__rafOffsetMs = 60000;
   });
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(200);
   await expect(egg).toBeVisible();
   await expect(page.getByTestId('hatchling')).toBeHidden();
 
-  // Page becomes visible again: the negative gap must be clamped to 0 (no
-  // crash, no rewind) and timers keep advancing normally while visible.
+  // Only the drawn number of deliberate taps hatches it.
   await page.evaluate(() => {
     window.__rafOffsetMs = 0;
   });
-  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await page.waitForTimeout(1100);
+  await egg.click();
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 5000 });
 });
 
 test('completing the memory minigame awards one coin', async ({ page }) => {

@@ -6,7 +6,7 @@ const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string 
   rug: { x: '30%', y: '82%', width: '40%' },
 };
 
-const EGG_CRACK_STAGES = 4;
+const EGG_CRACK_STAGES = 6;
 
 export function renderRoom(
   root: HTMLElement,

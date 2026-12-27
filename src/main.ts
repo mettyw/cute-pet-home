@@ -220,9 +220,16 @@ async function main(): Promise<void> {
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     if (target.dataset.testid === 'egg') {
-      tapEgg(state, state.eggElapsedSeconds);
+      tapEgg(state, elapsed);
       save();
       render();
+      const egg = roomRoot.querySelector<HTMLElement>('.egg');
+      if (egg) {
+        egg.classList.add('egg-tapped');
+        egg.addEventListener('animationend', () => egg.classList.remove('egg-tapped'), {
+          once: true,
+        });
+      }
     }
     if (target.dataset.testid === 'open-minigame') {
       startRandomMinigame(state, config);

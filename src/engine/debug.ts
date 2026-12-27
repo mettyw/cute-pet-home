@@ -14,7 +14,7 @@ export function addDebugCoins(state: EngineState): void {
 
 export function instantHatch(state: EngineState): void {
   if (state.stage !== 'egg') return;
-  state.eggElapsedSeconds = state.eggDurationSeconds;
+  state.eggTapsDone = state.eggTapTarget;
   state.stage = 'hatchling';
 }
 

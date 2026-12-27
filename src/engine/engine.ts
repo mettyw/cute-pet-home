@@ -15,9 +15,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     return {
       stage: save.stage,
       coins: save.coins,
-      eggElapsedSeconds: save.eggElapsedSeconds,
       eggTapsDone: save.eggTapsDone,
-      eggDurationSeconds: save.eggDurationSeconds,
       eggTapTarget: save.eggTapTarget,
       lastTapAtSeconds: save.lastTapAtSeconds,
       babyElapsedSeconds: save.babyElapsedSeconds,
@@ -45,7 +43,6 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     };
   }
 
-  const [minDuration, maxDuration] = config.egg.durationRangeSeconds;
   const [minTaps, maxTaps] = config.egg.tapCountRange;
   const [minBaby, maxBaby] = config.baby.durationRangeSeconds;
   const [minFeeds, maxFeeds] = config.baby.feedCountRange;
@@ -53,9 +50,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
   return {
     stage: 'egg',
     coins: config.startingCoins,
-    eggElapsedSeconds: 0,
     eggTapsDone: 0,
-    eggDurationSeconds: randomBetween(minDuration, maxDuration),
     eggTapTarget: randomIntBetween(minTaps, maxTaps),
     lastTapAtSeconds: -MIN_TAP_INTERVAL_SECONDS,
     babyElapsedSeconds: 0,
@@ -88,9 +83,7 @@ export function toSave(state: EngineState): SaveState {
     version: 1,
     stage: state.stage,
     coins: state.coins,
-    eggElapsedSeconds: state.eggElapsedSeconds,
     eggTapsDone: state.eggTapsDone,
-    eggDurationSeconds: state.eggDurationSeconds,
     eggTapTarget: state.eggTapTarget,
     lastTapAtSeconds: state.lastTapAtSeconds,
     babyElapsedSeconds: state.babyElapsedSeconds,
@@ -116,15 +109,9 @@ export function tick(state: EngineState, seconds: number): void {
   if (state.paused) return;
 
   if (state.stage === 'egg') {
-    state.eggElapsedSeconds = Math.min(
-      state.eggElapsedSeconds + seconds,
-      state.eggDurationSeconds,
-    );
-    // The egg waits for its taps: time alone never hatches it.
-    if (
-      state.eggTapsDone >= state.eggTapTarget &&
-      state.eggElapsedSeconds >= state.eggDurationSeconds
-    ) {
+    // The egg hatches only after the drawn number of deliberate taps; there is
+    // no timer, so time alone never hatches it.
+    if (state.eggTapsDone >= state.eggTapTarget) {
       state.stage = 'hatchling';
     }
     return;
@@ -177,4 +164,7 @@ export function tapEgg(state: EngineState, nowSeconds: number): void {
   if (nowSeconds - state.lastTapAtSeconds < MIN_TAP_INTERVAL_SECONDS) return;
   state.lastTapAtSeconds = nowSeconds;
   state.eggTapsDone += 1;
+  if (state.eggTapsDone >= state.eggTapTarget) {
+    state.stage = 'hatchling';
+  }
 }
