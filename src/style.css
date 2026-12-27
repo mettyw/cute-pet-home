@@ -545,6 +545,13 @@ textarea {
   position: relative;
 }
 
+.tasks-button {
+  position: absolute;
+  right: 4%;
+  top: 4%;
+  z-index: 6;
+}
+
 .tasks-badge {
   position: absolute;
   top: -0.15rem;

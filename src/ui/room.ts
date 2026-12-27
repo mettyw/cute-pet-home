@@ -246,6 +246,10 @@ export function renderRoom(
     actions.appendChild(closetButton);
   }
 
+  room.appendChild(actions);
+
+  // The todo-list button sits at the far right edge of the room, separate from
+  // the left action row.
   const tasksButton = document.createElement('button');
   tasksButton.className = 'minigame-button tasks-button';
   tasksButton.innerHTML = '<img src="assets/icons/tasks.svg" alt="" />';
@@ -262,9 +266,7 @@ export function renderRoom(
     badge.dataset.testid = 'tasks-badge';
     tasksButton.appendChild(badge);
   }
-  actions.appendChild(tasksButton);
-
-  room.appendChild(actions);
+  room.appendChild(tasksButton);
 
   root.appendChild(room);
 }
