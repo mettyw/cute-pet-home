@@ -113,7 +113,7 @@ test('completing the toy hunt awards one coin', async ({ page }) => {
   await expect(scene).toBeVisible();
 
   // Toys spawn at random spots and may overlap, so a covered toy's center
-  // can be unreachable by a real tap (#21 tracks fixing the placement).
+  // can be unreachable by a real tap (#29 tracks fixing the placement).
   // Dispatch the click directly on one toy of each kind until then; finding
   // one of each kind completes the round even when a kind is hidden twice.
   const toys = scene.locator('[data-testid^="hunt-toy-"]');

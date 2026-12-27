@@ -18,5 +18,5 @@
 
 - Implemented via `npm run test:all` (engine suite + browser suite in one command). The playthrough test shortens the stage timers through a route-intercepted config so the whole story runs in seconds; the engine suite covers the shipped ranges.
 - The suite caught a real bug, fixed here: the frame loop saved on a new Bottle Prompt but never re-rendered, so the prompt bubble never appeared on its own — a child would never see the "feed me" cue. The loop now re-renders on stage change and prompt change.
-- The toy-hunt test dispatches clicks directly on the toy buttons because toys can spawn overlapping (#21 tracks fixing the placement itself).
+- The toy-hunt test dispatches clicks directly on the toy buttons because toys can spawn overlapping (#29 tracks fixing the placement itself).
 - Save seeding uses one-shot init scripts: the game writes its save on startup and on unload, so storage changes made from inside the live page are overwritten immediately.
