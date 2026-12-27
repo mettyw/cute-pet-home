@@ -9,7 +9,10 @@ import {
   petReaction,
   petWanderTarget,
   showVeryHappy,
+  showSuperHappy,
   updatePetExpression,
+  updateSnackCraving,
+  feedSnack,
   dragPetTo,
   pickDefaultName,
   setPetName,
@@ -48,6 +51,10 @@ const config: Config = {
     expressionCooldownSeconds: 4,
     happyChance: 0.35,
     veryHappySeconds: 2.5,
+    superHappySeconds: 4,
+    snackCravingChance: 0.5,
+    snackCravingSeconds: 12,
+    snackCravingCooldownSeconds: 20,
   },
   catalog: [
     {
@@ -526,6 +533,104 @@ describe('facial expressions', () => {
   it('does not show expressions outside the grown stage', () => {
     const state = createEngine(config, null);
     showVeryHappy(state, config, 10);
+    expect(state.petExpression).toBe('neutral');
+  });
+});
+
+describe('snack craving', () => {
+  it('starts without a craving and waits for the cooldown', () => {
+    const state = grownState();
+    expect(state.petCravingSnack).toBe(false);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updateSnackCraving(state, config, config.pet.snackCravingCooldownSeconds - 1);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petCravingSnack).toBe(false);
+  });
+
+  it('starts a time-boxed craving when the chance is met', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updateSnackCraving(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petCravingSnack).toBe(true);
+    expect(state.petCravingUntil).toBe(
+      config.pet.snackCravingCooldownSeconds + config.pet.snackCravingSeconds,
+    );
+  });
+
+  it('ends the craving after its time box and waits another cooldown', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updateSnackCraving(state, config, config.pet.snackCravingCooldownSeconds);
+      const until = state.petCravingUntil;
+      updateSnackCraving(state, config, until - 0.1);
+      expect(state.petCravingSnack).toBe(true);
+      updateSnackCraving(state, config, until);
+      expect(state.petCravingSnack).toBe(false);
+      updateSnackCraving(state, config, until + 1);
+      expect(state.petCravingSnack).toBe(false);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('does not start a craving when the chance is missed', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    try {
+      updateSnackCraving(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petCravingSnack).toBe(false);
+  });
+
+  it('feeding a snack satisfies the craving and makes the pet super happy', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updateSnackCraving(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(feedSnack(state, config, 30)).toBe(true);
+    expect(state.petCravingSnack).toBe(false);
+    expect(state.petExpression).toBe('super-happy');
+    expect(state.petExpressionUntil).toBe(30 + config.pet.superHappySeconds);
+  });
+
+  it('refuses a snack when the pet is not craving one', () => {
+    const state = grownState();
+    expect(feedSnack(state, config, 30)).toBe(false);
+    expect(state.petExpression).toBe('neutral');
+  });
+
+  it('does not crave snacks outside the grown stage', () => {
+    const state = createEngine(config, null);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updateSnackCraving(state, config, 100);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petCravingSnack).toBe(false);
+    expect(feedSnack(state, config, 100)).toBe(false);
+  });
+
+  it('returns from super happy to neutral after its window', () => {
+    const state = grownState();
+    showSuperHappy(state, config, 10);
+    expect(state.petExpression).toBe('super-happy');
+    updatePetExpression(state, config, 10 + config.pet.superHappySeconds - 0.1);
+    expect(state.petExpression).toBe('super-happy');
+    updatePetExpression(state, config, 10 + config.pet.superHappySeconds);
     expect(state.petExpression).toBe('neutral');
   });
 });

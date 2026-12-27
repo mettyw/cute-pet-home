@@ -85,6 +85,17 @@
       <path d="M28 34 l1.2 3.2 3.2 1.2 -3.2 1.2 -1.2 3.2 -1.2 -3.2 -3.2 -1.2 3.2 -1.2 Z" fill="#ffd93d"/>
       <path d="M92 34 l1.2 3.2 3.2 1.2 -3.2 1.2 -1.2 3.2 -1.2 -3.2 -3.2 -1.2 3.2 -1.2 Z" fill="#ffd93d"/>
     </g>
+    <g class="face face-super-happy">
+      <path d="M40 53 Q46 45 52 53" stroke="#4a3b32" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      <path d="M68 53 Q74 45 80 53" stroke="#4a3b32" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      <path d="M50 62 Q60 78 70 62 Z" fill="#ff8fb3" stroke="#4a3b32" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M54 65 Q60 71 66 65 Q60 67 54 65 Z" fill="#ffc7da"/>
+      <path d="M28 34 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4 Z" fill="#ffd93d"/>
+      <path d="M92 34 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4 Z" fill="#ffd93d"/>
+      <path d="M18 44 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1 Z" fill="#ffb3cd"/>
+      <path d="M102 44 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1 Z" fill="#ffb3cd"/>
+      <path d="M60 20 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z" fill="#ffd93d"/>
+    </g>
     <path d="M24 54 L12 50 M24 60 L11 60 M24 66 L13 70" stroke="#e8b988" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M96 54 L108 50 M96 60 L109 60 M96 66 L107 70" stroke="#e8b988" stroke-width="1.8" stroke-linecap="round"/>
   </g>

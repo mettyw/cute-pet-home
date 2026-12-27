@@ -69,13 +69,51 @@ export function showVeryHappy(state: EngineState, config: Config, nowSeconds: nu
   state.petExpressionUntil = nowSeconds + config.pet.veryHappySeconds;
 }
 
+export function showSuperHappy(state: EngineState, config: Config, nowSeconds: number): void {
+  if (state.stage !== 'grown') return;
+  state.petExpression = 'super-happy';
+  state.petExpressionUntil = nowSeconds + config.pet.superHappySeconds;
+}
+
+export function updateSnackCraving(
+  state: EngineState,
+  config: Config,
+  nowSeconds: number,
+): void {
+  if (state.stage !== 'grown') return;
+  if (state.petCravingSnack) {
+    if (nowSeconds >= state.petCravingUntil) {
+      state.petCravingSnack = false;
+      state.petCravingNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+    }
+    return;
+  }
+  if (nowSeconds < state.petCravingNextAt) return;
+  if (Math.random() < config.pet.snackCravingChance) {
+    state.petCravingSnack = true;
+    state.petCravingUntil = nowSeconds + config.pet.snackCravingSeconds;
+  } else {
+    state.petCravingNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+  }
+}
+
+export function feedSnack(state: EngineState, config: Config, nowSeconds: number): boolean {
+  if (state.stage !== 'grown') return false;
+  if (!state.petCravingSnack) return false;
+  state.petCravingSnack = false;
+  state.petCravingUntil = 0;
+  state.petCravingNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+  showSuperHappy(state, config, nowSeconds);
+  return true;
+}
+
 export function updatePetExpression(
   state: EngineState,
   config: Config,
   nowSeconds: number,
 ): void {
   if (state.stage !== 'grown') return;
-  if (state.petExpression === 'very-happy') {
+  if (state.petExpression === 'very-happy' || state.petExpression === 'super-happy') {
     if (nowSeconds < state.petExpressionUntil) return;
     state.petExpression = 'neutral';
     state.petExpressionUntil = 0;

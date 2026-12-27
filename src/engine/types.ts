@@ -1,6 +1,6 @@
 export type PetStage = 'egg' | 'hatchling' | 'grown';
 
-export type PetExpression = 'neutral' | 'happy' | 'very-happy';
+export type PetExpression = 'neutral' | 'happy' | 'very-happy' | 'super-happy';
 
 export type MinigameKind = 'memory' | 'cannon';
 
@@ -80,6 +80,10 @@ export interface Config {
     expressionCooldownSeconds: number;
     happyChance: number;
     veryHappySeconds: number;
+    superHappySeconds: number;
+    snackCravingChance: number;
+    snackCravingSeconds: number;
+    snackCravingCooldownSeconds: number;
   };
   catalog: CatalogItem[];
   roomPrompts: RoomPrompt[];
@@ -128,6 +132,9 @@ export interface EngineState {
   petExpressionUntil: number;
   petExpressionNextChangeAt: number;
   petInteraction: { item: string; until: number } | null;
+  petCravingSnack: boolean;
+  petCravingUntil: number;
+  petCravingNextAt: number;
   equippedOutfits: string[];
   ownedItems: string[];
   placedFurniture: string[];

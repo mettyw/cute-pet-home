@@ -6,6 +6,8 @@ import {
   petReaction,
   petWanderTarget,
   updatePetExpression,
+  updateSnackCraving,
+  feedSnack,
   pickAutonomousInteraction,
   pickDefaultName,
   dragPetTo,
@@ -243,15 +245,20 @@ async function main(): Promise<void> {
   });
 
   let draggingBottle = false;
+  let draggingSnack = false;
   roomRoot.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
     if (target.dataset.testid === 'bottle') {
       draggingBottle = true;
       event.dataTransfer?.setData('text/plain', 'bottle');
     }
+    if (target.dataset.testid === 'snack-box') {
+      draggingSnack = true;
+      event.dataTransfer?.setData('text/plain', 'snack');
+    }
   });
   roomRoot.addEventListener('dragover', (event) => {
-    if (draggingBottle) event.preventDefault();
+    if (draggingBottle || draggingSnack) event.preventDefault();
   });
   roomRoot.addEventListener('drop', (event) => {
     const target = event.target as HTMLElement;
@@ -262,6 +269,14 @@ async function main(): Promise<void> {
       save();
       render();
     }
+    if (draggingSnack && target.closest('[data-testid="kitten"]')) {
+      event.preventDefault();
+      draggingSnack = false;
+      if (feedSnack(state, config, elapsed)) {
+        save();
+        render();
+      }
+    }
   });
   roomRoot.addEventListener('pointerdown', (event) => {
     // Touch fallback: tapping the bottle feeds the hatchling directly.
@@ -270,6 +285,12 @@ async function main(): Promise<void> {
       giveBottle(state);
       save();
       render();
+    }
+    if (target.dataset.testid === 'snack-box' && state.petCravingSnack) {
+      if (feedSnack(state, config, elapsed)) {
+        save();
+        render();
+      }
     }
     if (target.dataset.testid === 'kitten') {
       petReaction(state, config, elapsed);
@@ -411,6 +432,7 @@ async function main(): Promise<void> {
     const before = state.stage;
     const tapsBefore = state.eggTapsDone;
     const promptBefore = state.babyPromptDue;
+    const cravingBefore = state.petCravingSnack;
     const positionBefore = { ...state.petPosition };
     tick(state, delta);
 
@@ -422,6 +444,7 @@ async function main(): Promise<void> {
 
     if (state.stage === 'grown' && !state.paused) {
       updatePetExpression(state, config, elapsed);
+      updateSnackCraving(state, config, elapsed);
       if (state.petInteraction) {
         if (endPetInteractionIfDue(state, elapsed)) {
           wanderTarget = petWanderTarget();
@@ -494,8 +517,12 @@ async function main(): Promise<void> {
       else delete kitten.dataset.reacting;
     }
 
-    if (state.stage !== before || state.babyPromptDue !== promptBefore) {
-      // A stage change or a new bottle prompt must appear immediately.
+    if (
+      state.stage !== before ||
+      state.babyPromptDue !== promptBefore ||
+      state.petCravingSnack !== cravingBefore
+    ) {
+      // A stage change, a new bottle prompt or a snack craving must appear immediately.
       save();
       render();
     } else if (state.eggTapsDone !== tapsBefore) {

@@ -137,6 +137,26 @@ body {
   cursor: grab;
 }
 
+.snack-box {
+  position: absolute;
+  left: 4%;
+  bottom: 4%;
+  width: 13%;
+  cursor: grab;
+}
+
+.snack-bubble {
+  left: 78%;
+  top: -18%;
+  padding: 0.25rem;
+}
+
+.snack-bubble img {
+  width: 1.8rem;
+  height: auto;
+  display: block;
+}
+
 .prompt-bubble {
   position: absolute;
   left: 62%;
@@ -256,7 +276,8 @@ body {
 
 [data-expression='neutral'] svg .face-neutral,
 [data-expression='happy'] svg .face-happy,
-[data-expression='very-happy'] svg .face-very-happy {
+[data-expression='very-happy'] svg .face-very-happy,
+[data-expression='super-happy'] svg .face-super-happy {
   display: inline;
 }
 

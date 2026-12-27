@@ -123,7 +123,25 @@ export function renderRoom(
     if (state.petInteraction) {
       kitten.dataset.interaction = state.petInteraction.item;
     }
+    if (state.petCravingSnack) {
+      const bubble = document.createElement('div');
+      bubble.className = 'prompt-bubble snack-bubble';
+      bubble.dataset.testid = 'snack-craving';
+      const snackIcon = document.createElement('img');
+      snackIcon.src = 'assets/snack.svg';
+      snackIcon.alt = translate(language, 'wantsSnack');
+      bubble.appendChild(snackIcon);
+      kitten.appendChild(bubble);
+    }
     room.appendChild(kitten);
+
+    const snackBox = document.createElement('img');
+    snackBox.src = 'assets/snack-box.svg';
+    snackBox.alt = translate(language, 'snackBox');
+    snackBox.className = 'snack-box';
+    snackBox.dataset.testid = 'snack-box';
+    snackBox.draggable = true;
+    room.appendChild(snackBox);
 
     const cards = document.createElement('div');
     cards.className = 'prompt-cards';

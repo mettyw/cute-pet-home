@@ -554,6 +554,31 @@ test('the kitten walks with a walk cycle and faces its direction of travel', asy
   await expect(kitten).toHaveAttribute('data-facing', /left|right/);
 });
 
+test('the kitten craves a snack and becomes super happy after eating it', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pet.snackCravingChance = 1;
+  config.pet.snackCravingCooldownSeconds = 1;
+  config.pet.snackCravingSeconds = 30;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+  await expect(page.getByTestId('snack-box')).toBeVisible();
+  await expect(page.getByTestId('snack-craving')).toBeVisible({ timeout: 5000 });
+
+  // Tap the snack box (touch fallback) to feed the craving.
+  await page.getByTestId('snack-box').click();
+  await expect(page.getByTestId('snack-craving')).toBeHidden();
+  await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
+  await expect(kitten.locator('.face-super-happy')).toBeVisible();
+});
+
 test('the kitten shows facial expressions and becomes very happy after a tap', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),

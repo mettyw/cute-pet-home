@@ -30,6 +30,10 @@ const config: Config = {
     expressionCooldownSeconds: 4,
     happyChance: 0.35,
     veryHappySeconds: 2.5,
+    superHappySeconds: 4,
+    snackCravingChance: 0.5,
+    snackCravingSeconds: 12,
+    snackCravingCooldownSeconds: 20,
   },
   catalog: [
     { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },

@@ -32,7 +32,11 @@
     "autonomousInteractionChance": 0.25,
     "expressionCooldownSeconds": 4,
     "happyChance": 0.35,
-    "veryHappySeconds": 2.5
+    "veryHappySeconds": 2.5,
+    "superHappySeconds": 4,
+    "snackCravingChance": 0.5,
+    "snackCravingSeconds": 12,
+    "snackCravingCooldownSeconds": 20
   },
   "catalog": [
     {
