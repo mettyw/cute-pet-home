@@ -14,7 +14,8 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: `npx vite --port ${port} --host 127.0.0.1 --strictPort`,
+    // --bypass-lock: the user's live demo on 5173 holds Vite's project lock.
+    command: `npx vite --port ${port} --host 127.0.0.1 --strictPort --bypass-lock`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
   },

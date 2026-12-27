@@ -1,4 +1,5 @@
 import type { Config, EngineState } from '../engine/types';
+import { getItemName, translate, type Language } from '../i18n';
 
 export function renderCatalog(
   root: HTMLElement,
@@ -8,6 +9,7 @@ export function renderCatalog(
   onRemove: (id: string) => void,
   onPlace: (id: string) => void,
   onLeave: () => void,
+  language: Language,
 ): void {
   root.innerHTML = '';
 
@@ -15,7 +17,7 @@ export function renderCatalog(
   wrap.className = 'minigame';
 
   const title = document.createElement('h2');
-  title.textContent = 'Shop';
+  title.textContent = translate(language, 'shop');
   wrap.appendChild(title);
 
   const grid = document.createElement('div');
@@ -29,7 +31,7 @@ export function renderCatalog(
 
     const img = document.createElement('img');
     img.src = `assets/items/${item.id}.svg`;
-    img.alt = item.id;
+    img.alt = getItemName(language, item.id);
     card.appendChild(img);
 
     const price = document.createElement('div');
@@ -42,14 +44,14 @@ export function renderCatalog(
 
     const action = document.createElement('button');
     if (!owned) {
-      action.textContent = 'Buy';
+      action.textContent = translate(language, 'buy');
       action.disabled = state.coins < item.price;
       action.addEventListener('click', () => onBuy(item.id));
     } else if (placed) {
-      action.textContent = 'Remove';
+      action.textContent = translate(language, 'remove');
       action.addEventListener('click', () => onRemove(item.id));
     } else {
-      action.textContent = 'Place';
+      action.textContent = translate(language, 'place');
       action.addEventListener('click', () => onPlace(item.id));
     }
     action.dataset.testid = `catalog-action-${item.id}`;
@@ -62,7 +64,7 @@ export function renderCatalog(
 
   const leave = document.createElement('button');
   leave.className = 'leave-button';
-  leave.textContent = 'Back to room';
+  leave.textContent = translate(language, 'backToRoom');
   leave.dataset.testid = 'leave-catalog';
   leave.addEventListener('click', onLeave);
   wrap.appendChild(leave);

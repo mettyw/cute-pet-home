@@ -29,6 +29,12 @@ import { renderHud } from './ui/hud';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom } from './ui/room';
 import { renderToyHunt } from './ui/toy-hunt';
+import {
+  getStoredLanguage,
+  setStoredLanguage,
+  translate,
+  type Language,
+} from './i18n';
 
 async function main(): Promise<void> {
   const config = (await fetch('config/game.json').then((r) => r.json())) as Config;
@@ -42,6 +48,7 @@ async function main(): Promise<void> {
 
   const roomRoot = document.querySelector<HTMLElement>('#room')!;
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
+  let language: Language = getStoredLanguage(localStorage);
 
   let showCatalog = false;
   let showCloset = false;
@@ -68,6 +75,7 @@ async function main(): Promise<void> {
           save();
           render();
         },
+        language,
       );
     } else if (round?.kind === 'toy-hunt') {
       renderToyHunt(
@@ -85,6 +93,7 @@ async function main(): Promise<void> {
           save();
           render();
         },
+        language,
       );
     } else if (showCloset) {
       renderCloset(
@@ -100,6 +109,7 @@ async function main(): Promise<void> {
           save();
           render();
         },
+        language,
       );
     } else if (showCatalog) {
       renderCatalog(
@@ -127,15 +137,20 @@ async function main(): Promise<void> {
           save();
           render();
         },
+        language,
       );
     } else {
       renderRoom(roomRoot, state, config, (id) => {
         removeRoomItem(state, id);
         save();
         render();
-      });
+      }, (selectedLanguage) => {
+        language = selectedLanguage;
+        setStoredLanguage(localStorage, selectedLanguage);
+        render();
+      }, language);
     }
-    renderHud(hudRoot, state, renamePet);
+    renderHud(hudRoot, state, renamePet, language);
   }
 
   function save(): void {
@@ -143,7 +158,7 @@ async function main(): Promise<void> {
   }
 
   function renamePet(): void {
-    const name = window.prompt('What is your kitten called?', state.petName);
+    const name = window.prompt(translate(language, 'renamePrompt'), state.petName);
     if (name !== null) {
       setPetName(state, name);
       save();

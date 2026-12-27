@@ -1,11 +1,13 @@
 import { findToy } from '../engine/minigame';
 import type { EngineState } from '../engine/types';
+import { getToyName, translate, type Language } from '../i18n';
 
 export function renderToyHunt(
   root: HTMLElement,
   state: EngineState,
   onFound: () => void,
   onLeave: () => void,
+  language: Language,
 ): void {
   const round = state.minigame;
   if (!round || round.kind !== 'toy-hunt') return;
@@ -16,7 +18,7 @@ export function renderToyHunt(
   wrap.className = 'minigame';
 
   const title = document.createElement('h2');
-  title.textContent = 'Find the hidden toys!';
+  title.textContent = translate(language, 'huntTitle');
   wrap.appendChild(title);
 
   const clues = document.createElement('div');
@@ -25,7 +27,7 @@ export function renderToyHunt(
   for (const toy of round.toys) {
     const clue = document.createElement('img');
     clue.src = `assets/toys/${toy.id}.svg`;
-    clue.alt = toy.id;
+    clue.alt = getToyName(language, toy.id);
     clue.className = 'clue';
     clue.dataset.testid = `clue-${toy.id}`;
     if (round.found.includes(toy.id)) clue.dataset.state = 'found';
@@ -43,7 +45,7 @@ export function renderToyHunt(
     el.dataset.testid = `hunt-toy-${toy.id}`;
     el.style.left = `${toy.x}%`;
     el.style.top = `${toy.y}%`;
-    el.setAttribute('aria-label', `Hidden ${toy.id}`);
+    el.setAttribute('aria-label', `${translate(language, 'huntTitle')}: ${getToyName(language, toy.id)}`);
     const img = document.createElement('img');
     img.src = `assets/toys/${toy.id}.svg`;
     img.alt = '';
@@ -60,7 +62,7 @@ export function renderToyHunt(
 
   const leave = document.createElement('button');
   leave.className = 'leave-button';
-  leave.textContent = 'Back to room';
+  leave.textContent = translate(language, 'backToRoom');
   leave.dataset.testid = 'leave-minigame';
   leave.addEventListener('click', onLeave);
   wrap.appendChild(leave);

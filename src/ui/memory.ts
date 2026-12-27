@@ -1,5 +1,6 @@
 import { dismissWrongPair, flipCard } from '../engine/minigame';
 import type { EngineState, MemoryRound } from '../engine/types';
+import { getToyName, translate, type Language } from '../i18n';
 
 export function renderMemoryGame(
   root: HTMLElement,
@@ -7,6 +8,7 @@ export function renderMemoryGame(
   onCardFlip: () => void,
   onWrongPairDismissed: () => void,
   onLeave: () => void,
+  language: Language,
 ): void {
   const round = state.minigame;
   if (!round || round.kind !== 'memory') return;
@@ -17,7 +19,7 @@ export function renderMemoryGame(
   wrap.className = 'minigame';
 
   const title = document.createElement('h2');
-  title.textContent = 'Find the toy pairs!';
+  title.textContent = translate(language, 'memoryTitle');
   wrap.appendChild(title);
 
   const grid = document.createElement('div');
@@ -37,7 +39,7 @@ export function renderMemoryGame(
 
     const img = document.createElement('img');
     img.src = `assets/toys/${toy}.svg`;
-    img.alt = isUp ? toy : 'face-down card';
+    img.alt = isUp ? getToyName(language, toy) : translate(language, 'faceDownCard');
     card.appendChild(img);
 
     card.addEventListener('click', () => {
@@ -57,7 +59,7 @@ export function renderMemoryGame(
 
   const leave = document.createElement('button');
   leave.className = 'leave-button';
-  leave.textContent = 'Back to room';
+  leave.textContent = translate(language, 'backToRoom');
   leave.dataset.testid = 'leave-minigame';
   leave.addEventListener('click', onLeave);
   wrap.appendChild(leave);

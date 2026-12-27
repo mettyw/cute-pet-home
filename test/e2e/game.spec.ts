@@ -219,7 +219,7 @@ test('buying and removing a room item persists across reload', async ({ page }) 
 
   await page.reload();
   await page.getByTestId('open-catalog').click();
-  await expect(page.getByTestId('catalog-action-sofa')).toHaveText('Place');
+  await expect(page.getByTestId('catalog-action-sofa')).toHaveText('Platzieren');
 });
 
 test('shop lists room items only; outfits are absent', async ({ page }) => {
@@ -247,7 +247,7 @@ test('closet buys and equips sunglasses on the grown kitten', async ({ page }) =
   await page.getByTestId('open-closet').click();
   const action = page.getByTestId('closet-action-sunglasses');
   await action.click(); // buy
-  await expect(action).toHaveText('Wear');
+  await expect(action).toHaveText('Anziehen');
   await action.click(); // wear
   await expect(page.getByTestId('wearing-sunglasses')).toBeVisible();
 
@@ -297,9 +297,9 @@ test('room prompts appear as suggestion cards and mark completion', async ({ pag
 
   // Both prompts are incomplete: friendly cards with description and picture.
   await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
-  await expect(page.getByTestId('prompt-card-try-trampoline')).toContainText('Bounce on the trampoline!');
+  await expect(page.getByTestId('prompt-card-try-trampoline')).toContainText('Hüpfe auf dem Trampolin!');
   await expect(page.getByTestId('prompt-card-cozy-corner')).toBeVisible();
-  await expect(page.getByTestId('prompt-card-cozy-corner')).toContainText('Make a cozy corner with a sofa.');
+  await expect(page.getByTestId('prompt-card-cozy-corner')).toContainText('Gestalte eine gemütliche Ecke mit einem Sofa.');
 
   // Buying the trampoline owns it but the prompt still needs an interaction.
   await page.getByTestId('open-catalog').click();
@@ -381,7 +381,7 @@ test('controls sit in the upper area; the name label joins the coin row', async 
   await expect(hud.getByTestId('pet-name')).toHaveText('Snowball');
 
   // No control overlaps the window or other furniture.
-  const windowBox = await page.locator('img[alt="window"]').boundingBox();
+  const windowBox = await page.locator('img[src$="window.svg"]').boundingBox();
   const controlIds = ['open-minigame', 'open-toy-hunt', 'open-catalog', 'open-closet'];
   for (const id of controlIds) {
     const box = await page.getByTestId(id).boundingBox();
