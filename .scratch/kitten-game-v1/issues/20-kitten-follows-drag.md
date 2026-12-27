@@ -4,17 +4,17 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] While the drag is held, the kitten sprite visibly follows the pointer around the room
-- [ ] Dragging works with touch as well as mouse (today touch devices cannot drag the kitten onto an item at all)
-- [ ] Wherever the kitten is dropped becomes its location, clamped to the room's walkable area
-- [ ] Dropping the kitten on an item with a play interaction starts that play at the item's spot (e.g. the bounce happens on the trampoline)
-- [ ] Dropping the kitten on an item still counts toward Room Prompts that require playing with it
-- [ ] When the play ends, the kitten continues wandering from the interaction target in a new random direction, not back at its pre-drag position
-- [ ] Engine tests cover the position rules: starting an interaction moves the pet to the item, and ending it resumes wandering from there
+- [x] While the drag is held, the kitten sprite visibly follows the pointer around the room
+- [x] Dragging works with touch as well as mouse (today touch devices cannot drag the kitten onto an item at all)
+- [x] Wherever the kitten is dropped becomes its location, clamped to the room's walkable area
+- [x] Dropping the kitten on an item with a play interaction starts that play at the item's spot (e.g. the bounce happens on the trampoline)
+- [x] Dropping the kitten on an item still counts toward Room Prompts that require playing with it
+- [x] When the play ends, the kitten continues wandering from the interaction target in a new random direction, not back at its pre-drag position
+- [x] Engine tests cover the position rules: starting an interaction moves the pet to the item, and ending it resumes wandering from there
 
 ## Comments
 
-- Observed during the review: the room redraw places the kitten at the item for a single frame, but the animation loop re-pins the kitten to its stored position every frame, and the stored position is never moved to the item — so the play animation appears at the pre-drag spot and wandering later resumes from there.
-- Overlaps with #17 (autonomous item use), which also requires interactions to show at the item's spot; whichever lands second should re-check both behaviors together.
+- Implemented in `825df2e` + review fixes `f771c82` (worktree branch `ticket/20-kitten-drag`), integrated as `2b0d958`. Pointer-event drag (mouse + touch, `touch-action: none`) moves the sprite live; drop clamps via `setPetPosition`; `startPetInteraction` now moves `state.petPosition` to the item's spot (room.ts's one-frame override removed); interaction end picks a fresh wander target from there. Engine tests assert the position rules; e2e test covers touch drag, drop position, and drop-on-trampoline. 100 engine + 15 e2e green, tsc clean.
+- Overlap with ticket 17 (autonomous item use) noted: whichever lands second should re-check both behaviors together.
