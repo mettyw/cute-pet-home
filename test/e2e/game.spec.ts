@@ -521,6 +521,20 @@ test('controls sit in the upper area; the name label joins the coin row', async 
   await expect(hud.getByTestId('pet-name')).toBeVisible();
   await expect(page.locator('#room').getByTestId('pet-name')).toHaveCount(0);
 
+  // The language selector lives in the HUD row at the top right, not in the room.
+  await expect(hud.getByTestId('language-selector')).toBeVisible();
+  await expect(page.locator('#room').getByTestId('language-selector')).toHaveCount(0);
+
+  // HUD layout: coins left, name centered, language right.
+  const hudBox = (await hud.boundingBox())!;
+  const nameBox = (await hud.getByTestId('pet-name').boundingBox())!;
+  const langBox = (await hud.getByTestId('language-selector').boundingBox())!;
+  const coinsBox = (await hud.locator('.coins').boundingBox())!;
+  const nameCenter = nameBox.x + nameBox.width / 2;
+  expect(Math.abs(nameCenter - (hudBox.x + hudBox.width / 2))).toBeLessThan(30);
+  expect(langBox.x).toBeGreaterThan(nameBox.x + nameBox.width);
+  expect(coinsBox.x).toBeLessThan(nameBox.x);
+
   // Every action button sits in the upper half of the room.
   const roomBox = await page.locator('#room').boundingBox();
   for (const id of ['open-minigame', 'open-toy-hunt', 'open-catalog', 'open-closet']) {

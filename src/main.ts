@@ -145,13 +145,13 @@ async function main(): Promise<void> {
         removeRoomItem(state, id);
         save();
         render();
-      }, (selectedLanguage) => {
-        language = selectedLanguage;
-        setStoredLanguage(localStorage, selectedLanguage);
-        render();
       }, language);
     }
-    renderHud(hudRoot, state, renamePet, language);
+    renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
+      language = selectedLanguage;
+      setStoredLanguage(localStorage, selectedLanguage);
+      render();
+    }, language);
   }
 
   function save(): void {

@@ -16,7 +16,6 @@ export function renderRoom(
   state: EngineState,
   config: Config,
   onRemoveItem: (id: string) => void,
-  onLanguageChange: (language: Language) => void,
   language: Language,
 ): void {
   root.innerHTML = '';
@@ -183,29 +182,6 @@ export function renderRoom(
     closetButton.dataset.testid = 'open-closet';
     room.appendChild(closetButton);
   }
-
-  const languageSelector = document.createElement('label');
-  languageSelector.className = 'language-selector';
-  languageSelector.dataset.testid = 'language-selector';
-  languageSelector.textContent = `${translate(language, 'languageLabel')}: `;
-
-  const languageSelect = document.createElement('select');
-  languageSelect.dataset.testid = 'language-select';
-  for (const [value, key] of [
-    ['de', 'languageGerman'],
-    ['en', 'languageEnglish'],
-  ] as const) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = translate(language, key);
-    option.selected = language === value;
-    languageSelect.appendChild(option);
-  }
-  languageSelect.addEventListener('change', () => {
-    onLanguageChange(languageSelect.value === 'en' ? 'en' : 'de');
-  });
-  languageSelector.appendChild(languageSelect);
-  room.appendChild(languageSelector);
 
   root.appendChild(room);
 }
