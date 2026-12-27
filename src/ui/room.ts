@@ -220,24 +220,6 @@ export function renderRoom(
   const actions = document.createElement('div');
   actions.className = 'room-actions';
 
-  const tasksButton = document.createElement('button');
-  tasksButton.className = 'minigame-button tasks-button';
-  tasksButton.innerHTML = '<img src="assets/icons/tasks.svg" alt="" />';
-  tasksButton.title = translate(language, 'tasks');
-  tasksButton.setAttribute('aria-label', translate(language, 'tasks'));
-  tasksButton.dataset.testid = 'toggle-prompts';
-  if (showPrompts) tasksButton.dataset.active = 'true';
-  const hasOpenPrompts = config.roomPrompts.some(
-    (prompt) => !state.completedPrompts.includes(prompt.id),
-  );
-  if (hasOpenPrompts && !showPrompts) {
-    const badge = document.createElement('span');
-    badge.className = 'tasks-badge';
-    badge.dataset.testid = 'tasks-badge';
-    tasksButton.appendChild(badge);
-  }
-  actions.appendChild(tasksButton);
-
   const minigameButton = document.createElement('button');
   minigameButton.className = 'minigame-button';
   minigameButton.innerHTML = '<img src="assets/icons/play.svg" alt="" />';
@@ -263,6 +245,24 @@ export function renderRoom(
     closetButton.dataset.testid = 'open-closet';
     actions.appendChild(closetButton);
   }
+
+  const tasksButton = document.createElement('button');
+  tasksButton.className = 'minigame-button tasks-button';
+  tasksButton.innerHTML = '<img src="assets/icons/tasks.svg" alt="" />';
+  tasksButton.title = translate(language, 'tasks');
+  tasksButton.setAttribute('aria-label', translate(language, 'tasks'));
+  tasksButton.dataset.testid = 'toggle-prompts';
+  if (showPrompts) tasksButton.dataset.active = 'true';
+  const hasOpenPrompts = config.roomPrompts.some(
+    (prompt) => !state.completedPrompts.includes(prompt.id),
+  );
+  if (hasOpenPrompts && !showPrompts) {
+    const badge = document.createElement('span');
+    badge.className = 'tasks-badge';
+    badge.dataset.testid = 'tasks-badge';
+    tasksButton.appendChild(badge);
+  }
+  actions.appendChild(tasksButton);
 
   room.appendChild(actions);
 
