@@ -85,6 +85,41 @@ test('a fresh save plays through from egg to grown kitten', async ({ page }) => 
   expect(await kitten.getAttribute('style')).not.toBe(settled);
 });
 
+test('a kitten that grows up mid-session gets a default name immediately', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { durationRangeSeconds: [3, 4], tapCountRange: [2, 2] };
+  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startFresh(page);
+  const egg = page.getByTestId('egg');
+  await egg.click();
+  await page.waitForTimeout(1100); // taps less than a second apart are ignored
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', /.+/);
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+
+  for (let feed = 0; feed < 2; feed++) {
+    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
+    await page.getByTestId('bottle').click();
+    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
+  }
+
+  await expect(page.getByTestId('kitten')).toBeVisible();
+
+  // The kitten must show a default name the moment it grows up, without a reload.
+  const name = page.getByTestId('pet-name');
+  await expect(name).toBeVisible({ timeout: 8000 });
+  await expect(name).not.toHaveText('');
+
+  // The name round-trips through a reload.
+  await page.reload();
+  await expect(name).toBeVisible();
+  await expect(name).not.toHaveText('');
+});
+
 test('no timer catch-up when the page becomes visible again', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
