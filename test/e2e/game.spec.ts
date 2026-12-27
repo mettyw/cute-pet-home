@@ -161,6 +161,9 @@ test('no timer catch-up when the page becomes visible again', async ({ page }) =
 });
 
 test('completing the memory minigame awards one coin', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
   await startFresh(page);
   await page.getByTestId('open-minigame').click();
   const grid = page.getByTestId('memory-grid');
@@ -182,25 +185,36 @@ test('completing the memory minigame awards one coin', async ({ page }) => {
   await expect(page.locator('.coins')).toHaveText('🪙 2');
 });
 
-test('completing the toy hunt awards one coin', async ({ page }) => {
+test('completing the cannon minigame awards one coin', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
   await startFresh(page);
-  await page.getByTestId('open-toy-hunt').click();
-  const scene = page.getByTestId('hunt-scene');
+  await page.getByTestId('open-minigame').click();
+  const scene = page.getByTestId('cannon-scene');
   await expect(scene).toBeVisible();
 
-  // Toys spawn at random spots and may overlap, so a covered toy's center
-  // can be unreachable by a real tap (#29 tracks fixing the placement).
-  // Dispatch the click directly on one toy of each kind until then; finding
-  // one of each kind completes the round even when a kind is hidden twice.
-  const toys = scene.locator('[data-testid^="hunt-toy-"]');
-  const ids = await toys.evaluateAll((elements) => [
-    ...new Set(elements.map((element) => element.getAttribute('data-testid'))),
-  ]);
-  for (const id of ids) {
-    await scene.locator(`[data-testid="${id}"]`).first().dispatchEvent('click');
-  }
+  // Aim at the target using the same ballistic solution the engine uses.
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  const target = await page.getByTestId('cannon-target').evaluate((el) => ({
+    x: parseFloat((el as HTMLElement).style.left),
+    y: parseFloat((el as HTMLElement).style.top),
+  }));
+  const { cannon } = config;
+  const dx = target.x - cannon.cannonPosition.x;
+  const dy = target.y - cannon.cannonPosition.y;
+  const speed = cannon.launchSpeed;
+  const g = cannon.gravity;
+  const discriminant = speed ** 4 - g * (g * dx * dx - 2 * speed ** 2 * dy);
+  const angle = (Math.atan((speed ** 2 - Math.sqrt(discriminant)) / (g * dx)) * 180) / Math.PI;
 
-  await expect(page.getByTestId('hunt-scene')).toBeHidden();
+  await page.getByTestId('cannon-angle').fill(String(angle));
+  await page.getByTestId('cannon-power').fill('100');
+  await page.getByTestId('cannon-fire').click();
+
+  await expect(page.getByTestId('cannon-scene')).toBeHidden();
   await expect(page.locator('.coins')).toHaveText('🪙 2');
 });
 
@@ -558,7 +572,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.locator('.furniture')).toHaveCount(2);
-  for (const id of ['open-minigame', 'open-toy-hunt', 'open-catalog']) {
+  for (const id of ['open-minigame', 'open-catalog']) {
     await expect(page.getByTestId(id)).toBeVisible();
   }
 
@@ -597,7 +611,7 @@ test('controls sit in the upper area; the name label joins the coin row', async 
 
   // Every action button sits in the upper half of the room.
   const roomBox = await page.locator('#room').boundingBox();
-  for (const id of ['open-minigame', 'open-toy-hunt', 'open-catalog', 'open-closet']) {
+  for (const id of ['open-minigame', 'open-catalog', 'open-closet']) {
     const box = await page.getByTestId(id).boundingBox();
     expect(box, id).not.toBeNull();
     expect(box!.y + box!.height, `${id} must sit above the room's vertical center`).toBeLessThan(
@@ -617,7 +631,7 @@ test('controls sit in the upper area; the name label joins the coin row', async 
 
   // No control overlaps the window or other furniture.
   const windowBox = await page.locator('img[src$="window.svg"]').boundingBox();
-  const controlIds = ['open-minigame', 'open-toy-hunt', 'open-catalog', 'open-closet'];
+  const controlIds = ['open-minigame', 'open-catalog', 'open-closet'];
   for (const id of controlIds) {
     const box = await page.getByTestId(id).boundingBox();
     expect(

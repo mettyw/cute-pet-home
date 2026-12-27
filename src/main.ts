@@ -14,13 +14,12 @@ import {
   interactionApproachSpot,
 } from './engine/pet';
 import {
+  completeCannonRound,
   completeMemoryRound,
-  completeToyHuntRound,
+  isCannonRoundComplete,
   isMemoryRoundComplete,
-  isToyHuntRoundComplete,
   leaveMinigame,
-  startMemoryRound,
-  startToyHuntRound,
+  startRandomMinigame,
 } from './engine/minigame';
 import { loadSave, persistSave } from './engine/storage';
 import { buyItem, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
@@ -29,9 +28,9 @@ import type { Config, EngineState } from '../src/engine/types';
 import { renderCatalog } from './ui/catalog';
 import { renderCloset } from './ui/closet';
 import { renderHud } from './ui/hud';
+import { renderCannonGame } from './ui/cannon';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom } from './ui/room';
-import { renderToyHunt } from './ui/toy-hunt';
 import {
   getStoredLanguage,
   setStoredLanguage,
@@ -82,13 +81,17 @@ async function main(): Promise<void> {
         },
         language,
       );
-    } else if (round?.kind === 'toy-hunt') {
-      renderToyHunt(
+    } else if (round?.kind === 'cannon') {
+      renderCannonGame(
         roomRoot,
         state,
+        config,
         () => {
-          if (state.minigame?.kind === 'toy-hunt' && isToyHuntRoundComplete(state.minigame)) {
-            completeToyHuntRound(state);
+          save();
+        },
+        () => {
+          if (state.minigame?.kind === 'cannon' && isCannonRoundComplete(state.minigame)) {
+            completeCannonRound(state);
           }
           save();
           render();
@@ -188,12 +191,7 @@ async function main(): Promise<void> {
       render();
     }
     if (target.dataset.testid === 'open-minigame') {
-      startMemoryRound(state, config);
-      save();
-      render();
-    }
-    if (target.dataset.testid === 'open-toy-hunt') {
-      startToyHuntRound(state, config);
+      startRandomMinigame(state, config);
       save();
       render();
     }

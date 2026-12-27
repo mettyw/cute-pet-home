@@ -162,12 +162,6 @@ export function renderRoom(
   minigameButton.dataset.testid = 'open-minigame';
   room.appendChild(minigameButton);
 
-  const huntButton = document.createElement('button');
-  huntButton.className = 'minigame-button hunt-button';
-  huntButton.textContent = `🔍 ${translate(language, 'seek')}`;
-  huntButton.dataset.testid = 'open-toy-hunt';
-  room.appendChild(huntButton);
-
   const shopButton = document.createElement('button');
   shopButton.className = 'minigame-button shop-button';
   shopButton.textContent = `🛍️ ${translate(language, 'shop')}`;

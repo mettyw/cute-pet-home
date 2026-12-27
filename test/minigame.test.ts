@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { createEngine } from '../src/engine/engine';
 import {
+  completeCannonRound,
   completeMemoryRound,
-  completeToyHuntRound,
   dismissWrongPair,
-  findToy,
+  fireCannon,
   flipCard,
+  isCannonRoundComplete,
   isMemoryRoundComplete,
-  isToyHuntRoundComplete,
   leaveMinigame,
+  setCannonAim,
   shuffle,
+  startCannonRound,
   startMemoryRound,
-  startToyHuntRound,
+  startRandomMinigame,
 } from '../src/engine/minigame';
 import type { Config } from '../src/engine/types';
 
@@ -21,7 +23,18 @@ const config: Config = {
   egg: { durationRangeSeconds: [30, 60], tapCountRange: [6, 12] },
   baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
-  toyHunt: { toyIds: ['ball', 'fish', 'star', 'heart', 'ball', 'fish'], count: 5 },
+  cannon: {
+    gravity: 80,
+    launchSpeed: 140,
+    minAngle: 20,
+    maxAngle: 80,
+    minPower: 20,
+    maxPower: 100,
+    cannonPosition: { x: 10, y: 85 },
+    targetXRange: [50, 85],
+    targetYRange: [25, 55],
+    targetRadius: 6,
+  },
   pet: {
     defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,
@@ -50,12 +63,6 @@ function startedRound() {
 function memoryRound(state: ReturnType<typeof createEngine>) {
   const round = state.minigame;
   if (!round || round.kind !== 'memory') throw new Error('expected memory round');
-  return round;
-}
-
-function huntRound(state: ReturnType<typeof createEngine>) {
-  const round = state.minigame;
-  if (!round || round.kind !== 'toy-hunt') throw new Error('expected toy-hunt round');
   return round;
 }
 
@@ -194,80 +201,132 @@ describe('shuffle', () => {
   });
 });
 
-describe('toy hunt round setup', () => {
-  it('hides the configured number of toys at varied positions', () => {
+function cannonRound(state: ReturnType<typeof createEngine>) {
+  const round = state.minigame;
+  if (!round || round.kind !== 'cannon') throw new Error('expected cannon round');
+  return round;
+}
+
+function aimAtTarget(state: ReturnType<typeof createEngine>, target: { x: number; y: number }) {
+  const start = config.cannon.cannonPosition;
+  const dx = target.x - start.x;
+  const dy = target.y - start.y;
+  // Solve the ballistic equation for the launch angle at full power.
+  const speed = config.cannon.launchSpeed;
+  const g = config.cannon.gravity;
+  const discriminant = speed ** 4 - g * (g * dx * dx - 2 * speed ** 2 * dy);
+  const angle = Math.atan(
+    (speed ** 2 - Math.sqrt(Math.max(discriminant, 0))) / (g * dx),
+  );
+  setCannonAim(state, config, (angle * 180) / Math.PI, 100);
+}
+
+describe('cannon round setup', () => {
+  it('places the target within the configured range', () => {
     const state = createEngine(config, null);
-    startToyHuntRound(state, config);
-    const round = huntRound(state);
-    expect(round.toys).toHaveLength(config.toyHunt.count);
-    for (const toy of round.toys) {
-      expect(toy.x).toBeGreaterThanOrEqual(8);
-      expect(toy.x).toBeLessThanOrEqual(92);
-      expect(toy.y).toBeGreaterThanOrEqual(12);
-      expect(toy.y).toBeLessThanOrEqual(88);
-    }
+    startCannonRound(state, config);
+    const round = cannonRound(state);
+    expect(round.target.x).toBeGreaterThanOrEqual(config.cannon.targetXRange[0]);
+    expect(round.target.x).toBeLessThanOrEqual(config.cannon.targetXRange[1]);
+    expect(round.target.y).toBeGreaterThanOrEqual(config.cannon.targetYRange[0]);
+    expect(round.target.y).toBeLessThanOrEqual(config.cannon.targetYRange[1]);
+    expect(round.hit).toBe(false);
+    expect(round.lastShot).toBeNull();
   });
 
-  it('varies positions between rounds', () => {
+  it('varies the target position between rounds', () => {
     const positions = new Set<string>();
     for (let i = 0; i < 10; i++) {
       const state = createEngine(config, null);
-      startToyHuntRound(state, config);
-      const round = huntRound(state);
-      positions.add(round.toys.map((t) => `${t.id}:${t.x.toFixed(1)},${t.y.toFixed(1)}`).join('|'));
+      startCannonRound(state, config);
+      const round = cannonRound(state);
+      positions.add(`${round.target.x.toFixed(1)},${round.target.y.toFixed(1)}`);
     }
     expect(positions.size).toBeGreaterThan(1);
   });
-});
 
-describe('finding toys', () => {
-  it('marks a toy as found', () => {
+  it('clamps aim to the configured limits', () => {
     const state = createEngine(config, null);
-    startToyHuntRound(state, config);
-    const round = huntRound(state);
-    findToy(state, round.toys[0].id);
-    expect(round.found).toEqual([round.toys[0].id]);
-  });
-
-  it('ignores duplicate finds and unknown toys', () => {
-    const state = createEngine(config, null);
-    startToyHuntRound(state, config);
-    const round = huntRound(state);
-    findToy(state, round.toys[0].id);
-    findToy(state, round.toys[0].id);
-    findToy(state, 'not-a-toy');
-    expect(round.found).toEqual([round.toys[0].id]);
-  });
-
-  it('has no timer or wrong-tap penalty: unknown taps change nothing', () => {
-    const state = createEngine(config, null);
-    startToyHuntRound(state, config);
-    const before = huntRound(state);
-    findToy(state, 'not-a-toy');
-    expect(state.minigame).toEqual(before);
+    startCannonRound(state, config);
+    setCannonAim(state, config, 999, 999);
+    const round = cannonRound(state);
+    expect(round.angle).toBe(config.cannon.maxAngle);
+    expect(round.power).toBe(config.cannon.maxPower);
+    setCannonAim(state, config, -999, -999);
+    expect(round.angle).toBe(config.cannon.minAngle);
+    expect(round.power).toBe(config.cannon.minPower);
   });
 });
 
-describe('completing the toy hunt', () => {
-  it('awards exactly one coin when all toys are found', () => {
+describe('firing the cannon', () => {
+  it('follows a parabolic arc under gravity', () => {
     const state = createEngine(config, null);
-    startToyHuntRound(state, config);
-    const round = huntRound(state);
+    startCannonRound(state, config);
+    setCannonAim(state, config, 80, 30);
+    fireCannon(state, config);
+    const shot = cannonRound(state).lastShot!;
+    expect(shot.path.length).toBeGreaterThan(3);
+    const start = config.cannon.cannonPosition;
+    expect(shot.path[0]).toEqual(start);
+    // The ball rises first, then falls back down.
+    const ys = shot.path.map((p) => p.y);
+    const peak = Math.min(...ys);
+    expect(peak).toBeLessThan(start.y);
+    expect(ys[ys.length - 1]).toBeGreaterThan(peak);
+  });
+
+  it('hits the target when aimed at it and completes the round for one coin', () => {
+    const state = createEngine(config, null);
+    startCannonRound(state, config);
+    const round = cannonRound(state);
+    aimAtTarget(state, round.target);
+    fireCannon(state, config);
+    expect(round.lastShot?.hit).toBe(true);
+    expect(isCannonRoundComplete(round)).toBe(true);
     const coinsBefore = state.coins;
-    for (const toy of round.toys) {
-      findToy(state, toy.id);
-    }
-    expect(isToyHuntRoundComplete(round)).toBe(true);
-    completeToyHuntRound(state);
+    completeCannonRound(state);
     expect(state.coins).toBe(coinsBefore + 1);
     expect(state.minigame).toBeNull();
   });
 
-  it('refuses completion while toys remain hidden', () => {
+  it('misses with no penalty and allows a retry', () => {
     const state = createEngine(config, null);
-    startToyHuntRound(state, config);
-    completeToyHuntRound(state);
+    startCannonRound(state, config);
+    const round = cannonRound(state);
+    setCannonAim(state, config, config.cannon.minAngle, config.cannon.minPower);
+    fireCannon(state, config);
+    expect(round.lastShot?.hit).toBe(false);
+    expect(isCannonRoundComplete(round)).toBe(false);
+    completeCannonRound(state);
     expect(state.minigame).not.toBeNull();
     expect(state.coins).toBe(config.startingCoins);
+
+    aimAtTarget(state, round.target);
+    fireCannon(state, config);
+    expect(round.hit).toBe(true);
+  });
+
+  it('ignores firing after the target was hit', () => {
+    const state = createEngine(config, null);
+    startCannonRound(state, config);
+    const round = cannonRound(state);
+    aimAtTarget(state, round.target);
+    fireCannon(state, config);
+    const shot = round.lastShot;
+    setCannonAim(state, config, 30, 30);
+    fireCannon(state, config);
+    expect(round.lastShot).toBe(shot);
+  });
+});
+
+describe('random minigame selection', () => {
+  it('starts either memory or cannon', () => {
+    const kinds = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const state = createEngine(config, null);
+      startRandomMinigame(state, config);
+      kinds.add(state.minigame!.kind);
+    }
+    expect(kinds).toEqual(new Set(['memory', 'cannon']));
   });
 });

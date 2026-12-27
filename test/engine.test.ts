@@ -25,9 +25,17 @@ const config: Config = {
   memory: {
     toyIds: ['ball', 'fish', 'star', 'heart'],
   },
-  toyHunt: {
-    toyIds: ['ball', 'fish', 'star', 'heart', 'ball', 'fish'],
-    count: 5,
+  cannon: {
+    gravity: 80,
+    launchSpeed: 140,
+    minAngle: 20,
+    maxAngle: 80,
+    minPower: 20,
+    maxPower: 100,
+    cannonPosition: { x: 10, y: 85 },
+    targetXRange: [50, 85],
+    targetYRange: [25, 55],
+    targetRadius: 6,
   },
   pet: {
     defaultNames: ['Mimi', 'Luna', 'Momo'],

@@ -2,7 +2,7 @@ export type PetStage = 'egg' | 'hatchling' | 'grown';
 
 export type PetExpression = 'neutral' | 'happy' | 'very-happy';
 
-export type MinigameKind = 'memory' | 'toy-hunt';
+export type MinigameKind = 'memory' | 'cannon';
 
 export interface MemoryRound {
   kind: 'memory';
@@ -12,13 +12,21 @@ export interface MemoryRound {
   wrongPair: number[] | null;
 }
 
-export interface ToyHuntRound {
-  kind: 'toy-hunt';
-  toys: { id: string; x: number; y: number }[];
-  found: string[];
+export interface CannonShot {
+  path: { x: number; y: number }[];
+  hit: boolean;
 }
 
-export type MinigameRound = MemoryRound | ToyHuntRound;
+export interface CannonRound {
+  kind: 'cannon';
+  target: { x: number; y: number };
+  angle: number;
+  power: number;
+  lastShot: CannonShot | null;
+  hit: boolean;
+}
+
+export type MinigameRound = MemoryRound | CannonRound;
 
 export interface CatalogItem {
   id: string;
@@ -51,9 +59,17 @@ export interface Config {
   memory: {
     toyIds: string[];
   };
-  toyHunt: {
-    toyIds: string[];
-    count: number;
+  cannon: {
+    gravity: number;
+    launchSpeed: number;
+    minAngle: number;
+    maxAngle: number;
+    minPower: number;
+    maxPower: number;
+    cannonPosition: { x: number; y: number };
+    targetXRange: [number, number];
+    targetYRange: [number, number];
+    targetRadius: number;
   };
   pet: {
     defaultNames: string[];

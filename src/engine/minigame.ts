@@ -1,4 +1,4 @@
-import type { Config, EngineState, MemoryRound, ToyHuntRound } from './types';
+import type { CannonRound, Config, EngineState, MemoryRound } from './types';
 
 export function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
@@ -62,32 +62,94 @@ export function leaveMinigame(state: EngineState): void {
   state.minigame = null;
 }
 
-export function startToyHuntRound(state: EngineState, config: Config): void {
-  const { toyIds, count } = config.toyHunt;
-  const chosen = shuffle(toyIds).slice(0, count);
-  const toys = chosen.map((id) => ({
-    id,
-    x: 8 + Math.random() * 84,
-    y: 12 + Math.random() * 76,
-  }));
-  state.minigame = { kind: 'toy-hunt', toys, found: [] };
+function randomBetween(min: number, max: number): number {
+  return min + Math.random() * (max - min);
 }
 
-export function findToy(state: EngineState, toyId: string): void {
+export function startCannonRound(state: EngineState, config: Config): void {
+  const { cannon } = config;
+  state.minigame = {
+    kind: 'cannon',
+    target: {
+      x: randomBetween(cannon.targetXRange[0], cannon.targetXRange[1]),
+      y: randomBetween(cannon.targetYRange[0], cannon.targetYRange[1]),
+    },
+    angle: (cannon.minAngle + cannon.maxAngle) / 2,
+    power: (cannon.minPower + cannon.maxPower) / 2,
+    lastShot: null,
+    hit: false,
+  };
+}
+
+export function setCannonAim(
+  state: EngineState,
+  config: Config,
+  angle: number,
+  power: number,
+): void {
   const round = state.minigame;
-  if (!round || round.kind !== 'toy-hunt') return;
-  if (round.found.includes(toyId)) return;
-  if (!round.toys.some((t) => t.id === toyId)) return;
-  round.found.push(toyId);
+  if (!round || round.kind !== 'cannon' || round.hit) return;
+  const { cannon } = config;
+  round.angle = Math.min(Math.max(angle, cannon.minAngle), cannon.maxAngle);
+  round.power = Math.min(Math.max(power, cannon.minPower), cannon.maxPower);
 }
 
-export function isToyHuntRoundComplete(round: ToyHuntRound): boolean {
-  return round.toys.every((t) => round.found.includes(t.id));
+export function cannonTrajectory(
+  config: Config,
+  angle: number,
+  power: number,
+  stopAt?: { x: number; y: number; radius: number },
+): { path: { x: number; y: number }[]; hit: boolean } {
+  const { cannon } = config;
+  const speed = (cannon.launchSpeed * power) / 100;
+  const radians = (angle * Math.PI) / 180;
+  const vx = speed * Math.cos(radians);
+  const vy = -speed * Math.sin(radians);
+  const start = cannon.cannonPosition;
+  const dt = 0.02;
+  const path: { x: number; y: number }[] = [{ x: start.x, y: start.y }];
+  let hit = false;
+
+  for (let step = 1; step <= 500; step++) {
+    const t = step * dt;
+    const x = start.x + vx * t;
+    const y = start.y + vy * t + 0.5 * cannon.gravity * t * t;
+    path.push({ x, y });
+    if (stopAt && Math.hypot(x - stopAt.x, y - stopAt.y) <= stopAt.radius) {
+      hit = true;
+      break;
+    }
+    if (x > 100 || x < 0 || y > 100) break;
+  }
+
+  return { path, hit };
 }
 
-export function completeToyHuntRound(state: EngineState): void {
+export function fireCannon(state: EngineState, config: Config): void {
   const round = state.minigame;
-  if (!round || round.kind !== 'toy-hunt' || !isToyHuntRoundComplete(round)) return;
+  if (!round || round.kind !== 'cannon' || round.hit) return;
+  const shot = cannonTrajectory(config, round.angle, round.power, {
+    ...round.target,
+    radius: config.cannon.targetRadius,
+  });
+  round.lastShot = shot;
+  if (shot.hit) round.hit = true;
+}
+
+export function isCannonRoundComplete(round: CannonRound): boolean {
+  return round.hit;
+}
+
+export function completeCannonRound(state: EngineState): void {
+  const round = state.minigame;
+  if (!round || round.kind !== 'cannon' || !isCannonRoundComplete(round)) return;
   state.coins += 1;
   state.minigame = null;
+}
+
+const minigameStarters = [startMemoryRound, startCannonRound];
+
+export function startRandomMinigame(state: EngineState, config: Config): void {
+  const start = minigameStarters[Math.floor(Math.random() * minigameStarters.length)];
+  start(state, config);
 }
