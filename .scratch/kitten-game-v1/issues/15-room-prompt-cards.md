@@ -4,12 +4,14 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] An incomplete prompt is visible in the room as a friendly card with its description
-- [ ] Completing a prompt removes its card and shows the celebration
-- [ ] Completed prompts show a small completion mark
-- [ ] Prompts still award no coins, never expire, and never repeat-nag
-- [ ] The engine test suite still passes
+- [x] An incomplete prompt is visible in the room as a friendly card with its description
+- [x] Completing a prompt removes its card and shows the celebration
+- [x] Completed prompts show a small completion mark
+- [x] Prompts still award no coins, never expire, and never repeat-nag
+- [x] The engine test suite still passes
 
 ## Comments
+
+- Implemented in `725f55f` (subagent fix, reviewed directly): renderRoom draws one card per config prompt along the bottom-left edge once the pet is grown — item picture + description, `prompt-card-<id>` testid; completed prompts swap to a dimmed card with a ✓ badge (`prompt-card-<id>-done`). Container uses `pointer-events: none` so cards never block room interaction. Engine prompt logic untouched. New e2e test covers incomplete cards, the buy-only-still-incomplete case, interaction completion with celebration, and the ownership-only prompt. Merged as `5a8713c`.
