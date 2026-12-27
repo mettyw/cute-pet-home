@@ -7,6 +7,7 @@ import {
   movePetToward,
   petReaction,
   petWanderTarget,
+  dragPetTo,
   pickDefaultName,
   setPetName,
   startPetInteraction,
@@ -174,6 +175,27 @@ describe('wandering', () => {
     movePetToward(state, { x: 50, y: 80 }, 0.5, 8);
     expect(state.petPosition.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
     expect(state.petPosition.y).toBeLessThanOrEqual(ROOM_MAX_Y);
+  });
+
+  it('lets a drag place the pet anywhere, ignoring the floor bounds', () => {
+    const state = grownState();
+    // Dropped on the sofa, which sits above the walkable floor (y=66 < ROOM_MIN_Y).
+    dragPetTo(state, 74, 66);
+    expect(state.petPosition).toEqual({ x: 74, y: 66 });
+    // Even the wall is allowed while dragging.
+    dragPetTo(state, 50, 20);
+    expect(state.petPosition).toEqual({ x: 50, y: 20 });
+  });
+
+  it('brings the pet back inside the floor bounds when it starts wandering again', () => {
+    const state = grownState();
+    dragPetTo(state, 74, 66);
+    // The first wander step clamps the out-of-bounds position into the floor.
+    movePetToward(state, { x: 74, y: 80 }, 0.5, 8);
+    expect(state.petPosition.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
+    expect(state.petPosition.y).toBeLessThanOrEqual(ROOM_MAX_Y);
+    expect(state.petPosition.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
+    expect(state.petPosition.x).toBeLessThanOrEqual(ROOM_MAX_X);
   });
 });
 

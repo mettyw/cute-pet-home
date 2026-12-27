@@ -28,6 +28,7 @@
       "kind": "room",
       "price": 2,
       "position": { "x": 74, "y": 66 },
+      "width": 40,
       "interaction": "nap"
     },
     {

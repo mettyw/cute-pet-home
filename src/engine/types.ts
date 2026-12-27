@@ -23,6 +23,8 @@ export interface CatalogItem {
   kind: 'room' | 'outfit';
   price: number;
   position: { x: number; y: number };
+  /** Optional rendered width in room percent; defaults to 30% when omitted. */
+  width?: number;
   interaction: string | null;
 }
 

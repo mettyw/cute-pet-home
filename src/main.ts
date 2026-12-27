@@ -7,7 +7,7 @@ import {
   petReaction,
   petWanderTarget,
   pickDefaultName,
-  setPetPosition,
+  dragPetTo,
   setPetName,
   startPetInteraction,
 } from './engine/pet';
@@ -301,7 +301,7 @@ async function main(): Promise<void> {
     if (!draggingKitten) return;
     const placedId = placedItemAtPoint(target, clientX, clientY);
     const dropPosition = kittenPositionAtPoint(clientX, clientY);
-    setPetPosition(state, dropPosition.x, dropPosition.y);
+    dragPetTo(state, dropPosition.x, dropPosition.y);
 
     draggingKitten = false;
 
@@ -328,7 +328,7 @@ async function main(): Promise<void> {
     if (!draggingKitten) return;
     event.preventDefault();
     const position = kittenPositionAtPoint(event.clientX, event.clientY);
-    setPetPosition(state, position.x, position.y);
+    dragPetTo(state, position.x, position.y);
     const kitten = roomRoot.querySelector<HTMLElement>('[data-testid="kitten"]');
     if (kitten) {
       kitten.style.left = `${state.petPosition.x}%`;

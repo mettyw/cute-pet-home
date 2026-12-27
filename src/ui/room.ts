@@ -29,7 +29,11 @@ export function renderRoom(
   for (const item of state.placedFurniture) {
     const catalogEntry = config.catalog.find((entry) => entry.id === item);
     const position = catalogEntry
-      ? { x: `${catalogEntry.position.x}%`, y: `${catalogEntry.position.y}%`, width: '30%' }
+      ? {
+          x: `${catalogEntry.position.x}%`,
+          y: `${catalogEntry.position.y}%`,
+          width: `${catalogEntry.width ?? 30}%`,
+        }
       : FURNITURE_POSITIONS[item];
     if (!position) continue;
     const el = document.createElement('img');

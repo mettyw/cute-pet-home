@@ -368,6 +368,77 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   expect(itemResult.style).toMatch(/top: 70%;/);
 });
 
+test('the kitten can be dragged onto the sofa above the floor and wanders back into bounds', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.placedFurniture = ['bed', 'rug', 'window', 'toy', 'sofa'];
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+
+  // The sofa renders larger than the default 30% item width (configured 40%).
+  const sofaWidth = await page.evaluate(() => {
+    const room = document.querySelector<HTMLElement>('.room')!.getBoundingClientRect();
+    const sofa = document.querySelector<HTMLElement>('[data-testid="placed-sofa"]')!.getBoundingClientRect();
+    return (sofa.width / room.width) * 100;
+  });
+  expect(sofaWidth).toBeGreaterThan(35);
+
+  // Drag the kitten onto the sofa, which sits above the walkable floor (y=66 < 78).
+  const dropResult = await page.evaluate(() => {
+    const room = document.querySelector<HTMLElement>('.room')!;
+    const bounds = room.getBoundingClientRect();
+    const kitten = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const kittenBounds = kitten.getBoundingClientRect();
+
+    kitten.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerId: 9,
+      pointerType: 'touch',
+      clientX: kittenBounds.x + kittenBounds.width / 2,
+      clientY: kittenBounds.y + kittenBounds.height / 2,
+      bubbles: true,
+    }));
+    // Query the sofa after pointerdown: the tap reaction re-renders the room.
+    const sofa = document.querySelector<HTMLElement>('[data-testid="placed-sofa"]')!;
+    const sofaBounds = sofa.getBoundingClientRect();
+    sofa.dispatchEvent(new PointerEvent('pointermove', {
+      pointerId: 9,
+      pointerType: 'touch',
+      clientX: sofaBounds.x + sofaBounds.width / 2,
+      clientY: sofaBounds.y + sofaBounds.height / 2,
+      bubbles: true,
+    }));
+    sofa.dispatchEvent(new PointerEvent('pointerup', {
+      pointerId: 9,
+      pointerType: 'touch',
+      clientX: sofaBounds.x + sofaBounds.width / 2,
+      clientY: sofaBounds.y + sofaBounds.height / 2,
+      bubbles: true,
+    }));
+
+    const after = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    return {
+      style: after.getAttribute('style'),
+      interaction: after.getAttribute('data-interaction'),
+    };
+  });
+
+  // The nap starts at the sofa's spot, above the floor bounds.
+  expect(dropResult.interaction).toBe('sofa');
+  expect(dropResult.style).toMatch(/left: 74%;/);
+  expect(dropResult.style).toMatch(/top: 58%;/);
+
+  // Once the nap ends, wandering resumes inside the floor bounds (y >= 78).
+  await expect
+    .poll(async () => {
+      const style = await kitten.getAttribute('style');
+      const match = style?.match(/top: ([0-9.]+)%/);
+      return match ? Number(match[1]) : null;
+    }, { timeout: 8000 })
+    .toBeGreaterThanOrEqual(78);
+});
+
 test('completing a room prompt shows the celebration', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
