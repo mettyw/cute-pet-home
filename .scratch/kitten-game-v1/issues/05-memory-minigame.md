@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 (Game shell: room, save, config).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The memory game opens from the Room and works with touch and mouse
-- [ ] Eight cards form four toy pairs, shuffled each round
-- [ ] No timer, no mismatch penalty; mismatches just turn back over
-- [ ] Completing all pairs awards exactly one Coin regardless of performance
-- [ ] The player can return to the Room and replay as often as desired (no caps)
-- [ ] Engine tests verify: round completion awards one coin, deck size and pair count come from the config, and replay is unlimited
+- [x] The memory game opens from the Room and works with touch and mouse
+- [x] Eight cards form four toy pairs, shuffled each round
+- [x] No timer, no mismatch penalty; mismatches just turn back over
+- [x] Completing all pairs awards exactly one Coin regardless of performance
+- [x] The player can return to the Room and replay as often as desired (no caps)
+- [x] Engine tests verify: round completion awards one coin, deck size and pair count come from the config, and replay is unlimited

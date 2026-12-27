@@ -4,11 +4,11 @@
 
 **Blocked by:** 03 (Baby Stage).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The grown kitten wanders autonomously around the Room with idle animations (e.g. blink, tail, bounce)
-- [ ] Tap/click on the kitten produces a playful reaction
-- [ ] A cute default name is generated and displayed
-- [ ] The player can replace it with a nickname, stored only in the local save
-- [ ] There are no further age stages, needs, moods, or care timers after growing up
-- [ ] Engine tests verify: the grown stage is terminal, naming round-trips through the save, and wandering behavior stays within the room bounds
+- [x] The grown kitten wanders autonomously around the Room with idle animations (e.g. blink, tail, bounce)
+- [x] Tap/click on the kitten produces a playful reaction
+- [x] A cute default name is generated and displayed
+- [x] The player can replace it with a nickname, stored only in the local save
+- [x] There are no further age stages, needs, moods, or care timers after growing up
+- [x] Engine tests verify: the grown stage is terminal, naming round-trips through the save, and wandering behavior stays within the room bounds

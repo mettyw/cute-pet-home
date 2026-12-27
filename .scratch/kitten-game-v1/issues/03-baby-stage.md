@@ -4,12 +4,12 @@
 
 **Blocked by:** 02 (Egg hatching).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Bottle Prompts appear as pictogram thought bubbles, spaced through the Baby Stage
-- [ ] The per-save feed count (2–5) and stage duration (90–120s) are drawn once and recorded in the save
-- [ ] The bottle is free and reusable, shown in the inventory, and used by dragging it onto the Hatchling
-- [ ] Growth pauses while a prompt is pending and resumes after feeding; no progress is ever reset or lost
-- [ ] The Hatchling grows up only after both the elapsed time and all feeds are complete
-- [ ] Baby-stage timers pause while the page is hidden (active-play time only)
-- [ ] Engine tests verify: prompt pausing, feed gating, draw bounds, pause/resume, and no penalty for delayed feeds
+- [x] Bottle Prompts appear as pictogram thought bubbles, spaced through the Baby Stage
+- [x] The per-save feed count (2–5) and stage duration (90–120s) are drawn once and recorded in the save
+- [x] The bottle is free and reusable, shown in the inventory, and used by dragging it onto the Hatchling
+- [x] Growth pauses while a prompt is pending and resumes after feeding; no progress is ever reset or lost
+- [x] The Hatchling grows up only after both the elapsed time and all feeds are complete
+- [x] Baby-stage timers pause while the page is hidden (active-play time only)
+- [x] Engine tests verify: prompt pausing, feed gating, draw bounds, pause/resume, and no penalty for delayed feeds

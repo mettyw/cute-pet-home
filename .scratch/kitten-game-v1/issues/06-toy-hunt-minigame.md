@@ -4,11 +4,11 @@
 
 **Blocked by:** 05 (Memory minigame) — reuses the established minigame round/reward pattern.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The hunt opens from the Room and works with touch and mouse
-- [ ] Five hidden toys are placed in a cozy illustration, positions varied per round
-- [ ] Pictogram clues show which toys to find
-- [ ] No timer, no wrong-tap penalty
-- [ ] Finding all toys awards exactly one Coin regardless of performance
-- [ ] Engine tests verify: completion awards one coin, toy count and placement come from the config, and positions change between rounds
+- [x] The hunt opens from the Room and works with touch and mouse
+- [x] Five hidden toys are placed in a cozy illustration, positions varied per round
+- [x] Pictogram clues show which toys to find
+- [x] No timer, no wrong-tap penalty
+- [x] Finding all toys awards exactly one Coin regardless of performance
+- [x] Engine tests verify: completion awards one coin, toy count and placement come from the config, and positions change between rounds
