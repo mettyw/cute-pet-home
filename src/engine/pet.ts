@@ -73,7 +73,7 @@ export function setPetName(state: EngineState, name: string): void {
   }
 }
 
-export function interactionSpot(
+function interactionSpot(
   config: Config,
   itemId: string,
 ): { x: number; y: number } | null {
@@ -114,7 +114,7 @@ export function startPetInteraction(
   return true;
 }
 
-export function autonomousInteractionCandidates(state: EngineState, config: Config): string[] {
+function autonomousInteractionCandidates(state: EngineState, config: Config): string[] {
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
     const item = config.catalog.find((entry) => entry.id === id);
