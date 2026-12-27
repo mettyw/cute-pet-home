@@ -126,6 +126,26 @@ describe('wandering', () => {
     }
   });
 
+  it('picks targets within the floor bounds (never on the wall)', () => {
+    const state = grownState();
+    for (let i = 0; i < 30; i++) {
+      const target = petWanderTarget(state);
+      expect(target.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
+      expect(target.x).toBeLessThanOrEqual(ROOM_MAX_X);
+      expect(target.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
+      expect(target.y).toBeLessThanOrEqual(ROOM_MAX_Y);
+    }
+  });
+
+  it('uses floor bounds tighter than the old whole-room box', () => {
+    const state = grownState();
+    for (let i = 0; i < 30; i++) {
+      const target = petWanderTarget(state);
+      // The floor starts lower in the room than the old box top (y=40).
+      expect(target.y).toBeGreaterThan(40);
+    }
+  });
+
   it('moves toward a target without overshooting', () => {
     const state = grownState();
     state.petPosition = { x: 50, y: 60 };
@@ -133,6 +153,27 @@ describe('wandering', () => {
     expect(state.petPosition.x).toBe(54);
     movePetToward(state, { x: 60, y: 60 }, 10, 8);
     expect(state.petPosition.x).toBe(60);
+  });
+
+  it('clamps the pet to the floor bounds when the target is out of bounds', () => {
+    const state = grownState();
+    state.petPosition = { x: 50, y: 80 };
+    // Target is on the wall (y=20), well above the floor min y.
+    movePetToward(state, { x: 50, y: 20 }, 1000, 8);
+    expect(state.petPosition.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
+    expect(state.petPosition.y).toBeLessThanOrEqual(ROOM_MAX_Y);
+    expect(state.petPosition.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
+    expect(state.petPosition.x).toBeLessThanOrEqual(ROOM_MAX_X);
+  });
+
+  it('clamps a stale out-of-bounds save position into the floor area', () => {
+    const state = grownState();
+    // Simulate a stale save that placed the kitten on the wall (y=30).
+    state.petPosition = { x: 50, y: 30 };
+    // A small step toward an in-bounds target must snap the stale position up to the floor.
+    movePetToward(state, { x: 50, y: 80 }, 0.5, 8);
+    expect(state.petPosition.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
+    expect(state.petPosition.y).toBeLessThanOrEqual(ROOM_MAX_Y);
   });
 });
 

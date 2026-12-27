@@ -1,9 +1,14 @@
 import type { Config, EngineState } from './types';
 
-export const ROOM_MIN_X = 10;
-export const ROOM_MAX_X = 90;
-export const ROOM_MIN_Y = 40;
-export const ROOM_MAX_Y = 85;
+// Walkable floor bounds derived from public/assets/room.svg (viewBox 0 0 400 600).
+// The floor rect runs y=434–600 px → 72.33–100% room Y, full width x=0–400 px → 0–100%.
+// The bounds are for the kitten sprite's CENTER (the wrapper is anchored with
+// translate(-50%, -50%) and is 22% of the room wide), so they are inset by the
+// sprite's half-extent: the kitten stays fully on the floor artwork and on-screen.
+export const ROOM_MIN_X = 12;
+export const ROOM_MAX_X = 88;
+export const ROOM_MIN_Y = 78;
+export const ROOM_MAX_Y = 92;
 
 export function pickDefaultName(config: Config): string {
   const names = config.pet.defaultNames;
@@ -27,9 +32,13 @@ export function movePetToward(
   const distance = Math.hypot(dx, dy);
   if (distance === 0) return;
   const step = Math.min(distance, speed * seconds);
+  const nextX = state.petPosition.x + (dx / distance) * step;
+  const nextY = state.petPosition.y + (dy / distance) * step;
+  // Clamp to the walkable floor area so the kitten never wanders onto the wall,
+  // including when recovering from a stale save with an out-of-bounds position.
   state.petPosition = {
-    x: state.petPosition.x + (dx / distance) * step,
-    y: state.petPosition.y + (dy / distance) * step,
+    x: Math.min(Math.max(nextX, ROOM_MIN_X), ROOM_MAX_X),
+    y: Math.min(Math.max(nextY, ROOM_MIN_Y), ROOM_MAX_Y),
   };
 }
 
