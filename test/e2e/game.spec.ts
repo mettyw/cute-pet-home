@@ -851,6 +851,45 @@ test('touch dragging the room background pans the room', async ({ page }) => {
   expect(kittenBoxAfter!.x).toBeLessThan(kittenBoxBefore!.x);
 });
 
+test('touch dragging the room background pans the full drag distance on a phone', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const roomLayer = page.locator('.room');
+  const translateX = async (): Promise<number> => {
+    const transform = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+    const match = transform.match(/matrix\([^)]*,\s*([-0-9.]+),\s*0\)/);
+    return match ? Number(match[1]) : 0;
+  };
+  const before = await translateX();
+
+  // Real touch events: the browser must not claim the gesture for native
+  // scrolling, or it cancels the pointer after the first move and the pan
+  // stops after a few pixels.
+  const client = await context.newCDPSession(page);
+  const viewportBox = (await page.locator('#room').boundingBox())!;
+  const startX = viewportBox.x + viewportBox.width / 2;
+  const startY = viewportBox.y + viewportBox.height * 0.25;
+  const dragDistance = 200;
+
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: startX, y: startY, id: 1 }],
+  });
+  for (let step = 1; step <= 10; step++) {
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: startX + (dragDistance * step) / 10, y: startY, id: 1 }],
+    });
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+
+  // Dragging right translates the room layer left by the full drag distance.
+  expect(await translateX()).toBeCloseTo(before - dragDistance, 0);
+});
+
 test('mouse dragging the room background pans the room too', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';

@@ -112,6 +112,14 @@ textarea {
   container-type: size;
 }
 
+/* The room view pans by touch drag, so the browser must not claim the gesture
+   for native scrolling — otherwise it fires pointercancel after the first move
+   and the pan stops after a few pixels. Scoped to the room view: the shop and
+   closet dialogs render into #room too and keep their touch-scrollable lists. */
+#room:has(> .room) {
+  touch-action: none;
+}
+
 .room {
   position: absolute;
   left: 0;
