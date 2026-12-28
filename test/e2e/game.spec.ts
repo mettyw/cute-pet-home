@@ -1942,6 +1942,17 @@ test('room prompts appear as suggestion cards and mark completion', async ({ pag
   await expect(page.getByTestId('prompt-card-try-swing')).toBeHidden();
   await expect(page.getByTestId('prompt-card-try-swing-done')).toBeVisible();
 
+  // Dropping the pet on the wardrobe opens the closet and completes the wardrobe prompt.
+  await expect(page.getByTestId('prompt-card-visit-wardrobe')).toBeVisible();
+  await expect(page.getByTestId('prompt-card-visit-wardrobe')).toContainText('Besuche den Kleiderschrank!');
+  await page.getByTestId('pet').dispatchEvent('dragstart');
+  await page.getByTestId('placed-wardrobe').dispatchEvent('dragover');
+  await page.getByTestId('placed-wardrobe').dispatchEvent('drop');
+  await expect(page.getByTestId('closet-stage')).toBeVisible();
+  await page.getByTestId('leave-closet').click();
+  await expect(page.getByTestId('prompt-card-visit-wardrobe')).toBeHidden();
+  await expect(page.getByTestId('prompt-card-visit-wardrobe-done')).toBeVisible();
+
   // With every prompt done, closing the list leaves no unread dot.
   await page.getByTestId('toggle-prompts').click();
   await expect(page.getByTestId('tasks-badge')).toBeHidden();
