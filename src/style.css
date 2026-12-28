@@ -1010,7 +1010,10 @@ textarea {
   animation: happy-hop 0.4s ease-in-out 3;
 }
 
-.kitten-wrap[data-walking='true'] .kitten {
+/* Walk bob and facing flip target the shared layer so the sprite and every
+   accessory overlay move and mirror together. The mirror uses the independent
+   `scale` property so it composes with the animated `transform`. */
+.kitten-wrap[data-walking='true'] .kitten-layer {
   animation: walk-bob 0.5s ease-in-out infinite;
 }
 
@@ -1026,8 +1029,8 @@ textarea {
   animation: tail-wag 0.5s ease-in-out infinite;
 }
 
-.kitten-wrap[data-facing='left'] .kitten {
-  transform: scaleX(-1);
+.kitten-wrap[data-facing='left'] .kitten-layer {
+  scale: -1 1;
 }
 
 @keyframes walk-bob {

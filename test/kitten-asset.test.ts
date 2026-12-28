@@ -75,3 +75,27 @@ describe('kitten super-happy expression', () => {
     );
   });
 });
+
+describe('kitten walk and facing transforms', () => {
+  it('applies the walk cycle and left-facing mirror to the shared kitten layer', () => {
+    // The walk bob and facing flip target the shared layer that holds the
+    // sprite and every accessory overlay, so accessories follow automatically.
+    expect(styleCss).toMatch(
+      /\.kitten-wrap\[data-walking='true'\]\s+\.kitten-layer\s*\{[^}]*animation:\s*walk-bob/,
+    );
+    expect(styleCss).toMatch(
+      /\.kitten-wrap\[data-facing='left'\]\s+\.kitten-layer\s*\{[^}]*(scale:\s*-1\s+1|transform:\s*scaleX\(-1\))/,
+    );
+    // The sprite itself must not also carry the walk/facing transform, or the
+    // animation would be applied twice.
+    expect(styleCss).not.toMatch(/\.kitten-wrap\[data-walking='true'\]\s+\.kitten\s*\{/);
+    expect(styleCss).not.toMatch(/\.kitten-wrap\[data-facing='left'\]\s+\.kitten\s*\{/);
+    // The wrapper stays free for the reaction hop, trampoline bounce and sofa nap.
+    expect(styleCss).not.toMatch(
+      /\.kitten-wrap\[data-walking='true'\]\s*\{[^}]*(animation|transform)/,
+    );
+    expect(styleCss).not.toMatch(
+      /\.kitten-wrap\[data-facing='left'\]\s*\{[^}]*(animation|transform)/,
+    );
+  });
+});
