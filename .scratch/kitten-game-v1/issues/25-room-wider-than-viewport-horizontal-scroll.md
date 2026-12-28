@@ -4,17 +4,19 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Room SVG / layout made wider than the visible viewport (default room width is triple the current size)
-- [ ] Horizontal panning works via touch drag only (no mouse wheel, no scrollbar) to view the full room
-- [ ] HUD and action buttons remain accessible and do not scroll with the room content
-- [ ] Furniture, pet, and prompts stay positioned correctly within the wider room
-- [ ] Pet wander bounds and movement updated to the wider room area
-- [ ] Build and existing test suite pass with no regressions
+- [x] Room SVG / layout made wider than the visible viewport (default room width is triple the current size)
+- [x] Horizontal panning works via touch drag only (no mouse wheel, no scrollbar) to view the full room
+- [x] HUD and action buttons remain accessible and do not scroll with the room content
+- [x] Furniture, pet, and prompts stay positioned correctly within the wider room
+- [x] Pet wander bounds and movement updated to the wider room area
+- [x] Build and existing test suite pass with no regressions
 
 ## Comments
 
 - Update: since this ticket was written, the room gained a top action row (Play, Shop, Closet, todo-list toggle at the right edge), a cookie jar at the bottom left, a snack desire bubble, and mobile content scaled 25% larger. The wider room must keep all of these accessible and positioned correctly, and the walkable bounds (`ROOM_MIN_X`/`ROOM_MAX_X` in `src/engine/pet.ts`) must be widened together with the room art.
 
 - Update: panning is touch-drag only — no mouse wheel, no scrollbar. The default room width shall be triple the current size.
+
+Implemented: room.svg widened to viewBox 1200×600 (3× width); `.room` is a 300%-wide pan layer inside the fixed `#room` viewport, translated via touch-drag only (no wheel listener, no scrollbar); HUD, action row, tasks button, prompt cards, cookie jar and bottle stay fixed to the viewport; sprite/furniture sizes use `cqw` so they stay viewport-relative; walkable bounds widened to X 5–95; viewport starts centered on the room; `docs/layout-scheme.md` updated; asset test updated for the 1200-wide room; e2e tests for touch-drag panning and no-wheel/no-scrollbar.
