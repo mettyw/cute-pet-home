@@ -1,31 +1,15 @@
 {
   "startingCoins": 1,
-  "starterFurniture": [
-    "rug"
-  ],
+  "starterFurniture": ["rug"],
   "egg": {
-    "tapCountRange": [
-      6,
-      12
-    ]
+    "tapCountRange": [6, 12]
   },
   "baby": {
-    "durationRangeSeconds": [
-      90,
-      120
-    ],
-    "feedCountRange": [
-      2,
-      5
-    ]
+    "durationRangeSeconds": [90, 120],
+    "feedCountRange": [2, 5]
   },
   "memory": {
-    "toyIds": [
-      "ball",
-      "fish",
-      "star",
-      "heart"
-    ]
+    "toyIds": ["ball", "fish", "star", "heart"]
   },
   "cannon": {
     "gravity": 80,
@@ -34,18 +18,9 @@
     "maxAngle": 80,
     "minPower": 20,
     "maxPower": 100,
-    "cannonPosition": {
-      "x": 10,
-      "y": 85
-    },
-    "targetXRange": [
-      50,
-      85
-    ],
-    "targetYRange": [
-      25,
-      55
-    ],
+    "cannonPosition": { "x": 10, "y": 85 },
+    "targetXRange": [50, 85],
+    "targetYRange": [25, 55],
     "targetRadius": 6
   },
   "cookies": {
@@ -54,14 +29,7 @@
     "startingCookies": 3
   },
   "pet": {
-    "defaultNames": [
-      "Mimi",
-      "Luna",
-      "Momo",
-      "Pip",
-      "Coco",
-      "Nala"
-    ],
+    "defaultNames": ["Mimi", "Luna", "Momo", "Pip", "Coco", "Nala"],
     "wanderSpeed": 8,
     "reactionSeconds": 1.5,
     "interactionSeconds": 2,
@@ -84,10 +52,7 @@
       "id": "sofa",
       "kind": "room",
       "price": 2,
-      "position": {
-        "x": 74,
-        "y": 66
-      },
+      "position": { "x": 74, "y": 66 },
       "width": 40,
       "interaction": "nap"
     },
@@ -95,10 +60,7 @@
       "id": "trampoline",
       "kind": "room",
       "price": 3,
-      "position": {
-        "x": 32,
-        "y": 78
-      },
+      "position": { "x": 32, "y": 78 },
       "width": 37.5,
       "interaction": "bounce"
     },
@@ -106,50 +68,35 @@
       "id": "sunglasses-cool",
       "kind": "outfit",
       "price": 2,
-      "position": {
-        "x": 0,
-        "y": 0
-      },
+      "position": { "x": 0, "y": 0 },
       "interaction": null
     },
     {
       "id": "sunglasses-cute",
       "kind": "outfit",
       "price": 3,
-      "position": {
-        "x": 0,
-        "y": 0
-      },
+      "position": { "x": 0, "y": 0 },
       "interaction": null
     },
     {
       "id": "shoes",
       "kind": "outfit",
       "price": 1,
-      "position": {
-        "x": 0,
-        "y": 0
-      },
+      "position": { "x": 0, "y": 0 },
       "interaction": null
     },
     {
       "id": "hat-beanie",
       "kind": "outfit",
       "price": 3,
-      "position": {
-        "x": 0,
-        "y": 0
-      },
+      "position": { "x": 0, "y": 0 },
       "interaction": null
     },
     {
       "id": "scarf-cozy",
       "kind": "outfit",
       "price": 2,
-      "position": {
-        "x": 0,
-        "y": 0
-      },
+      "position": { "x": 0, "y": 0 },
       "interaction": null
     }
   ],
@@ -157,17 +104,13 @@
     {
       "id": "try-trampoline",
       "description": "Bounce on the trampoline!",
-      "requiresOwned": [
-        "trampoline"
-      ],
+      "requiresOwned": ["trampoline"],
       "requiresInteraction": "trampoline"
     },
     {
       "id": "cozy-corner",
       "description": "Make a cozy corner with a sofa.",
-      "requiresOwned": [
-        "sofa"
-      ],
+      "requiresOwned": ["sofa"],
       "requiresInteraction": null
     }
   ]
