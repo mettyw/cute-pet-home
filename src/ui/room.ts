@@ -98,7 +98,9 @@ export function renderRoom(
     bottle.className = 'bottle';
     bottle.dataset.testid = 'bottle';
     bottle.draggable = true;
-    room.appendChild(bottle);
+    // The bottle stays fixed to the viewport (it does not pan with the room)
+    // so it remains reachable for feeding the hatchling.
+    root.appendChild(bottle);
   }
 
   if (state.stage === 'grown') {
