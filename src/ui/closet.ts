@@ -6,11 +6,12 @@ type ClosetCategory = 'sunglasses' | 'hats' | 'scarfs' | 'shoes';
 
 const CLOSET_CATEGORIES: ClosetCategory[] = ['sunglasses', 'hats', 'scarfs', 'shoes'];
 
-function closetCategoryOf(itemId: string): ClosetCategory | null {
-  if (itemId.startsWith('sunglasses-')) return 'sunglasses';
-  if (itemId.startsWith('hat-')) return 'hats';
-  if (itemId.startsWith('scarf-')) return 'scarfs';
-  if (itemId === 'shoes' || itemId.startsWith('shoes-')) return 'shoes';
+function closetCategoryOf(itemId: string, category?: string): ClosetCategory | null {
+  const key = category ?? itemId;
+  if (key === 'sunglasses' || key.startsWith('sunglasses-')) return 'sunglasses';
+  if (key === 'hat' || key === 'hats' || key.startsWith('hat-')) return 'hats';
+  if (key === 'scarf' || key === 'scarfs' || key.startsWith('scarf-')) return 'scarfs';
+  if (key === 'shoes' || key.startsWith('shoes-')) return 'shoes';
   return null;
 }
 
@@ -129,7 +130,7 @@ export function renderCloset(
     } else {
       action.textContent = worn ? translate(language, 'takeOff') : translate(language, 'wear');
       action.addEventListener('click', () => {
-        equipOutfit(state, item.id);
+        equipOutfit(state, config, item.id);
         onLeave();
       });
     }
@@ -143,7 +144,7 @@ export function renderCloset(
     }
 
     const outfits = config.catalog.filter(
-      (item) => item.kind === 'outfit' && closetCategoryOf(item.id) === activeCategory,
+      (item) => item.kind === 'outfit' && closetCategoryOf(item.id, item.category) === activeCategory,
     );
     for (const item of outfits) {
       list.appendChild(renderItemCard(item));

@@ -32,13 +32,21 @@ export function buyCookies(state: EngineState, config: Config): boolean {
   return true;
 }
 
-export function equipOutfit(state: EngineState, id: string): boolean {
+export function equipOutfit(state: EngineState, config: Config, id: string): boolean {
   if (!state.ownedItems.includes(id)) return false;
   if (state.equippedOutfits.includes(id)) {
     state.equippedOutfits = state.equippedOutfits.filter((entry) => entry !== id);
-  } else {
-    state.equippedOutfits.push(id);
+    return true;
   }
+  // Wearing an accessory takes off any other equipped accessory in the same
+  // category (e.g. only one pair of sunglasses, one hat, one scarf at a time).
+  const category = catalogItem(config, id)?.category;
+  if (category) {
+    state.equippedOutfits = state.equippedOutfits.filter(
+      (entry) => catalogItem(config, entry)?.category !== category,
+    );
+  }
+  state.equippedOutfits.push(id);
   return true;
 }
 
