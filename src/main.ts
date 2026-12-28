@@ -246,6 +246,11 @@ async function main(): Promise<void> {
     }
   }
 
+  function toggleDebugMenu(): void {
+    debugVisible = !debugVisible;
+    render();
+  }
+
   window.addEventListener('keydown', (event) => {
     if (event.repeat) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -260,8 +265,7 @@ async function main(): Promise<void> {
     ) {
       return;
     }
-    debugVisible = !debugVisible;
-    render();
+    toggleDebugMenu();
   });
 
   function save(): void {

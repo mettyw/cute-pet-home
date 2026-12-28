@@ -48,6 +48,22 @@ async function startWithSave(
   await page.reload();
 }
 
+// Drag the room background with the mouse (upper wall area, clear of UI) to
+// pan the room horizontally. Returns the room layer's transform before/after.
+async function panRoomWithMouse(page: Page, dx = 100): Promise<{ before: string; after: string }> {
+  const roomLayer = page.locator('.room');
+  const before = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  const viewportBox = (await page.locator('#room').boundingBox())!;
+  const startX = viewportBox.x + viewportBox.width / 2;
+  const startY = viewportBox.y + viewportBox.height * 0.25;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + dx, startY, { steps: 5 });
+  await page.mouse.up();
+  const after = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  return { before, after };
+}
+
 test('fresh save shows the room with the starter egg', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
@@ -801,20 +817,13 @@ test('mouse dragging the room background pans the room too', async ({ page }) =>
     save.stage = 'grown';
   });
 
-  const roomLayer = page.locator('.room');
-  const transformBefore = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
-
-  // Drag the room background with the mouse (upper wall area, clear of UI).
-  const viewportBox = (await page.locator('#room').boundingBox())!;
-  const startX = viewportBox.x + viewportBox.width / 2;
-  const startY = viewportBox.y + viewportBox.height * 0.25;
-  await page.mouse.move(startX, startY);
-  await page.mouse.down();
-  await page.mouse.move(startX + 100, startY, { steps: 5 });
-  await page.mouse.up();
-
-  const transformAfter = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
-  expect(transformAfter).not.toBe(transformBefore);
+  const { before, after } = await panRoomWithMouse(page, 100);
+  // Dragging right translates the room layer left by the drag distance.
+  const translateX = (transform: string): number => {
+    const match = transform.match(/matrix\([^)]*,\s*([-0-9.]+),\s*0\)/);
+    return match ? Number(match[1]) : 0;
+  };
+  expect(translateX(after)).toBeCloseTo(translateX(before) - 100, 0);
 });
 
 test('the cookie jar stays fixed bottom-left while the room pans', async ({ page }) => {
@@ -834,13 +843,7 @@ test('the cookie jar stays fixed bottom-left while the room pans', async ({ page
   expect(topElement).toBe(true);
 
   // Pan the room with a mouse drag on the background.
-  const viewportBox = (await page.locator('#room').boundingBox())!;
-  const startX = viewportBox.x + viewportBox.width / 2;
-  const startY = viewportBox.y + viewportBox.height * 0.25;
-  await page.mouse.move(startX, startY);
-  await page.mouse.down();
-  await page.mouse.move(startX + 100, startY, { steps: 5 });
-  await page.mouse.up();
+  await panRoomWithMouse(page, 100);
 
   // The jar did not move with the room.
   const jarAfter = (await jar.boundingBox())!;
