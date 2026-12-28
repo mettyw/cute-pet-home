@@ -57,6 +57,7 @@ const translations = {
     languageEnglish: 'Englisch',
     promptTryTrampoline: 'Hüpfe auf dem Trampolin!',
     promptCozyCorner: 'Gestalte eine gemütliche Ecke mit einem Sofa.',
+    promptTrySwing: 'Schaukel auf der Schaukel!',
     promptGeneric: 'Versuche eine neue Aktivität!',
     debugTitle: 'Debug',
     debugAddCoins: '+5 Münzen',
@@ -115,6 +116,7 @@ const translations = {
     languageEnglish: 'English',
     promptTryTrampoline: 'Bounce on the trampoline!',
     promptCozyCorner: 'Make a cozy corner with a sofa.',
+    promptTrySwing: 'Try the swing!',
     promptGeneric: 'Try a new room activity!',
     debugTitle: 'Debug',
     debugAddCoins: '+5 coins',
@@ -145,6 +147,7 @@ const itemNames: Record<Language, Record<string, string>> = {
   de: {
     sofa: 'Sofa',
     trampoline: 'Trampolin',
+    swing: 'Schaukel',
     'sunglasses-cool': 'Coole Sonnenbrille',
     'sunglasses-cute': 'Süße Sonnenbrille',
     'hat-beanie': 'Bunte Mütze',
@@ -156,6 +159,7 @@ const itemNames: Record<Language, Record<string, string>> = {
   en: {
     sofa: 'Sofa',
     trampoline: 'Trampoline',
+    swing: 'Swing',
     'sunglasses-cool': 'Cool sunglasses',
     'sunglasses-cute': 'Cute sunglasses',
     'hat-beanie': 'Colorful beanie',
