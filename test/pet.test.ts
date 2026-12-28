@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createEngine, tick } from '../src/engine/engine';
+import { createEngine, tick, toSave } from '../src/engine/engine';
 import { buyCookies } from '../src/engine/shop';
 import {
   endPetInteractionIfDue,
@@ -27,6 +27,7 @@ import {
   ROOM_MIN_Y,
 } from '../src/engine/pet';
 import type { Config, EngineState } from '../src/engine/types';
+import { pet } from './helpers';
 
 const config: Config = {
   startingCoins: 1,
@@ -116,14 +117,14 @@ const config: Config = {
 
 function grownState(): EngineState {
   const state = createEngine(config, null);
-  state.stage = 'grown';
+  pet(state).stage = 'grown';
   return state;
 }
 
 describe('default name', () => {
   it('picks a name from the configured list', () => {
     for (let i = 0; i < 20; i++) {
-      expect(config.pets.list[0].defaultNames).toContain(pickDefaultName(config, createEngine(config, null)));
+      expect(config.pets.list[0].defaultNames).toContain(pickDefaultName(config, pet(createEngine(config, null))));
     }
   });
 });
@@ -131,53 +132,28 @@ describe('default name', () => {
 describe('naming', () => {
   it('sets a nickname', () => {
     const state = grownState();
-    setPetName(state, '  Snowball  ');
-    expect(state.petName).toBe('Snowball');
+    setPetName(pet(state), '  Snowball  ');
+    expect(pet(state).name).toBe('Snowball');
   });
 
   it('rejects empty names', () => {
     const state = grownState();
-    state.petName = 'Mimi';
-    setPetName(state, '   ');
-    expect(state.petName).toBe('Mimi');
+    pet(state).name = 'Mimi';
+    setPetName(pet(state), '   ');
+    expect(pet(state).name).toBe('Mimi');
   });
 
   it('caps very long names', () => {
     const state = grownState();
-    setPetName(state, 'a'.repeat(50));
-    expect(state.petName).toHaveLength(20);
+    setPetName(pet(state), 'a'.repeat(50));
+    expect(pet(state).name).toHaveLength(20);
   });
 
   it('round-trips the name through a save', () => {
     const state = grownState();
-    setPetName(state, 'Pip');
-    const restored = createEngine(config, {
-      ...{
-        version: 3,
-        petId: 'kitten',
-        stage: state.stage,
-        coins: state.coins,
-        eggElapsedSeconds: 0,
-        eggTapsDone: 0,
-        eggDurationSeconds: 30,
-        eggTapTarget: 6,
-        lastTapAtSeconds: -1,
-        babyElapsedSeconds: 0,
-        babyDurationSeconds: 90,
-        babyFeedTarget: 2,
-        babyFeedsDone: 2,
-        babyPromptDue: false,
-        petName: state.petName,
-        petPosition: state.petPosition,
-        cookies: 3,
-        equippedOutfits: [],
-        ownedItems: [],
-        placedFurniture: state.placedFurniture,
-        completedPrompts: [],
-        interactedItems: [],
-      },
-    });
-    expect(restored.petName).toBe('Pip');
+    setPetName(pet(state), 'Pip');
+    const restored = createEngine(config, toSave(state));
+    expect(pet(restored).name).toBe('Pip');
   });
 });
 
@@ -215,68 +191,68 @@ describe('wandering', () => {
 
   it('moves toward a target without overshooting', () => {
     const state = grownState();
-    state.petPosition = { x: 50, y: 60 };
-    movePetToward(state, { x: 60, y: 60 }, 0.5, 8);
-    expect(state.petPosition.x).toBe(54);
-    movePetToward(state, { x: 60, y: 60 }, 10, 8);
-    expect(state.petPosition.x).toBe(60);
+    pet(state).position = { x: 50, y: 60 };
+    movePetToward(pet(state), { x: 60, y: 60 }, 0.5, 8);
+    expect(pet(state).position.x).toBe(54);
+    movePetToward(pet(state), { x: 60, y: 60 }, 10, 8);
+    expect(pet(state).position.x).toBe(60);
   });
 
   it('clamps the pet to the floor bounds when the target is out of bounds', () => {
     const state = grownState();
-    state.petPosition = { x: 50, y: 80 };
+    pet(state).position = { x: 50, y: 80 };
     // Target is on the wall (y=20), well above the floor min y.
-    movePetToward(state, { x: 50, y: 20 }, 1000, 8);
-    expect(state.petPosition.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
-    expect(state.petPosition.y).toBeLessThanOrEqual(ROOM_MAX_Y);
-    expect(state.petPosition.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
-    expect(state.petPosition.x).toBeLessThanOrEqual(ROOM_MAX_X);
+    movePetToward(pet(state), { x: 50, y: 20 }, 1000, 8);
+    expect(pet(state).position.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
+    expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
+    expect(pet(state).position.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
+    expect(pet(state).position.x).toBeLessThanOrEqual(ROOM_MAX_X);
   });
 
   it('clamps a stale out-of-bounds save position into the floor area', () => {
     const state = grownState();
     // Simulate a stale save that placed the kitten on the wall (y=30).
-    state.petPosition = { x: 50, y: 30 };
+    pet(state).position = { x: 50, y: 30 };
     // A small step toward an in-bounds target must snap the stale position up to the floor.
-    movePetToward(state, { x: 50, y: 80 }, 0.5, 8);
-    expect(state.petPosition.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
-    expect(state.petPosition.y).toBeLessThanOrEqual(ROOM_MAX_Y);
+    movePetToward(pet(state), { x: 50, y: 80 }, 0.5, 8);
+    expect(pet(state).position.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
+    expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
   });
 
   it('lets a drag place the pet anywhere, ignoring the floor bounds', () => {
     const state = grownState();
     // Dropped on the sofa, which sits above the walkable floor (y=66 < ROOM_MIN_Y).
-    dragPetTo(state, 74, 66);
-    expect(state.petPosition).toEqual({ x: 74, y: 66 });
+    dragPetTo(pet(state), 74, 66);
+    expect(pet(state).position).toEqual({ x: 74, y: 66 });
     // Even the wall is allowed while dragging.
-    dragPetTo(state, 50, 20);
-    expect(state.petPosition).toEqual({ x: 50, y: 20 });
+    dragPetTo(pet(state), 50, 20);
+    expect(pet(state).position).toEqual({ x: 50, y: 20 });
   });
 
   it('brings the pet back inside the floor bounds when it starts wandering again', () => {
     const state = grownState();
-    dragPetTo(state, 74, 66);
+    dragPetTo(pet(state), 74, 66);
     // The first wander step clamps the out-of-bounds position into the floor.
-    movePetToward(state, { x: 74, y: 80 }, 0.5, 8);
-    expect(state.petPosition.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
-    expect(state.petPosition.y).toBeLessThanOrEqual(ROOM_MAX_Y);
-    expect(state.petPosition.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
-    expect(state.petPosition.x).toBeLessThanOrEqual(ROOM_MAX_X);
+    movePetToward(pet(state), { x: 74, y: 80 }, 0.5, 8);
+    expect(pet(state).position.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
+    expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
+    expect(pet(state).position.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
+    expect(pet(state).position.x).toBeLessThanOrEqual(ROOM_MAX_X);
   });
 });
 
 describe('playful reaction', () => {
   it('reacts for the configured duration when tapped', () => {
     const state = grownState();
-    petReaction(state, config, 10);
-    expect(isPetReacting(state, 10.5)).toBe(true);
-    expect(isPetReacting(state, 12)).toBe(false);
+    petReaction(pet(state), config, 10);
+    expect(isPetReacting(pet(state), 10.5)).toBe(true);
+    expect(isPetReacting(pet(state), 12)).toBe(false);
   });
 
   it('does not react outside the grown stage', () => {
     const state = createEngine(config, null);
-    petReaction(state, config, 10);
-    expect(isPetReacting(state, 10.1)).toBe(false);
+    petReaction(pet(state), config, 10);
+    expect(isPetReacting(pet(state), 10.1)).toBe(false);
   });
 });
 
@@ -284,7 +260,7 @@ describe('grown stage', () => {
   it('is terminal with no further timers', () => {
     const state = grownState();
     tick(state, 10000);
-    expect(state.stage).toBe('grown');
+    expect(pet(state).stage).toBe('grown');
   });
 });
 
@@ -298,46 +274,46 @@ describe('item interactions', () => {
 
   it('starts an interaction when the kitten is dragged onto a placed item', () => {
     const state = grownWithSofa();
-    expect(startPetInteraction(state, config, 'sofa', 10)).toBe(true);
-    expect(state.petInteraction?.item).toBe('sofa');
-    expect(state.petPosition).toEqual({ x: 74, y: 58 });
-    expect(isPetInteracting(state, 10.5)).toBe(true);
+    expect(startPetInteraction(state, pet(state), config, 'sofa', 10)).toBe(true);
+    expect(pet(state).interaction?.item).toBe('sofa');
+    expect(pet(state).position).toEqual({ x: 74, y: 58 });
+    expect(isPetInteracting(pet(state), 10.5)).toBe(true);
   });
 
   it('ends after a short window and wandering resumes', () => {
     const state = grownWithSofa();
-    startPetInteraction(state, config, 'sofa', 10);
-    const interactionPosition = { ...state.petPosition };
-    expect(endPetInteractionIfDue(state, 12.1)).toBe(true);
-    expect(state.petInteraction).toBeNull();
-    expect(state.petPosition).toEqual(interactionPosition);
-    expect(isPetInteracting(state, 12.1)).toBe(false);
+    startPetInteraction(state, pet(state), config, 'sofa', 10);
+    const interactionPosition = { ...pet(state).position };
+    expect(endPetInteractionIfDue(pet(state), 12.1)).toBe(true);
+    expect(pet(state).interaction).toBeNull();
+    expect(pet(state).position).toEqual(interactionPosition);
+    expect(isPetInteracting(pet(state), 12.1)).toBe(false);
   });
 
   it('refuses interactions with unplaced or unknown items', () => {
     const state = grownState();
-    expect(startPetInteraction(state, config, 'sofa', 10)).toBe(false);
-    expect(startPetInteraction(state, config, 'unicorn', 10)).toBe(false);
+    expect(startPetInteraction(state, pet(state), config, 'sofa', 10)).toBe(false);
+    expect(startPetInteraction(state, pet(state), config, 'unicorn', 10)).toBe(false);
   });
 
   it('refuses interactions outside the grown stage', () => {
     const state = createEngine(config, null);
     state.ownedItems.push('sofa');
     state.placedFurniture.push('sofa');
-    expect(startPetInteraction(state, config, 'sofa', 10)).toBe(false);
+    expect(startPetInteraction(state, pet(state), config, 'sofa', 10)).toBe(false);
   });
 
   it('refuses interactions with an item that was not purchased', () => {
     const state = grownState();
     state.placedFurniture.push('sofa');
-    expect(startPetInteraction(state, config, 'sofa', 10)).toBe(false);
+    expect(startPetInteraction(state, pet(state), config, 'sofa', 10)).toBe(false);
   });
 
   it('is repeatable with no cooldown or cost', () => {
     const state = grownWithSofa();
     for (let i = 0; i < 3; i++) {
-      expect(startPetInteraction(state, config, 'sofa', 10 + i * 5)).toBe(true);
-      endPetInteractionIfDue(state, 12 + i * 5);
+      expect(startPetInteraction(state, pet(state), config, 'sofa', 10 + i * 5)).toBe(true);
+      endPetInteractionIfDue(pet(state), 12 + i * 5);
     }
     expect(state.coins).toBe(config.startingCoins);
   });
@@ -351,7 +327,7 @@ describe('item interaction duration from config', () => {
 
   function longGrownState(): EngineState {
     const state = createEngine(longConfig, null);
-    state.stage = 'grown';
+    pet(state).stage = 'grown';
     state.ownedItems.push('sofa');
     state.placedFurniture.push('sofa');
     return state;
@@ -359,17 +335,17 @@ describe('item interaction duration from config', () => {
 
   it('keeps the interaction active for the configured duration', () => {
     const state = longGrownState();
-    startPetInteraction(state, longConfig, 'sofa', 10);
-    expect(isPetInteracting(state, 13)).toBe(true);
-    expect(endPetInteractionIfDue(state, 15)).toBe(true);
-    expect(isPetInteracting(state, 15)).toBe(false);
+    startPetInteraction(state, pet(state), longConfig, 'sofa', 10);
+    expect(isPetInteracting(pet(state), 13)).toBe(true);
+    expect(endPetInteractionIfDue(pet(state), 15)).toBe(true);
+    expect(isPetInteracting(pet(state), 15)).toBe(false);
   });
 
   it('ends the interaction when the configured window elapses', () => {
     const state = longGrownState();
-    startPetInteraction(state, longConfig, 'sofa', 10);
-    expect(endPetInteractionIfDue(state, 14.9)).toBe(false);
-    expect(endPetInteractionIfDue(state, 15)).toBe(true);
+    startPetInteraction(state, pet(state), longConfig, 'sofa', 10);
+    expect(endPetInteractionIfDue(pet(state), 14.9)).toBe(false);
+    expect(endPetInteractionIfDue(pet(state), 15)).toBe(true);
   });
 });
 
@@ -385,7 +361,7 @@ describe('autonomous item use', () => {
     const state = grownWithOwnedSofa();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      expect(pickAutonomousInteraction(state, config)).toBe('sofa');
+      expect(pickAutonomousInteraction(state, pet(state), config)).toBe('sofa');
     } finally {
       random.mockRestore();
     }
@@ -395,7 +371,7 @@ describe('autonomous item use', () => {
     const state = grownWithOwnedSofa();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
     try {
-      expect(pickAutonomousInteraction(state, config)).toBeNull();
+      expect(pickAutonomousInteraction(state, pet(state), config)).toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -405,7 +381,7 @@ describe('autonomous item use', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      expect(pickAutonomousInteraction(state, config)).toBeNull();
+      expect(pickAutonomousInteraction(state, pet(state), config)).toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -416,7 +392,7 @@ describe('autonomous item use', () => {
     state.placedFurniture.push('sofa');
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      expect(pickAutonomousInteraction(state, config)).toBeNull();
+      expect(pickAutonomousInteraction(state, pet(state), config)).toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -424,10 +400,10 @@ describe('autonomous item use', () => {
 
   it('picks nothing while the kitten is already interacting', () => {
     const state = grownWithOwnedSofa();
-    startPetInteraction(state, config, 'sofa', 10);
+    startPetInteraction(state, pet(state), config, 'sofa', 10);
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      expect(pickAutonomousInteraction(state, config)).toBeNull();
+      expect(pickAutonomousInteraction(state, pet(state), config)).toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -439,7 +415,7 @@ describe('autonomous item use', () => {
     state.placedFurniture.push('sofa');
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      expect(pickAutonomousInteraction(state, config)).toBeNull();
+      expect(pickAutonomousInteraction(state, pet(state), config)).toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -453,7 +429,7 @@ describe('autonomous item use', () => {
     const state = grownWithOwnedSofa();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      expect(pickAutonomousInteraction(state, neverConfig)).toBeNull();
+      expect(pickAutonomousInteraction(state, pet(state), neverConfig)).toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -464,17 +440,17 @@ describe('autonomous item use', () => {
     const coinsBefore = state.coins;
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      const picked = pickAutonomousInteraction(state, config);
+      const picked = pickAutonomousInteraction(state, pet(state), config);
       expect(picked).toBe('sofa');
-      expect(startPetInteraction(state, config, picked!, 10)).toBe(true);
+      expect(startPetInteraction(state, pet(state), config, picked!, 10)).toBe(true);
     } finally {
       random.mockRestore();
     }
-    expect(state.petInteraction?.item).toBe('sofa');
-    expect(state.petPosition).toEqual({ x: 74, y: 58 });
-    expect(isPetInteracting(state, 10.5)).toBe(true);
-    expect(endPetInteractionIfDue(state, 12.1)).toBe(true);
-    expect(state.petInteraction).toBeNull();
+    expect(pet(state).interaction?.item).toBe('sofa');
+    expect(pet(state).position).toEqual({ x: 74, y: 58 });
+    expect(isPetInteracting(pet(state), 10.5)).toBe(true);
+    expect(endPetInteractionIfDue(pet(state), 12.1)).toBe(true);
+    expect(pet(state).interaction).toBeNull();
     expect(state.coins).toBe(coinsBefore);
   });
 });
@@ -482,54 +458,54 @@ describe('autonomous item use', () => {
 describe('facial expressions', () => {
   it('starts neutral', () => {
     const state = grownState();
-    expect(state.petExpression).toBe('neutral');
+    expect(pet(state).expression).toBe('neutral');
   });
 
   it('does not change expression during the cooldown', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetExpression(state, config, 1);
+      updatePetExpression(pet(state), config, 1);
     } finally {
       random.mockRestore();
     }
-    expect(state.petExpression).toBe('neutral');
+    expect(pet(state).expression).toBe('neutral');
   });
 
   it('switches to happy after the cooldown when the happy chance is met', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetExpression(state, config, config.pet.expressionCooldownSeconds);
+      updatePetExpression(pet(state), config, config.pet.expressionCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(state.petExpression).toBe('happy');
+    expect(pet(state).expression).toBe('happy');
   });
 
   it('stays neutral after the cooldown when the happy chance is missed', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
     try {
-      updatePetExpression(state, config, config.pet.expressionCooldownSeconds);
+      updatePetExpression(pet(state), config, config.pet.expressionCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(state.petExpression).toBe('neutral');
+    expect(pet(state).expression).toBe('neutral');
   });
 
   it('waits another cooldown before the next change', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetExpression(state, config, config.pet.expressionCooldownSeconds);
-      expect(state.petExpression).toBe('happy');
+      updatePetExpression(pet(state), config, config.pet.expressionCooldownSeconds);
+      expect(pet(state).expression).toBe('happy');
       // Immediately after the change the cooldown blocks another switch.
-      updatePetExpression(state, config, config.pet.expressionCooldownSeconds + 1);
-      expect(state.petExpression).toBe('happy');
+      updatePetExpression(pet(state), config, config.pet.expressionCooldownSeconds + 1);
+      expect(pet(state).expression).toBe('happy');
       // After the cooldown elapses, the next roll happens.
-      updatePetExpression(state, config, config.pet.expressionCooldownSeconds * 2);
-      expect(state.petExpression).toBe('happy');
+      updatePetExpression(pet(state), config, config.pet.expressionCooldownSeconds * 2);
+      expect(pet(state).expression).toBe('happy');
     } finally {
       random.mockRestore();
     }
@@ -541,66 +517,66 @@ describe('facial expressions', () => {
 
   it('shows very happy right after a tap', () => {
     const state = grownState();
-    petReaction(state, config, 10);
-    expect(state.petExpression).toBe('very-happy');
+    petReaction(pet(state), config, 10);
+    expect(pet(state).expression).toBe('very-happy');
   });
 
   it('shows very happy right after playing with an item', () => {
     const state = grownState();
     state.ownedItems.push('sofa');
     state.placedFurniture.push('sofa');
-    startPetInteraction(state, config, 'sofa', 10);
-    expect(state.petExpression).toBe('very-happy');
+    startPetInteraction(state, pet(state), config, 'sofa', 10);
+    expect(pet(state).expression).toBe('very-happy');
   });
 
   it('returns to neutral after the very happy window and respects the cooldown', () => {
     const state = grownState();
-    showVeryHappy(state, config, 10);
-    expect(state.petExpression).toBe('very-happy');
-    updatePetExpression(state, config, 10 + config.pet.veryHappySeconds - 0.1);
-    expect(state.petExpression).toBe('very-happy');
-    updatePetExpression(state, config, 10 + config.pet.veryHappySeconds);
-    expect(state.petExpression).toBe('neutral');
+    showVeryHappy(pet(state), config, 10);
+    expect(pet(state).expression).toBe('very-happy');
+    updatePetExpression(pet(state), config, 10 + config.pet.veryHappySeconds - 0.1);
+    expect(pet(state).expression).toBe('very-happy');
+    updatePetExpression(pet(state), config, 10 + config.pet.veryHappySeconds);
+    expect(pet(state).expression).toBe('neutral');
     // Cooldown still blocks a random switch right after very happy ends.
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetExpression(state, config, 10 + config.pet.veryHappySeconds + 0.5);
+      updatePetExpression(pet(state), config, 10 + config.pet.veryHappySeconds + 0.5);
     } finally {
       random.mockRestore();
     }
-    expect(state.petExpression).toBe('neutral');
+    expect(pet(state).expression).toBe('neutral');
   });
 
   it('does not show expressions outside the grown stage', () => {
     const state = createEngine(config, null);
-    showVeryHappy(state, config, 10);
-    expect(state.petExpression).toBe('neutral');
+    showVeryHappy(pet(state), config, 10);
+    expect(pet(state).expression).toBe('neutral');
   });
 });
 
 describe('snack craving', () => {
   it('starts without a craving and waits for the cooldown', () => {
     const state = grownState();
-    expect(state.petDesire).toBeNull();
+    expect(pet(state).desire).toBeNull();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds - 1);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds - 1);
     } finally {
       random.mockRestore();
     }
-    expect(state.petDesire).toBeNull();
+    expect(pet(state).desire).toBeNull();
   });
 
   it('starts a time-boxed craving when the chance is met', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(state.petDesire).toEqual({ kind: 'snack' });
-    expect(state.petDesireUntil).toBe(
+    expect(pet(state).desire).toEqual({ kind: 'snack' });
+    expect(pet(state).desireUntil).toBe(
       config.pet.snackCravingCooldownSeconds + config.pet.snackCravingSeconds,
     );
   });
@@ -609,14 +585,14 @@ describe('snack craving', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
-      const until = state.petDesireUntil;
-      updatePetDesire(state, config, until - 0.1);
-      expect(state.petDesire).toEqual({ kind: 'snack' });
-      updatePetDesire(state, config, until);
-      expect(state.petDesire).toBeNull();
-      updatePetDesire(state, config, until + 1);
-      expect(state.petDesire).toBeNull();
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
+      const until = pet(state).desireUntil;
+      updatePetDesire(state, pet(state), config, until - 0.1);
+      expect(pet(state).desire).toEqual({ kind: 'snack' });
+      updatePetDesire(state, pet(state), config, until);
+      expect(pet(state).desire).toBeNull();
+      updatePetDesire(state, pet(state), config, until + 1);
+      expect(pet(state).desire).toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -626,68 +602,68 @@ describe('snack craving', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(state.petDesire).toBeNull();
+    expect(pet(state).desire).toBeNull();
   });
 
   it('feeding a snack satisfies the craving and makes the pet super happy', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(feedSnack(state, config, 30)).toBe(true);
-    expect(state.petDesire).toBeNull();
-    expect(state.petExpression).toBe('super-happy');
-    expect(state.petExpressionUntil).toBe(30 + config.pet.superHappySeconds);
+    expect(feedSnack(state, pet(state), config, 30)).toBe(true);
+    expect(pet(state).desire).toBeNull();
+    expect(pet(state).expression).toBe('super-happy');
+    expect(pet(state).expressionUntil).toBe(30 + config.pet.superHappySeconds);
   });
 
   it('eats a snack without a craving and only becomes happy', () => {
     const state = grownState();
-    expect(feedSnack(state, config, 30)).toBe(true);
-    expect(state.petDesire).toBeNull();
-    expect(state.petExpression).toBe('happy');
-    expect(state.petExpressionUntil).toBe(30 + config.pet.veryHappySeconds);
+    expect(feedSnack(state, pet(state), config, 30)).toBe(true);
+    expect(pet(state).desire).toBeNull();
+    expect(pet(state).expression).toBe('happy');
+    expect(pet(state).expressionUntil).toBe(30 + config.pet.veryHappySeconds);
   });
 
   it('starts an eating animation that ends after the configured time', () => {
     const state = grownState();
-    feedSnack(state, config, 30);
-    expect(state.petEating).toBe(true);
-    expect(state.petEatingUntil).toBe(30 + config.pet.eatingSeconds);
-    expect(endPetEatingIfDue(state, 30 + config.pet.eatingSeconds - 0.1)).toBe(false);
-    expect(state.petEating).toBe(true);
-    expect(endPetEatingIfDue(state, 30 + config.pet.eatingSeconds)).toBe(true);
-    expect(state.petEating).toBe(false);
+    feedSnack(state, pet(state), config, 30);
+    expect(pet(state).eating).toBe(true);
+    expect(pet(state).eatingUntil).toBe(30 + config.pet.eatingSeconds);
+    expect(endPetEatingIfDue(pet(state), 30 + config.pet.eatingSeconds - 0.1)).toBe(false);
+    expect(pet(state).eating).toBe(true);
+    expect(endPetEatingIfDue(pet(state), 30 + config.pet.eatingSeconds)).toBe(true);
+    expect(pet(state).eating).toBe(false);
   });
 
   it('does not crave snacks outside the grown stage', () => {
     const state = createEngine(config, null);
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, 100);
+      updatePetDesire(state, pet(state), config, 100);
     } finally {
       random.mockRestore();
     }
-    expect(state.petDesire).toBeNull();
-    expect(feedSnack(state, config, 100)).toBe(false);
+    expect(pet(state).desire).toBeNull();
+    expect(feedSnack(state, pet(state), config, 100)).toBe(false);
   });
 
   it('stays neutral while the pet has a desire', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
-      expect(state.petDesire).toEqual({ kind: 'snack' });
-      expect(state.petExpression).toBe('neutral');
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
+      expect(pet(state).desire).toEqual({ kind: 'snack' });
+      expect(pet(state).expression).toBe('neutral');
       // Even when the happy roll would succeed, a craving keeps it neutral.
-      updatePetExpression(state, config, config.pet.snackCravingCooldownSeconds + 100);
-      expect(state.petExpression).toBe('neutral');
+      updatePetExpression(pet(state), config, config.pet.snackCravingCooldownSeconds + 100);
+      expect(pet(state).expression).toBe('neutral');
     } finally {
       random.mockRestore();
     }
@@ -695,12 +671,12 @@ describe('snack craving', () => {
 
   it('returns from super happy to neutral after its window', () => {
     const state = grownState();
-    showSuperHappy(state, config, 10);
-    expect(state.petExpression).toBe('super-happy');
-    updatePetExpression(state, config, 10 + config.pet.superHappySeconds - 0.1);
-    expect(state.petExpression).toBe('super-happy');
-    updatePetExpression(state, config, 10 + config.pet.superHappySeconds);
-    expect(state.petExpression).toBe('neutral');
+    showSuperHappy(pet(state), config, 10);
+    expect(pet(state).expression).toBe('super-happy');
+    updatePetExpression(pet(state), config, 10 + config.pet.superHappySeconds - 0.1);
+    expect(pet(state).expression).toBe('super-happy');
+    updatePetExpression(pet(state), config, 10 + config.pet.superHappySeconds);
+    expect(pet(state).expression).toBe('neutral');
   });
 });
 
@@ -709,20 +685,20 @@ describe('extended happy and desireless period after fulfillment', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
-      expect(state.petDesire).toEqual({ kind: 'snack' });
-      expect(feedSnack(state, config, 30)).toBe(true);
-      expect(state.petExpression).toBe('super-happy');
-      expect(state.petExpressionUntil).toBe(30 + config.pet.superHappySeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
+      expect(pet(state).desire).toEqual({ kind: 'snack' });
+      expect(feedSnack(state, pet(state), config, 30)).toBe(true);
+      expect(pet(state).expression).toBe('super-happy');
+      expect(pet(state).expressionUntil).toBe(30 + config.pet.superHappySeconds);
       // Still super happy just before the window ends.
-      updatePetExpression(state, config, 30 + config.pet.superHappySeconds - 0.1);
-      expect(state.petExpression).toBe('super-happy');
+      updatePetExpression(pet(state), config, 30 + config.pet.superHappySeconds - 0.1);
+      expect(pet(state).expression).toBe('super-happy');
       // Back to neutral once the super-happy window elapses.
-      updatePetExpression(state, config, 30 + config.pet.superHappySeconds);
-      expect(state.petExpression).toBe('neutral');
+      updatePetExpression(pet(state), config, 30 + config.pet.superHappySeconds);
+      expect(pet(state).expression).toBe('neutral');
       // No new desire appears while the post-fulfillment cooldown is active.
-      updatePetDesire(state, config, 30 + config.pet.snackCravingCooldownSeconds - 0.1);
-      expect(state.petDesire).toBeNull();
+      updatePetDesire(state, pet(state), config, 30 + config.pet.snackCravingCooldownSeconds - 0.1);
+      expect(pet(state).desire).toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -732,14 +708,14 @@ describe('extended happy and desireless period after fulfillment', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
-      expect(feedSnack(state, config, 30)).toBe(true);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
+      expect(feedSnack(state, pet(state), config, 30)).toBe(true);
       // Cooldown not yet elapsed: no desire.
-      updatePetDesire(state, config, 30 + config.pet.snackCravingCooldownSeconds - 0.1);
-      expect(state.petDesire).toBeNull();
+      updatePetDesire(state, pet(state), config, 30 + config.pet.snackCravingCooldownSeconds - 0.1);
+      expect(pet(state).desire).toBeNull();
       // Cooldown elapsed: a new craving starts.
-      updatePetDesire(state, config, 30 + config.pet.snackCravingCooldownSeconds);
-      expect(state.petDesire).toEqual({ kind: 'snack' });
+      updatePetDesire(state, pet(state), config, 30 + config.pet.snackCravingCooldownSeconds);
+      expect(pet(state).desire).toEqual({ kind: 'snack' });
     } finally {
       random.mockRestore();
     }
@@ -751,18 +727,18 @@ describe('extended happy and desireless period after fulfillment', () => {
     state.placedFurniture.push('sofa');
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
-      expect(state.petDesire).toEqual({ kind: 'item', itemId: 'sofa' });
-      expect(satisfyItemDesire(state, config, 'sofa', 30)).toBe(true);
-      expect(state.petExpression).toBe('super-happy');
-      expect(state.petExpressionUntil).toBe(30 + config.pet.superHappySeconds);
-      updatePetExpression(state, config, 30 + config.pet.superHappySeconds - 0.1);
-      expect(state.petExpression).toBe('super-happy');
-      updatePetExpression(state, config, 30 + config.pet.superHappySeconds);
-      expect(state.petExpression).toBe('neutral');
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
+      expect(pet(state).desire).toEqual({ kind: 'item', itemId: 'sofa' });
+      expect(satisfyItemDesire(pet(state), config, 'sofa', 30)).toBe(true);
+      expect(pet(state).expression).toBe('super-happy');
+      expect(pet(state).expressionUntil).toBe(30 + config.pet.superHappySeconds);
+      updatePetExpression(pet(state), config, 30 + config.pet.superHappySeconds - 0.1);
+      expect(pet(state).expression).toBe('super-happy');
+      updatePetExpression(pet(state), config, 30 + config.pet.superHappySeconds);
+      expect(pet(state).expression).toBe('neutral');
       // No new desire while the post-fulfillment cooldown is active.
-      updatePetDesire(state, config, 30 + config.pet.itemDesireCooldownSeconds - 0.1);
-      expect(state.petDesire).toBeNull();
+      updatePetDesire(state, pet(state), config, 30 + config.pet.itemDesireCooldownSeconds - 0.1);
+      expect(pet(state).desire).toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -774,14 +750,14 @@ describe('extended happy and desireless period after fulfillment', () => {
     state.placedFurniture.push('sofa');
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
-      expect(satisfyItemDesire(state, config, 'sofa', 30)).toBe(true);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
+      expect(satisfyItemDesire(pet(state), config, 'sofa', 30)).toBe(true);
       // Cooldown not yet elapsed: no desire.
-      updatePetDesire(state, config, 30 + config.pet.itemDesireCooldownSeconds - 0.1);
-      expect(state.petDesire).toBeNull();
+      updatePetDesire(state, pet(state), config, 30 + config.pet.itemDesireCooldownSeconds - 0.1);
+      expect(pet(state).desire).toBeNull();
       // Cooldown elapsed: a new desire starts.
-      updatePetDesire(state, config, 30 + config.pet.itemDesireCooldownSeconds);
-      expect(state.petDesire).not.toBeNull();
+      updatePetDesire(state, pet(state), config, 30 + config.pet.itemDesireCooldownSeconds);
+      expect(pet(state).desire).not.toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -800,15 +776,15 @@ describe('item desires', () => {
     const state = stateWithSofa();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(state.petDesire).toEqual({ kind: 'item', itemId: 'sofa' });
-    expect(state.petDesireUntil).toBe(
+    expect(pet(state).desire).toEqual({ kind: 'item', itemId: 'sofa' });
+    expect(pet(state).desireUntil).toBe(
       config.pet.snackCravingCooldownSeconds + config.pet.itemDesireSeconds,
     );
-    expect(state.petExpression).toBe('neutral');
+    expect(pet(state).expression).toBe('neutral');
   });
 
   it('starts a cookie desire even when no items are owned or placed', () => {
@@ -817,34 +793,34 @@ describe('item desires', () => {
     expect(state.placedFurniture).toEqual(config.starterFurniture);
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(state.petDesire).toEqual({ kind: 'snack' });
+    expect(pet(state).desire).toEqual({ kind: 'snack' });
   });
 
   it('does not start an item desire without a placed interaction item', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(state.petDesire).toBeNull();
+    expect(pet(state).desire).toBeNull();
   });
 
   it('ends an item desire after its time box', () => {
     const state = stateWithSofa();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
-      const until = state.petDesireUntil;
-      updatePetDesire(state, config, until - 0.1);
-      expect(state.petDesire).not.toBeNull();
-      updatePetDesire(state, config, until);
-      expect(state.petDesire).toBeNull();
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
+      const until = pet(state).desireUntil;
+      updatePetDesire(state, pet(state), config, until - 0.1);
+      expect(pet(state).desire).not.toBeNull();
+      updatePetDesire(state, pet(state), config, until);
+      expect(pet(state).desire).toBeNull();
     } finally {
       random.mockRestore();
     }
@@ -854,27 +830,27 @@ describe('item desires', () => {
     const state = stateWithSofa();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(satisfyItemDesire(state, config, 'sofa', 30)).toBe(true);
-    expect(state.petDesire).toBeNull();
-    expect(state.petExpression).toBe('super-happy');
-    expect(state.petExpressionUntil).toBe(30 + config.pet.superHappySeconds);
+    expect(satisfyItemDesire(pet(state), config, 'sofa', 30)).toBe(true);
+    expect(pet(state).desire).toBeNull();
+    expect(pet(state).expression).toBe('super-happy');
+    expect(pet(state).expressionUntil).toBe(30 + config.pet.superHappySeconds);
   });
 
   it('interacting with the desired item satisfies the desire', () => {
     const state = stateWithSofa();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    startPetInteraction(state, config, 'sofa', 30);
-    expect(state.petDesire).toBeNull();
-    expect(state.petExpression).toBe('super-happy');
+    startPetInteraction(state, pet(state), config, 'sofa', 30);
+    expect(pet(state).desire).toBeNull();
+    expect(pet(state).expression).toBe('super-happy');
   });
 
   it('interacting with a different item does not satisfy the desire', () => {
@@ -883,16 +859,16 @@ describe('item desires', () => {
     state.placedFurniture.push('trampoline');
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    const desired = state.petDesire;
+    const desired = pet(state).desire;
     expect(desired?.kind).toBe('item');
     const other = desired?.kind === 'item' && desired.itemId === 'sofa' ? 'trampoline' : 'sofa';
-    startPetInteraction(state, config, other, 30);
-    expect(state.petDesire).toEqual(desired);
-    expect(state.petExpression).toBe('neutral');
+    startPetInteraction(state, pet(state), config, other, 30);
+    expect(pet(state).desire).toEqual(desired);
+    expect(pet(state).expression).toBe('neutral');
   });
 
   it('the swing is a candidate for item desire and fulfilling it shows super happy with hearts', () => {
@@ -901,27 +877,27 @@ describe('item desires', () => {
     state.placedFurniture.push('swing');
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(state.petDesire).toEqual({ kind: 'item', itemId: 'swing' });
-    startPetInteraction(state, config, 'swing', 30);
-    expect(state.petDesire).toBeNull();
-    expect(state.petExpression).toBe('super-happy');
-    expect(state.petHearts).toBe(true);
+    expect(pet(state).desire).toEqual({ kind: 'item', itemId: 'swing' });
+    startPetInteraction(state, pet(state), config, 'swing', 30);
+    expect(pet(state).desire).toBeNull();
+    expect(pet(state).expression).toBe('super-happy');
+    expect(pet(state).hearts).toBe(true);
   });
 
   it('stays neutral while an item desire is active', () => {
     const state = stateWithSofa();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
-      updatePetExpression(state, config, config.pet.snackCravingCooldownSeconds + 100);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
+      updatePetExpression(pet(state), config, config.pet.snackCravingCooldownSeconds + 100);
     } finally {
       random.mockRestore();
     }
-    expect(state.petExpression).toBe('neutral');
+    expect(pet(state).expression).toBe('neutral');
   });
 });
 
@@ -937,37 +913,37 @@ describe('desire expression rules', () => {
     const state = stateWithSofa();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    petReaction(state, config, 30);
-    expect(state.petExpression).toBe('neutral');
+    petReaction(pet(state), config, 30);
+    expect(pet(state).expression).toBe('neutral');
   });
 
   it('does not become super happy from a snack while an item desire is active', () => {
     const state = stateWithSofa();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    feedSnack(state, config, 30);
-    expect(state.petDesire).not.toBeNull();
-    expect(state.petExpression).toBe('neutral');
+    feedSnack(state, pet(state), config, 30);
+    expect(pet(state).desire).not.toBeNull();
+    expect(pet(state).expression).toBe('neutral');
   });
 
   it('does not start a desire while the pet is interacting with an item', () => {
     const state = stateWithSofa();
-    startPetInteraction(state, config, 'sofa', 0);
+    startPetInteraction(state, pet(state), config, 'sofa', 0);
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(state.petDesire).toBeNull();
+    expect(pet(state).desire).toBeNull();
   });
 });
 
@@ -980,15 +956,15 @@ describe('cookie inventory', () => {
   it('feeding a cookie consumes one', () => {
     const state = grownState();
     const before = state.cookies;
-    expect(feedSnack(state, config, 30)).toBe(true);
+    expect(feedSnack(state, pet(state), config, 30)).toBe(true);
     expect(state.cookies).toBe(before - 1);
   });
 
   it('refuses to feed when the jar is empty', () => {
     const state = grownState();
     state.cookies = 0;
-    expect(feedSnack(state, config, 30)).toBe(false);
-    expect(state.petEating).toBe(false);
+    expect(feedSnack(state, pet(state), config, 30)).toBe(false);
+    expect(pet(state).eating).toBe(false);
     expect(state.cookies).toBe(0);
   });
 
@@ -1015,16 +991,16 @@ describe('hearts on desire satisfaction', () => {
     const state = grownState();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    feedSnack(state, config, 30);
-    expect(state.petHearts).toBe(true);
-    expect(state.petHeartsUntil).toBe(30 + config.pet.heartsSeconds);
-    expect(endPetHeartsIfDue(state, 30 + config.pet.heartsSeconds - 0.1)).toBe(false);
-    expect(endPetHeartsIfDue(state, 30 + config.pet.heartsSeconds)).toBe(true);
-    expect(state.petHearts).toBe(false);
+    feedSnack(state, pet(state), config, 30);
+    expect(pet(state).hearts).toBe(true);
+    expect(pet(state).heartsUntil).toBe(30 + config.pet.heartsSeconds);
+    expect(endPetHeartsIfDue(pet(state), 30 + config.pet.heartsSeconds - 0.1)).toBe(false);
+    expect(endPetHeartsIfDue(pet(state), 30 + config.pet.heartsSeconds)).toBe(true);
+    expect(pet(state).hearts).toBe(false);
   });
 
   it('shows hearts when an item desire is satisfied', () => {
@@ -1033,19 +1009,19 @@ describe('hearts on desire satisfaction', () => {
     state.placedFurniture.push('sofa');
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    startPetInteraction(state, config, 'sofa', 30);
-    expect(state.petHearts).toBe(true);
-    expect(state.petHeartsUntil).toBe(30 + config.pet.heartsSeconds);
+    startPetInteraction(state, pet(state), config, 'sofa', 30);
+    expect(pet(state).hearts).toBe(true);
+    expect(pet(state).heartsUntil).toBe(30 + config.pet.heartsSeconds);
   });
 
   it('does not show hearts for a snack without a desire', () => {
     const state = grownState();
-    feedSnack(state, config, 30);
-    expect(state.petHearts).toBe(false);
+    feedSnack(state, pet(state), config, 30);
+    expect(pet(state).hearts).toBe(false);
   });
 
   it('does not show hearts or satisfy the desire on an autonomous interaction', () => {
@@ -1054,13 +1030,13 @@ describe('hearts on desire satisfaction', () => {
     state.placedFurniture.push('sofa');
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
     try {
-      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      updatePetDesire(state, pet(state), config, config.pet.snackCravingCooldownSeconds);
     } finally {
       random.mockRestore();
     }
-    expect(state.petDesire).toEqual({ kind: 'item', itemId: 'sofa' });
-    startPetInteraction(state, config, 'sofa', 30, false);
-    expect(state.petDesire).toEqual({ kind: 'item', itemId: 'sofa' });
-    expect(state.petHearts).toBe(false);
+    expect(pet(state).desire).toEqual({ kind: 'item', itemId: 'sofa' });
+    startPetInteraction(state, pet(state), config, 'sofa', 30, false);
+    expect(pet(state).desire).toEqual({ kind: 'item', itemId: 'sofa' });
+    expect(pet(state).hearts).toBe(false);
   });
 });

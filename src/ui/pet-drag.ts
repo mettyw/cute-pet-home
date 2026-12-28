@@ -1,20 +1,41 @@
-import { dragPetTo, petWanderTarget, startPetInteraction } from '../engine/pet';
+import {
+  dragPetTo,
+  isItemInUseByOtherPet,
+  petById,
+  petWanderTarget,
+  startPetInteraction,
+} from '../engine/pet';
 import { recordInteraction } from '../engine/prompts';
-import type { Config, EngineState } from '../engine/types';
+import type { Config, EngineState, PetState } from '../engine/types';
 
 export interface PetDragHandlers {
   getElapsed: () => number;
   onInteraction: (itemId: string) => void;
   onDrop: () => void;
-  onWanderTarget: (target: { x: number; y: number } | null) => void;
-  onAutonomousTarget: (target: string | null) => void;
+  onWanderTarget: (pet: PetState, target: { x: number; y: number } | null) => void;
+  onAutonomousTarget: (pet: PetState, target: string | null) => void;
+  /**
+   * A Pet was dropped on a room object that is not a play interaction (e.g. the
+   * Wardrobe). Returns whether the drop was handled.
+   */
+  onDropOnObject?: (pet: PetState, itemId: string) => boolean;
 }
 
 export interface PetDragController {
+  /** The Pet currently being dragged, if any. */
+  draggedPet: () => PetState | null;
   isDragging: () => boolean;
 }
 
-// Handles dragging the grown pet with pointer events (touch/mouse) and the
+/** Finds the Room element that renders a given Pet. */
+export function petElement(roomRoot: HTMLElement, pet: PetState): HTMLElement | null {
+  for (const el of roomRoot.querySelectorAll<HTMLElement>('[data-testid="pet"]')) {
+    if (el.dataset.pet === pet.id) return el;
+  }
+  return null;
+}
+
+// Handles dragging a grown pet with pointer events (touch/mouse) and the
 // HTML5 drag fallback, including the drag-over highlight on interactable items.
 export function createPetDragController(
   roomRoot: HTMLElement,
@@ -22,7 +43,7 @@ export function createPetDragController(
   config: Config,
   handlers: PetDragHandlers,
 ): PetDragController {
-  let draggingPet = false;
+  let draggingPet: PetState | null = null;
   let highlightedItem: string | null = null;
 
   function isInteractableItem(itemId: string): boolean {
@@ -78,43 +99,56 @@ export function createPetDragController(
     return hit?.dataset.testid?.replace('placed-', '') ?? null;
   }
 
+  function startDrag(event: PointerEvent, wrap: HTMLElement): void {
+    const pet = petById(state, wrap.dataset.pet ?? '');
+    if (!pet || pet.stage !== 'grown') return;
+    draggingPet = pet;
+    event.preventDefault();
+  }
+
   function finishPetDrag(target: EventTarget | null, clientX: number, clientY: number): void {
-    if (!draggingPet) return;
+    const pet = draggingPet;
+    if (!pet) return;
     const placedId = placedItemAtPoint(target, clientX, clientY);
     const dropPosition = petPositionAtPoint(clientX, clientY);
-    dragPetTo(state, dropPosition.x, dropPosition.y);
+    dragPetTo(pet, dropPosition.x, dropPosition.y);
 
-    draggingPet = false;
-    handlers.onAutonomousTarget(null);
+    draggingPet = null;
+    handlers.onAutonomousTarget(pet, null);
     clearDragOverHighlights();
 
-    if (placedId && startPetInteraction(state, config, placedId, handlers.getElapsed())) {
+    const handledAsObject = placedId
+      ? (handlers.onDropOnObject?.(pet, placedId) ?? false)
+      : false;
+    if (
+      placedId &&
+      !handledAsObject &&
+      startPetInteraction(state, pet, config, placedId, handlers.getElapsed())
+    ) {
       recordInteraction(state, placedId);
       handlers.onInteraction(placedId);
-      handlers.onWanderTarget(null);
+      handlers.onWanderTarget(pet, null);
     } else {
-      handlers.onWanderTarget(petWanderTarget());
+      handlers.onWanderTarget(pet, petWanderTarget());
     }
     handlers.onDrop();
   }
 
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
-    const wrap = target.closest('[data-testid="pet"]');
-    if (!wrap || state.stage !== 'grown') return;
-    draggingPet = true;
-    event.preventDefault();
+    const wrap = target.closest<HTMLElement>('[data-testid="pet"]');
+    if (wrap) startDrag(event, wrap);
   });
 
   function handlePetPointerMove(event: PointerEvent): void {
     if (!draggingPet) return;
     event.preventDefault();
     const position = petPositionAtPoint(event.clientX, event.clientY);
-    dragPetTo(state, position.x, position.y);
-    const pet = roomRoot.querySelector<HTMLElement>('[data-testid="pet"]');
+    dragPetTo(draggingPet, position.x, position.y);
+    const pet = petElement(roomRoot, draggingPet);
     if (pet) {
-      pet.style.left = `${state.petPosition.x}%`;
-      pet.style.top = `${state.petPosition.y}%`;
+      pet.style.left = `${draggingPet.position.x}%`;
+      pet.style.top = `${draggingPet.position.y}%`;
     }
     const hovered = placedItemAtPoint(event.target, event.clientX, event.clientY);
     setDragOverHighlight(hovered);
@@ -137,9 +171,11 @@ export function createPetDragController(
 
   roomRoot.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
-    const wrap = target.closest('[data-testid="pet"]');
+    const wrap = target.closest<HTMLElement>('[data-testid="pet"]');
     if (wrap) {
-      draggingPet = true;
+      const pet = petById(state, wrap.dataset.pet ?? '');
+      if (!pet || pet.stage !== 'grown') return;
+      draggingPet = pet;
       event.dataTransfer?.setData('text/plain', 'pet');
     }
   });
@@ -147,14 +183,14 @@ export function createPetDragController(
     if (draggingPet) event.preventDefault();
   });
   roomRoot.addEventListener('drop', (event) => {
-    const target = event.target as HTMLElement;
     if (draggingPet) {
       event.preventDefault();
-      finishPetDrag(target, event.clientX, event.clientY);
+      finishPetDrag(event.target, event.clientX, event.clientY);
     }
   });
 
   return {
-    isDragging: () => draggingPet,
+    draggedPet: () => draggingPet,
+    isDragging: () => draggingPet !== null,
   };
 }

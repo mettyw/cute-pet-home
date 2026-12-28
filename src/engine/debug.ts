@@ -18,26 +18,33 @@ export function addDebugCookies(state: EngineState): void {
 }
 
 export function instantHatch(state: EngineState): void {
-  if (state.stage !== 'egg') return;
-  state.eggTapsDone = state.eggTapTarget;
-  state.stage = 'hatchling';
+  for (const pet of state.pets) {
+    if (pet.stage !== 'egg') continue;
+    pet.eggTapsDone = pet.eggTapTarget;
+    pet.stage = 'hatchling';
+  }
 }
 
 export function growUp(state: EngineState, config: Config): void {
-  if (state.stage === 'grown') return;
-  state.stage = 'grown';
-  state.babyPromptDue = false;
-  state.babyElapsedSeconds = state.babyDurationSeconds;
-  state.babyFeedsDone = state.babyFeedTarget;
-  if (!state.petName) {
-    state.petName = pickDefaultName(config, state);
+  for (const pet of state.pets) {
+    if (pet.stage === 'grown') continue;
+    pet.stage = 'grown';
+    pet.babyPromptDue = false;
+    pet.babyElapsedSeconds = pet.babyDurationSeconds;
+    pet.babyFeedsDone = pet.babyFeedTarget;
+    if (!pet.name) {
+      pet.name = pickDefaultName(config, pet);
+    }
   }
 }
 
 export function resetPurchases(state: EngineState, config: Config): void {
   state.ownedItems = [];
-  state.equippedOutfits = [];
   state.placedFurniture = [...config.starterFurniture];
+  for (const pet of state.pets) {
+    pet.ownedOutfits = [];
+    pet.equippedOutfits = [];
+  }
 }
 
 export function resetGame(state: EngineState, config: Config): void {

@@ -1,21 +1,25 @@
 import { createEngine, giveBottle, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
   endPetInteractionIfDue,
-  isPetReacting,
-  movePetToward,
-  petReaction,
-  petWanderTarget,
-  updatePetExpression,
-  updatePetDesire,
-  feedSnack,
   endPetEatingIfDue,
   endPetHeartsIfDue,
+  feedSnack,
+  feedSnackFromBox,
+  grownPets,
+  growingPet,
+  interactionApproachSpot,
+  isItemInUseByOtherPet,
+  isPetReacting,
+  movePetToward,
+  petById,
+  petReaction,
+  petWanderTarget,
   pickAutonomousInteraction,
   pickDefaultName,
-  activePet,
   setPetName,
   startPetInteraction,
-  interactionApproachSpot,
+  updatePetDesire,
+  updatePetExpression,
 } from './engine/pet';
 import {
   completeCannonRound,
@@ -30,9 +34,9 @@ import {
 } from './engine/minigame';
 import { isDebugEnabled } from './engine/debug';
 import { loadSave, persistSave } from './engine/storage';
-import { buyCookies, buyItem, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
+import { buyCookies, buyOutfit, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
 import { checkPrompts } from './engine/prompts';
-import type { Config, EngineState } from '../src/engine/types';
+import type { Config, EngineState, PetState } from './engine/types';
 import { renderCatalog, type ShopCategory } from './ui/catalog';
 import { renderDebugMenu } from './ui/debug';
 import { renderCloset } from './ui/closet';
@@ -40,8 +44,8 @@ import { renderHud } from './ui/hud';
 import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
-import { renderRoom, type PetView } from './ui/room';
-import { createPetDragController } from './ui/pet-drag';
+import { renderRoom, type PetView, type PetViews } from './ui/room';
+import { createPetDragController, petElement } from './ui/pet-drag';
 import { showCelebration, showMinigameReward } from './ui/reward';
 import {
   getStoredLanguage,
@@ -50,28 +54,54 @@ import {
   type Language,
 } from './i18n';
 
+// Every Pet's sprite is inlined into the page, so all of them are loaded once
+// at startup and looked up by Pet Definition id.
+async function loadPetViews(config: Config): Promise<PetViews> {
+  const entries = await Promise.all(
+    config.pets.list.map(async (definition): Promise<[string, PetView]> => [
+      definition.id,
+      {
+        sprite: definition.assets.sprite,
+        spriteSvg: await fetch(definition.assets.sprite).then((response) => response.text()),
+        egg: definition.assets.egg,
+        hatchling: definition.assets.hatchling,
+        displayName: definition.displayName,
+      },
+    ]),
+  );
+  return Object.fromEntries(entries);
+}
+
+/** Session-only movement of a Grown Pet; never saved. */
+interface PetMotion {
+  wanderTarget: { x: number; y: number } | null;
+  autonomousTarget: string | null;
+  facing: 'left' | 'right';
+  lastWalkAt: number;
+}
+
 async function main(): Promise<void> {
   const config = (await fetch('config/game.json').then((r) => r.json())) as Config;
   const state: EngineState = createEngine(config, loadSave(localStorage, config));
-  const pet = activePet(config, state);
-  const petSvg = await fetch(pet.assets.sprite).then((r) => r.text());
-  const petView: PetView = {
-    spriteSvg: petSvg,
-    egg: pet.assets.egg,
-    hatchling: pet.assets.hatchling,
-    displayName: pet.displayName,
-  };
+  const petViews = await loadPetViews(config);
   const snackBoxSvg = await fetch('assets/snack-box.svg').then((r) => r.text());
-  if (state.stage === 'grown' && !state.petName) {
-    state.petName = pickDefaultName(config, state);
+  for (const pet of grownPets(state)) {
+    if (!pet.name) pet.name = pickDefaultName(config, pet);
   }
 
-  let wanderTarget: { x: number; y: number } | null = null;
-  let autonomousTarget: string | null = null;
+  const motions = new Map<string, PetMotion>();
+
+  function motionFor(pet: PetState): PetMotion {
+    let motion = motions.get(pet.id);
+    if (!motion) {
+      motion = { wanderTarget: null, autonomousTarget: null, facing: 'right', lastWalkAt: -1 };
+      motions.set(pet.id, motion);
+    }
+    return motion;
+  }
+
   let elapsed = 0;
   let lastWanderSaveAt = 0;
-  let lastWalkAt = -1;
-  let facing: 'left' | 'right' = 'right';
 
   const roomRoot = document.querySelector<HTMLElement>('#room')!;
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
@@ -85,9 +115,14 @@ async function main(): Promise<void> {
   let showPrompts = false;
   let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
+  /** The Pet whose Closet is open. */
+  let closetPetId: string | null = null;
 
   function render(): void {
     const round = state.minigame;
+    const closetPet = showCloset
+      ? (petById(state, closetPetId ?? '') ?? grownPets(state)[0])
+      : undefined;
     if (round?.kind === 'memory') {
       renderMemoryGame(
         roomRoot,
@@ -139,7 +174,7 @@ async function main(): Promise<void> {
         roomRoot,
         state,
         config,
-        pet.assets.sprite,
+        petViews[(grownPets(state)[0] ?? state.pets[0]).id].sprite,
         () => {
           if (state.minigame?.kind === 'cookie-jump' && isCookieJumpRoundComplete(state.minigame)) {
             completeCookieJumpRound(state);
@@ -155,7 +190,7 @@ async function main(): Promise<void> {
         },
         language,
       );
-    } else if (showCloset) {
+    } else if (closetPet) {
       renderCloset(
         roomRoot,
         state,
@@ -164,9 +199,10 @@ async function main(): Promise<void> {
         (category) => {
           activeClosetCategory = category;
         },
-        petSvg,
+        closetPet,
+        petViews[closetPet.id],
         (id) => {
-          buyItem(state, config, id);
+          buyOutfit(state, closetPet, config, id);
           checkAndCelebrate();
           save();
           render();
@@ -216,7 +252,7 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(roomRoot, state, config, petView, snackBoxSvg, language, showPrompts);
+      renderRoom(roomRoot, state, config, petViews, snackBoxSvg, language, showPrompts);
       // renderRoom recreates the .room pan layer, so re-apply the current pan
       // after every render to keep the viewport position stable.
       applyPan();
@@ -237,8 +273,7 @@ async function main(): Promise<void> {
             render();
           },
           onResetGame: () => {
-            wanderTarget = null;
-            autonomousTarget = null;
+            motions.clear();
             showCatalog = false;
             showCloset = false;
             save();
@@ -282,10 +317,10 @@ async function main(): Promise<void> {
     persistSave(localStorage, toSave(state));
   }
 
-  function renamePet(): void {
-    const name = window.prompt(translate(language, 'renamePrompt'), state.petName);
+  function renamePet(pet: PetState): void {
+    const name = window.prompt(translate(language, 'renamePrompt'), pet.name);
     if (name !== null) {
-      setPetName(state, name);
+      setPetName(pet, name);
       save();
       render();
     }
@@ -301,7 +336,8 @@ async function main(): Promise<void> {
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     if (target.dataset.testid === 'egg') {
-      tapEgg(state, elapsed);
+      const growing = growingPet(state);
+      if (growing) tapEgg(growing, elapsed);
       save();
       render();
       const egg = roomRoot.querySelector<HTMLElement>('.egg');
@@ -336,7 +372,7 @@ async function main(): Promise<void> {
     }
   });
 
-  // Only the bottle, the snack box and the pet are draggable game pieces;
+  // Only the bottle, the snack box and the pets are draggable game pieces;
   // every other image/asset must never start a native browser drag.
   document.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
@@ -367,41 +403,45 @@ async function main(): Promise<void> {
     const target = event.target as HTMLElement;
     if (draggingBottle && target.dataset.testid === 'hatchling') {
       event.preventDefault();
-      giveBottle(state);
+      const growing = growingPet(state);
+      if (growing) giveBottle(growing);
       draggingBottle = false;
       save();
       render();
     }
-    if (draggingSnack && target.closest('[data-testid="pet"]')) {
+    // The Snack goes to the Pet it was dropped on.
+    const petWrap = target.closest<HTMLElement>('[data-testid="pet"]');
+    const fedPet = petWrap ? petById(state, petWrap.dataset.pet ?? '') : undefined;
+    if (draggingSnack && fedPet) {
       event.preventDefault();
       draggingSnack = false;
-      if (feedSnack(state, config, elapsed)) {
+      if (feedSnack(state, fedPet, config, elapsed)) {
         save();
         render();
       }
     }
   });
   roomRoot.addEventListener('pointerdown', (event) => {
-    // Touch fallback: tapping the bottle feeds the hatchling directly.
     const target = event.target as HTMLElement;
-    if (target.dataset.testid === 'bottle' && state.babyPromptDue) {
-      giveBottle(state);
+    // Touch fallback: tapping the bottle feeds the hatchling directly.
+    const growing = growingPet(state);
+    if (target.dataset.testid === 'bottle' && growing?.babyPromptDue) {
+      giveBottle(growing);
       save();
       render();
     }
     if (target.dataset.testid === 'snack-box') {
-      if (feedSnack(state, config, elapsed)) {
+      if (feedSnackFromBox(state, config, elapsed)) {
         save();
         render();
       }
     }
-    if (target.dataset.testid === 'pet') {
-      petReaction(state, config, elapsed);
+    const petWrap = target.closest<HTMLElement>('[data-testid="pet"]');
+    const tappedPet = petWrap ? petById(state, petWrap.dataset.pet ?? '') : undefined;
+    if (tappedPet) {
+      petReaction(tappedPet, config, elapsed);
       save();
       render();
-    }
-    if (target.dataset.testid === 'name-pet') {
-      renamePet();
     }
   });
 
@@ -423,11 +463,11 @@ async function main(): Promise<void> {
       save();
       render();
     },
-    onWanderTarget: (target) => {
-      wanderTarget = target;
+    onWanderTarget: (pet, target) => {
+      motionFor(pet).wanderTarget = target;
     },
-    onAutonomousTarget: (target) => {
-      autonomousTarget = target;
+    onAutonomousTarget: (pet, target) => {
+      motionFor(pet).autonomousTarget = target;
     },
   });
 
@@ -443,18 +483,26 @@ async function main(): Promise<void> {
     return roomRoot.querySelector<HTMLElement>('.room');
   }
 
-  function clampPanX(): void {
+  function maxPan(): number {
     const layer = roomLayer();
-    const rootBox = roomRoot.getBoundingClientRect();
-    if (!layer) return;
-    const maxPan = Math.max(0, layer.getBoundingClientRect().width - rootBox.width);
-    panX = Math.min(Math.max(panX, 0), maxPan);
+    if (!layer) return 0;
+    return Math.max(0, layer.getBoundingClientRect().width - roomRoot.getBoundingClientRect().width);
+  }
+
+  function clampPanX(): void {
+    panX = Math.min(Math.max(panX, 0), maxPan());
   }
 
   function applyPan(): void {
     const layer = roomLayer();
     if (!layer) return;
     layer.style.transform = `translateX(${-panX}px)`;
+  }
+
+  /** Shows the middle of the room, where a new egg appears. */
+  function centerRoom(): void {
+    panX = maxPan() / 2;
+    applyPan();
   }
 
   function startPan(clientX: number): void {
@@ -475,7 +523,7 @@ async function main(): Promise<void> {
   }
 
   // Touch-drag panning of the room background. Interactive elements (buttons,
-  // pet, bottle, snack-box, egg, prompt cards, hatchling) never start a pan.
+  // pets, bottle, snack-box, egg, prompt cards, hatchling) never start a pan.
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     const interactive =
@@ -500,129 +548,139 @@ async function main(): Promise<void> {
   window.addEventListener('pointerup', endPan);
   window.addEventListener('pointercancel', endPan);
 
+  /** Advances one Grown Pet's wandering, moods and play for a time step. */
+  function stepGrownPet(pet: PetState, motion: PetMotion, delta: number): void {
+    updatePetExpression(pet, config, elapsed);
+    updatePetDesire(state, pet, config, elapsed);
+    endPetEatingIfDue(pet, elapsed);
+    endPetHeartsIfDue(pet, elapsed);
+
+    if (pet.interaction) {
+      if (endPetInteractionIfDue(pet, elapsed)) {
+        motion.wanderTarget = petWanderTarget();
+        motion.autonomousTarget = null;
+      }
+    } else if (petDrag.draggedPet() === pet) {
+      motion.autonomousTarget = null;
+    } else if (motion.autonomousTarget) {
+      const approachable =
+        state.placedFurniture.includes(motion.autonomousTarget) &&
+        !isItemInUseByOtherPet(state, pet, motion.autonomousTarget);
+      const spot = approachable ? interactionApproachSpot(config, motion.autonomousTarget) : null;
+      if (!spot) {
+        motion.autonomousTarget = null;
+      } else {
+        movePetToward(pet, spot, delta, config.pet.wanderSpeed);
+        if (Math.hypot(spot.x - pet.position.x, spot.y - pet.position.y) < 1) {
+          startPetInteraction(state, pet, config, motion.autonomousTarget, elapsed, false);
+          motion.autonomousTarget = null;
+          motion.wanderTarget = null;
+        }
+      }
+    } else {
+      const target = motion.wanderTarget;
+      if (!target || Math.hypot(target.x - pet.position.x, target.y - pet.position.y) < 1) {
+        const picked = pickAutonomousInteraction(state, pet, config);
+        if (picked) {
+          motion.autonomousTarget = picked;
+          motion.wanderTarget = null;
+        } else {
+          motion.wanderTarget = petWanderTarget();
+        }
+      }
+      if (motion.autonomousTarget) {
+        const spot = interactionApproachSpot(config, motion.autonomousTarget);
+        if (spot) movePetToward(pet, spot, delta, config.pet.wanderSpeed);
+      } else if (motion.wanderTarget) {
+        movePetToward(pet, motion.wanderTarget, delta, config.pet.wanderSpeed);
+      }
+    }
+  }
+
+  /** Keeps a Pet's Room element in sync with its state; returns whether it moved. */
+  function syncPetElement(pet: PetState, motion: PetMotion, xBefore: number, yBefore: number): boolean {
+    if (pet.position.x < xBefore - 0.01) motion.facing = 'left';
+    else if (pet.position.x > xBefore + 0.01) motion.facing = 'right';
+    const moved = Math.hypot(pet.position.x - xBefore, pet.position.y - yBefore);
+    const walking = petDrag.draggedPet() !== pet && !pet.interaction && moved > 0.01;
+    if (walking) motion.lastWalkAt = elapsed;
+
+    const el = petElement(roomRoot, pet);
+    if (el) {
+      el.style.left = `${pet.position.x}%`;
+      el.style.top = `${pet.position.y}%`;
+      el.dataset.expression = pet.expression;
+      el.dataset.facing = motion.facing;
+      if (elapsed - motion.lastWalkAt < 0.15) el.dataset.walking = 'true';
+      else delete el.dataset.walking;
+      if (isPetReacting(pet, elapsed)) el.dataset.reacting = 'true';
+      else delete el.dataset.reacting;
+      // The Pet lower on the screen stands in front of the other.
+      el.style.zIndex = String(Math.round(pet.position.y * 10));
+    }
+    return moved > 0.5;
+  }
+
   function frame(now: number): void {
     // Clamp the time step so a hidden tab (or clock skew) cannot fast-forward
     // stage timers: negative deltas become 0, gaps are capped at 0.25s.
     const delta = Math.min(Math.max((now - last) / 1000, 0), 0.25);
     last = now;
     elapsed += delta;
-    const before = state.stage;
-    const tapsBefore = state.eggTapsDone;
-    const promptBefore = state.babyPromptDue;
-    const desireBefore = state.petDesire;
-    const eatingBefore = state.petEating;
-    const heartsBefore = state.petHearts;
-    const positionBefore = { ...state.petPosition };
+    const growing = growingPet(state);
+    const growingBefore = growing
+      ? { stage: growing.stage, taps: growing.eggTapsDone, prompt: growing.babyPromptDue }
+      : null;
     tick(state, delta);
 
-    // A pet that grows up mid-session gets its default name immediately,
+    // A Pet that grows up mid-session gets its default name immediately,
     // so it is never shown nameless until the next reload.
-    if (state.stage === 'grown' && before !== 'grown' && !state.petName) {
-      state.petName = pickDefaultName(config, state);
+    for (const pet of state.pets) {
+      if (pet.stage === 'grown' && !pet.name) {
+        pet.name = pickDefaultName(config, pet);
+      }
     }
 
-    if (state.stage === 'grown' && !state.paused) {
-      updatePetExpression(state, config, elapsed);
-      updatePetDesire(state, config, elapsed);
-      if (endPetEatingIfDue(state, elapsed)) {
-        save();
-        render();
+    // A stage change, a new bottle prompt, a new desire, eating or hearts must
+    // appear immediately; wandering is saved periodically.
+    let mustRender = false;
+    let mustSave = false;
+    if (growing && growingBefore) {
+      if (growing.stage !== growingBefore.stage || growing.babyPromptDue !== growingBefore.prompt) {
+        mustRender = true;
+      } else if (growing.eggTapsDone !== growingBefore.taps) {
+        mustSave = true;
       }
-      if (endPetHeartsIfDue(state, elapsed)) {
-        save();
-        render();
-      }
-      if (state.petInteraction) {
-        if (endPetInteractionIfDue(state, elapsed)) {
-          wanderTarget = petWanderTarget();
-          autonomousTarget = null;
-          save();
-          render();
-        }
-      } else if (petDrag.isDragging()) {
-        autonomousTarget = null;
-      } else if (autonomousTarget) {
-        const spot = state.placedFurniture.includes(autonomousTarget)
-          ? interactionApproachSpot(config, autonomousTarget)
-          : null;
-        if (!spot) {
-          autonomousTarget = null;
-        } else {
-          movePetToward(state, spot, delta, config.pet.wanderSpeed);
-          if (Math.hypot(spot.x - state.petPosition.x, spot.y - state.petPosition.y) < 1) {
-            startPetInteraction(state, config, autonomousTarget, elapsed, false);
-            autonomousTarget = null;
-            wanderTarget = null;
-            save();
-            render();
-          }
-        }
-      } else {
-        if (!wanderTarget || Math.hypot(
-          wanderTarget.x - state.petPosition.x,
-          wanderTarget.y - state.petPosition.y,
-        ) < 1) {
-          const picked = pickAutonomousInteraction(state, config);
-          if (picked) {
-            autonomousTarget = picked;
-            wanderTarget = null;
-          } else {
-            wanderTarget = petWanderTarget();
-          }
-        }
-        if (autonomousTarget) {
-          const spot = interactionApproachSpot(config, autonomousTarget);
-          if (spot) movePetToward(state, spot, delta, config.pet.wanderSpeed);
-        } else if (wanderTarget) {
-          movePetToward(state, wanderTarget, delta, config.pet.wanderSpeed);
+    }
+
+    if (!state.paused) {
+      for (const pet of grownPets(state)) {
+        const motion = motionFor(pet);
+        const xBefore = pet.position.x;
+        const yBefore = pet.position.y;
+        const desireBefore = pet.desire;
+        const eatingBefore = pet.eating;
+        const heartsBefore = pet.hearts;
+        const interactionBefore = pet.interaction;
+        stepGrownPet(pet, motion, delta);
+        const moved = syncPetElement(pet, motion, xBefore, yBefore);
+        if (
+          pet.desire !== desireBefore ||
+          pet.eating !== eatingBefore ||
+          pet.hearts !== heartsBefore ||
+          pet.interaction !== interactionBefore
+        ) {
+          mustRender = true;
+        } else if (moved && elapsed - lastWanderSaveAt >= 2) {
+          mustSave = true;
         }
       }
     }
 
-    const reacting = isPetReacting(state, elapsed);
-    const moved = Math.hypot(
-      state.petPosition.x - positionBefore.x,
-      state.petPosition.y - positionBefore.y,
-    );
-    if (state.petPosition.x < positionBefore.x - 0.01) facing = 'left';
-    else if (state.petPosition.x > positionBefore.x + 0.01) facing = 'right';
-    const walking =
-      state.stage === 'grown' &&
-      !petDrag.isDragging() &&
-      !state.petInteraction &&
-      moved > 0.01;
-    if (walking) lastWalkAt = elapsed;
-    const pet = roomRoot.querySelector<HTMLElement>('[data-testid="pet"]');
-    if (pet) {
-      pet.style.left = `${state.petPosition.x}%`;
-      pet.style.top = `${state.petPosition.y}%`;
-      pet.dataset.expression = state.petExpression;
-      pet.dataset.facing = facing;
-      if (elapsed - lastWalkAt < 0.15) pet.dataset.walking = 'true';
-      else delete pet.dataset.walking;
-      if (reacting) pet.dataset.reacting = 'true';
-      else delete pet.dataset.reacting;
-    }
-
-    if (
-      state.stage !== before ||
-      state.babyPromptDue !== promptBefore ||
-      state.petDesire !== desireBefore ||
-      state.petEating !== eatingBefore ||
-      state.petHearts !== heartsBefore
-    ) {
-      // A stage change, a new bottle prompt or a snack craving must appear immediately.
+    if (mustRender) {
       save();
       render();
-    } else if (state.eggTapsDone !== tapsBefore) {
-      save();
-    } else if (
-      Math.hypot(
-        state.petPosition.x - positionBefore.x,
-        state.petPosition.y - positionBefore.y,
-      ) > 0.5 &&
-      elapsed - lastWanderSaveAt >= 2
-    ) {
+    } else if (mustSave) {
       lastWanderSaveAt = elapsed;
       save();
     }
@@ -632,16 +690,11 @@ async function main(): Promise<void> {
   render();
   save();
 
-  // Start the viewport centered on the room so the egg/kitten at room 50% is
+  // Start the viewport centered on the room so the egg/pet at room 50% is
   // visible on load instead of off-screen at pan 0.
   requestAnimationFrame(() => {
     clampPanX();
-    const layer = roomLayer();
-    const rootBox = roomRoot.getBoundingClientRect();
-    if (!layer) return;
-    const maxPan = Math.max(0, layer.getBoundingClientRect().width - rootBox.width);
-    panX = maxPan / 2;
-    applyPan();
+    centerRoom();
   });
 
   requestAnimationFrame(frame);

@@ -57,9 +57,21 @@ textarea {
   justify-self: start;
 }
 
+/* One name chip per Grown Pet; long names shrink with an ellipsis instead of
+   pushing the coins or the language selector out of the row. */
+#hud .pet-names {
+  justify-self: center;
+  display: flex;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
 #hud .pet-name,
 #hud .name-button {
   justify-self: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #hud .language-selector {

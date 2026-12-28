@@ -75,6 +75,8 @@ export interface PetDefinition {
   displayName: { de: string; en: string };
   defaultNames: string[];
   assets: PetAssets;
+  /** Price of this Pet's egg in the shop in Coins; a Pet without a price is not for sale. */
+  eggPrice?: number;
 }
 
 export interface PetsConfig {
@@ -143,23 +145,67 @@ export interface Config {
   roomPrompts: RoomPrompt[];
 }
 
-export interface SaveState {
-  version: 3;
-  petId: string;
+/** One Pet and everything that belongs to it alone. */
+export interface PetState {
+  /** Id of the Pet Definition. */
+  id: string;
+  name: string;
   stage: PetStage;
-  coins: number;
+  /** Room position in percent. */
+  position: { x: number; y: number };
+  // Egg stage
   eggTapsDone: number;
   eggTapTarget: number;
+  /** Session time of the last deliberate tap; rapid tapping does not count. */
   lastTapAtSeconds: number;
+  // Baby stage
   babyElapsedSeconds: number;
   babyDurationSeconds: number;
   babyFeedTarget: number;
   babyFeedsDone: number;
   babyPromptDue: boolean;
-  petName: string;
-  petPosition: { x: number; y: number };
-  cookies: number;
+  // Grown Pet
+  reactionUntil: number;
+  expression: PetExpression;
+  expressionUntil: number;
+  expressionNextChangeAt: number;
+  interaction: { item: string; until: number } | null;
+  desire: PetDesire | null;
+  desireUntil: number;
+  desireNextAt: number;
+  eating: boolean;
+  eatingUntil: number;
+  hearts: boolean;
+  heartsUntil: number;
+  // Wardrobe: outfits are bought for, and worn by, this Pet only.
+  ownedOutfits: string[];
   equippedOutfits: string[];
+}
+
+/** Session-only Pet fields: moods, reactions and the tap clock start fresh on every load. */
+export type PetSessionFields =
+  | 'lastTapAtSeconds'
+  | 'reactionUntil'
+  | 'expression'
+  | 'expressionUntil'
+  | 'expressionNextChangeAt'
+  | 'interaction'
+  | 'desire'
+  | 'desireUntil'
+  | 'desireNextAt'
+  | 'eating'
+  | 'eatingUntil'
+  | 'hearts'
+  | 'heartsUntil';
+
+export type SavedPet = Omit<PetState, PetSessionFields>;
+
+export interface SaveState {
+  version: 4;
+  pets: SavedPet[];
+  coins: number;
+  cookies: number;
+  /** Owned room items; outfits are owned by individual Pets. */
   ownedItems: string[];
   placedFurniture: string[];
   completedPrompts: string[];
@@ -167,33 +213,10 @@ export interface SaveState {
 }
 
 export interface EngineState {
-  petId: string;
-  stage: PetStage;
+  /** The starting Pet first, then every Pet bought as an egg, in purchase order. */
+  pets: PetState[];
   coins: number;
-  eggTapsDone: number;
-  eggTapTarget: number;
-  lastTapAtSeconds: number;
-  babyElapsedSeconds: number;
-  babyDurationSeconds: number;
-  babyFeedTarget: number;
-  babyFeedsDone: number;
-  babyPromptDue: boolean;
-  petName: string;
-  petPosition: { x: number; y: number };
-  petReactionUntil: number;
-  petExpression: PetExpression;
-  petExpressionUntil: number;
-  petExpressionNextChangeAt: number;
-  petInteraction: { item: string; until: number } | null;
-  petDesire: PetDesire | null;
-  petDesireUntil: number;
-  petDesireNextAt: number;
-  petEating: boolean;
-  petEatingUntil: number;
-  petHearts: boolean;
-  petHeartsUntil: number;
   cookies: number;
-  equippedOutfits: string[];
   ownedItems: string[];
   placedFurniture: string[];
   completedPrompts: string[];

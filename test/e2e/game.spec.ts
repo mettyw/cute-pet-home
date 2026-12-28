@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { STORAGE_KEY } from '../../src/engine/storage';
+import type { SavedPet } from '../../src/engine/types';
 
 const SAVE_KEY = STORAGE_KEY;
 const CLEAR_FLAG = 'kitten-game-e2e-cleared';
@@ -46,6 +47,11 @@ async function startWithSave(
     { key: SAVE_KEY, flag: SEED_FLAG, value: JSON.stringify(template) },
   );
   await page.reload();
+}
+
+/** The starting Pet of a seeded save. */
+function startingPet(save: Record<string, unknown>): SavedPet {
+  return (save.pets as SavedPet[])[0];
 }
 
 // Drag the room background with the mouse (upper wall area, clear of UI) to
@@ -484,7 +490,7 @@ test('pressing d toggles the debug menu', async ({ page }) => {
 
 test('the debug purchase reset clears owned items, placed furniture and outfits', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 10;
   });
 
@@ -549,7 +555,7 @@ test('shop lists room items only; outfits are absent', async ({ page }) => {
 
 test('closet offers the cool and cute sunglasses at their prices', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 5;
   });
 
@@ -568,7 +574,7 @@ test('closet offers the cool and cute sunglasses at their prices', async ({ page
 
 test('closet buys and equips sunglasses on the grown kitten', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 5;
   });
 
@@ -589,7 +595,7 @@ test('closet buys and equips sunglasses on the grown kitten', async ({ page }) =
 
 test('wearing one accessory takes off another in the same category', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 10;
   });
 
@@ -611,7 +617,7 @@ test('wearing one accessory takes off another in the same category', async ({ pa
 
 test('closet offers the hat and scarf at their prices', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 6;
   });
 
@@ -639,7 +645,7 @@ test('closet offers the hat and scarf at their prices', async ({ page }) => {
 
 test('closet buys and equips hat and scarf on the grown kitten', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 6;
   });
 
@@ -670,9 +676,9 @@ test('closet buys and equips hat and scarf on the grown kitten', async ({ page }
 
 test('pet sprite and equipped accessories share one inner layer without moving', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
-    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
-    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    startingPet(save).stage = 'grown';
+    startingPet(save).ownedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    startingPet(save).equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
   });
 
   const pet = page.getByTestId('pet');
@@ -750,7 +756,7 @@ test('pet sprite and equipped accessories share one inner layer without moving',
 
 test('shop categories exist and switching changes visible items', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 10;
   });
 
@@ -773,7 +779,7 @@ test('shop categories exist and switching changes visible items', async ({ page 
 
 test('closet categories exist and switching changes visible items', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 10;
   });
 
@@ -803,7 +809,7 @@ test('closet categories exist and switching changes visible items', async ({ pag
 
 test("the pet's name can be changed by tapping it", async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
   });
 
   // A default name is assigned at startup, so only the label shows; before
@@ -822,7 +828,7 @@ test("the pet's name can be changed by tapping it", async ({ page }) => {
 
 test('touch dragging follows the pointer and drop moves the kitten', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.ownedItems = ['trampoline'];
     save.placedFurniture = ['rug', 'window', 'trampoline'];
   });
@@ -913,7 +919,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
 
 test('touch dragging the room background pans the room', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
   });
 
   const kitten = page.getByTestId('pet');
@@ -969,7 +975,7 @@ test('touch dragging the room background pans the room', async ({ page }) => {
 test('touch dragging the room background pans the full drag distance on a phone', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
   });
 
   // Real touch events: the browser must not claim the gesture for native
@@ -983,7 +989,7 @@ test('touch dragging the room background pans the full drag distance on a phone'
 
 test('mouse dragging the room background pans the room too', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
   });
 
   const { before, after } = await panRoomWithMouse(page, 100);
@@ -993,7 +999,7 @@ test('mouse dragging the room background pans the room too', async ({ page }) =>
 
 test('the cookie jar stays fixed bottom-left while the room pans', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
   });
 
   const jar = page.getByTestId('snack-box');
@@ -1018,7 +1024,7 @@ test('the cookie jar stays fixed bottom-left while the room pans', async ({ page
 
 test('room panning is drag-only: no wheel, no scrollbar', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
   });
 
   const roomLayer = page.locator('.room');
@@ -1044,7 +1050,7 @@ test('room panning is drag-only: no wheel, no scrollbar', async ({ page }) => {
 
 test('the kitten can be dragged onto the sofa above the walkable floor bounds and wanders back into bounds', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.ownedItems = ['sofa'];
     save.placedFurniture = ['rug', 'window', 'sofa'];
   });
@@ -1117,7 +1123,7 @@ test('the kitten can be dragged onto the sofa above the walkable floor bounds an
 
 test('dragging the kitten over an interactable item highlights it, and dropping still starts the interaction', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.ownedItems = ['sofa', 'trampoline'];
     save.placedFurniture = ['rug', 'window', 'sofa', 'trampoline'];
   });
@@ -1206,7 +1212,7 @@ test('the kitten walks to a placed item and plays with it on its own', async ({ 
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 5;
     save.ownedItems = ['trampoline'];
     save.placedFurniture = ['rug', 'window', 'trampoline'];
@@ -1224,7 +1230,7 @@ test('the kitten walks to a placed item and plays with it on its own', async ({ 
 
 test('the kitten walks with a walk cycle and faces its direction of travel', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
   });
 
   const kitten = page.getByTestId('pet');
@@ -1244,10 +1250,10 @@ test('equipped accessories bob and flip with the pet while it walks', async ({ p
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
-    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
-    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
-    save.petPosition = { x: 88, y: 80 };
+    startingPet(save).stage = 'grown';
+    startingPet(save).ownedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    startingPet(save).equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    startingPet(save).position = { x: 88, y: 80 };
   });
 
   const pet = page.getByTestId('pet');
@@ -1335,8 +1341,8 @@ test('the walk cycle runs on the shared layer with no accessories equipped', asy
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
-    save.petPosition = { x: 88, y: 80 };
+    startingPet(save).stage = 'grown';
+    startingPet(save).position = { x: 88, y: 80 };
   });
 
   const pet = page.getByTestId('pet');
@@ -1357,7 +1363,7 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
   });
 
   const kitten = page.getByTestId('pet');
@@ -1417,9 +1423,9 @@ test('equipped accessories hop with the pet during the super-happy expression', 
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
-    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
-    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    startingPet(save).stage = 'grown';
+    startingPet(save).ownedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    startingPet(save).equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
   });
 
   const pet = page.getByTestId('pet');
@@ -1479,7 +1485,7 @@ test('equipped accessories hop with the pet during the super-happy expression', 
 
 test('cookies deplete, the jar empties and cookies can be bought in the shop', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 2;
   });
 
@@ -1516,7 +1522,7 @@ test('the kitten desires a placed item and becomes super happy after playing wit
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.ownedItems = ['trampoline'];
     save.placedFurniture = ['rug', 'window', 'trampoline'];
   });
@@ -1557,7 +1563,7 @@ test('the kitten shows facial expressions and becomes very happy after a tap', a
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
   });
 
   const kitten = page.getByTestId('pet');
@@ -1578,7 +1584,7 @@ test('the kitten shows facial expressions and becomes very happy after a tap', a
 
 test('completing a room prompt shows the celebration', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 5;
   });
 
@@ -1589,7 +1595,7 @@ test('completing a room prompt shows the celebration', async ({ page }) => {
 
 test('room prompts appear as suggestion cards and mark completion', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 8;
   });
 
@@ -1673,7 +1679,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
 
 test('controls sit in the upper area; the name label joins the coin row', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
     save.coins = 5;
   });
 
@@ -1747,8 +1753,9 @@ test('the default pet is still the kitten and a fresh save stores its id', async
   await startFresh(page);
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
   const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
-  expect(save.version).toBe(3);
-  expect(save.petId).toBe('kitten');
+  expect(save.version).toBe(4);
+  expect(save.pets).toHaveLength(1);
+  expect((save.pets as { id: string }[])[0].id).toBe('kitten');
 });
 
 test('the Room and Closet render the active pet sprite from config', async ({ page }) => {
@@ -1763,7 +1770,7 @@ test('the Room and Closet render the active pet sprite from config', async ({ pa
   );
 
   await startWithSave(page, (save) => {
-    save.stage = 'grown';
+    startingPet(save).stage = 'grown';
   });
 
   const roomPet = page.getByTestId('pet');

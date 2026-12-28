@@ -1,5 +1,6 @@
-import type { Config, EngineState } from '../engine/types';
-import { getItemName, translate, type Language } from '../i18n';
+import { growingPet, grownPets } from '../engine/pet';
+import type { Config, EngineState, PetState } from '../engine/types';
+import { getItemName, getPetEggName, translate, type Language } from '../i18n';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
   window: { x: '70%', y: '12%', width: '18cqw' },
@@ -9,17 +10,109 @@ const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string 
 const EGG_CRACK_STAGES = 6;
 
 export interface PetView {
+  /** Path of the Grown Pet sprite, for places that load it as an image. */
+  sprite: string;
+  /** The same sprite, inlined into the page so CSS can animate its parts. */
   spriteSvg: string;
   egg: string;
   hatchling: string;
   displayName: { de: string; en: string };
 }
 
+/** The loaded assets of every configured Pet, by Pet Definition id. */
+export type PetViews = Readonly<Record<string, PetView>>;
+
+function renderGrownPet(pet: PetState, view: PetView, language: Language): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'pet-wrap';
+  wrap.dataset.testid = 'pet';
+  wrap.dataset.pet = pet.id;
+
+  const layer = document.createElement('div');
+  layer.className = 'pet-layer';
+  wrap.appendChild(layer);
+
+  const body = document.createElement('div');
+  body.className = 'pet';
+  body.setAttribute('role', 'img');
+  body.setAttribute(
+    'aria-label',
+    pet.name || view.displayName[language] || translate(language, 'pet'),
+  );
+  body.innerHTML = view.spriteSvg;
+  layer.appendChild(body);
+
+  for (const outfitId of pet.equippedOutfits) {
+    const overlay = document.createElement('img');
+    overlay.draggable = false;
+    overlay.src = `assets/outfits/${outfitId}.svg`;
+    overlay.alt = getItemName(language, outfitId);
+    overlay.className = `pet-overlay pet-overlay-${outfitId}`;
+    layer.appendChild(overlay);
+  }
+
+  wrap.style.left = `${pet.position.x}%`;
+  wrap.style.top = `${pet.position.y}%`;
+  wrap.dataset.expression = pet.expression;
+  wrap.dataset.facing = 'right';
+  if (pet.reactionUntil > 0) wrap.dataset.reacting = 'true';
+  if (pet.interaction) {
+    wrap.dataset.interaction = pet.interaction.item;
+  }
+  if (pet.desire) {
+    const bubble = document.createElement('div');
+    bubble.className = 'prompt-bubble snack-bubble';
+    bubble.dataset.testid = 'pet-desire';
+    const icon = document.createElement('img');
+    icon.draggable = false;
+    if (pet.desire.kind === 'snack') {
+      icon.src = 'assets/snack.svg';
+      icon.alt = translate(language, 'wantsSnack');
+    } else {
+      icon.src = `assets/items/${pet.desire.itemId}.svg`;
+      icon.alt = getItemName(language, pet.desire.itemId);
+    }
+    bubble.appendChild(icon);
+    wrap.appendChild(bubble);
+  }
+  if (pet.hearts) {
+    const hearts = document.createElement('div');
+    hearts.className = 'pet-hearts';
+    hearts.dataset.testid = 'pet-hearts';
+    for (let i = 0; i < 5; i++) {
+      const heart = document.createElement('span');
+      heart.className = `pet-heart pet-heart-${i + 1}`;
+      heart.textContent = '💗';
+      hearts.appendChild(heart);
+    }
+    wrap.appendChild(hearts);
+  }
+  if (pet.eating) {
+    const cookie = document.createElement('img');
+    cookie.draggable = false;
+    cookie.src = 'assets/snack.svg';
+    cookie.alt = '';
+    cookie.className = 'pet-cookie';
+    cookie.dataset.testid = 'pet-cookie';
+    wrap.appendChild(cookie);
+
+    for (const side of ['left', 'right']) {
+      for (let i = 0; i < 3; i++) {
+        const crumb = document.createElement('span');
+        crumb.className = `crumb crumb-${side} crumb-${i + 1}`;
+        crumb.dataset.testid = 'crumb';
+        wrap.appendChild(crumb);
+      }
+    }
+  }
+  return wrap;
+}
+
 export function renderRoom(
   root: HTMLElement,
   state: EngineState,
   config: Config,
-  petView: PetView,
+  petViews: PetViews,
   snackBoxSvg: string,
   language: Language,
   showPrompts: boolean,
@@ -59,21 +152,27 @@ export function renderRoom(
     room.appendChild(el);
   }
 
-  if (state.stage === 'egg') {
+  const growing = growingPet(state);
+  const growingView = growing ? petViews[growing.id] : undefined;
+
+  if (growing?.stage === 'egg' && growingView) {
     const egg = document.createElement('img');
     egg.draggable = false;
-    egg.src = petView.egg;
-    egg.alt = translate(language, 'starterEgg');
+    egg.src = growingView.egg;
+    // The first Pet hatches from the free Starter Egg; every later one from a bought egg.
+    egg.alt = state.pets[0] === growing
+      ? translate(language, 'starterEgg')
+      : getPetEggName(language, growingView.displayName[language]);
     egg.className = 'egg';
     egg.dataset.testid = 'egg';
     const crackStage = Math.min(
-      Math.floor((state.eggTapsDone / state.eggTapTarget) * EGG_CRACK_STAGES),
+      Math.floor((growing.eggTapsDone / growing.eggTapTarget) * EGG_CRACK_STAGES),
       EGG_CRACK_STAGES,
     );
     if (crackStage > 0) egg.dataset.cracks = String(crackStage);
     room.appendChild(egg);
 
-    if (state.eggTapsDone < state.eggTapTarget) {
+    if (growing.eggTapsDone < growing.eggTapTarget) {
       const hint = document.createElement('div');
       hint.className = 'prompt-bubble egg-hint';
       hint.dataset.testid = 'egg-hint';
@@ -82,16 +181,16 @@ export function renderRoom(
     }
   }
 
-  if (state.stage === 'hatchling') {
+  if (growing?.stage === 'hatchling' && growingView) {
     const hatchling = document.createElement('img');
     hatchling.draggable = false;
-    hatchling.src = petView.hatchling;
+    hatchling.src = growingView.hatchling;
     hatchling.alt = translate(language, 'hatchling');
     hatchling.className = 'hatchling';
     hatchling.dataset.testid = 'hatchling';
     room.appendChild(hatchling);
 
-    if (state.babyPromptDue) {
+    if (growing.babyPromptDue) {
       const bubble = document.createElement('div');
       bubble.className = 'prompt-bubble';
       bubble.dataset.testid = 'bottle-prompt';
@@ -114,87 +213,12 @@ export function renderRoom(
     root.appendChild(bottle);
   }
 
-  if (state.stage === 'grown') {
-    const pet = document.createElement('div');
-    pet.className = 'pet-wrap';
-    pet.dataset.testid = 'pet';
+  for (const pet of grownPets(state)) {
+    const view = petViews[pet.id];
+    if (view) room.appendChild(renderGrownPet(pet, view, language));
+  }
 
-    const layer = document.createElement('div');
-    layer.className = 'pet-layer';
-    pet.appendChild(layer);
-
-    const body = document.createElement('div');
-    body.className = 'pet';
-    body.setAttribute('role', 'img');
-    body.setAttribute('aria-label', state.petName || petView.displayName[language] || translate(language, 'pet'));
-    body.innerHTML = petView.spriteSvg;
-    layer.appendChild(body);
-
-    for (const outfitId of state.equippedOutfits) {
-      const overlay = document.createElement('img');
-      overlay.draggable = false;
-      overlay.src = `assets/outfits/${outfitId}.svg`;
-      overlay.alt = getItemName(language, outfitId);
-      overlay.className = `pet-overlay pet-overlay-${outfitId}`;
-      layer.appendChild(overlay);
-    }
-
-    pet.style.left = `${state.petPosition.x}%`;
-    pet.style.top = `${state.petPosition.y}%`;
-    pet.dataset.expression = state.petExpression;
-    pet.dataset.facing = 'right';
-    if (state.petReactionUntil > 0) pet.dataset.reacting = 'true';
-    if (state.petInteraction) {
-      pet.dataset.interaction = state.petInteraction.item;
-    }
-    if (state.petDesire) {
-      const bubble = document.createElement('div');
-      bubble.className = 'prompt-bubble snack-bubble';
-      bubble.dataset.testid = 'pet-desire';
-      const icon = document.createElement('img');
-      icon.draggable = false;
-      if (state.petDesire.kind === 'snack') {
-        icon.src = 'assets/snack.svg';
-        icon.alt = translate(language, 'wantsSnack');
-      } else {
-        icon.src = `assets/items/${state.petDesire.itemId}.svg`;
-        icon.alt = getItemName(language, state.petDesire.itemId);
-      }
-      bubble.appendChild(icon);
-      pet.appendChild(bubble);
-    }
-    if (state.petHearts) {
-      const hearts = document.createElement('div');
-      hearts.className = 'pet-hearts';
-      hearts.dataset.testid = 'pet-hearts';
-      for (let i = 0; i < 5; i++) {
-        const heart = document.createElement('span');
-        heart.className = `pet-heart pet-heart-${i + 1}`;
-        heart.textContent = '💗';
-        hearts.appendChild(heart);
-      }
-      pet.appendChild(hearts);
-    }
-    if (state.petEating) {
-      const cookie = document.createElement('img');
-      cookie.draggable = false;
-      cookie.src = 'assets/snack.svg';
-      cookie.alt = '';
-      cookie.className = 'pet-cookie';
-      cookie.dataset.testid = 'pet-cookie';
-      pet.appendChild(cookie);
-
-      for (const side of ['left', 'right']) {
-        for (let i = 0; i < 3; i++) {
-          const crumb = document.createElement('span');
-          crumb.className = `crumb crumb-${side} crumb-${i + 1}`;
-          crumb.dataset.testid = 'crumb';
-          pet.appendChild(crumb);
-        }
-      }
-    }
-    room.appendChild(pet);
-
+  if (grownPets(state).length > 0) {
     const snackBox = document.createElement('div');
     snackBox.className = 'snack-box';
     snackBox.dataset.testid = 'snack-box';
@@ -217,11 +241,12 @@ export function renderRoom(
         card.dataset.testid = done ? `prompt-card-${prompt.id}-done` : `prompt-card-${prompt.id}`;
 
         const picture = document.createElement('span');
-        if (prompt.requiresOwned.length > 0) {
+        const pictureItem = prompt.requiresOwned[0] ?? prompt.requiresInteraction;
+        if (pictureItem) {
           const img = document.createElement('img');
           img.draggable = false;
-          img.src = `assets/items/${prompt.requiresOwned[0]}.svg`;
-          img.alt = getItemName(language, prompt.requiresOwned[0]);
+          img.src = `assets/items/${pictureItem}.svg`;
+          img.alt = getItemName(language, pictureItem);
           picture.appendChild(img);
         } else {
           picture.textContent = '🎯';
@@ -273,7 +298,7 @@ export function renderRoom(
   shopButton.dataset.testid = 'open-catalog';
   actions.appendChild(shopButton);
 
-  if (state.stage === 'grown') {
+  if (grownPets(state).length > 0) {
     const closetButton = document.createElement('button');
     closetButton.className = 'minigame-button';
     closetButton.innerHTML = '<img src="assets/icons/closet.svg" alt="" />';

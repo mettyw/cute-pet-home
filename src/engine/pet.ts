@@ -1,10 +1,10 @@
-import type { Config, EngineState, PetDefinition } from './types';
+import type { Config, EngineState, PetDefinition, PetState } from './types';
 
 // Walkable floor bounds derived from public/assets/room.svg (viewBox 0 0 400 600).
 // The floor rect runs y=374–600 px → 62.33–100% room Y, full width x=0–400 px → 0–100%.
-// The bounds are for the kitten sprite's CENTER (the wrapper is anchored with
+// The bounds are for the pet sprite's CENTER (the wrapper is anchored with
 // translate(-50%, -50%) and is 22% of the room wide), so they are inset by the
-// sprite's half-extent: the kitten stays fully on the floor artwork and on-screen.
+// sprite's half-extent: the pet stays fully on the floor artwork and on-screen.
 export const ROOM_MIN_X = 5;
 export const ROOM_MAX_X = 95;
 export const ROOM_MIN_Y = 70;
@@ -18,21 +18,33 @@ export function resolvePet(config: Config, petId: string): PetDefinition {
   );
 }
 
-export function activePet(config: Config, state: EngineState): PetDefinition {
-  return resolvePet(config, state.petId);
+/** The Pet Definition a Pet belongs to. */
+export function petDefinition(config: Config, pet: PetState): PetDefinition {
+  return resolvePet(config, pet.id);
 }
 
-export function pickDefaultName(config: Config, state: EngineState): string {
-  const names = activePet(config, state).defaultNames;
+/** Every Grown Pet, in the order the Pets were acquired. */
+export function grownPets(state: EngineState): PetState[] {
+  return state.pets.filter((pet) => pet.stage === 'grown');
+}
+
+/** The Pet with the given id, if it exists in the game. */
+export function petById(state: EngineState, petId: string): PetState | undefined {
+  return state.pets.find((pet) => pet.id === petId);
+}
+
+/** The Pet that is still an egg or a Hatchling; at most one Pet grows up at a time. */
+export function growingPet(state: EngineState): PetState | undefined {
+  return state.pets.find((pet) => pet.stage !== 'grown');
+}
+
+export function pickDefaultName(config: Config, pet: PetState): string {
+  const names = petDefinition(config, pet).defaultNames;
   return names[Math.floor(Math.random() * names.length)];
 }
 
-export function setPetPosition(
-  state: EngineState,
-  x: number,
-  y: number,
-): void {
-  state.petPosition = {
+export function setPetPosition(pet: PetState, x: number, y: number): void {
+  pet.position = {
     x: Math.min(Math.max(x, ROOM_MIN_X), ROOM_MAX_X),
     y: Math.min(Math.max(y, ROOM_MIN_Y), ROOM_MAX_Y),
   };
@@ -41,8 +53,8 @@ export function setPetPosition(
 // Dragging is a direct player action: the pet goes exactly where it is dropped,
 // even outside the walkable floor (e.g. onto the sofa). The floor bounds apply
 // again as soon as the pet starts wandering (movePetToward clamps).
-export function dragPetTo(state: EngineState, x: number, y: number): void {
-  state.petPosition = { x, y };
+export function dragPetTo(pet: PetState, x: number, y: number): void {
+  pet.position = { x, y };
 }
 
 export function petWanderTarget(): { x: number; y: number } {
@@ -52,43 +64,43 @@ export function petWanderTarget(): { x: number; y: number } {
 }
 
 export function movePetToward(
-  state: EngineState,
+  pet: PetState,
   target: { x: number; y: number },
   seconds: number,
   speed: number,
 ): void {
-  const dx = target.x - state.petPosition.x;
-  const dy = target.y - state.petPosition.y;
+  const dx = target.x - pet.position.x;
+  const dy = target.y - pet.position.y;
   const distance = Math.hypot(dx, dy);
   if (distance === 0) return;
   const step = Math.min(distance, speed * seconds);
-  const nextX = state.petPosition.x + (dx / distance) * step;
-  const nextY = state.petPosition.y + (dy / distance) * step;
-  // Clamp to the walkable floor area so the kitten never wanders onto the wall,
+  const nextX = pet.position.x + (dx / distance) * step;
+  const nextY = pet.position.y + (dy / distance) * step;
+  // Clamp to the walkable floor area so the pet never wanders onto the wall,
   // including when recovering from a stale save with an out-of-bounds position.
-  setPetPosition(state, nextX, nextY);
+  setPetPosition(pet, nextX, nextY);
 }
 
-export function petReaction(state: EngineState, config: Config, nowSeconds: number): void {
-  if (state.stage !== 'grown') return;
-  state.petReactionUntil = nowSeconds + config.pet.reactionSeconds;
-  showVeryHappy(state, config, nowSeconds);
+export function petReaction(pet: PetState, config: Config, nowSeconds: number): void {
+  if (pet.stage !== 'grown') return;
+  pet.reactionUntil = nowSeconds + config.pet.reactionSeconds;
+  showVeryHappy(pet, config, nowSeconds);
 }
 
-export function showVeryHappy(state: EngineState, config: Config, nowSeconds: number): void {
-  if (state.stage !== 'grown') return;
+export function showVeryHappy(pet: PetState, config: Config, nowSeconds: number): void {
+  if (pet.stage !== 'grown') return;
   // A pet with an active desire stays neutral until the desire is satisfied.
-  if (state.petDesire) return;
-  state.petExpression = 'very-happy';
-  state.petExpressionUntil = nowSeconds + config.pet.veryHappySeconds;
+  if (pet.desire) return;
+  pet.expression = 'very-happy';
+  pet.expressionUntil = nowSeconds + config.pet.veryHappySeconds;
 }
 
-export function showSuperHappy(state: EngineState, config: Config, nowSeconds: number): void {
-  if (state.stage !== 'grown') return;
+export function showSuperHappy(pet: PetState, config: Config, nowSeconds: number): void {
+  if (pet.stage !== 'grown') return;
   // A pet with an active desire stays neutral until the desire is satisfied.
-  if (state.petDesire) return;
-  state.petExpression = 'super-happy';
-  state.petExpressionUntil = nowSeconds + config.pet.superHappySeconds;
+  if (pet.desire) return;
+  pet.expression = 'super-happy';
+  pet.expressionUntil = nowSeconds + config.pet.superHappySeconds;
 }
 
 function itemDesireCandidates(state: EngineState, config: Config): string[] {
@@ -101,134 +113,150 @@ function itemDesireCandidates(state: EngineState, config: Config): string[] {
 
 export function updatePetDesire(
   state: EngineState,
+  pet: PetState,
   config: Config,
   nowSeconds: number,
 ): void {
-  if (state.stage !== 'grown') return;
-  if (state.petDesire) {
-    if (nowSeconds >= state.petDesireUntil) {
-      state.petDesire = null;
-      state.petDesireNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+  if (pet.stage !== 'grown') return;
+  if (pet.desire) {
+    if (nowSeconds >= pet.desireUntil) {
+      pet.desire = null;
+      pet.desireNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
     }
     return;
   }
-  if (nowSeconds < state.petDesireNextAt) return;
+  if (nowSeconds < pet.desireNextAt) return;
   // No new desire while the pet is already busy interacting with an item.
-  if (state.petInteraction) return;
+  if (pet.interaction) return;
   const candidates = itemDesireCandidates(state, config);
   const roll = Math.random();
   if (roll < config.pet.snackCravingChance) {
-    state.petDesire = { kind: 'snack' };
-    state.petDesireUntil = nowSeconds + config.pet.snackCravingSeconds;
+    pet.desire = { kind: 'snack' };
+    pet.desireUntil = nowSeconds + config.pet.snackCravingSeconds;
   } else if (
     candidates.length > 0 &&
     roll < config.pet.snackCravingChance + config.pet.itemDesireChance
   ) {
     const itemId = candidates[Math.floor(Math.random() * candidates.length)];
-    state.petDesire = { kind: 'item', itemId };
-    state.petDesireUntil = nowSeconds + config.pet.itemDesireSeconds;
+    pet.desire = { kind: 'item', itemId };
+    pet.desireUntil = nowSeconds + config.pet.itemDesireSeconds;
   } else {
-    state.petDesireNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+    pet.desireNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
     return;
   }
   // A pet with a desire is always neutral until the desire is satisfied.
-  state.petExpression = 'neutral';
-  state.petExpressionUntil = 0;
+  pet.expression = 'neutral';
+  pet.expressionUntil = 0;
 }
 
-export function feedSnack(state: EngineState, config: Config, nowSeconds: number): boolean {
-  if (state.stage !== 'grown') return false;
+export function feedSnack(
+  state: EngineState,
+  pet: PetState,
+  config: Config,
+  nowSeconds: number,
+): boolean {
+  if (pet.stage !== 'grown') return false;
   if (state.cookies <= 0) return false;
   state.cookies -= 1;
-  state.petEating = true;
-  state.petEatingUntil = nowSeconds + config.pet.eatingSeconds;
-  if (state.petDesire?.kind === 'snack') {
+  pet.eating = true;
+  pet.eatingUntil = nowSeconds + config.pet.eatingSeconds;
+  if (pet.desire?.kind === 'snack') {
     // A craving satisfied: the pet is super happy.
-    state.petDesire = null;
-    state.petDesireUntil = 0;
-    state.petDesireNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
-    showSuperHappy(state, config, nowSeconds);
-    showHearts(state, config, nowSeconds);
+    pet.desire = null;
+    pet.desireUntil = 0;
+    pet.desireNextAt = nowSeconds + config.pet.snackCravingCooldownSeconds;
+    showSuperHappy(pet, config, nowSeconds);
+    showHearts(pet, config, nowSeconds);
     return true;
   }
   // A snack without a craving is still eaten, but only makes the pet happy —
   // unless another desire is active, in which case the pet stays neutral.
-  if (!state.petDesire) {
-    state.petExpression = 'happy';
-    state.petExpressionUntil = nowSeconds + config.pet.veryHappySeconds;
+  if (!pet.desire) {
+    pet.expression = 'happy';
+    pet.expressionUntil = nowSeconds + config.pet.veryHappySeconds;
   }
   return true;
 }
 
-export function satisfyItemDesire(
+/**
+ * Feeds a Snack without choosing a Pet (tapping the snack box): the Grown Pet
+ * that craves a Snack eats it, or otherwise the first Grown Pet.
+ */
+export function feedSnackFromBox(
   state: EngineState,
+  config: Config,
+  nowSeconds: number,
+): boolean {
+  const grown = grownPets(state);
+  const fed = grown.find((pet) => pet.desire?.kind === 'snack') ?? grown[0];
+  return fed ? feedSnack(state, fed, config, nowSeconds) : false;
+}
+
+export function satisfyItemDesire(
+  pet: PetState,
   config: Config,
   itemId: string,
   nowSeconds: number,
 ): boolean {
-  if (state.stage !== 'grown') return false;
-  if (state.petDesire?.kind !== 'item' || state.petDesire.itemId !== itemId) return false;
-  state.petDesire = null;
-  state.petDesireUntil = 0;
-  state.petDesireNextAt = nowSeconds + config.pet.itemDesireCooldownSeconds;
-  showSuperHappy(state, config, nowSeconds);
-  showHearts(state, config, nowSeconds);
+  if (pet.stage !== 'grown') return false;
+  if (pet.desire?.kind !== 'item' || pet.desire.itemId !== itemId) return false;
+  pet.desire = null;
+  pet.desireUntil = 0;
+  pet.desireNextAt = nowSeconds + config.pet.itemDesireCooldownSeconds;
+  showSuperHappy(pet, config, nowSeconds);
+  showHearts(pet, config, nowSeconds);
   return true;
 }
 
-export function showHearts(state: EngineState, config: Config, nowSeconds: number): void {
-  if (state.stage !== 'grown') return;
-  state.petHearts = true;
-  state.petHeartsUntil = nowSeconds + config.pet.heartsSeconds;
+export function showHearts(pet: PetState, config: Config, nowSeconds: number): void {
+  if (pet.stage !== 'grown') return;
+  pet.hearts = true;
+  pet.heartsUntil = nowSeconds + config.pet.heartsSeconds;
 }
 
-export function updatePetExpression(
-  state: EngineState,
-  config: Config,
-  nowSeconds: number,
-): void {
-  if (state.stage !== 'grown') return;
-  if (state.petExpression === 'very-happy' || state.petExpression === 'super-happy') {
-    if (nowSeconds < state.petExpressionUntil) return;
-    state.petExpression = 'neutral';
-    state.petExpressionUntil = 0;
-    state.petExpressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
+export function updatePetExpression(pet: PetState, config: Config, nowSeconds: number): void {
+  if (pet.stage !== 'grown') return;
+  if (pet.expression === 'very-happy' || pet.expression === 'super-happy') {
+    if (nowSeconds < pet.expressionUntil) return;
+    pet.expression = 'neutral';
+    pet.expressionUntil = 0;
+    pet.expressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
     return;
   }
-  if (nowSeconds < state.petExpressionNextChangeAt) return;
-  if (state.petDesire) {
-    state.petExpression = 'neutral';
-    state.petExpressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
+  if (nowSeconds < pet.expressionNextChangeAt) return;
+  if (pet.desire) {
+    pet.expression = 'neutral';
+    pet.expressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
     return;
   }
-  state.petExpression = Math.random() < config.pet.happyChance ? 'happy' : 'neutral';
-  state.petExpressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
+  pet.expression = Math.random() < config.pet.happyChance ? 'happy' : 'neutral';
+  pet.expressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
 }
 
-export function endPetEatingIfDue(state: EngineState, nowSeconds: number): boolean {
-  if (state.petEating && nowSeconds >= state.petEatingUntil) {
-    state.petEating = false;
+export function endPetEatingIfDue(pet: PetState, nowSeconds: number): boolean {
+  if (pet.eating && nowSeconds >= pet.eatingUntil) {
+    pet.eating = false;
     return true;
   }
   return false;
 }
 
-export function endPetHeartsIfDue(state: EngineState, nowSeconds: number): boolean {
-  if (state.petHearts && nowSeconds >= state.petHeartsUntil) {
-    state.petHearts = false;
+export function endPetHeartsIfDue(pet: PetState, nowSeconds: number): boolean {
+  if (pet.hearts && nowSeconds >= pet.heartsUntil) {
+    pet.hearts = false;
     return true;
   }
   return false;
 }
 
-export function isPetReacting(state: EngineState, nowSeconds: number): boolean {
-  return state.stage === 'grown' && nowSeconds < state.petReactionUntil;
+export function isPetReacting(pet: PetState, nowSeconds: number): boolean {
+  return pet.stage === 'grown' && nowSeconds < pet.reactionUntil;
 }
 
-export function setPetName(state: EngineState, name: string): void {
+export function setPetName(pet: PetState, name: string): void {
   const trimmed = name.trim().slice(0, 20);
   if (trimmed.length > 0) {
-    state.petName = trimmed;
+    pet.name = trimmed;
   }
 }
 
@@ -241,9 +269,9 @@ function interactionSpot(
   return { x: item.position.x, y: item.position.y - 8 };
 }
 
-// Where the kitten can actually walk to on the floor before playing with an
+// Where a pet can actually walk to on the floor before playing with an
 // item: the interaction spot clamped into the walkable bounds (the sofa spot
-// sits above the floor, so the kitten approaches from the floor and then
+// sits above the floor, so the pet approaches from the floor and then
 // snaps onto the item when the interaction starts).
 export function interactionApproachSpot(
   config: Config,
@@ -257,53 +285,68 @@ export function interactionApproachSpot(
   };
 }
 
+/** Whether a Pet other than the given one is playing with the room item. */
+export function isItemInUseByOtherPet(
+  state: EngineState,
+  pet: PetState,
+  itemId: string,
+): boolean {
+  return state.pets.some((other) => other !== pet && other.interaction?.item === itemId);
+}
+
 export function startPetInteraction(
   state: EngineState,
+  pet: PetState,
   config: Config,
   itemId: string,
   nowSeconds: number,
   byPlayer = true,
 ): boolean {
-  if (state.stage !== 'grown') return false;
+  if (pet.stage !== 'grown') return false;
   if (!state.ownedItems.includes(itemId)) return false;
   if (!state.placedFurniture.includes(itemId)) return false;
   const spot = interactionSpot(config, itemId);
   if (!spot) return false;
-  state.petPosition = spot;
-  state.petInteraction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
+  pet.position = spot;
+  pet.interaction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
   // Only a player-driven interaction fulfils a desire (and shows hearts);
-  // the kitten's own autonomous play never does.
-  if (byPlayer && satisfyItemDesire(state, config, itemId, nowSeconds)) {
+  // the pet's own autonomous play never does.
+  if (byPlayer && satisfyItemDesire(pet, config, itemId, nowSeconds)) {
     return true;
   }
-  showVeryHappy(state, config, nowSeconds);
+  showVeryHappy(pet, config, nowSeconds);
   return true;
 }
 
-function autonomousInteractionCandidates(state: EngineState, config: Config): string[] {
+function autonomousInteractionCandidates(state: EngineState, pet: PetState, config: Config): string[] {
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
     const item = config.catalog.find((entry) => entry.id === id);
-    return Boolean(item && item.interaction);
+    // Pets never crowd onto an item another Pet is playing with.
+    return Boolean(item && item.interaction) && !isItemInUseByOtherPet(state, pet, id);
   });
 }
 
-export function pickAutonomousInteraction(state: EngineState, config: Config): string | null {
-  if (state.stage !== 'grown') return null;
-  if (state.petInteraction) return null;
-  const candidates = autonomousInteractionCandidates(state, config);
+export function pickAutonomousInteraction(
+  state: EngineState,
+  pet: PetState,
+  config: Config,
+): string | null {
+  if (pet.stage !== 'grown') return null;
+  if (pet.interaction) return null;
+  const candidates = autonomousInteractionCandidates(state, pet, config);
   if (candidates.length === 0) return null;
   if (Math.random() >= config.pet.autonomousInteractionChance) return null;
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-export function isPetInteracting(state: EngineState, nowSeconds: number): boolean {
-  return state.petInteraction !== null && nowSeconds < state.petInteraction.until;
+export function isPetInteracting(pet: PetState, nowSeconds: number): boolean {
+  return pet.interaction !== null && nowSeconds < pet.interaction.until;
 }
 
-export function endPetInteractionIfDue(state: EngineState, nowSeconds: number): boolean {
-  if (state.petInteraction && nowSeconds >= state.petInteraction.until) {
-    state.petInteraction = null;
+export function endPetInteractionIfDue(pet: PetState, nowSeconds: number): boolean {
+  if (pet.interaction && nowSeconds >= pet.interaction.until) {
+    pet.interaction = null;
     return true;
   }
   return false;

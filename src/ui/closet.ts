@@ -1,5 +1,6 @@
 import { equipOutfit } from '../engine/shop';
-import type { Config, EngineState } from '../engine/types';
+import type { Config, EngineState, PetState } from '../engine/types';
+import type { PetView } from './room';
 import { getClosetTitle, getItemName, translate, type Language } from '../i18n';
 
 type ClosetCategory = 'sunglasses' | 'hats' | 'scarfs' | 'shoes';
@@ -34,7 +35,8 @@ export function renderCloset(
   config: Config,
   activeCategory: ClosetCategory,
   onCategoryChange: (category: ClosetCategory) => void,
-  petSvg: string,
+  pet: PetState,
+  petView: PetView,
   onBuy: (id: string) => void,
   onLeave: () => void,
   language: Language,
@@ -45,22 +47,26 @@ export function renderCloset(
   wrap.className = 'minigame closet';
 
   const title = document.createElement('h2');
-  title.textContent = getClosetTitle(language, state.petName || translate(language, 'yourPet'));
+  title.textContent = getClosetTitle(language, pet.name || translate(language, 'yourPet'));
   wrap.appendChild(title);
 
   const stage = document.createElement('div');
   stage.className = 'closet-stage';
   stage.dataset.testid = 'closet-stage';
 
-  const pet = document.createElement('div');
-  pet.className = 'closet-pet';
-  pet.dataset.expression = state.petExpression;
-  pet.setAttribute('role', 'img');
-  pet.setAttribute('aria-label', translate(language, 'closetPetAlt'));
-  pet.innerHTML = petSvg;
-  stage.appendChild(pet);
+  const petBody = document.createElement('div');
+  petBody.className = 'closet-pet';
+  petBody.dataset.testid = 'closet-pet';
+  petBody.dataset.expression = pet.expression;
+  petBody.setAttribute('role', 'img');
+  petBody.setAttribute(
+    'aria-label',
+    `${pet.name || petView.displayName[language]} – ${translate(language, 'closetPetAlt')}`,
+  );
+  petBody.innerHTML = petView.spriteSvg;
+  stage.appendChild(petBody);
 
-  for (const outfitId of state.equippedOutfits) {
+  for (const outfitId of pet.equippedOutfits) {
     const overlay = document.createElement('img');
     overlay.draggable = false;
     overlay.src = `assets/outfits/${outfitId}.svg`;
@@ -120,8 +126,9 @@ export function renderCloset(
   }
 
   function setupItemAction(action: HTMLButtonElement, item: { id: string; price: number }): void {
-    const owned = state.ownedItems.includes(item.id);
-    const worn = state.equippedOutfits.includes(item.id);
+    // Outfits are bought per Pet: this Pet's own wardrobe is what counts.
+    const owned = pet.ownedOutfits.includes(item.id);
+    const worn = pet.equippedOutfits.includes(item.id);
 
     if (!owned) {
       action.textContent = `${translate(language, 'buy')} 🪙 ${item.price}`;
@@ -130,7 +137,7 @@ export function renderCloset(
     } else {
       action.textContent = worn ? translate(language, 'takeOff') : translate(language, 'wear');
       action.addEventListener('click', () => {
-        equipOutfit(state, config, item.id);
+        equipOutfit(pet, config, item.id);
         onLeave();
       });
     }

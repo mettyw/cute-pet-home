@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createEgg,
   createEngine,
   giveBottle,
   randomIntBetween,
@@ -8,8 +9,9 @@ import {
   tick,
   toSave,
 } from '../src/engine/engine';
-import { loadSave, persistSave } from '../src/engine/storage';
-import { activePet, pickDefaultName, resolvePet } from '../src/engine/pet';
+import { CURRENT_SAVE_VERSION, loadSave, persistSave } from '../src/engine/storage';
+import { pickDefaultName, petDefinition, resolvePet } from '../src/engine/pet';
+import { pet } from './helpers';
 import type { Config } from '../src/engine/types';
 
 const config: Config = {
@@ -88,6 +90,53 @@ const config: Config = {
   roomPrompts: [],
 };
 
+  const twoPetConfig: Config = {
+    ...config,
+    pets: {
+      startingPetId: 'kitten',
+      list: [
+        ...config.pets.list,
+        {
+          id: 'puppy',
+          displayName: { de: 'Welpe', en: 'Puppy' },
+          defaultNames: ['Rex', 'Bello'],
+          assets: {
+            sprite: 'assets/puppy.svg',
+            hatchling: 'assets/puppy-hatchling.svg',
+            egg: 'assets/puppy-egg.svg',
+          },
+        },
+      ],
+    },
+  };
+
+
+/** A save as version 3 stored it: the single Pet in flat fields. */
+function legacySave() {
+  return {
+    version: 3,
+    petId: 'kitten',
+    stage: 'grown',
+    coins: 7,
+    eggTapsDone: 6,
+    eggTapTarget: 6,
+    lastTapAtSeconds: 3,
+    babyElapsedSeconds: 100,
+    babyDurationSeconds: 100,
+    babyFeedTarget: 2,
+    babyFeedsDone: 2,
+    babyPromptDue: false,
+    petName: 'Luna',
+    petPosition: { x: 40, y: 80 },
+    cookies: 5,
+    equippedOutfits: ['sunglasses'],
+    ownedItems: ['sofa', 'sunglasses'],
+    placedFurniture: ['rug', 'sofa'],
+    completedPrompts: [],
+    interactedItems: [],
+  };
+}
+
 function makeStorage(): Storage {
   const map = new Map<string, string>();
   return {
@@ -105,7 +154,7 @@ function makeStorage(): Storage {
 describe('fresh save', () => {
   it('starts in the egg stage with the configured starting coins', () => {
     const state = createEngine(config, null);
-    expect(state.stage).toBe('egg');
+    expect(pet(state).stage).toBe('egg');
     expect(state.coins).toBe(config.startingCoins);
   });
 
@@ -117,8 +166,8 @@ describe('fresh save', () => {
   it('draws the tap target within the configured range', () => {
     for (let i = 0; i < 50; i++) {
       const state = createEngine(config, null);
-      expect(state.eggTapTarget).toBeGreaterThanOrEqual(6);
-      expect(state.eggTapTarget).toBeLessThanOrEqual(12);
+      expect(pet(state).eggTapTarget).toBeGreaterThanOrEqual(6);
+      expect(pet(state).eggTapTarget).toBeLessThanOrEqual(12);
     }
   });
 });
@@ -133,108 +182,108 @@ describe('config-driven values', () => {
     };    const state = createEngine(otherConfig, null);
     expect(state.coins).toBe(5);
     expect(state.placedFurniture).toEqual(['hammock']);
-    expect(state.eggTapTarget).toBe(3);
+    expect(pet(state).eggTapTarget).toBe(3);
   });
 });
 
 describe('egg hatching', () => {
   it('hatches only after the drawn number of taps, never on a timer', () => {
     const state = createEngine(config, null);
-    state.eggTapTarget = 2;
+    pet(state).eggTapTarget = 2;
     tick(state, 1000);
-    expect(state.stage).toBe('egg');
-    tapEgg(state, 0);
+    expect(pet(state).stage).toBe('egg');
+    tapEgg(pet(state), 0);
     tick(state, 1000);
-    expect(state.stage).toBe('egg');
-    tapEgg(state, 1);
-    expect(state.stage).toBe('hatchling');
+    expect(pet(state).stage).toBe('egg');
+    tapEgg(pet(state), 1);
+    expect(pet(state).stage).toBe('hatchling');
   });
 
   it('does not advance while paused', () => {
     const state = createEngine(config, null);
     setPaused(state, true);
     tick(state, 100);
-    expect(state.stage).toBe('egg');
+    expect(pet(state).stage).toBe('egg');
   });
 
   it('stops counting taps once hatched', () => {
     const state = createEngine(config, null);
-    state.eggTapTarget = 1;
-    tapEgg(state, 0);
-    expect(state.stage).toBe('hatchling');
-    tapEgg(state, 5);
-    expect(state.eggTapsDone).toBe(1);
+    pet(state).eggTapTarget = 1;
+    tapEgg(pet(state), 0);
+    expect(pet(state).stage).toBe('hatchling');
+    tapEgg(pet(state), 5);
+    expect(pet(state).eggTapsDone).toBe(1);
   });
 });
 
 describe('egg taps', () => {
   it('counts deliberate taps up to the target', () => {
     const state = createEngine(config, null);
-    state.eggTapTarget = 3;
-    tapEgg(state, 0);
-    tapEgg(state, 1);
-    tapEgg(state, 2);
-    expect(state.eggTapsDone).toBe(3);
+    pet(state).eggTapTarget = 3;
+    tapEgg(pet(state), 0);
+    tapEgg(pet(state), 1);
+    tapEgg(pet(state), 2);
+    expect(pet(state).eggTapsDone).toBe(3);
   });
 
   it('never counts past the target', () => {
     const state = createEngine(config, null);
-    state.eggTapTarget = 2;
-    for (let i = 0; i < 10; i++) tapEgg(state, i);
-    expect(state.eggTapsDone).toBe(2);
+    pet(state).eggTapTarget = 2;
+    for (let i = 0; i < 10; i++) tapEgg(pet(state), i);
+    expect(pet(state).eggTapsDone).toBe(2);
   });
 
   it('ignores taps outside the egg stage', () => {
     const state = createEngine(config, null);
-    state.eggTapTarget = 1;
-    tapEgg(state, 0);
-    tapEgg(state, 5);
-    expect(state.eggTapsDone).toBe(1);
+    pet(state).eggTapTarget = 1;
+    tapEgg(pet(state), 0);
+    tapEgg(pet(state), 5);
+    expect(pet(state).eggTapsDone).toBe(1);
   });
 
   it('ignores rapid tapping between deliberate taps', () => {
     const state = createEngine(config, null);
-    state.eggTapTarget = 6;
+    pet(state).eggTapTarget = 6;
     // Ten frantic taps within the same second count as one deliberate tap.
-    for (let i = 0; i < 10; i++) tapEgg(state, 0.1 * i);
-    expect(state.eggTapsDone).toBe(1);
+    for (let i = 0; i < 10; i++) tapEgg(pet(state), 0.1 * i);
+    expect(pet(state).eggTapsDone).toBe(1);
     // A tap after the interval passes counts again.
-    tapEgg(state, 1.5);
-    expect(state.eggTapsDone).toBe(2);
+    tapEgg(pet(state), 1.5);
+    expect(pet(state).eggTapsDone).toBe(2);
   });
 
-  it('round-trips the last tap time through a save', () => {
+  it('lets an egg be tapped right after the game was reloaded', () => {
     const state = createEngine(config, null);
-    tapEgg(state, 3);
+    tapEgg(pet(state), 300);
     const restored = createEngine(config, toSave(state));
-    expect(restored.lastTapAtSeconds).toBe(3);
+    const tapsBefore = pet(restored).eggTapsDone;
+    tapEgg(pet(restored), 0.5);
+    expect(pet(restored).eggTapsDone).toBe(tapsBefore + 1);
   });
 });
 
 describe('save round-trip', () => {
   it('persists and restores engine state', () => {
     const state = createEngine(config, null);
-    state.eggTapTarget = 3;
-    tapEgg(state, 0);
-    tapEgg(state, 1);
+    pet(state).eggTapTarget = 3;
+    tapEgg(pet(state), 0);
+    tapEgg(pet(state), 1);
     tick(state, 10);
 
     const save = toSave(state);
     const restored = createEngine(config, save);
     expect(restored).toMatchObject({
-      stage: 'egg',
       coins: state.coins,
-      eggTapsDone: 2,
-      eggTapTarget: 3,
       placedFurniture: state.placedFurniture,
     });
+    expect(pet(restored)).toMatchObject({ stage: 'egg', eggTapsDone: 2, eggTapTarget: 3 });
   });
 
   it('does not redraw random values when restoring', () => {
     const state = createEngine(config, null);
     const save = toSave(state);
     const restored = createEngine(config, save);
-    expect(restored.eggTapTarget).toBe(state.eggTapTarget);
+    expect(pet(restored).eggTapTarget).toBe(pet(state).eggTapTarget);
   });
 });
 
@@ -263,16 +312,17 @@ describe('storage', () => {
 
   it('migrates a v1 save to the current version with default cookies', () => {
     const storage = makeStorage();
-    const state = createEngine(config, null);
-    const v1 = { ...toSave(state), version: 1 } as Record<string, unknown>;
+    const v1 = { ...legacySave(), version: 1 } as Record<string, unknown>;
     delete v1.cookies;
     storage.setItem('kitten-game-save', JSON.stringify(v1));
 
     const loaded = loadSave(storage, config);
     expect(loaded).not.toBeNull();
-    expect(loaded?.version).toBe(3);
+    expect(loaded?.version).toBe(CURRENT_SAVE_VERSION);
     expect(loaded?.cookies).toBe(0);
-    expect(loaded?.coins).toBe(state.coins);
+    expect(loaded?.coins).toBe(7);
+    expect(loaded?.pets[0].name).toBe('Luna');
+    expect(loaded?.pets[0].stage).toBe('grown');
   });
 
   it('persists the cookie inventory across a save round-trip', () => {
@@ -283,51 +333,31 @@ describe('storage', () => {
   });
 });
 
-describe('active pet', () => {
-  const twoPetConfig: Config = {
-    ...config,
-    pets: {
-      startingPetId: 'kitten',
-      list: [
-        ...config.pets.list,
-        {
-          id: 'puppy',
-          displayName: { de: 'Welpe', en: 'Puppy' },
-          defaultNames: ['Rex', 'Bello'],
-          assets: {
-            sprite: 'assets/puppy.svg',
-            hatchling: 'assets/puppy-hatchling.svg',
-            egg: 'assets/puppy-egg.svg',
-          },
-        },
-      ],
-    },
-  };
-
+describe('pet definitions', () => {
   it('starts a fresh save with the configured starting pet', () => {
     const state = createEngine(config, null);
-    expect(state.petId).toBe('kitten');
-    expect(activePet(config, state).id).toBe('kitten');
+    expect(pet(state).id).toBe('kitten');
+    expect(petDefinition(config, pet(state)).id).toBe('kitten');
   });
 
   it('changes a fresh save when the configured starting pet changes', () => {
     const puppyStart: Config = { ...twoPetConfig, pets: { ...twoPetConfig.pets, startingPetId: 'puppy' } };
     const state = createEngine(puppyStart, null);
-    expect(state.petId).toBe('puppy');
-    expect(activePet(puppyStart, state).id).toBe('puppy');
+    expect(pet(state).id).toBe('puppy');
+    expect(petDefinition(puppyStart, pet(state)).id).toBe('puppy');
   });
 
   it('migrates a v2 save to the starting pet', () => {
     const storage = makeStorage();
-    const state = createEngine(config, null);
-    const v2 = { ...toSave(state), version: 2 } as Record<string, unknown>;
+    const v2 = { ...legacySave(), version: 2 } as Record<string, unknown>;
     delete v2.petId;
     storage.setItem('kitten-game-save', JSON.stringify(v2));
 
     const loaded = loadSave(storage, config);
     expect(loaded).not.toBeNull();
-    expect(loaded?.version).toBe(3);
-    expect(loaded?.petId).toBe('kitten');
+    expect(loaded?.version).toBe(CURRENT_SAVE_VERSION);
+    expect(loaded?.pets[0].id).toBe('kitten');
+    expect(loaded?.pets[0].name).toBe('Luna');
   });
 
   it('falls back to the starting pet for an unknown pet id on load', () => {
@@ -335,14 +365,23 @@ describe('active pet', () => {
     const state = createEngine(config, null);
     storage.setItem(
       'kitten-game-save',
-      JSON.stringify({ ...toSave(state), petId: 'dragon' }),
+      JSON.stringify({ ...toSave(state), pets: [{ ...toSave(state).pets[0], id: 'dragon' }] }),
     );
 
     const loaded = loadSave(storage, config);
     expect(loaded).not.toBeNull();
     const restored = createEngine(config, loaded);
-    expect(restored.petId).toBe('kitten');
-    expect(activePet(config, restored).id).toBe('kitten');
+    expect(pet(restored).id).toBe('kitten');
+  });
+
+  it('keeps the starting pet only once when an unknown id falls back to it', () => {
+    const state = createEngine(twoPetConfig, null);
+    const save = toSave(state);
+    const restored = createEngine(twoPetConfig, {
+      ...save,
+      pets: [save.pets[0], { ...save.pets[0], id: 'dragon' }],
+    });
+    expect(restored.pets.map((entry) => entry.id)).toEqual(['kitten']);
   });
 
   it('resolves an unknown pet id to the starting pet definition', () => {
@@ -352,116 +391,186 @@ describe('active pet', () => {
 
   it('picks default names from the active pet definition', () => {
     const state = createEngine(twoPetConfig, null);
-    state.petId = 'puppy';
+    pet(state).id = 'puppy';
     for (let i = 0; i < 20; i++) {
-      expect(['Rex', 'Bello']).toContain(pickDefaultName(twoPetConfig, state));
+      expect(['Rex', 'Bello']).toContain(pickDefaultName(twoPetConfig, pet(state)));
     }
   });
 
   it('round-trips the active pet id through a save', () => {
     const state = createEngine(twoPetConfig, null);
-    state.petId = 'puppy';
+    pet(state).id = 'puppy';
     const restored = createEngine(twoPetConfig, toSave(state));
-    expect(restored.petId).toBe('puppy');
+    expect(pet(restored).id).toBe('puppy');
   });
 });
 
 describe('baby stage', () => {
   function hatchedState() {
     const state = createEngine(config, null);
-    state.eggTapTarget = 1;
-    tapEgg(state, 0);
+    pet(state).eggTapTarget = 1;
+    tapEgg(pet(state), 0);
     return state;
   }
 
   it('draws baby duration and feed count within configured ranges', () => {
     for (let i = 0; i < 50; i++) {
       const state = createEngine(config, null);
-      expect(state.babyDurationSeconds).toBeGreaterThanOrEqual(90);
-      expect(state.babyDurationSeconds).toBeLessThanOrEqual(120);
-      expect(state.babyFeedTarget).toBeGreaterThanOrEqual(2);
-      expect(state.babyFeedTarget).toBeLessThanOrEqual(5);
+      expect(pet(state).babyDurationSeconds).toBeGreaterThanOrEqual(90);
+      expect(pet(state).babyDurationSeconds).toBeLessThanOrEqual(120);
+      expect(pet(state).babyFeedTarget).toBeGreaterThanOrEqual(2);
+      expect(pet(state).babyFeedTarget).toBeLessThanOrEqual(5);
     }
   });
 
   it('shows a bottle prompt partway through the stage', () => {
     const state = hatchedState();
-    state.babyDurationSeconds = 100;
-    state.babyFeedTarget = 2;
+    pet(state).babyDurationSeconds = 100;
+    pet(state).babyFeedTarget = 2;
     tick(state, 34);
-    expect(state.babyPromptDue).toBe(true);
+    expect(pet(state).babyPromptDue).toBe(true);
   });
 
   it('pauses growth while a prompt is pending', () => {
     const state = hatchedState();
-    state.babyDurationSeconds = 100;
-    state.babyFeedTarget = 2;
+    pet(state).babyDurationSeconds = 100;
+    pet(state).babyFeedTarget = 2;
     tick(state, 34);
-    expect(state.babyPromptDue).toBe(true);
-    const elapsedAtPause = state.babyElapsedSeconds;
+    expect(pet(state).babyPromptDue).toBe(true);
+    const elapsedAtPause = pet(state).babyElapsedSeconds;
     tick(state, 50);
-    expect(state.babyElapsedSeconds).toBe(elapsedAtPause);
-    expect(state.stage).toBe('hatchling');
+    expect(pet(state).babyElapsedSeconds).toBe(elapsedAtPause);
+    expect(pet(state).stage).toBe('hatchling');
   });
 
   it('resumes growth after feeding and never resets progress', () => {
     const state = hatchedState();
-    state.babyDurationSeconds = 100;
-    state.babyFeedTarget = 2;
+    pet(state).babyDurationSeconds = 100;
+    pet(state).babyFeedTarget = 2;
     tick(state, 34);
-    giveBottle(state);
-    expect(state.babyPromptDue).toBe(false);
-    expect(state.babyFeedsDone).toBe(1);
+    giveBottle(pet(state));
+    expect(pet(state).babyPromptDue).toBe(false);
+    expect(pet(state).babyFeedsDone).toBe(1);
     tick(state, 20);
-    expect(state.babyElapsedSeconds).toBeGreaterThan(34);
+    expect(pet(state).babyElapsedSeconds).toBeGreaterThan(34);
   });
 
   it('grows up only after both time and all feeds are complete', () => {
     const state = hatchedState();
-    state.babyDurationSeconds = 100;
-    state.babyFeedTarget = 2;
+    pet(state).babyDurationSeconds = 100;
+    pet(state).babyFeedTarget = 2;
     tick(state, 100);
     // First prompt appears; feed it.
-    expect(state.babyPromptDue).toBe(true);
-    giveBottle(state);
+    expect(pet(state).babyPromptDue).toBe(true);
+    giveBottle(pet(state));
     // Second prompt appears at the next due point; feed it.
     tick(state, 0);
-    expect(state.babyPromptDue).toBe(true);
-    giveBottle(state);
-    expect(state.stage).toBe('grown');
+    expect(pet(state).babyPromptDue).toBe(true);
+    giveBottle(pet(state));
+    expect(pet(state).stage).toBe('grown');
   });
 
   it('does not grow up on time alone when feeds are missing', () => {
     const state = hatchedState();
-    state.babyDurationSeconds = 100;
-    state.babyFeedTarget = 2;
+    pet(state).babyDurationSeconds = 100;
+    pet(state).babyFeedTarget = 2;
     tick(state, 100);
-    expect(state.stage).toBe('hatchling');
+    expect(pet(state).stage).toBe('hatchling');
   });
 
   it('ignores the bottle outside the hatchling stage or without a prompt', () => {
     const state = hatchedState();
-    giveBottle(state);
-    expect(state.babyFeedsDone).toBe(0);
+    giveBottle(pet(state));
+    expect(pet(state).babyFeedsDone).toBe(0);
   });
 
   it('pauses baby timers while the page is hidden', () => {
     const state = hatchedState();
     setPaused(state, true);
     tick(state, 500);
-    expect(state.babyElapsedSeconds).toBe(0);
+    expect(pet(state).babyElapsedSeconds).toBe(0);
   });
 
   it('round-trips baby progress through a save', () => {
     const state = hatchedState();
-    state.babyDurationSeconds = 100;
-    state.babyFeedTarget = 3;
+    pet(state).babyDurationSeconds = 100;
+    pet(state).babyFeedTarget = 3;
     tick(state, 30);
-    giveBottle(state);
+    giveBottle(pet(state));
     const restored = createEngine(config, toSave(state));
-    expect(restored.babyFeedsDone).toBe(1);
-    expect(restored.babyElapsedSeconds).toBe(state.babyElapsedSeconds);
-    expect(restored.babyFeedTarget).toBe(3);
+    expect(pet(restored).babyFeedsDone).toBe(1);
+    expect(pet(restored).babyElapsedSeconds).toBe(pet(state).babyElapsedSeconds);
+    expect(pet(restored).babyFeedTarget).toBe(3);
+  });
+});
+
+describe('pets in the save', () => {
+  it('migrates a v3 save to one pet that keeps its name, progress, and outfits', () => {
+    const storage = makeStorage();
+    storage.setItem(
+      'kitten-game-save',
+      JSON.stringify({
+        version: 3,
+        petId: 'kitten',
+        stage: 'hatchling',
+        coins: 4,
+        eggTapsDone: 6,
+        eggTapTarget: 6,
+        lastTapAtSeconds: 20,
+        babyElapsedSeconds: 30,
+        babyDurationSeconds: 100,
+        babyFeedTarget: 3,
+        babyFeedsDone: 1,
+        babyPromptDue: false,
+        petName: 'Luna',
+        petPosition: { x: 40, y: 80 },
+        cookies: 2,
+        equippedOutfits: ['sunglasses'],
+        ownedItems: ['sofa', 'sunglasses', 'shoes'],
+        placedFurniture: ['rug', 'sofa'],
+        completedPrompts: [],
+        interactedItems: ['sofa'],
+      }),
+    );
+
+    const restored = createEngine(config, loadSave(storage, config));
+
+    expect(restored.pets).toHaveLength(1);
+    expect(pet(restored)).toMatchObject({
+      id: 'kitten',
+      name: 'Luna',
+      stage: 'hatchling',
+      position: { x: 40, y: 80 },
+      babyElapsedSeconds: 30,
+      babyDurationSeconds: 100,
+      babyFeedTarget: 3,
+      babyFeedsDone: 1,
+      ownedOutfits: ['sunglasses', 'shoes'],
+      equippedOutfits: ['sunglasses'],
+    });
+    // Room items stay shared; only the outfits move to the pet.
+    expect(restored.ownedItems).toEqual(['sofa']);
+    expect(restored.placedFurniture).toEqual(['rug', 'sofa']);
+    expect(restored.coins).toBe(4);
+    expect(restored.cookies).toBe(2);
+    expect(restored.interactedItems).toEqual(['sofa']);
+  });
+
+  it('round-trips several pets through a save', () => {
+    const state = createEngine(twoPetConfig, null);
+    pet(state).name = 'Luna';
+    state.pets.push(createEgg(twoPetConfig, 'puppy'));
+    pet(state, 1).name = '';
+    pet(state, 1).expression = 'happy';
+
+    const restored = createEngine(twoPetConfig, toSave(state));
+
+    expect(restored.pets.map((entry) => [entry.id, entry.name, entry.stage])).toEqual([
+      ['kitten', 'Luna', 'egg'],
+      ['puppy', '', 'egg'],
+    ]);
+    // Moods are session-only and start fresh.
+    expect(restored.pets.map((entry) => entry.expression)).toEqual(['neutral', 'neutral']);
   });
 });
 

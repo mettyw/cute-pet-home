@@ -9,8 +9,9 @@ import {
   resetPurchases,
 } from '../src/engine/debug';
 import { createEngine, tick } from '../src/engine/engine';
-import { buyItem } from '../src/engine/shop';
+import { buyOutfit, buyRoomItem } from '../src/engine/shop';
 import type { Config } from '../src/engine/types';
+import { pet } from './helpers';
 
 const config: Config = {
   startingCoins: 1,
@@ -107,8 +108,8 @@ describe('debug actions', () => {
   it('instantly hatches the egg', () => {
     const state = createEngine(config, null);
     instantHatch(state);
-    expect(state.stage).toBe('hatchling');
-    expect(state.eggTapsDone).toBe(state.eggTapTarget);
+    expect(pet(state).stage).toBe('hatchling');
+    expect(pet(state).eggTapsDone).toBe(pet(state).eggTapTarget);
   });
 
   it('does not rewind a pet that already hatched', () => {
@@ -116,39 +117,39 @@ describe('debug actions', () => {
     instantHatch(state);
     tick(state, 1);
     instantHatch(state);
-    expect(state.stage).toBe('hatchling');
+    expect(pet(state).stage).toBe('hatchling');
   });
 
   it('grows the pet up immediately with a default name', () => {
     const state = createEngine(config, null);
     growUp(state, config);
-    expect(state.stage).toBe('grown');
-    expect(state.petName).not.toBe('');
-    expect(config.pets.list[0].defaultNames).toContain(state.petName);
-    expect(state.babyPromptDue).toBe(false);
+    expect(pet(state).stage).toBe('grown');
+    expect(pet(state).name).not.toBe('');
+    expect(config.pets.list[0].defaultNames).toContain(pet(state).name);
+    expect(pet(state).babyPromptDue).toBe(false);
   });
 
   it('grows a hatchling up and keeps an existing name', () => {
     const state = createEngine(config, null);
     instantHatch(state);
-    state.petName = 'Luna';
+    pet(state).name = 'Luna';
     growUp(state, config);
-    expect(state.stage).toBe('grown');
-    expect(state.petName).toBe('Luna');
+    expect(pet(state).stage).toBe('grown');
+    expect(pet(state).name).toBe('Luna');
   });
 
   it('resets purchases without refunding coins', () => {
     const state = createEngine(config, null);
     state.coins = 10;
-    buyItem(state, config, 'sofa');
-    buyItem(state, config, 'sunglasses');
-    state.equippedOutfits.push('sunglasses');
+    buyRoomItem(state, config, 'sofa');
+    buyOutfit(state, pet(state), config, 'sunglasses');
+    pet(state).equippedOutfits.push('sunglasses');
     const coinsBefore = state.coins;
 
     resetPurchases(state, config);
 
     expect(state.ownedItems).toEqual([]);
-    expect(state.equippedOutfits).toEqual([]);
+    expect(pet(state).equippedOutfits).toEqual([]);
     expect(state.placedFurniture).toEqual(config.starterFurniture);
     expect(state.coins).toBe(coinsBefore);
   });
@@ -156,20 +157,20 @@ describe('debug actions', () => {
   it('resets the whole game to a fresh egg', () => {
     const state = createEngine(config, null);
     state.coins = 10;
-    state.stage = 'grown';
-    state.petName = 'Luna';
+    pet(state).stage = 'grown';
+    pet(state).name = 'Luna';
     state.ownedItems.push('sofa');
     state.placedFurniture.push('sofa');
-    state.equippedOutfits.push('sunglasses');
+    pet(state).equippedOutfits.push('sunglasses');
 
     resetGame(state, config);
 
-    expect(state.stage).toBe('egg');
+    expect(pet(state).stage).toBe('egg');
     expect(state.coins).toBe(config.startingCoins);
-    expect(state.petName).toBe('');
+    expect(pet(state).name).toBe('');
     expect(state.ownedItems).toEqual([]);
-    expect(state.equippedOutfits).toEqual([]);
+    expect(pet(state).equippedOutfits).toEqual([]);
     expect(state.placedFurniture).toEqual(config.starterFurniture);
-    expect(state.eggTapsDone).toBe(0);
+    expect(pet(state).eggTapsDone).toBe(0);
   });
 });

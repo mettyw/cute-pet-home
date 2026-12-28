@@ -1,10 +1,11 @@
-import type { EngineState } from '../engine/types';
+import { grownPets } from '../engine/pet';
+import type { EngineState, PetState } from '../engine/types';
 import { translate, type Language } from '../i18n';
 
 export function renderHud(
   root: HTMLElement,
   state: EngineState,
-  onRenamePet: () => void,
+  onRenamePet: (pet: PetState) => void,
   onLanguageChange: (language: Language) => void,
   language: Language,
 ): void {
@@ -15,26 +16,31 @@ export function renderHud(
   coins.textContent = `🪙 ${state.coins}`;
   root.appendChild(coins);
 
-  // The pet's name sits centered in the HUD row, keeping the room's lower
-  // area free for play. Tapping it renames the pet.
-  if (state.stage === 'grown') {
-    if (state.petName) {
+  // Every Grown Pet's name sits centered in the HUD row, keeping the room's
+  // lower area free for play. Tapping a name renames that Pet.
+  const names = document.createElement('div');
+  names.className = 'pet-names';
+  for (const pet of grownPets(state)) {
+    if (pet.name) {
       const nameLabel = document.createElement('button');
       nameLabel.className = 'pet-name';
       nameLabel.dataset.testid = 'pet-name';
+      nameLabel.dataset.pet = pet.id;
       nameLabel.title = translate(language, 'renamePet');
-      nameLabel.addEventListener('click', onRenamePet);
-      nameLabel.textContent = state.petName;
-      root.appendChild(nameLabel);
+      nameLabel.addEventListener('click', () => onRenamePet(pet));
+      nameLabel.textContent = pet.name;
+      names.appendChild(nameLabel);
     } else {
       const nameButton = document.createElement('button');
       nameButton.className = 'name-button';
       nameButton.textContent = translate(language, 'namePet');
       nameButton.dataset.testid = 'name-pet';
-      nameButton.addEventListener('click', onRenamePet);
-      root.appendChild(nameButton);
+      nameButton.dataset.pet = pet.id;
+      nameButton.addEventListener('click', () => onRenamePet(pet));
+      names.appendChild(nameButton);
     }
   }
+  if (names.childElementCount > 0) root.appendChild(names);
 
   // The language selector sits at the top right of the HUD row. Flag icons
   // keep it compact on phones; the language names remain available to

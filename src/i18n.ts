@@ -198,3 +198,7 @@ export function getClosetTitle(language: Language, petName: string): string {
     ? `${petName}s Schrank`
     : `${petName}'s closet`;
 }
+
+export function getPetEggName(language: Language, petName: string): string {
+  return language === 'de' ? `${petName}-Ei` : `${petName} egg`;
+}

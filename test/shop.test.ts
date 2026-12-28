@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createEngine, toSave } from '../src/engine/engine';
-import { buyItem, buyRoomItem, equipOutfit, placeRoomItem, removeRoomItem } from '../src/engine/shop';
+import { createEgg, createEngine, toSave } from '../src/engine/engine';
+import { buyOutfit, buyRoomItem, equipOutfit, placeRoomItem, removeRoomItem } from '../src/engine/shop';
 import type { Config } from '../src/engine/types';
+import { pet } from './helpers';
 
 const config: Config = {
   startingCoins: 1,
@@ -41,6 +42,16 @@ const config: Config = {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+        },
+      },
+      {
+        id: 'puppy',
+        displayName: { de: 'Welpe', en: 'Puppy' },
+        defaultNames: ['Rex', 'Bello'],
+        assets: {
+          sprite: 'assets/puppy.svg',
+          hatchling: 'assets/puppy-hatchling.svg',
+          egg: 'assets/puppy-egg.svg',
         },
       },
     ],
@@ -84,7 +95,7 @@ function stateWithCoins(coins: number) {
 describe('buying room items', () => {
   it('buys an item, deducts its price, and auto-places it', () => {
     const state = stateWithCoins(3);
-    expect(buyItem(state, config, 'sofa')).toBe(true);
+    expect(buyRoomItem(state, config, 'sofa')).toBe(true);
     expect(state.coins).toBe(1);
     expect(state.ownedItems).toEqual(['sofa']);
     expect(state.placedFurniture).toContain('sofa');
@@ -92,7 +103,7 @@ describe('buying room items', () => {
 
   it('buys the swing, deducts its price, and auto-places it', () => {
     const state = stateWithCoins(3);
-    expect(buyItem(state, config, 'swing')).toBe(true);
+    expect(buyRoomItem(state, config, 'swing')).toBe(true);
     expect(state.coins).toBe(0);
     expect(state.ownedItems).toEqual(['swing']);
     expect(state.placedFurniture).toContain('swing');
@@ -100,28 +111,28 @@ describe('buying room items', () => {
 
   it('rejects a purchase with insufficient coins', () => {
     const state = stateWithCoins(1);
-    expect(buyItem(state, config, 'trampoline')).toBe(false);
+    expect(buyRoomItem(state, config, 'trampoline')).toBe(false);
     expect(state.coins).toBe(1);
     expect(state.ownedItems).toEqual([]);
   });
 
   it('rejects buying an item twice', () => {
     const state = stateWithCoins(10);
-    expect(buyItem(state, config, 'sofa')).toBe(true);
-    expect(buyItem(state, config, 'sofa')).toBe(false);
+    expect(buyRoomItem(state, config, 'sofa')).toBe(true);
+    expect(buyRoomItem(state, config, 'sofa')).toBe(false);
     expect(state.coins).toBe(8);
   });
 
   it('rejects unknown items', () => {
     const state = stateWithCoins(10);
-    expect(buyItem(state, config, 'unicorn')).toBe(false);
+    expect(buyRoomItem(state, config, 'unicorn')).toBe(false);
   });
 });
 
 describe('removing and re-placing', () => {
   it('removes a placed item back to owned inventory for free', () => {
     const state = stateWithCoins(10);
-    buyItem(state, config, 'sofa');
+    buyRoomItem(state, config, 'sofa');
     const coinsBefore = state.coins;
     expect(removeRoomItem(state, 'sofa')).toBe(true);
     expect(state.placedFurniture).not.toContain('sofa');
@@ -131,7 +142,7 @@ describe('removing and re-placing', () => {
 
   it('re-places an owned item for free', () => {
     const state = stateWithCoins(10);
-    buyItem(state, config, 'sofa');
+    buyRoomItem(state, config, 'sofa');
     removeRoomItem(state, 'sofa');
     expect(placeRoomItem(state, 'sofa')).toBe(true);
     expect(state.placedFurniture).toContain('sofa');
@@ -159,8 +170,8 @@ describe('overlapping positions', () => {
       ],
     };
     const state = stateWithCoins(2);
-    expect(buyItem(state, overlappingConfig, 'lamp')).toBe(true);
-    expect(buyItem(state, overlappingConfig, 'plant')).toBe(true);
+    expect(buyRoomItem(state, overlappingConfig, 'lamp')).toBe(true);
+    expect(buyRoomItem(state, overlappingConfig, 'plant')).toBe(true);
     expect(state.placedFurniture).toContain('lamp');
     expect(state.placedFurniture).toContain('plant');
   });
@@ -169,7 +180,7 @@ describe('overlapping positions', () => {
 describe('persistence', () => {
   it('owned and placed items survive a save round-trip', () => {
     const state = stateWithCoins(5);
-    buyItem(state, config, 'sofa');
+    buyRoomItem(state, config, 'sofa');
     removeRoomItem(state, 'sofa');
     const restored = createEngine(config, toSave(state));
     expect(restored.ownedItems).toEqual(['sofa']);
@@ -180,91 +191,92 @@ describe('persistence', () => {
 describe('outfits', () => {
   it('buys an outfit without placing it in the room', () => {
     const state = stateWithCoins(2);
-    expect(buyItem(state, config, 'sunglasses')).toBe(true);
-    expect(state.ownedItems).toContain('sunglasses');
+    expect(buyOutfit(state, pet(state), config, 'sunglasses')).toBe(true);
+    expect(pet(state).ownedOutfits).toContain('sunglasses');
+    expect(state.ownedItems).toEqual([]);
     expect(state.placedFurniture).not.toContain('sunglasses');
   });
 
   it('equips and unequips an owned outfit at no cost', () => {
     const state = stateWithCoins(2);
-    buyItem(state, config, 'sunglasses');
+    buyOutfit(state, pet(state), config, 'sunglasses');
     const coinsBefore = state.coins;
-    expect(equipOutfit(state, config, 'sunglasses')).toBe(true);
-    expect(state.equippedOutfits).toEqual(['sunglasses']);
-    expect(equipOutfit(state, config, 'sunglasses')).toBe(true);
-    expect(state.equippedOutfits).toEqual([]);
+    expect(equipOutfit(pet(state), config, 'sunglasses')).toBe(true);
+    expect(pet(state).equippedOutfits).toEqual(['sunglasses']);
+    expect(equipOutfit(pet(state), config, 'sunglasses')).toBe(true);
+    expect(pet(state).equippedOutfits).toEqual([]);
     expect(state.coins).toBe(coinsBefore);
   });
 
   it('cannot equip an unowned outfit', () => {
     const state = stateWithCoins(0);
-    expect(equipOutfit(state, config, 'sunglasses')).toBe(false);
+    expect(equipOutfit(pet(state), config, 'sunglasses')).toBe(false);
   });
 
   it('can wear sunglasses and shoes at the same time', () => {
     const state = stateWithCoins(2);
-    buyItem(state, config, 'sunglasses');
-    buyItem(state, config, 'shoes');
-    equipOutfit(state, config, 'sunglasses');
-    equipOutfit(state, config, 'shoes');
-    expect(state.equippedOutfits).toEqual(['sunglasses', 'shoes']);
+    buyOutfit(state, pet(state), config, 'sunglasses');
+    buyOutfit(state, pet(state), config, 'shoes');
+    equipOutfit(pet(state), config, 'sunglasses');
+    equipOutfit(pet(state), config, 'shoes');
+    expect(pet(state).equippedOutfits).toEqual(['sunglasses', 'shoes']);
   });
 
   it('equipped outfits persist across a save round-trip', () => {
     const state = stateWithCoins(2);
-    buyItem(state, config, 'sunglasses');
-    equipOutfit(state, config, 'sunglasses');
+    buyOutfit(state, pet(state), config, 'sunglasses');
+    equipOutfit(pet(state), config, 'sunglasses');
     const restored = createEngine(config, toSave(state));
-    expect(restored.equippedOutfits).toEqual(['sunglasses']);
+    expect(pet(restored).equippedOutfits).toEqual(['sunglasses']);
   });
 
   it('buys and equips the hat and scarf together', () => {
     const state = stateWithCoins(6);
-    expect(buyItem(state, config, 'hat-beanie')).toBe(true);
-    expect(buyItem(state, config, 'scarf-cozy')).toBe(true);
+    expect(buyOutfit(state, pet(state), config, 'hat-beanie')).toBe(true);
+    expect(buyOutfit(state, pet(state), config, 'scarf-cozy')).toBe(true);
     expect(state.coins).toBe(1);
-    expect(state.ownedItems).toEqual(['hat-beanie', 'scarf-cozy']);
+    expect(pet(state).ownedOutfits).toEqual(['hat-beanie', 'scarf-cozy']);
 
-    equipOutfit(state, config, 'hat-beanie');
-    equipOutfit(state, config, 'scarf-cozy');
-    expect(state.equippedOutfits).toEqual(['hat-beanie', 'scarf-cozy']);
+    equipOutfit(pet(state), config, 'hat-beanie');
+    equipOutfit(pet(state), config, 'scarf-cozy');
+    expect(pet(state).equippedOutfits).toEqual(['hat-beanie', 'scarf-cozy']);
 
     // Taking off works like sunglasses/shoes.
-    expect(equipOutfit(state, config, 'hat-beanie')).toBe(true);
-    expect(state.equippedOutfits).toEqual(['scarf-cozy']);
+    expect(equipOutfit(pet(state), config, 'hat-beanie')).toBe(true);
+    expect(pet(state).equippedOutfits).toEqual(['scarf-cozy']);
   });
 
   it('rejects buying the hat and scarf with insufficient coins', () => {
     const state = stateWithCoins(2);
-    expect(buyItem(state, config, 'hat-beanie')).toBe(false);
-    expect(buyItem(state, config, 'scarf-cozy')).toBe(true);
+    expect(buyOutfit(state, pet(state), config, 'hat-beanie')).toBe(false);
+    expect(buyOutfit(state, pet(state), config, 'scarf-cozy')).toBe(true);
     expect(state.coins).toBe(0);
-    expect(buyItem(state, config, 'hat-beanie')).toBe(false);
+    expect(buyOutfit(state, pet(state), config, 'hat-beanie')).toBe(false);
   });
 
   it('wearing one accessory takes off any other in the same category', () => {
     const state = stateWithCoins(10);
-    buyItem(state, config, 'sunglasses');
-    buyItem(state, config, 'shoes');
-    buyItem(state, config, 'hat-beanie');
-    buyItem(state, config, 'scarf-cozy');
+    buyOutfit(state, pet(state), config, 'sunglasses');
+    buyOutfit(state, pet(state), config, 'shoes');
+    buyOutfit(state, pet(state), config, 'hat-beanie');
+    buyOutfit(state, pet(state), config, 'scarf-cozy');
 
-    equipOutfit(state, config, 'sunglasses');
-    equipOutfit(state, config, 'shoes');
-    equipOutfit(state, config, 'hat-beanie');
-    equipOutfit(state, config, 'scarf-cozy');
-    expect(state.equippedOutfits).toEqual(['sunglasses', 'shoes', 'hat-beanie', 'scarf-cozy']);
+    equipOutfit(pet(state), config, 'sunglasses');
+    equipOutfit(pet(state), config, 'shoes');
+    equipOutfit(pet(state), config, 'hat-beanie');
+    equipOutfit(pet(state), config, 'scarf-cozy');
+    expect(pet(state).equippedOutfits).toEqual(['sunglasses', 'shoes', 'hat-beanie', 'scarf-cozy']);
 
     // Equipping another accessory in the same category replaces the old one.
-    equipOutfit(state, config, 'sunglasses');
-    expect(state.equippedOutfits).toEqual(['shoes', 'hat-beanie', 'scarf-cozy']);
+    equipOutfit(pet(state), config, 'sunglasses');
+    expect(pet(state).equippedOutfits).toEqual(['shoes', 'hat-beanie', 'scarf-cozy']);
   });
 
   it('cannot equip an unowned hat or scarf', () => {
     const state = stateWithCoins(10);
-    expect(equipOutfit(state, config, 'hat-beanie')).toBe(false);
-    expect(equipOutfit(state, config, 'scarf-cozy')).toBe(false);
-    expect(state.equippedOutfits).toEqual([]);
+    expect(equipOutfit(pet(state), config, 'hat-beanie')).toBe(false);
+    expect(equipOutfit(pet(state), config, 'scarf-cozy')).toBe(false);
+    expect(pet(state).equippedOutfits).toEqual([]);
   });
 });
 
@@ -291,11 +303,59 @@ describe('shop purchase restricted to room items', () => {
     expect(state.coins).toBe(10);
     expect(state.ownedItems).not.toContain('shoes');
   });
+});
 
-  it('buyItem still buys an outfit for the closet path', () => {
-    const state = stateWithCoins(2);
-    expect(buyItem(state, config, 'sunglasses')).toBe(true);
-    expect(state.ownedItems).toContain('sunglasses');
-    expect(state.placedFurniture).not.toContain('sunglasses');
+describe('outfits are bought per pet', () => {
+  function stateWithTwoPets(coins: number) {
+    const state = stateWithCoins(coins);
+    state.pets.push(createEgg(config, 'puppy'));
+    for (const entry of state.pets) entry.stage = 'grown';
+    return state;
+  }
+
+  it('lets each pet buy its own copy of the same outfit', () => {
+    const state = stateWithTwoPets(4);
+    const [kitten, puppy] = state.pets;
+    expect(buyOutfit(state, kitten, config, 'sunglasses')).toBe(true);
+    expect(buyOutfit(state, puppy, config, 'sunglasses')).toBe(true);
+    expect(state.coins).toBe(2);
+    expect(kitten.ownedOutfits).toEqual(['sunglasses']);
+    expect(puppy.ownedOutfits).toEqual(['sunglasses']);
+  });
+
+  it('does not give another pet an outfit it did not buy', () => {
+    const state = stateWithTwoPets(2);
+    const [kitten, puppy] = state.pets;
+    buyOutfit(state, kitten, config, 'sunglasses');
+    expect(equipOutfit(puppy, config, 'sunglasses')).toBe(false);
+    expect(puppy.equippedOutfits).toEqual([]);
+    expect(kitten.ownedOutfits).toEqual(['sunglasses']);
+  });
+
+  it('refuses to sell the same outfit twice to one pet', () => {
+    const state = stateWithTwoPets(4);
+    const [kitten] = state.pets;
+    expect(buyOutfit(state, kitten, config, 'sunglasses')).toBe(true);
+    expect(buyOutfit(state, kitten, config, 'sunglasses')).toBe(false);
+    expect(state.coins).toBe(3);
+  });
+
+  it('rejects buying a room item as an outfit', () => {
+    const state = stateWithTwoPets(4);
+    expect(buyOutfit(state, state.pets[0], config, 'sofa')).toBe(false);
+    expect(state.coins).toBe(4);
+  });
+
+  it('keeps each pet\'s outfits through a save round-trip', () => {
+    const state = stateWithTwoPets(4);
+    const [kitten, puppy] = state.pets;
+    buyOutfit(state, kitten, config, 'sunglasses');
+    buyOutfit(state, puppy, config, 'shoes');
+    equipOutfit(kitten, config, 'sunglasses');
+    const restored = createEngine(config, toSave(state));
+    expect(restored.pets.map((entry) => [entry.ownedOutfits, entry.equippedOutfits])).toEqual([
+      [['sunglasses'], ['sunglasses']],
+      [['shoes'], []],
+    ]);
   });
 });

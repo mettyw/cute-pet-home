@@ -1,7 +1,17 @@
 import { resolvePet } from './pet';
-import type { Config, EngineState, SaveState } from './types';
+import type {
+  Config,
+  EngineState,
+  PetSessionFields,
+  PetState,
+  SaveState,
+  SavedPet,
+} from './types';
 
 export const MIN_TAP_INTERVAL_SECONDS = 1;
+
+/** Where a Pet sits in the Room until it starts wandering. */
+const START_POSITION = { x: 50, y: 60 };
 
 export function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
@@ -11,39 +21,98 @@ export function randomIntBetween(min: number, max: number): number {
   return Math.floor(randomBetween(min, max + 1));
 }
 
+// Moods, reactions and the tap clock belong to a single session and start
+// fresh every time the game loads.
+function freshPetSession(config: Config): Pick<PetState, PetSessionFields> {
+  return {
+    lastTapAtSeconds: -MIN_TAP_INTERVAL_SECONDS,
+    reactionUntil: 0,
+    expression: 'neutral',
+    expressionUntil: 0,
+    expressionNextChangeAt: config.pet.expressionCooldownSeconds,
+    interaction: null,
+    desire: null,
+    desireUntil: 0,
+    desireNextAt: Math.min(
+      config.pet.snackCravingCooldownSeconds,
+      config.pet.itemDesireCooldownSeconds,
+    ),
+    eating: false,
+    eatingUntil: 0,
+    hearts: false,
+    heartsUntil: 0,
+  };
+}
+
+/** A Pet in its egg, with freshly drawn tap and baby ranges. */
+export function createEgg(config: Config, petId: string): PetState {
+  const [minTaps, maxTaps] = config.egg.tapCountRange;
+  const [minBaby, maxBaby] = config.baby.durationRangeSeconds;
+  const [minFeeds, maxFeeds] = config.baby.feedCountRange;
+
+  return {
+    id: resolvePet(config, petId).id,
+    name: '',
+    stage: 'egg',
+    position: { ...START_POSITION },
+    eggTapsDone: 0,
+    eggTapTarget: randomIntBetween(minTaps, maxTaps),
+    babyElapsedSeconds: 0,
+    babyDurationSeconds: randomBetween(minBaby, maxBaby),
+    babyFeedTarget: randomIntBetween(minFeeds, maxFeeds),
+    babyFeedsDone: 0,
+    babyPromptDue: false,
+    ownedOutfits: [],
+    equippedOutfits: [],
+    ...freshPetSession(config),
+  };
+}
+
+function restorePet(config: Config, saved: SavedPet): PetState {
+  return {
+    ...saved,
+    id: resolvePet(config, saved.id).id,
+    position: { ...saved.position },
+    ownedOutfits: [...saved.ownedOutfits],
+    equippedOutfits: [...saved.equippedOutfits],
+    ...freshPetSession(config),
+  };
+}
+
+function petToSave(pet: PetState): SavedPet {
+  return {
+    id: pet.id,
+    name: pet.name,
+    stage: pet.stage,
+    position: { ...pet.position },
+    eggTapsDone: pet.eggTapsDone,
+    eggTapTarget: pet.eggTapTarget,
+    babyElapsedSeconds: pet.babyElapsedSeconds,
+    babyDurationSeconds: pet.babyDurationSeconds,
+    babyFeedTarget: pet.babyFeedTarget,
+    babyFeedsDone: pet.babyFeedsDone,
+    babyPromptDue: pet.babyPromptDue,
+    ownedOutfits: [...pet.ownedOutfits],
+    equippedOutfits: [...pet.equippedOutfits],
+  };
+}
+
 export function createEngine(config: Config, save: SaveState | null): EngineState {
   if (save) {
+    // An unknown pet id falls back to the starting Pet; a Pet that then appears
+    // twice is kept only once, because every Pet exists at most once.
+    const pets = save.pets.map((saved) => restorePet(config, saved));
+    const seen = new Set<string>();
+    const uniquePets = pets.filter((pet) => {
+      if (seen.has(pet.id)) return false;
+      seen.add(pet.id);
+      return true;
+    });
+    if (uniquePets.length === 0) uniquePets.push(createEgg(config, config.pets.startingPetId));
     return {
-      petId: resolvePet(config, save.petId).id,
-      stage: save.stage,
+      pets: uniquePets,
       coins: save.coins,
-      eggTapsDone: save.eggTapsDone,
-      eggTapTarget: save.eggTapTarget,
-      lastTapAtSeconds: save.lastTapAtSeconds,
-      babyElapsedSeconds: save.babyElapsedSeconds,
-      babyDurationSeconds: save.babyDurationSeconds,
-      babyFeedTarget: save.babyFeedTarget,
-      babyFeedsDone: save.babyFeedsDone,
-      babyPromptDue: save.babyPromptDue,
-      petName: save.petName,
-      petPosition: { ...save.petPosition },
-      petReactionUntil: 0,
-      petExpression: 'neutral',
-      petExpressionUntil: 0,
-      petExpressionNextChangeAt: config.pet.expressionCooldownSeconds,
-      petInteraction: null,
-      petDesire: null,
-      petDesireUntil: 0,
-      petDesireNextAt: Math.min(
-        config.pet.snackCravingCooldownSeconds,
-        config.pet.itemDesireCooldownSeconds,
-      ),
-      petEating: false,
-      petEatingUntil: 0,
-      petHearts: false,
-      petHeartsUntil: 0,
       cookies: save.cookies,
-      equippedOutfits: [...save.equippedOutfits],
       ownedItems: [...save.ownedItems],
       placedFurniture: [...save.placedFurniture],
       completedPrompts: [...save.completedPrompts],
@@ -53,41 +122,10 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     };
   }
 
-  const [minTaps, maxTaps] = config.egg.tapCountRange;
-  const [minBaby, maxBaby] = config.baby.durationRangeSeconds;
-  const [minFeeds, maxFeeds] = config.baby.feedCountRange;
-
   return {
-    petId: resolvePet(config, config.pets.startingPetId).id,
-    stage: 'egg',
+    pets: [createEgg(config, config.pets.startingPetId)],
     coins: config.startingCoins,
-    eggTapsDone: 0,
-    eggTapTarget: randomIntBetween(minTaps, maxTaps),
-    lastTapAtSeconds: -MIN_TAP_INTERVAL_SECONDS,
-    babyElapsedSeconds: 0,
-    babyDurationSeconds: randomBetween(minBaby, maxBaby),
-    babyFeedTarget: randomIntBetween(minFeeds, maxFeeds),
-    babyFeedsDone: 0,
-    babyPromptDue: false,
-    petName: '',
-    petPosition: { x: 50, y: 60 },
-    petReactionUntil: 0,
-    petExpression: 'neutral',
-    petExpressionUntil: 0,
-    petExpressionNextChangeAt: config.pet.expressionCooldownSeconds,
-    petInteraction: null,
-    petDesire: null,
-    petDesireUntil: 0,
-    petDesireNextAt: Math.min(
-      config.pet.snackCravingCooldownSeconds,
-      config.pet.itemDesireCooldownSeconds,
-    ),
-    petEating: false,
-    petEatingUntil: 0,
-    petHearts: false,
-    petHeartsUntil: 0,
     cookies: config.cookies.startingCookies,
-    equippedOutfits: [],
     ownedItems: [],
     placedFurniture: [...config.starterFurniture],
     completedPrompts: [],
@@ -99,22 +137,10 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
 
 export function toSave(state: EngineState): SaveState {
   return {
-    version: 3,
-    petId: state.petId,
-    stage: state.stage,
+    version: 4,
+    pets: state.pets.map(petToSave),
     coins: state.coins,
-    eggTapsDone: state.eggTapsDone,
-    eggTapTarget: state.eggTapTarget,
-    lastTapAtSeconds: state.lastTapAtSeconds,
-    babyElapsedSeconds: state.babyElapsedSeconds,
-    babyDurationSeconds: state.babyDurationSeconds,
-    babyFeedTarget: state.babyFeedTarget,
-    babyFeedsDone: state.babyFeedsDone,
-    babyPromptDue: state.babyPromptDue,
-    petName: state.petName,
-    petPosition: { ...state.petPosition },
     cookies: state.cookies,
-    equippedOutfits: [...state.equippedOutfits],
     ownedItems: [...state.ownedItems],
     placedFurniture: [...state.placedFurniture],
     completedPrompts: [...state.completedPrompts],
@@ -129,63 +155,66 @@ export function setPaused(state: EngineState, paused: boolean): void {
 export function tick(state: EngineState, seconds: number): void {
   if (state.paused) return;
 
-  if (state.stage === 'egg') {
-    // The egg hatches only after the drawn number of deliberate taps; there is
-    // no timer, so time alone never hatches it.
-    if (state.eggTapsDone >= state.eggTapTarget) {
-      state.stage = 'hatchling';
-    }
-    return;
-  }
-
-  if (state.stage === 'hatchling') {
-    // Growth pauses while a bottle prompt is pending; nothing is ever lost.
-    if (state.babyPromptDue) return;
-    state.babyElapsedSeconds = Math.min(
-      state.babyElapsedSeconds + seconds,
-      state.babyDurationSeconds,
-    );
-    maybeShowBottlePrompt(state);
-    if (
-      state.babyElapsedSeconds >= state.babyDurationSeconds &&
-      state.babyFeedsDone >= state.babyFeedTarget
-    ) {
-      state.stage = 'grown';
+  for (const pet of state.pets) {
+    if (pet.stage === 'egg') {
+      // The egg hatches only after the drawn number of deliberate taps; there is
+      // no timer, so time alone never hatches it.
+      if (pet.eggTapsDone >= pet.eggTapTarget) {
+        pet.stage = 'hatchling';
+      }
+    } else if (pet.stage === 'hatchling') {
+      growBaby(pet, seconds);
     }
   }
 }
 
-function maybeShowBottlePrompt(state: EngineState): void {
-  if (state.babyPromptDue) return;
-  if (state.babyFeedsDone >= state.babyFeedTarget) return;
-  const feedsDue = state.babyFeedsDone + 1;
-  const dueAt = (state.babyDurationSeconds * feedsDue) / (state.babyFeedTarget + 1);
-  if (state.babyElapsedSeconds >= dueAt) {
-    state.babyPromptDue = true;
-  }
-}
-
-export function giveBottle(state: EngineState): void {
-  if (state.stage !== 'hatchling' || !state.babyPromptDue) return;
-  state.babyFeedsDone += 1;
-  state.babyPromptDue = false;
+function growBaby(pet: PetState, seconds: number): void {
+  // Growth pauses while a bottle prompt is pending; nothing is ever lost.
+  if (pet.babyPromptDue) return;
+  pet.babyElapsedSeconds = Math.min(
+    pet.babyElapsedSeconds + seconds,
+    pet.babyDurationSeconds,
+  );
+  maybeShowBottlePrompt(pet);
   if (
-    state.babyElapsedSeconds >= state.babyDurationSeconds &&
-    state.babyFeedsDone >= state.babyFeedTarget
+    pet.babyElapsedSeconds >= pet.babyDurationSeconds &&
+    pet.babyFeedsDone >= pet.babyFeedTarget
   ) {
-    state.stage = 'grown';
+    pet.stage = 'grown';
   }
 }
 
-export function tapEgg(state: EngineState, nowSeconds: number): void {
-  if (state.stage !== 'egg') return;
-  if (state.eggTapsDone >= state.eggTapTarget) return;
+function maybeShowBottlePrompt(pet: PetState): void {
+  if (pet.babyPromptDue) return;
+  if (pet.babyFeedsDone >= pet.babyFeedTarget) return;
+  const feedsDue = pet.babyFeedsDone + 1;
+  const dueAt = (pet.babyDurationSeconds * feedsDue) / (pet.babyFeedTarget + 1);
+  if (pet.babyElapsedSeconds >= dueAt) {
+    pet.babyPromptDue = true;
+  }
+}
+
+export function giveBottle(pet: PetState): void {
+  if (pet.stage !== 'hatchling' || !pet.babyPromptDue) return;
+  pet.babyFeedsDone += 1;
+  pet.babyPromptDue = false;
+  if (
+    pet.babyElapsedSeconds >= pet.babyDurationSeconds &&
+    pet.babyFeedsDone >= pet.babyFeedTarget
+  ) {
+    pet.stage = 'grown';
+  }
+}
+
+export function tapEgg(pet: PetState, nowSeconds: number): void {
+  if (pet.stage !== 'egg') return;
+  if (pet.eggTapsDone >= pet.eggTapTarget) return;
   // A deliberate tap: only counts when enough time passed since the last one,
   // so rapid tapping cannot speed up hatching.
-  if (nowSeconds - state.lastTapAtSeconds < MIN_TAP_INTERVAL_SECONDS) return;
-  state.lastTapAtSeconds = nowSeconds;
-  state.eggTapsDone += 1;
-  if (state.eggTapsDone >= state.eggTapTarget) {
-    state.stage = 'hatchling';
+  if (nowSeconds - pet.lastTapAtSeconds < MIN_TAP_INTERVAL_SECONDS) return;
+  pet.lastTapAtSeconds = nowSeconds;
+  pet.eggTapsDone += 1;
+  if (pet.eggTapsDone >= pet.eggTapTarget) {
+    pet.stage = 'hatchling';
   }
 }

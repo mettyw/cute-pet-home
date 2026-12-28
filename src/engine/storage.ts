@@ -1,9 +1,13 @@
 import type { Config, SaveState } from './types';
 
 export const STORAGE_KEY = 'kitten-game-save';
-export const CURRENT_SAVE_VERSION = 3;
+export const CURRENT_SAVE_VERSION = 4;
 
 type UnknownSave = Record<string, unknown>;
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+}
 
 // Upgrades older saves to the current shape. Each step fills newly added
 // fields with safe defaults so a stale save never crashes the game.
@@ -23,8 +27,45 @@ function migrateSave(raw: UnknownSave, config: Config): SaveState | null {
     save = { ...save, version: 3, petId: config.pets.startingPetId };
   }
 
+  if (save.version === 3) {
+    save = { ...onePetToPets(save, config), version: 4 };
+  }
+
   if (save.version !== CURRENT_SAVE_VERSION) return null;
   return save as unknown as SaveState;
+}
+
+// v4 keeps every Pet's own state. The single pet of a v3 save becomes the
+// first entry, and its outfits move from the shared item list to that pet.
+function onePetToPets(save: UnknownSave, config: Config): UnknownSave {
+  const ownedItems = stringList(save.ownedItems);
+  const isOutfit = (id: string): boolean =>
+    config.catalog.find((entry) => entry.id === id)?.kind === 'outfit';
+  return {
+    pets: [
+      {
+        id: save.petId,
+        name: save.petName,
+        stage: save.stage,
+        position: save.petPosition,
+        eggTapsDone: save.eggTapsDone,
+        eggTapTarget: save.eggTapTarget,
+        babyElapsedSeconds: save.babyElapsedSeconds,
+        babyDurationSeconds: save.babyDurationSeconds,
+        babyFeedTarget: save.babyFeedTarget,
+        babyFeedsDone: save.babyFeedsDone,
+        babyPromptDue: save.babyPromptDue,
+        ownedOutfits: ownedItems.filter(isOutfit),
+        equippedOutfits: stringList(save.equippedOutfits),
+      },
+    ],
+    coins: save.coins,
+    cookies: save.cookies,
+    ownedItems: ownedItems.filter((id) => !isOutfit(id)),
+    placedFurniture: save.placedFurniture,
+    completedPrompts: save.completedPrompts,
+    interactedItems: save.interactedItems,
+  };
 }
 
 export function loadSave(storage: Storage, config: Config): SaveState | null {

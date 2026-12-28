@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEngine, toSave } from '../src/engine/engine';
-import { buyItem } from '../src/engine/shop';
+import { buyRoomItem } from '../src/engine/shop';
 import { checkPrompts, isPromptComplete, recordInteraction } from '../src/engine/prompts';
 import type { Config } from '../src/engine/types';
 
@@ -95,7 +95,7 @@ function stateWithCoins(coins: number) {
 describe('prompt completion', () => {
   it('completes an ownership prompt once the item is owned', () => {
     const state = stateWithCoins(5);
-    buyItem(state, config, 'sofa');
+    buyRoomItem(state, config, 'sofa');
     const completed = checkPrompts(state, config);
     expect(completed).toEqual(['cozy-corner']);
     expect(state.completedPrompts).toContain('cozy-corner');
@@ -103,7 +103,7 @@ describe('prompt completion', () => {
 
   it('requires the interaction when the prompt asks for one', () => {
     const state = stateWithCoins(5);
-    buyItem(state, config, 'trampoline');
+    buyRoomItem(state, config, 'trampoline');
     expect(checkPrompts(state, config)).toEqual([]);
     recordInteraction(state, 'trampoline');
     expect(checkPrompts(state, config)).toEqual(['try-trampoline']);
@@ -111,14 +111,14 @@ describe('prompt completion', () => {
 
   it('never completes the same prompt twice', () => {
     const state = stateWithCoins(5);
-    buyItem(state, config, 'sofa');
+    buyRoomItem(state, config, 'sofa');
     expect(checkPrompts(state, config)).toEqual(['cozy-corner']);
     expect(checkPrompts(state, config)).toEqual([]);
   });
 
   it('awards no coins for completing a prompt', () => {
     const state = stateWithCoins(5);
-    buyItem(state, config, 'sofa');
+    buyRoomItem(state, config, 'sofa');
     const coinsBefore = state.coins;
     checkPrompts(state, config);
     expect(state.coins).toBe(coinsBefore);
@@ -135,14 +135,14 @@ describe('prompt completion', () => {
     const state = stateWithCoins(5);
     const prompt = config.roomPrompts[0];
     expect(isPromptComplete(state, prompt)).toBe(false);
-    buyItem(state, config, 'trampoline');
+    buyRoomItem(state, config, 'trampoline');
     recordInteraction(state, 'trampoline');
     expect(isPromptComplete(state, prompt)).toBe(true);
   });
 
   it('persists completed prompts through a save round-trip', () => {
     const state = stateWithCoins(5);
-    buyItem(state, config, 'sofa');
+    buyRoomItem(state, config, 'sofa');
     checkPrompts(state, config);
     const restored = createEngine(config, toSave(state));
     expect(restored.completedPrompts).toEqual(['cozy-corner']);
