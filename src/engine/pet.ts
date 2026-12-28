@@ -1,4 +1,4 @@
-import type { Config, EngineState } from './types';
+import type { Config, EngineState, PetDefinition } from './types';
 
 // Walkable floor bounds derived from public/assets/room.svg (viewBox 0 0 400 600).
 // The floor rect runs y=374–600 px → 62.33–100% room Y, full width x=0–400 px → 0–100%.
@@ -10,8 +10,20 @@ export const ROOM_MAX_X = 95;
 export const ROOM_MIN_Y = 70;
 export const ROOM_MAX_Y = 92;
 
-export function pickDefaultName(config: Config): string {
-  const names = config.pet.defaultNames;
+export function resolvePet(config: Config, petId: string): PetDefinition {
+  return (
+    config.pets.list.find((pet) => pet.id === petId) ??
+    config.pets.list.find((pet) => pet.id === config.pets.startingPetId) ??
+    config.pets.list[0]
+  );
+}
+
+export function activePet(config: Config, state: EngineState): PetDefinition {
+  return resolvePet(config, state.petId);
+}
+
+export function pickDefaultName(config: Config, state: EngineState): string {
+  const names = activePet(config, state).defaultNames;
   return names[Math.floor(Math.random() * names.length)];
 }
 

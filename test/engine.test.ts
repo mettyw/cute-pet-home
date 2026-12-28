@@ -9,6 +9,7 @@ import {
   toSave,
 } from '../src/engine/engine';
 import { loadSave, persistSave } from '../src/engine/storage';
+import { activePet, pickDefaultName, resolvePet } from '../src/engine/pet';
 import type { Config } from '../src/engine/types';
 
 const config: Config = {
@@ -45,8 +46,22 @@ const config: Config = {
     targetRadius: 6,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  pets: {
+    startingPetId: 'kitten',
+    list: [
+      {
+        id: 'kitten',
+        displayName: { de: 'Kätzchen', en: 'Kitten' },
+        defaultNames: ['Mimi', 'Luna', 'Momo'],
+        assets: {
+          sprite: 'assets/kitten.svg',
+          hatchling: 'assets/hatchling.svg',
+          egg: 'assets/egg.svg',
+        },
+      },
+    ],
+  },
   pet: {
-    defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,
     reactionSeconds: 1.5,
     interactionSeconds: 2,
@@ -72,6 +87,20 @@ const config: Config = {
   ],
   roomPrompts: [],
 };
+
+function makeStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    clear: () => map.clear(),
+    getItem: (k: string) => map.get(k) ?? null,
+    key: (i: number) => [...map.keys()][i] ?? null,
+    removeItem: (k: string) => void map.delete(k),
+    setItem: (k: string, v: string) => void map.set(k, v),
+  } as Storage;
+}
 
 describe('fresh save', () => {
   it('starts in the egg stage with the configured starting coins', () => {
@@ -210,40 +239,130 @@ describe('save round-trip', () => {
 });
 
 describe('storage', () => {
-  function makeStorage(): Storage {
-    const map = new Map<string, string>();
-    return {
-      get length() {
-        return map.size;
-      },
-      clear: () => map.clear(),
-      getItem: (k: string) => map.get(k) ?? null,
-      key: (i: number) => [...map.keys()][i] ?? null,
-      removeItem: (k: string) => void map.delete(k),
-      setItem: (k: string, v: string) => void map.set(k, v),
-    } as Storage;
-  }
-
   it('round-trips a save through storage', () => {
     const storage = makeStorage();
     const state = createEngine(config, null);
     persistSave(storage, toSave(state));
-    const loaded = loadSave(storage);
+    const loaded = loadSave(storage, config);
     expect(loaded).not.toBeNull();
     expect(loaded?.coins).toBe(state.coins);
   });
 
   it('returns null for a missing or corrupt save', () => {
     const storage = makeStorage();
-    expect(loadSave(storage)).toBeNull();
+    expect(loadSave(storage, config)).toBeNull();
     storage.setItem('kitten-game-save', 'not json');
-    expect(loadSave(storage)).toBeNull();
+    expect(loadSave(storage, config)).toBeNull();
   });
 
   it('rejects saves with an unknown version', () => {
     const storage = makeStorage();
     storage.setItem('kitten-game-save', JSON.stringify({ version: 99 }));
-    expect(loadSave(storage)).toBeNull();
+    expect(loadSave(storage, config)).toBeNull();
+  });
+
+  it('migrates a v1 save to the current version with default cookies', () => {
+    const storage = makeStorage();
+    const state = createEngine(config, null);
+    const v1 = { ...toSave(state), version: 1 } as Record<string, unknown>;
+    delete v1.cookies;
+    storage.setItem('kitten-game-save', JSON.stringify(v1));
+
+    const loaded = loadSave(storage, config);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.version).toBe(3);
+    expect(loaded?.cookies).toBe(0);
+    expect(loaded?.coins).toBe(state.coins);
+  });
+
+  it('persists the cookie inventory across a save round-trip', () => {
+    const state = createEngine(config, null);
+    state.cookies = 7;
+    const restored = createEngine(config, toSave(state));
+    expect(restored.cookies).toBe(7);
+  });
+});
+
+describe('active pet', () => {
+  const twoPetConfig: Config = {
+    ...config,
+    pets: {
+      startingPetId: 'kitten',
+      list: [
+        ...config.pets.list,
+        {
+          id: 'puppy',
+          displayName: { de: 'Welpe', en: 'Puppy' },
+          defaultNames: ['Rex', 'Bello'],
+          assets: {
+            sprite: 'assets/puppy.svg',
+            hatchling: 'assets/puppy-hatchling.svg',
+            egg: 'assets/puppy-egg.svg',
+          },
+        },
+      ],
+    },
+  };
+
+  it('starts a fresh save with the configured starting pet', () => {
+    const state = createEngine(config, null);
+    expect(state.petId).toBe('kitten');
+    expect(activePet(config, state).id).toBe('kitten');
+  });
+
+  it('changes a fresh save when the configured starting pet changes', () => {
+    const puppyStart: Config = { ...twoPetConfig, pets: { ...twoPetConfig.pets, startingPetId: 'puppy' } };
+    const state = createEngine(puppyStart, null);
+    expect(state.petId).toBe('puppy');
+    expect(activePet(puppyStart, state).id).toBe('puppy');
+  });
+
+  it('migrates a v2 save to the starting pet', () => {
+    const storage = makeStorage();
+    const state = createEngine(config, null);
+    const v2 = { ...toSave(state), version: 2 } as Record<string, unknown>;
+    delete v2.petId;
+    storage.setItem('kitten-game-save', JSON.stringify(v2));
+
+    const loaded = loadSave(storage, config);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.version).toBe(3);
+    expect(loaded?.petId).toBe('kitten');
+  });
+
+  it('falls back to the starting pet for an unknown pet id on load', () => {
+    const storage = makeStorage();
+    const state = createEngine(config, null);
+    storage.setItem(
+      'kitten-game-save',
+      JSON.stringify({ ...toSave(state), petId: 'dragon' }),
+    );
+
+    const loaded = loadSave(storage, config);
+    expect(loaded).not.toBeNull();
+    const restored = createEngine(config, loaded);
+    expect(restored.petId).toBe('kitten');
+    expect(activePet(config, restored).id).toBe('kitten');
+  });
+
+  it('resolves an unknown pet id to the starting pet definition', () => {
+    expect(resolvePet(twoPetConfig, 'dragon').id).toBe('kitten');
+    expect(resolvePet(twoPetConfig, 'puppy').id).toBe('puppy');
+  });
+
+  it('picks default names from the active pet definition', () => {
+    const state = createEngine(twoPetConfig, null);
+    state.petId = 'puppy';
+    for (let i = 0; i < 20; i++) {
+      expect(['Rex', 'Bello']).toContain(pickDefaultName(twoPetConfig, state));
+    }
+  });
+
+  it('round-trips the active pet id through a save', () => {
+    const state = createEngine(twoPetConfig, null);
+    state.petId = 'puppy';
+    const restored = createEngine(twoPetConfig, toSave(state));
+    expect(restored.petId).toBe('puppy');
   });
 });
 

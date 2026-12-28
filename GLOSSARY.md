@@ -25,8 +25,12 @@ A pictogram thought bubble asking the player to drag the free reusable bottle fr
 _Avoid_: Hunger meter, chore
 
 **Grown Pet**:
-The kitten's permanent fully grown form, which wanders around the **Room** and has no further age stages.
+A **Pet**'s permanent fully grown form, which wanders around the **Room** and has no further age stages.
 _Avoid_: Adult stage (when referring to an ongoing lifecycle)
+
+**Pet Definition**:
+The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, and `assets` references for its **Grown Pet** sprite, **Hatchling**, and **Starter Egg**. Adding a **Pet** is one **Pet Definition** plus its SVG assets.
+_Avoid_: Pet type, species config
 
 **Room**:
 The pet's home space that the player decorates with **Cosmetics**.
@@ -55,3 +59,23 @@ _Avoid_: Furniture (when referring to every kind of room cosmetic)
 **Room Prompt**:
 An optional, non-timed suggestion to try or own a **Room Item** or set of items; completing one gives a small celebration but no coins or gameplay advantage.
 _Avoid_: Quest (when referring to a suggestion with no deadline or penalty)
+
+**Snack**:
+A depletable consumable (a cookie) bought in the shop and fed to the **Grown Pet**; feeding consumes one and may satisfy a **Desire**.
+_Avoid_: Food, treat (when referring to the cookie inventory)
+
+**Desire**:
+A temporary wish of the **Grown Pet** for a **Snack** or for a placed, owned, interactable **Room Item**; fulfilling it makes the pet **Super-happy** and shows hearts.
+_Avoid_: Need, mood, stat (when referring to the desire system)
+
+**Super-happy**:
+The highest **Pet** expression, shown when a **Desire** is fulfilled; accompanied by hearts and a bouncy, sparkly animation.
+_Avoid_: Ecstatic, overjoyed
+
+**Accessory Category**:
+A group of pet outfits that occupy the same body slot (sunglasses, hats, scarfs, shoes); wearing one excludes others in the same category.
+_Avoid_: Outfit slot, equipment slot
+
+**Debug Menu**:
+A developer-only panel shown only when the `?debug` GET parameter is present; it offers cheat actions and is absent from normal play.
+_Avoid_: Cheat menu (in player-facing text)

@@ -19,3 +19,4 @@
 ## Comments
 
 Implemented: `public/assets/items/swing.svg` (kawaii wooden swing per art style guide); `swing` catalog item (`kind: 'room'`, price 3, position x60/y74, width 30, `interaction: 'swing'`); `swing-ride` CSS animation on `data-interaction='swing'` (super-happy hop suppressed while swinging); i18n names (de/en) and `try-swing` room prompt; engine tests for buying/placing the swing and for the swing item desire (super-happy + hearts); e2e coverage for the swing prompt (own + interact) and prompt-card overlap.
+- Spec delta (2026-12-28): update **Pet behavior** (item desire candidates include the swing) and **Economy** (swing catalog item) in `.scratch/kitten-game-v1/spec.md`; add the swing to `docs/art-style-guide.md` room-item rules and `docs/layout-scheme.md` positions.

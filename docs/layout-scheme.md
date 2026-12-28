@@ -34,7 +34,7 @@ y%  region
 
 ## Walkable floor bounds (engine constants)
 
-The bounds are for the kitten sprite's **center** (the wrapper is anchored with `translate(-50%, -50%)` and is 22% of the room wide, 1:1 aspect). They are the floor region inset by the sprite's half-extent, so the kitten stays fully on the floor artwork and fully on-screen:
+The bounds are shared by every **Pet** and apply to the sprite's **center** (the wrapper is anchored with `translate(-50%, -50%)` and is 1:1 aspect). The shared sprite width is 27.5% of the room width on mobile and 22% at desktop widths (`min-width: 720px`), matching `.pet-wrap` in `src/style.css`. The bounds are the floor region inset by the sprite's half-extent at the desktop width (half-width 12%, half-height ≈7.3% of the room height), so the sprite stays on the floor artwork and on-screen at desktop sizes; on narrow viewports the larger mobile sprite can extend slightly past the inset at the extremes:
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
@@ -43,27 +43,29 @@ The bounds are for the kitten sprite's **center** (the wrapper is anchored with 
 | `ROOM_MIN_Y` | 70 | Floor top edge (62.33%) + half sprite height |
 | `ROOM_MAX_Y` | 92 | Floor bottom edge − half sprite height |
 
-The wider room widens the walkable box horizontally (X 5–95 vs the old X 12–88) so the kitten can roam across the full wide floor while staying fully on-screen.
+The wider room widens the walkable box horizontally (X 5–95 vs the old X 12–88) so every **Pet** can roam across the full wide floor while staying fully on-screen.
 
 ## How positioned elements relate to the scheme
 
 - **Room coordinates**: furniture positions (`config.catalog[].position`, `state.petPosition`) are room percentages (0–100 of the wide room), rendered as `left: x%`, `top: y%` inside the `.room` pan layer. Positions are unaffected by the pan transform.
-- **Sprite/furniture sizes**: sized relative to the **viewport**, not the 3× room. `.kitten-wrap`, `.egg`, `.hatchling`, `.bottle`, `.snack-box`, `.kitten-cookie`, furniture widths, prompt bubbles, etc. use `cqw` (container query width units, `#room` has `container-type: size`). A catalog `width` of `40` renders as `40cqw` (40% of the viewport), keeping the item's visual size constant when the room triples.
-- **Pet**: `state.petPosition` (room percent x/y), rendered as `left: x%`, `top: y%` on the kitten wrapper inside the pan layer. The grown pet wanders only within the floor bounds above. `petWanderTarget` picks targets inside the floor box; `movePetToward` clamps the resulting position to the floor box, so the kitten never walks onto the wall — including when recovering from a stale save with an out-of-bounds position.
-- **Prompt cards**: sit along the room edge (wall area), outside the walkable floor bounds, so they never overlap the kitten's walking area. They are fixed to the viewport (not panned) so they stay accessible.
+- **Sprite/furniture sizes**: sized relative to the **viewport**, not the 3× room. `.pet-wrap`, `.egg`, `.hatchling`, `.bottle`, `.snack-box`, `.pet-cookie`, furniture widths, prompt bubbles, etc. use `cqw` (container query width units, `#room` has `container-type: size`). A catalog `width` of `40` renders as `40cqw` (40% of the viewport), keeping the item's visual size constant when the room triples.
+- **Pet**: `state.petPosition` (room percent x/y), rendered as `left: x%`, `top: y%` on the pet wrapper inside the pan layer. The **Grown Pet** wanders only within the floor bounds above. `petWanderTarget` picks targets inside the floor box; `movePetToward` clamps the resulting position to the floor box, so the pet never walks onto the wall — including when recovering from a stale save with an out-of-bounds position.
+- **Prompt cards**: sit along the room edge (wall area), outside the walkable floor bounds, so they never overlap the pet's walking area. They are fixed to the viewport (not panned) so they stay accessible.
 - **Fixed UI**: action row (`.room-actions`), tasks button (`.tasks-button`), prompt cards (`.prompt-cards`), and the cookie jar (`.snack-box`) are direct children of `#room` and stay fixed to the viewport; they do not pan with the room content.
 
 ## For gfx designers
 
 - Keep the floor artwork within y% 62–100 of the room canvas.
-- The kitten sprite is 22% of the viewport wide (`22cqw`) and center-anchored; the walkable bounds (X 5–95, Y 70–92) keep it fully on the floor and on-screen. Floor details the kitten should visually reach (e.g. a rug's center) belong inside that box.
+- Every pet sprite is center-anchored and shares the same width: 27.5% of the viewport width (`27.5cqw`) on mobile, 22% of the viewport width (`22cqw`) at desktop widths (`min-width: 720px`). The walkable bounds (X 5–95, Y 70–92) keep the pet on the floor and on-screen. Floor details the pet should visually reach (e.g. a rug's center) belong inside that box.
 - Wall-mounted items (window, pictures) belong in y% 0–57; floor items (rug, sofa, trampoline) belong in y% 62–100.
 
-## Kitten sprite constraints (for gfx artists)
+## Pet sprite constraints (for gfx artists)
 
-The grown kitten art is `public/assets/kitten.svg` with `viewBox="0 0 120 120"`. The sprite is rendered 22% of the viewport width (`22cqw`), center-anchored (`translate(-50%, -50%)`), so the sprite's center (60, 60 in SVG units) sits on `state.petPosition`. To convert SVG units to room percentages: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the room).
+These constraints are shared by every configured **Pet**. Each **Pet Definition** in `public/config/game.json` (`pets.list[]`) references its **Grown Pet** sprite via `assets.sprite`; the asset contract test (`test/pet-asset.test.ts`) iterates over every configured pet and validates its sprite against the constraints below, so adding a pet automatically adds its asset validation. The kitten (`public/assets/kitten.svg`) is the reference example.
 
-The following anchors are fixed by the game code (animations, expressions and outfit overlays depend on them). New kitten art must keep these parts inside the given boxes so expressions, walking and outfits keep matching:
+Every pet sprite uses `viewBox="0 0 120 120"`. The sprite is center-anchored (`translate(-50%, -50%)`), so the sprite's center (60, 60 in SVG units) sits on `state.petPosition`. To convert SVG units to room percentages: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the room).
+
+The following anchors are fixed by the game code (animations, expressions and outfit overlays depend on them). New pet art must keep these parts inside the given boxes so expressions, walking and outfits keep matching:
 
 | Part | SVG box (x, y, w, h) | Center / notes |
 |------|----------------------|----------------|
@@ -81,7 +83,8 @@ Required SVG structure (class names are used by CSS animations and expressions):
 - `.tail` — the tail group; rotates around its base for the idle sway and the faster walk wag.
 - `.paw-l` and `.paw-r` — the two front paws; lift alternately during the walk cycle.
 - `.ear-l` and `.ear-r` — the ears; twitch on idle.
-- `.face.face-neutral`, `.face.face-happy`, `.face.face-very-happy` — the three expression groups; only the one matching `data-expression` is shown. Each neutral eye must be wrapped in `.eye` for the blink animation.
+- `.face.face-neutral`, `.face.face-happy`, `.face.face-very-happy`, `.face.face-super-happy` — the four expression groups; only the one matching `data-expression` is shown. Each neutral eye must be wrapped in `.eye` for the blink animation.
+- The super-happy face keeps 5–6 `.sparkle.sparkle-N` elements, `.blush.blush-l` and `.blush.blush-r` cheeks with a stronger inner blush layer (`fill="#ff8fb3" opacity="0.28"`) and blush lines (`stroke="#ff8fb3"`).
 - The sprite faces right by default; the game mirrors it with `scaleX(-1)` when walking left, so keep the tail on the right side and the face symmetric.
 
 Outfit overlays are positioned relative to the sprite box and assume the anchors above:
@@ -93,4 +96,4 @@ Outfit overlays are positioned relative to the sprite box and assume the anchors
 | Scarf | left 27.5%, top 65.5%, width 45% | wraps the neck above the body (body top at y 69.2%) |
 | Shoes | left 30%, bottom -1%, width 40% | covers both paws (paw centers at 38.3% / 61.7% x, 93.3% y) |
 
-In the closet the kitten is shown larger (80% of the closet stage); the same anchors apply, with the closet overlay positions scaled to match.
+In the closet the pet is shown larger (80% of the closet stage); the same anchors apply, with the closet overlay positions scaled to match.

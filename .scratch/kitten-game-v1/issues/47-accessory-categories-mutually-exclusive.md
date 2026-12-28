@@ -16,3 +16,4 @@
 ## Comments
 
 Implemented: optional `category` field on `CatalogItem` (`sunglasses`, `hat`, `scarf`, `shoes`) set on all outfit catalog entries in `game.json`; `equipOutfit(state, config, id)` now removes any other equipped outfit in the same category before equipping; closet grouping uses the config category (falling back to id prefix); engine test for mutual exclusivity and e2e test that wearing the cute sunglasses takes off the cool pair on both the closet and room kitten.
+- Spec delta (2026-12-28): update **Closet** in `.scratch/kitten-game-v1/spec.md` (accessory categories are mutually exclusive) and add the `category` field to the `CatalogItem` type/config.

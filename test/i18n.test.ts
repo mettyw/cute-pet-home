@@ -45,7 +45,22 @@ describe('language selection', () => {
     expect(getItemName('en', 'sunglasses-cute')).toBe('Cute sunglasses');
     expect(getToyName('de', 'ball')).toBe('Ball');
     expect(getToyName('en', 'fish')).toBe('Fish');
-    expect(translate('de', 'hatchling')).toBe('Junges Kätzchen in der zerbrochenen Schale');
+    expect(translate('de', 'hatchling')).toBe('Junges Tier in der zerbrochenen Schale');
+  });
+
+  it('uses neutral pet wording for generic UI strings', () => {
+    expect(translate('de', 'yourPet')).toBe('Dein Haustier');
+    expect(translate('en', 'yourPet')).toBe('Your pet');
+    expect(translate('de', 'namePet')).toBe('Nenne dein Haustier');
+    expect(translate('en', 'namePet')).toBe('Name your pet');
+    expect(translate('de', 'renamePet')).toBe('Dein Haustier umbenennen');
+    expect(translate('en', 'renamePet')).toBe('Rename your pet');
+    expect(translate('de', 'renamePrompt')).toBe('Wie soll dein Haustier heißen?');
+    expect(translate('en', 'renamePrompt')).toBe('What is your pet called?');
+    expect(translate('de', 'closetPetAlt')).toBe('Dein Haustier aus der Nähe');
+    expect(translate('en', 'closetPetAlt')).toBe('Your pet up close');
+    expect(translate('de', 'petRoom')).toBe('Das Zimmer des Haustiers');
+    expect(translate('en', 'petRoom')).toBe('The pet room');
   });
 
   it('formats the closet heading naturally in both languages', () => {

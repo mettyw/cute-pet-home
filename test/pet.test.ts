@@ -55,8 +55,22 @@ const config: Config = {
     targetRadius: 6,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  pets: {
+    startingPetId: 'kitten',
+    list: [
+      {
+        id: 'kitten',
+        displayName: { de: 'Kätzchen', en: 'Kitten' },
+        defaultNames: ['Mimi', 'Luna', 'Momo'],
+        assets: {
+          sprite: 'assets/kitten.svg',
+          hatchling: 'assets/hatchling.svg',
+          egg: 'assets/egg.svg',
+        },
+      },
+    ],
+  },
   pet: {
-    defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,
     reactionSeconds: 1.5,
     interactionSeconds: 2,
@@ -109,7 +123,7 @@ function grownState(): EngineState {
 describe('default name', () => {
   it('picks a name from the configured list', () => {
     for (let i = 0; i < 20; i++) {
-      expect(config.pet.defaultNames).toContain(pickDefaultName(config));
+      expect(config.pets.list[0].defaultNames).toContain(pickDefaultName(config, createEngine(config, null)));
     }
   });
 });
@@ -139,7 +153,8 @@ describe('naming', () => {
     setPetName(state, 'Pip');
     const restored = createEngine(config, {
       ...{
-        version: 1,
+        version: 3,
+        petId: 'kitten',
         stage: state.stage,
         coins: state.coins,
         eggElapsedSeconds: 0,
@@ -154,6 +169,7 @@ describe('naming', () => {
         babyPromptDue: false,
         petName: state.petName,
         petPosition: state.petPosition,
+        cookies: 3,
         equippedOutfits: [],
         ownedItems: [],
         placedFurniture: state.placedFurniture,

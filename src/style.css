@@ -290,13 +290,13 @@ textarea {
   display: block;
 }
 
-.kitten-hearts {
+.pet-hearts {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.kitten-heart {
+.pet-heart {
   position: absolute;
   left: 50%;
   top: 20%;
@@ -305,11 +305,11 @@ textarea {
   animation: heart-float 1.5s ease-out infinite;
 }
 
-.kitten-heart-1 { --dx: -2.2rem; --dy: -1.6rem; animation-delay: 0s; }
-.kitten-heart-2 { --dx: 2.2rem; --dy: -1.8rem; animation-delay: 0.3s; }
-.kitten-heart-3 { --dx: -1.2rem; --dy: -2.6rem; animation-delay: 0.6s; }
-.kitten-heart-4 { --dx: 1.4rem; --dy: -2.4rem; animation-delay: 0.9s; }
-.kitten-heart-5 { --dx: 0rem; --dy: -3rem; animation-delay: 1.2s; }
+.pet-heart-1 { --dx: -2.2rem; --dy: -1.6rem; animation-delay: 0s; }
+.pet-heart-2 { --dx: 2.2rem; --dy: -1.8rem; animation-delay: 0.3s; }
+.pet-heart-3 { --dx: -1.2rem; --dy: -2.6rem; animation-delay: 0.6s; }
+.pet-heart-4 { --dx: 1.4rem; --dy: -2.4rem; animation-delay: 0.9s; }
+.pet-heart-5 { --dx: 0rem; --dy: -3rem; animation-delay: 1.2s; }
 
 @keyframes heart-float {
   0% {
@@ -330,7 +330,7 @@ textarea {
   }
 }
 
-.kitten-cookie {
+.pet-cookie {
   position: absolute;
   left: 50%;
   top: 58%;
@@ -461,37 +461,37 @@ textarea {
   }
 }
 
-.kitten {
+.pet {
   width: 100%;
 }
 
-.kitten svg,
-.closet-kitten svg {
+.pet svg,
+.closet-pet svg {
   display: block;
   width: 100%;
   height: auto;
 }
 
-.kitten svg .tail,
-.closet-kitten svg .tail {
+.pet svg .tail,
+.closet-pet svg .tail {
   transform-origin: 86px 98px;
   animation: tail-sway 3.2s ease-in-out infinite;
 }
 
-.kitten svg .ear-l,
-.closet-kitten svg .ear-l {
+.pet svg .ear-l,
+.closet-pet svg .ear-l {
   transform-origin: 32px 30px;
   animation: ear-twitch 5.2s ease-in-out infinite;
 }
 
-.kitten svg .ear-r,
-.closet-kitten svg .ear-r {
+.pet svg .ear-r,
+.closet-pet svg .ear-r {
   transform-origin: 88px 30px;
   animation: ear-twitch 5.2s ease-in-out 0.4s infinite;
 }
 
-.kitten svg .eye,
-.closet-kitten svg .eye {
+.pet svg .eye,
+.closet-pet svg .eye {
   transform-box: fill-box;
   transform-origin: center;
   animation: eye-blink 4.4s infinite;
@@ -523,8 +523,8 @@ textarea {
 }
 
 /* Facial expressions: only the group matching the pet's expression shows. */
-.kitten svg .face,
-.closet-kitten svg .face {
+.pet svg .face,
+.closet-pet svg .face {
   display: none;
 }
 
@@ -856,13 +856,13 @@ textarea {
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  filter: drop-shadow(0 2px 0 rgba(201, 149, 90, 0.6));
+  filter: drop-shadow(0 2px 0 rgba(107, 58, 78, 0.18)) drop-shadow(0 4px 8px rgba(107, 58, 78, 0.18));
 }
 
 .cookie-jump-cookie.target {
   animation: cookie-jump-pulse 1.2s ease-in-out infinite;
-  border-color: #ff5c8a;
-  box-shadow: 0 0 0 4px rgba(255, 92, 138, 0.35), 0 2px 0 #c9955a;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 4px rgba(255, 92, 138, 0.35), 0 2px 0 #fff, 0 4px 8px rgba(107, 58, 78, 0.18);
 }
 
 @keyframes cookie-jump-pulse {
@@ -870,7 +870,7 @@ textarea {
   50% { transform: translate(-50%, -50%) scale(1.15); }
 }
 
-.cookie-jump-kitten {
+.cookie-jump-pet {
   position: absolute;
   height: auto;
   transform: translate(-50%, -50%);
@@ -879,11 +879,11 @@ textarea {
   transition: top 0.05s linear, left 0.05s linear;
 }
 
-.cookie-jump-kitten[data-state='jumping'] {
+.cookie-jump-pet[data-state='jumping'] {
   animation: cookie-jump-hop 0.5s ease-in-out infinite;
 }
 
-.cookie-jump-kitten[data-state='missed'] {
+.cookie-jump-pet[data-state='missed'] {
   animation: cookie-jump-fall 0.8s ease-in forwards;
 }
 
@@ -906,7 +906,7 @@ textarea {
   border: none;
   border-radius: 999px;
   cursor: pointer;
-  box-shadow: 0 2px 0 #c97a8e;
+  box-shadow: 0 2px 0 #c97a8e, 0 4px 8px rgba(107, 58, 78, 0.18);
 }
 
 .cookie-jump-jump:disabled {
@@ -915,8 +915,8 @@ textarea {
 }
 
 .cookie-jump-jump:active:not(:disabled) {
-  box-shadow: 0 1px 0 #c97a8e;
-  transform: translateY(1px);
+  box-shadow: 0 1px 0 #c97a8e, 0 2px 4px rgba(107, 58, 78, 0.18);
+  transform: translateY(2px);
 }
 
 .catalog-grid {
@@ -1033,7 +1033,7 @@ textarea {
   border-radius: 1.5rem;
 }
 
-.closet-kitten {
+.closet-pet {
   width: 80%;
 }
 
@@ -1072,7 +1072,7 @@ textarea {
   left: 30%;
 }
 
-.kitten-wrap {
+.pet-wrap {
   position: absolute;
   width: 27.5cqw;
   transform: translate(-50%, -50%);
@@ -1082,67 +1082,67 @@ textarea {
   pointer-events: auto;
 }
 
-.kitten-wrap .kitten {
+.pet-wrap .pet {
   display: block;
   width: 100%;
 }
 
-.kitten-overlay {
+.pet-overlay {
   position: absolute;
   pointer-events: none;
 }
 
-.kitten-overlay-sunglasses-cool {
+.pet-overlay-sunglasses-cool {
   width: 38%;
   top: 35%;
   left: 31%;
 }
 
-.kitten-overlay-sunglasses-cute {
+.pet-overlay-sunglasses-cute {
   width: 45%;
   top: 33.5%;
   left: 27.5%;
 }
 
-.kitten-overlay-shoes {
+.pet-overlay-shoes {
   width: 40%;
   bottom: -1%;
   left: 30%;
 }
 
-.kitten-overlay-hat-beanie {
+.pet-overlay-hat-beanie {
   width: 42%;
   top: 8.6%;
   left: 29%;
 }
 
-.kitten-overlay-scarf-cozy {
+.pet-overlay-scarf-cozy {
   width: 45%;
   top: 65.5%;
   left: 27.5%;
 }
 
-.kitten-wrap[data-reacting='true'] {
+.pet-wrap[data-reacting='true'] {
   animation: happy-hop 0.4s ease-in-out 3;
 }
 
-.kitten-wrap[data-walking='true'] .kitten {
+.pet-wrap[data-walking='true'] .pet {
   animation: walk-bob 0.5s ease-in-out infinite;
 }
 
-.kitten-wrap[data-walking='true'] .kitten svg .paw-l {
+.pet-wrap[data-walking='true'] .pet svg .paw-l {
   animation: paw-step 0.5s ease-in-out infinite;
 }
 
-.kitten-wrap[data-walking='true'] .kitten svg .paw-r {
+.pet-wrap[data-walking='true'] .pet svg .paw-r {
   animation: paw-step 0.5s ease-in-out 0.25s infinite;
 }
 
-.kitten-wrap[data-walking='true'] .kitten svg .tail {
+.pet-wrap[data-walking='true'] .pet svg .tail {
   animation: tail-wag 0.5s ease-in-out infinite;
 }
 
-.kitten-wrap[data-facing='left'] .kitten {
+.pet-wrap[data-facing='left'] .pet {
   transform: scaleX(-1);
 }
 
@@ -1176,20 +1176,20 @@ textarea {
   }
 }
 
-.kitten-wrap[data-interaction='trampoline'] {
+.pet-wrap[data-interaction='trampoline'] {
   animation: trampoline-bounce 0.6s ease-in-out infinite;
 }
 
-.kitten-wrap[data-interaction='sofa'] {
+.pet-wrap[data-interaction='sofa'] {
   animation: sofa-nap 1.6s ease-in-out infinite;
 }
 
-.kitten-wrap[data-interaction='swing'] {
+.pet-wrap[data-interaction='swing'] {
   animation: swing-ride 1.2s ease-in-out infinite;
   transform-origin: 50% 0%;
 }
 
-.kitten-wrap[data-interaction='sofa']::after {
+.pet-wrap[data-interaction='sofa']::after {
   content: '💤';
   position: absolute;
   left: 78%;
@@ -1219,31 +1219,31 @@ textarea {
    twinkling sparkles and pulsing rosy cheeks. The hop is skipped while
    napping on the sofa or bouncing on the trampoline, which already move
    the whole wrapper. */
-.kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']):not([data-interaction='swing']) .kitten svg {
+.pet-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']):not([data-interaction='swing']) .pet svg {
   animation: super-happy-hop 0.7s ease-in-out infinite;
 }
 
-.kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']) .kitten svg .tail {
+.pet-wrap[data-expression='super-happy']:not([data-interaction='sofa']) .pet svg .tail {
   animation: super-tail-wag 0.45s ease-in-out infinite;
 }
 
-.kitten-wrap[data-expression='super-happy'] .kitten svg .ear-l,
-.kitten-wrap[data-expression='super-happy'] .kitten svg .ear-r {
+.pet-wrap[data-expression='super-happy'] .pet svg .ear-l,
+.pet-wrap[data-expression='super-happy'] .pet svg .ear-r {
   animation-duration: 1.6s;
 }
 
-.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle {
+.pet-wrap[data-expression='super-happy'] .pet svg .face-super-happy .sparkle {
   transform-box: fill-box;
   transform-origin: center;
   animation: super-sparkle 0.9s ease-in-out infinite;
 }
 
-.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle-2 { animation-delay: 0.15s; }
-.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle-3 { animation-delay: 0.3s; }
-.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle-4 { animation-delay: 0.45s; }
-.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle-5 { animation-delay: 0.6s; }
+.pet-wrap[data-expression='super-happy'] .pet svg .face-super-happy .sparkle-2 { animation-delay: 0.15s; }
+.pet-wrap[data-expression='super-happy'] .pet svg .face-super-happy .sparkle-3 { animation-delay: 0.3s; }
+.pet-wrap[data-expression='super-happy'] .pet svg .face-super-happy .sparkle-4 { animation-delay: 0.45s; }
+.pet-wrap[data-expression='super-happy'] .pet svg .face-super-happy .sparkle-5 { animation-delay: 0.6s; }
 
-.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .blush {
+.pet-wrap[data-expression='super-happy'] .pet svg .face-super-happy .blush {
   transform-box: fill-box;
   transform-origin: center;
   animation: super-blush 1.2s ease-in-out infinite;
@@ -1558,7 +1558,7 @@ textarea {
     padding: 0.36rem;
   }
 
-  .kitten-wrap {
+  .pet-wrap {
     width: 22cqw;
   }
 
@@ -1578,7 +1578,7 @@ textarea {
     width: 13cqw;
   }
 
-  .kitten-cookie {
+  .pet-cookie {
     width: 26cqw;
   }
 }

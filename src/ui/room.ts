@@ -8,11 +8,18 @@ const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string 
 
 const EGG_CRACK_STAGES = 6;
 
+export interface PetView {
+  spriteSvg: string;
+  egg: string;
+  hatchling: string;
+  displayName: { de: string; en: string };
+}
+
 export function renderRoom(
   root: HTMLElement,
   state: EngineState,
   config: Config,
-  kittenSvg: string,
+  petView: PetView,
   snackBoxSvg: string,
   language: Language,
   showPrompts: boolean,
@@ -55,7 +62,7 @@ export function renderRoom(
   if (state.stage === 'egg') {
     const egg = document.createElement('img');
     egg.draggable = false;
-    egg.src = 'assets/egg.svg';
+    egg.src = petView.egg;
     egg.alt = translate(language, 'starterEgg');
     egg.className = 'egg';
     egg.dataset.testid = 'egg';
@@ -78,7 +85,7 @@ export function renderRoom(
   if (state.stage === 'hatchling') {
     const hatchling = document.createElement('img');
     hatchling.draggable = false;
-    hatchling.src = 'assets/hatchling.svg';
+    hatchling.src = petView.hatchling;
     hatchling.alt = translate(language, 'hatchling');
     hatchling.className = 'hatchling';
     hatchling.dataset.testid = 'hatchling';
@@ -108,33 +115,33 @@ export function renderRoom(
   }
 
   if (state.stage === 'grown') {
-    const kitten = document.createElement('div');
-    kitten.className = 'kitten-wrap';
-    kitten.dataset.testid = 'kitten';
+    const pet = document.createElement('div');
+    pet.className = 'pet-wrap';
+    pet.dataset.testid = 'pet';
 
     const body = document.createElement('div');
-    body.className = 'kitten';
+    body.className = 'pet';
     body.setAttribute('role', 'img');
-    body.setAttribute('aria-label', state.petName || translate(language, 'kitten'));
-    body.innerHTML = kittenSvg;
-    kitten.appendChild(body);
+    body.setAttribute('aria-label', state.petName || petView.displayName[language] || translate(language, 'pet'));
+    body.innerHTML = petView.spriteSvg;
+    pet.appendChild(body);
 
     for (const outfitId of state.equippedOutfits) {
       const overlay = document.createElement('img');
       overlay.draggable = false;
       overlay.src = `assets/outfits/${outfitId}.svg`;
       overlay.alt = getItemName(language, outfitId);
-      overlay.className = `kitten-overlay kitten-overlay-${outfitId}`;
-      kitten.appendChild(overlay);
+      overlay.className = `pet-overlay pet-overlay-${outfitId}`;
+      pet.appendChild(overlay);
     }
 
-    kitten.style.left = `${state.petPosition.x}%`;
-    kitten.style.top = `${state.petPosition.y}%`;
-    kitten.dataset.expression = state.petExpression;
-    kitten.dataset.facing = 'right';
-    if (state.petReactionUntil > 0) kitten.dataset.reacting = 'true';
+    pet.style.left = `${state.petPosition.x}%`;
+    pet.style.top = `${state.petPosition.y}%`;
+    pet.dataset.expression = state.petExpression;
+    pet.dataset.facing = 'right';
+    if (state.petReactionUntil > 0) pet.dataset.reacting = 'true';
     if (state.petInteraction) {
-      kitten.dataset.interaction = state.petInteraction.item;
+      pet.dataset.interaction = state.petInteraction.item;
     }
     if (state.petDesire) {
       const bubble = document.createElement('div');
@@ -150,39 +157,39 @@ export function renderRoom(
         icon.alt = getItemName(language, state.petDesire.itemId);
       }
       bubble.appendChild(icon);
-      kitten.appendChild(bubble);
+      pet.appendChild(bubble);
     }
     if (state.petHearts) {
       const hearts = document.createElement('div');
-      hearts.className = 'kitten-hearts';
-      hearts.dataset.testid = 'kitten-hearts';
+      hearts.className = 'pet-hearts';
+      hearts.dataset.testid = 'pet-hearts';
       for (let i = 0; i < 5; i++) {
         const heart = document.createElement('span');
-        heart.className = `kitten-heart kitten-heart-${i + 1}`;
+        heart.className = `pet-heart pet-heart-${i + 1}`;
         heart.textContent = '💗';
         hearts.appendChild(heart);
       }
-      kitten.appendChild(hearts);
+      pet.appendChild(hearts);
     }
     if (state.petEating) {
       const cookie = document.createElement('img');
       cookie.draggable = false;
       cookie.src = 'assets/snack.svg';
       cookie.alt = '';
-      cookie.className = 'kitten-cookie';
-      cookie.dataset.testid = 'kitten-cookie';
-      kitten.appendChild(cookie);
+      cookie.className = 'pet-cookie';
+      cookie.dataset.testid = 'pet-cookie';
+      pet.appendChild(cookie);
 
       for (const side of ['left', 'right']) {
         for (let i = 0; i < 3; i++) {
           const crumb = document.createElement('span');
           crumb.className = `crumb crumb-${side} crumb-${i + 1}`;
           crumb.dataset.testid = 'crumb';
-          kitten.appendChild(crumb);
+          pet.appendChild(crumb);
         }
       }
     }
-    room.appendChild(kitten);
+    room.appendChild(pet);
 
     const snackBox = document.createElement('div');
     snackBox.className = 'snack-box';

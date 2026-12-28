@@ -30,7 +30,7 @@ export function growUp(state: EngineState, config: Config): void {
   state.babyElapsedSeconds = state.babyDurationSeconds;
   state.babyFeedsDone = state.babyFeedTarget;
   if (!state.petName) {
-    state.petName = pickDefaultName(config);
+    state.petName = pickDefaultName(config, state);
   }
 }
 

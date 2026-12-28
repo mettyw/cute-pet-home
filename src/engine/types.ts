@@ -31,8 +31,8 @@ export interface CannonRound {
 export interface CookieJumpRound {
   kind: 'cookie-jump';
   cookies: { x: number; y: number }[];
-  kittenX: number;
-  kittenY: number;
+  petX: number;
+  petY: number;
   scrollY: number;
   targetCookieIndex: number;
   jumped: boolean;
@@ -41,7 +41,6 @@ export interface CookieJumpRound {
   missed: boolean;
   completed: boolean;
   cookiesClimbed: number;
-  elapsedSeconds: number;
 }
 
 export type MinigameRound = MemoryRound | CannonRound | CookieJumpRound;
@@ -63,6 +62,24 @@ export interface RoomPrompt {
   description: string;
   requiresOwned: string[];
   requiresInteraction: string | null;
+}
+
+export interface PetAssets {
+  sprite: string;
+  hatchling: string;
+  egg: string;
+}
+
+export interface PetDefinition {
+  id: string;
+  displayName: { de: string; en: string };
+  defaultNames: string[];
+  assets: PetAssets;
+}
+
+export interface PetsConfig {
+  startingPetId: string;
+  list: PetDefinition[];
 }
 
 export interface Config {
@@ -103,8 +120,8 @@ export interface Config {
     bundleSize: number;
     startingCookies: number;
   };
+  pets: PetsConfig;
   pet: {
-    defaultNames: string[];
     wanderSpeed: number;
     reactionSeconds: number;
     interactionSeconds: number;
@@ -127,7 +144,8 @@ export interface Config {
 }
 
 export interface SaveState {
-  version: 1;
+  version: 3;
+  petId: string;
   stage: PetStage;
   coins: number;
   eggTapsDone: number;
@@ -140,6 +158,7 @@ export interface SaveState {
   babyPromptDue: boolean;
   petName: string;
   petPosition: { x: number; y: number };
+  cookies: number;
   equippedOutfits: string[];
   ownedItems: string[];
   placedFurniture: string[];
@@ -148,6 +167,7 @@ export interface SaveState {
 }
 
 export interface EngineState {
+  petId: string;
   stage: PetStage;
   coins: number;
   eggTapsDone: number;
