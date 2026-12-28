@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { STORAGE_KEY } from '../../src/engine/storage';
 
 const SAVE_KEY = STORAGE_KEY;
@@ -60,6 +60,42 @@ async function panRoomWithMouse(page: Page, dx = 100): Promise<{ before: string;
   await page.mouse.down();
   await page.mouse.move(startX + dx, startY, { steps: 5 });
   await page.mouse.up();
+  const after = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  return { before, after };
+}
+
+// The room layer's horizontal translation in pixels, parsed from its computed
+// transform matrix.
+function translateX(transform: string): number {
+  const match = transform.match(/matrix\([^)]*,\s*([-0-9.]+),\s*0\)/);
+  return match ? Number(match[1]) : 0;
+}
+
+// Drag the room background with real touch events (upper wall area, clear of
+// UI) to pan the room horizontally. Returns the room layer's transform
+// before/after.
+async function panRoomWithTouch(
+  page: Page,
+  context: BrowserContext,
+  dx = 200,
+): Promise<{ before: string; after: string }> {
+  const roomLayer = page.locator('.room');
+  const before = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  const viewportBox = (await page.locator('#room').boundingBox())!;
+  const startX = viewportBox.x + viewportBox.width / 2;
+  const startY = viewportBox.y + viewportBox.height * 0.25;
+  const client = await context.newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: startX, y: startY, id: 1 }],
+  });
+  for (let step = 1; step <= 10; step++) {
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: startX + (dx * step) / 10, y: startY, id: 1 }],
+    });
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const after = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
   return { before, after };
 }
@@ -857,37 +893,13 @@ test('touch dragging the room background pans the full drag distance on a phone'
     save.stage = 'grown';
   });
 
-  const roomLayer = page.locator('.room');
-  const translateX = async (): Promise<number> => {
-    const transform = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
-    const match = transform.match(/matrix\([^)]*,\s*([-0-9.]+),\s*0\)/);
-    return match ? Number(match[1]) : 0;
-  };
-  const before = await translateX();
-
   // Real touch events: the browser must not claim the gesture for native
   // scrolling, or it cancels the pointer after the first move and the pan
   // stops after a few pixels.
-  const client = await context.newCDPSession(page);
-  const viewportBox = (await page.locator('#room').boundingBox())!;
-  const startX = viewportBox.x + viewportBox.width / 2;
-  const startY = viewportBox.y + viewportBox.height * 0.25;
-  const dragDistance = 200;
-
-  await client.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ x: startX, y: startY, id: 1 }],
-  });
-  for (let step = 1; step <= 10; step++) {
-    await client.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: startX + (dragDistance * step) / 10, y: startY, id: 1 }],
-    });
-  }
-  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const { before, after } = await panRoomWithTouch(page, context, 200);
 
   // Dragging right translates the room layer left by the full drag distance.
-  expect(await translateX()).toBeCloseTo(before - dragDistance, 0);
+  expect(translateX(after)).toBeCloseTo(translateX(before) - 200, 0);
 });
 
 test('mouse dragging the room background pans the room too', async ({ page }) => {
@@ -897,10 +909,6 @@ test('mouse dragging the room background pans the room too', async ({ page }) =>
 
   const { before, after } = await panRoomWithMouse(page, 100);
   // Dragging right translates the room layer left by the drag distance.
-  const translateX = (transform: string): number => {
-    const match = transform.match(/matrix\([^)]*,\s*([-0-9.]+),\s*0\)/);
-    return match ? Number(match[1]) : 0;
-  };
   expect(translateX(after)).toBeCloseTo(translateX(before) - 100, 0);
 });
 

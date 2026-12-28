@@ -30,5 +30,7 @@ too — touch-scrollable.
 - The pan offset is re-applied after every render because `renderRoom` recreates the
   room layer.
 - The walkable bounds in `src/engine/pet.ts` must be widened together with the room art.
-- Any new touch-scrollable UI rendered into `#room` must not be a direct `.room` child,
-  or it inherits `touch-action: none`.
+- Any new touch-scrollable UI rendered into `#room` while `.room` is present is affected
+  by `touch-action: none` (the browser intersects the effective `touch-action` of the hit
+  element and its ancestors, so nesting does not escape it). Render such UI into a
+  different container, or replace `.room`.
