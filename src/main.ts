@@ -572,34 +572,40 @@ async function main(): Promise<void> {
   window.addEventListener('pointerup', endPan);
   window.addEventListener('pointercancel', endPan);
 
-  // Last known pointer position, used to slow a Pet while the mouse or a
-  // finger is over it. A mouse or pen stays active while it hovers; a touch
-  // stays active only while the finger is down.
-  const pointer = { x: 0, y: 0, active: false };
+  // Last known pointer positions, used to slow a Pet while the mouse or a
+  // finger is over it. A mouse or pen stays tracked while it hovers; a touch
+  // is tracked only while the finger is down.
+  const pointers = new Map<number, { x: number; y: number; type: string }>();
   function trackPointer(event: PointerEvent): void {
-    pointer.x = event.clientX;
-    pointer.y = event.clientY;
-    pointer.active = true;
+    pointers.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+      type: event.pointerType,
+    });
   }
   window.addEventListener('pointermove', trackPointer);
   window.addEventListener('pointerdown', trackPointer);
-  window.addEventListener('pointerup', (event) => {
-    if (event.pointerType === 'touch') pointer.active = false;
-  });
-  window.addEventListener('pointercancel', (event) => {
-    if (event.pointerType === 'touch') pointer.active = false;
-  });
+  function releasePointer(event: PointerEvent): void {
+    if (event.pointerType === 'touch') pointers.delete(event.pointerId);
+  }
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
   document.documentElement.addEventListener('pointerleave', () => {
-    pointer.active = false;
+    for (const [id, pointer] of pointers) {
+      if (pointer.type !== 'touch') pointers.delete(id);
+    }
   });
 
-  function pointerOverPetId(): string | null {
-    if (!pointer.active) return null;
-    const target = document.elementFromPoint(pointer.x, pointer.y);
-    const wrap = target instanceof Element
-      ? target.closest<HTMLElement>('[data-testid="pet"]')
-      : null;
-    return wrap?.dataset.pet ?? null;
+  function pointerOverPetIds(): Set<string> {
+    const over = new Set<string>();
+    for (const pointer of pointers.values()) {
+      const target = document.elementFromPoint(pointer.x, pointer.y);
+      const wrap = target instanceof Element
+        ? target.closest<HTMLElement>('[data-testid="pet"]')
+        : null;
+      if (wrap?.dataset.pet) over.add(wrap.dataset.pet);
+    }
+    return over;
   }
 
   /** Advances one Grown Pet's wandering, moods and play for a time step. */
@@ -717,7 +723,7 @@ async function main(): Promise<void> {
     }
 
     if (!state.paused) {
-      const overPetId = pointerOverPetId();
+      const overPetIds = pointerOverPetIds();
       for (const pet of grownPets(state)) {
         const motion = motionFor(pet);
         const xBefore = pet.position.x;
@@ -726,7 +732,7 @@ async function main(): Promise<void> {
         const eatingBefore = pet.eating;
         const heartsBefore = pet.hearts;
         const interactionBefore = pet.interaction;
-        stepGrownPet(pet, motion, delta, overPetId === pet.id);
+        stepGrownPet(pet, motion, delta, overPetIds.has(pet.id));
         const moved = syncPetElement(pet, motion, xBefore, yBefore);
         if (
           pet.desire !== desireBefore ||

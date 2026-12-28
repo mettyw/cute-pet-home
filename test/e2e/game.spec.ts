@@ -1537,53 +1537,126 @@ test('the kitten walks with a walk cycle and faces its direction of travel', asy
 
 test('pets wander 25% slower while the mouse is over them', async ({ page }) => {
   await page.addInitScript(() => {
-    // A fixed wander target far to the left so the pet walks at full speed
-    // across the sample window without picking a new target.
+    // A fixed wander target far to the left so the pets walk at full speed
+    // across the sample window without picking new targets.
     Math.random = () => 0;
   });
-  const config = JSON.parse(
-    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
-  );
-  config.pet.wanderSpeed = 8;
-  config.pet.pointerOverSpeedFactor = 0.75;
-  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
-    startingPet(save).stage = 'grown';
-    startingPet(save).position = { x: 55, y: 82 };
+    const pets = save.pets as SavedPet[];
+    const kitten = pets[0];
+    kitten.stage = 'grown';
+    kitten.name = 'Mimi';
+    kitten.position = { x: 58, y: 82 };
+    pets.push({
+      ...kitten,
+      id: 'capybara',
+      name: 'Mocha',
+      position: { x: 42, y: 75 },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
   });
 
-  const pet = page.getByTestId('pet');
-  await expect(pet).toBeVisible();
-  await expect(pet).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
+  const kitten = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  const capybara = page.locator('[data-testid="pet"][data-pet="capybara"]');
+  await expect(kitten).toBeVisible();
+  await expect(capybara).toBeVisible();
+  await expect(kitten).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
+  await expect(capybara).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
 
-  // Room-% per second along the pet's leftward walk.
-  const measureSpeed = () =>
-    pet.evaluate(async (el) => {
-      const startLeft = parseFloat((el as HTMLElement).style.left);
+  // Room-% per second along each pet's leftward walk.
+  const measureSpeeds = () =>
+    page.evaluate(async () => {
+      const readLeft = (petId: string) =>
+        parseFloat(
+          document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${petId}"]`)!.style
+            .left,
+        );
+      const before = { kitten: readLeft('kitten'), capybara: readLeft('capybara') };
       const start = performance.now();
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const endLeft = parseFloat((el as HTMLElement).style.left);
-      const end = performance.now();
-      return ((startLeft - endLeft) / (end - start)) * 1000;
+      const after = { kitten: readLeft('kitten'), capybara: readLeft('capybara') };
+      const seconds = (performance.now() - start) / 1000;
+      return {
+        kitten: (before.kitten - after.kitten) / seconds,
+        capybara: (before.capybara - after.capybara) / seconds,
+      };
     });
 
   await page.mouse.move(5, 5);
-  const freeSpeed = await measureSpeed();
+  const free = await measureSpeeds();
 
-  const box = (await pet.boundingBox())!;
+  const box = (await kitten.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  const hoveredSpeed = await measureSpeed();
+  const hovered = await measureSpeeds();
 
   await page.mouse.move(5, 5);
-  const freeAgainSpeed = await measureSpeed();
+  const freeAgain = await measureSpeeds();
 
-  expect(freeSpeed).toBeGreaterThan(7);
-  expect(freeSpeed).toBeLessThan(9);
-  expect(hoveredSpeed / freeSpeed).toBeGreaterThan(0.65);
-  expect(hoveredSpeed / freeSpeed).toBeLessThan(0.85);
-  expect(freeAgainSpeed / freeSpeed).toBeGreaterThan(0.85);
-  expect(freeAgainSpeed / freeSpeed).toBeLessThan(1.15);
+  expect(free.kitten).toBeGreaterThan(5.8);
+  expect(free.kitten).toBeLessThan(7.3);
+  expect(hovered.kitten / free.kitten).toBeGreaterThan(0.65);
+  expect(hovered.kitten / free.kitten).toBeLessThan(0.85);
+  expect(hovered.capybara / free.capybara).toBeGreaterThan(0.85);
+  expect(hovered.capybara / free.capybara).toBeLessThan(1.15);
+  expect(freeAgain.kitten / free.kitten).toBeGreaterThan(0.85);
+  expect(freeAgain.kitten / free.kitten).toBeLessThan(1.15);
+});
+
+test('a pet resumes full-speed wandering after a finger drops it', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    startingPet(save).position = { x: 58, y: 82 };
+  });
+
+  const kitten = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(kitten).toBeVisible();
+  await expect(kitten).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
+
+  await page.evaluate(() => {
+    const room = document.querySelector<HTMLElement>('.room')!;
+    const bounds = room.getBoundingClientRect();
+    const pet = document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!;
+    const box = pet.getBoundingClientRect();
+    const start = {
+      pointerId: 31,
+      pointerType: 'touch',
+      clientX: box.x + box.width / 2,
+      clientY: box.y + box.height / 2,
+      bubbles: true,
+    };
+    const end = {
+      pointerId: 31,
+      pointerType: 'touch',
+      clientX: bounds.left + bounds.width * 0.5,
+      clientY: bounds.top + bounds.height * 0.82,
+      bubbles: true,
+    };
+    pet.dispatchEvent(new PointerEvent('pointerdown', start));
+    window.dispatchEvent(new PointerEvent('pointermove', end));
+    document
+      .querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!
+      .dispatchEvent(new PointerEvent('pointerup', end));
+  });
+
+  const speed = await page.evaluate(async () => {
+    const readLeft = () =>
+      parseFloat(
+        document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!.style.left,
+      );
+    const startLeft = readLeft();
+    const start = performance.now();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const endLeft = readLeft();
+    return ((startLeft - endLeft) / (performance.now() - start)) * 1000;
+  });
+
+  expect(speed).toBeGreaterThan(5.5);
+  expect(speed).toBeLessThan(7.5);
 });
 
 test('equipped accessories bob and flip with the pet while it walks', async ({ page }) => {
