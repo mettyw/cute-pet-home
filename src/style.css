@@ -961,6 +961,11 @@ textarea {
   transition: left 0.2s linear, top 0.2s linear;
 }
 
+.kitten-layer {
+  position: relative;
+  width: 100%;
+}
+
 .kitten-wrap .kitten {
   display: block;
   width: 100%;

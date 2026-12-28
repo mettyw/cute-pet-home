@@ -106,12 +106,16 @@ export function renderRoom(
     kitten.className = 'kitten-wrap';
     kitten.dataset.testid = 'kitten';
 
+    const layer = document.createElement('div');
+    layer.className = 'kitten-layer';
+    kitten.appendChild(layer);
+
     const body = document.createElement('div');
     body.className = 'kitten';
     body.setAttribute('role', 'img');
     body.setAttribute('aria-label', state.petName || translate(language, 'kitten'));
     body.innerHTML = kittenSvg;
-    kitten.appendChild(body);
+    layer.appendChild(body);
 
     for (const outfitId of state.equippedOutfits) {
       const overlay = document.createElement('img');
@@ -119,7 +123,7 @@ export function renderRoom(
       overlay.src = `assets/outfits/${outfitId}.svg`;
       overlay.alt = getItemName(language, outfitId);
       overlay.className = `kitten-overlay kitten-overlay-${outfitId}`;
-      kitten.appendChild(overlay);
+      layer.appendChild(overlay);
     }
 
     kitten.style.left = `${state.petPosition.x}%`;
