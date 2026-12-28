@@ -764,7 +764,7 @@ test('shop categories exist and switching changes visible items', async ({ page 
   await expect(page.getByTestId('catalog-action-cookies')).toBeVisible();
   await expect(page.getByTestId('catalog-sofa')).not.toBeVisible();
 
-  // Outfits are sold in the wardrobe only, so the shop has no outfit category.
+  // Outfits are sold in the closet only, so the shop has no outfit category.
   await expect(page.getByTestId('catalog-category-outfit')).toHaveCount(0);
   await expect(page.getByTestId('catalog-sunglasses-cool')).toHaveCount(0);
 

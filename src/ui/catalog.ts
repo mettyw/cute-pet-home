@@ -1,7 +1,7 @@
 import type { CatalogItem, Config, EngineState } from '../engine/types';
 import { getItemName, translate, type Language } from '../i18n';
 
-type ShopCategory = 'room' | 'snacks';
+export type ShopCategory = 'room' | 'snacks';
 
 const SHOP_CATEGORIES: ShopCategory[] = ['room', 'snacks'];
 

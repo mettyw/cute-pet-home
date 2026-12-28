@@ -33,7 +33,7 @@ import { loadSave, persistSave } from './engine/storage';
 import { buyCookies, buyItem, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
 import { checkPrompts } from './engine/prompts';
 import type { Config, EngineState } from '../src/engine/types';
-import { renderCatalog } from './ui/catalog';
+import { renderCatalog, type ShopCategory } from './ui/catalog';
 import { renderDebugMenu } from './ui/debug';
 import { renderCloset } from './ui/closet';
 import { renderHud } from './ui/hud';
@@ -83,7 +83,7 @@ async function main(): Promise<void> {
   let showCatalog = false;
   let showCloset = false;
   let showPrompts = false;
-  let activeCatalogCategory: 'room' | 'snacks' = 'room';
+  let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
 
   function render(): void {
