@@ -18,3 +18,5 @@
 - [ ] Build and existing test suite pass with no regressions
 
 ## Comments
+
+- Status note (2026-12-28): work is in progress in worktree `.worktrees/45` (branch `ticket/45-cookie-jump`) with uncommitted `src/engine/types.ts` changes (cookie-jump round type + config section). Spec section to update: **Minigames** (add cookie-jump alongside memory and cannon). See ADR-0005 for the starter-registry wiring.

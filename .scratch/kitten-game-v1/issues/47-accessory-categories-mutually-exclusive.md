@@ -14,3 +14,5 @@
 - [ ] Build and existing test suite pass with no regressions
 
 ## Comments
+
+- Spec delta (2026-12-28): update **Closet** in `.scratch/kitten-game-v1/spec.md` (accessory categories are mutually exclusive) and add the `category` field to the `CatalogItem` type/config.

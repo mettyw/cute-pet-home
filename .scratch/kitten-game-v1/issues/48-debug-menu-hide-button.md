@@ -13,3 +13,5 @@
 - [ ] Build and existing test suite pass with no regressions
 
 ## Comments
+
+- Spec delta (2026-12-28): update **Debug menu** in `.scratch/kitten-game-v1/spec.md` (hide button removes the panel for the session).

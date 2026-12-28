@@ -1,0 +1,26 @@
+# ADR-0009: Touch-drag-only horizontal room panning
+
+## Status
+
+Accepted
+
+## Context
+
+The room is wider than the viewport (ticket 25) so the player can pan left and right to
+see the full room. Mouse wheel and scrollbars would conflict with the room's drag-and-drop
+interactions and the phone-first layout.
+
+## Decision
+
+The room layer is wider than the viewport and is translated horizontally within a
+clipping `#room` container. Panning is started only by a touch or pen pointer drag on
+the room background; interactive elements (buttons, kitten, bottle, snack box, egg,
+hatchling, placed items, prompt cards, bubbles) never start a pan. Mouse wheel and
+scrollbars are not used. The HUD and action buttons stay fixed outside the pan layer.
+
+## Consequences
+
+- Desktop users pan with a touch/pen device or trackpad touch; there is no wheel pan.
+- The pan offset is re-applied after every render because `renderRoom` recreates the
+  room layer.
+- The walkable bounds in `src/engine/pet.ts` must be widened together with the room art.

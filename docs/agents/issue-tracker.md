@@ -10,6 +10,14 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
 
+## Spec delta rule
+
+Every ticket that changes behaviour must name the spec section it changes and ship the
+spec update in the same commit as the implementation. The spec is the living contract
+(`.scratch/<feature-slug>/spec.md`); a ticket that contradicts it must update it rather
+than silently diverge. When a ticket is implemented, flip its `Status:` to `done` and
+append a short implementation note under `## Comments` in the same commit.
+
 ## When a skill says "publish to the issue tracker"
 
 Create a new file under `.scratch/<feature-slug>/` (creating the directory if needed).

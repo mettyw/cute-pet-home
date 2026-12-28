@@ -12,7 +12,6 @@ import {
   endPetHeartsIfDue,
   pickAutonomousInteraction,
   pickDefaultName,
-  dragPetTo,
   setPetName,
   startPetInteraction,
   interactionApproachSpot,
@@ -28,7 +27,7 @@ import {
 import { isDebugEnabled } from './engine/debug';
 import { loadSave, persistSave } from './engine/storage';
 import { buyCookies, buyItem, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
-import { checkPrompts, recordInteraction } from './engine/prompts';
+import { checkPrompts } from './engine/prompts';
 import type { Config, EngineState } from '../src/engine/types';
 import { renderCatalog } from './ui/catalog';
 import { renderDebugMenu } from './ui/debug';
@@ -37,6 +36,8 @@ import { renderHud } from './ui/hud';
 import { renderCannonGame } from './ui/cannon';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom } from './ui/room';
+import { createKittenDragController } from './ui/kitten-drag';
+import { showCelebration, showMinigameReward } from './ui/reward';
 import {
   getStoredLanguage,
   setStoredLanguage,
@@ -229,41 +230,8 @@ async function main(): Promise<void> {
   function checkAndCelebrate(): void {
     const completed = checkPrompts(state, config);
     if (completed.length > 0) {
-      const celebration = document.createElement('div');
-      celebration.className = 'celebration';
-      celebration.dataset.testid = 'celebration';
-      celebration.textContent = '🎉';
-      document.body.appendChild(celebration);
-      setTimeout(() => celebration.remove(), 2000);
+      showCelebration();
     }
-  }
-
-  // A short, self-dismissing reward animation shown when a minigame round is
-  // completed: a coin pops up with sparkles and confetti around it.
-  function showMinigameReward(): void {
-    const reward = document.createElement('div');
-    reward.className = 'minigame-reward';
-    reward.dataset.testid = 'minigame-reward';
-
-    const coin = document.createElement('div');
-    coin.className = 'reward-coin';
-    coin.textContent = '🪙';
-    reward.appendChild(coin);
-
-    for (let i = 0; i < 8; i++) {
-      const sparkle = document.createElement('span');
-      sparkle.className = `reward-sparkle reward-sparkle-${i + 1}`;
-      sparkle.textContent = i % 2 === 0 ? '✨' : '⭐';
-      reward.appendChild(sparkle);
-    }
-    for (let i = 0; i < 6; i++) {
-      const confetti = document.createElement('span');
-      confetti.className = `reward-confetti reward-confetti-${i + 1}`;
-      reward.appendChild(confetti);
-    }
-
-    document.body.appendChild(reward);
-    setTimeout(() => reward.remove(), 1600);
   }
 
   roomRoot.addEventListener('pointerdown', (event) => {
@@ -384,142 +352,19 @@ async function main(): Promise<void> {
     }
   });
 
-  let draggingKitten = false;
-  let highlightedItem: string | null = null;
-
-  function isInteractableItem(itemId: string): boolean {
-    const item = config.catalog.find((entry) => entry.id === itemId);
-    return Boolean(item && item.interaction);
-  }
-
-  function clearDragOverHighlights(): void {
-    for (const el of roomRoot.querySelectorAll<HTMLElement>('[data-testid^="placed-"]')) {
-      el.classList.remove('drag-over');
-    }
-    highlightedItem = null;
-  }
-
-  function setDragOverHighlight(itemId: string | null): void {
-    if (itemId === highlightedItem) return;
-    clearDragOverHighlights();
-    if (!itemId || !isInteractableItem(itemId)) return;
-    const el = roomRoot.querySelector<HTMLElement>(`[data-testid="placed-${itemId}"]`);
-    if (el) {
-      el.classList.add('drag-over');
-      highlightedItem = itemId;
-    }
-  }
-
-  function kittenPositionAtPoint(clientX: number, clientY: number): { x: number; y: number } {
-    const room = roomRoot.querySelector<HTMLElement>('.room');
-    if (!room) return { x: 50, y: 84 };
-    const bounds = room.getBoundingClientRect();
-    return {
-      x: ((clientX - bounds.left) / bounds.width) * 100,
-      y: ((clientY - bounds.top) / bounds.height) * 100,
-    };
-  }
-
-  function placedItemAtPoint(target: Element | null, clientX: number, clientY: number): string | null {
-    const targetItem = target?.closest<HTMLElement>('[data-testid^="placed-"]');
-    if (targetItem) return targetItem.dataset.testid?.replace('placed-', '') ?? null;
-
-    for (const item of roomRoot.querySelectorAll<HTMLElement>('[data-testid^="placed-"]')) {
-      const bounds = item.getBoundingClientRect();
-      if (
-        clientX >= bounds.left &&
-        clientX <= bounds.right &&
-        clientY >= bounds.top &&
-        clientY <= bounds.bottom
-      ) {
-        return item.dataset.testid?.replace('placed-', '') ?? null;
-      }
-    }
-
-    const hit = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('[data-testid^="placed-"]');
-    return hit?.dataset.testid?.replace('placed-', '') ?? null;
-  }
-
-  function finishKittenDrag(
-    target: Element | null,
-    clientX: number,
-    clientY: number,
-  ): void {
-    if (!draggingKitten) return;
-    const placedId = placedItemAtPoint(target, clientX, clientY);
-    const dropPosition = kittenPositionAtPoint(clientX, clientY);
-    dragPetTo(state, dropPosition.x, dropPosition.y);
-
-    draggingKitten = false;
-    autonomousTarget = null;
-
-    clearDragOverHighlights();
-
-    if (placedId && startPetInteraction(state, config, placedId, elapsed)) {
-      recordInteraction(state, placedId);
-      checkAndCelebrate();
-      wanderTarget = null;
-    } else {
-      wanderTarget = petWanderTarget();
-    }
-    save();
-    render();
-  }
-
-  roomRoot.addEventListener('pointerdown', (event) => {
-    const target = event.target as HTMLElement;
-    const wrap = target.closest('[data-testid="kitten"]');
-    if (!wrap || state.stage !== 'grown') return;
-    draggingKitten = true;
-    event.preventDefault();
-  });
-
-  function handleKittenPointerMove(event: PointerEvent): void {
-    if (!draggingKitten) return;
-    event.preventDefault();
-    const position = kittenPositionAtPoint(event.clientX, event.clientY);
-    dragPetTo(state, position.x, position.y);
-    const kitten = roomRoot.querySelector<HTMLElement>('[data-testid="kitten"]');
-    if (kitten) {
-      kitten.style.left = `${state.petPosition.x}%`;
-      kitten.style.top = `${state.petPosition.y}%`;
-    }
-    const hovered = placedItemAtPoint(event.target as HTMLElement, event.clientX, event.clientY);
-    setDragOverHighlight(hovered);
-  }
-
-  function handleKittenPointerUp(event: PointerEvent): void {
-    if (!draggingKitten) return;
-    event.preventDefault();
-    finishKittenDrag(event.target as HTMLElement, event.clientX, event.clientY);
-  }
-
-  function handleKittenPointerCancel(event: PointerEvent): void {
-    if (!draggingKitten) return;
-    finishKittenDrag(event.target as HTMLElement, event.clientX, event.clientY);
-  }
-
-  window.addEventListener('pointermove', handleKittenPointerMove);
-  window.addEventListener('pointerup', handleKittenPointerUp);
-  window.addEventListener('pointercancel', handleKittenPointerCancel);
-
-  roomRoot.addEventListener('dragstart', (event) => {
-    const target = event.target as HTMLElement;
-    const wrap = target.closest('[data-testid="kitten"]');
-    if (wrap) {
-      draggingKitten = true;
-      event.dataTransfer?.setData('text/plain', 'kitten');
-    }
-  });
-  roomRoot.addEventListener('dragover', (event) => {
-    if (draggingKitten) event.preventDefault();
-  });
-  roomRoot.addEventListener('drop', (event) => {
-    const target = event.target as HTMLElement;
-    if (draggingKitten) {
-      event.preventDefault();
-      finishKittenDrag(target, event.clientX, event.clientY);
-    }
+  const kittenDrag = createKittenDragController(roomRoot, state, config, {
+    getElapsed: () => elapsed,
+    onInteraction: () => checkAndCelebrate(),
+    onDrop: () => {
+      save();
+      render();
+    },
+    onWanderTarget: (target) => {
+      wanderTarget = target;
+    },
+    onAutonomousTarget: (target) => {
+      autonomousTarget = target;
+    },
   });
 
   function frame(now: number): void {
@@ -561,7 +406,7 @@ async function main(): Promise<void> {
           save();
           render();
         }
-      } else if (draggingKitten) {
+      } else if (kittenDrag.isDragging()) {
         autonomousTarget = null;
       } else if (autonomousTarget) {
         const spot = state.placedFurniture.includes(autonomousTarget)
@@ -610,7 +455,7 @@ async function main(): Promise<void> {
     else if (state.petPosition.x > positionBefore.x + 0.01) facing = 'right';
     const walking =
       state.stage === 'grown' &&
-      !draggingKitten &&
+      !kittenDrag.isDragging() &&
       !state.petInteraction &&
       moved > 0.01;
     if (walking) lastWalkAt = elapsed;

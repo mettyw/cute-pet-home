@@ -124,7 +124,7 @@ describe('naming', () => {
     setPetName(state, 'Pip');
     const restored = createEngine(config, {
       ...{
-        version: 1,
+        version: 2,
         stage: state.stage,
         coins: state.coins,
         eggElapsedSeconds: 0,
@@ -139,6 +139,7 @@ describe('naming', () => {
         babyPromptDue: false,
         petName: state.petName,
         petPosition: state.petPosition,
+        cookies: 3,
         equippedOutfits: [],
         ownedItems: [],
         placedFurniture: state.placedFurniture,

@@ -1,14 +1,33 @@
 import type { SaveState } from './types';
 
 export const STORAGE_KEY = 'kitten-game-save';
+export const CURRENT_SAVE_VERSION = 2;
+
+type UnknownSave = Record<string, unknown>;
+
+// Upgrades older saves to the current shape. Each step fills newly added
+// fields with safe defaults so a stale save never crashes the game.
+function migrateSave(raw: UnknownSave): SaveState | null {
+  const version = raw.version;
+  if (typeof version !== 'number') return null;
+
+  let save: UnknownSave = { ...raw };
+
+  if (version === 1) {
+    // v2 added the cookie inventory; older saves start with no cookies.
+    save = { ...save, version: 2, cookies: 0 };
+  }
+
+  if (save.version !== CURRENT_SAVE_VERSION) return null;
+  return save as unknown as SaveState;
+}
 
 export function loadSave(storage: Storage): SaveState | null {
   const raw = storage.getItem(STORAGE_KEY);
   if (!raw) return null;
   try {
-    const parsed = JSON.parse(raw) as SaveState;
-    if (parsed.version !== 1) return null;
-    return parsed;
+    const parsed = JSON.parse(raw) as UnknownSave;
+    return migrateSave(parsed);
   } catch {
     return null;
   }

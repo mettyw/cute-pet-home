@@ -4,6 +4,8 @@
 
 Issues and specs are tracked as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
 
+**Spec delta rule:** every ticket that changes behaviour must name the spec section it changes and ship the spec update in the same commit as the implementation. Flip the ticket's `Status:` to `done` and append an implementation note under `## Comments` in the same commit.
+
 ### Triage labels
 
 Triage uses the default five-role label vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. See `docs/agents/triage-labels.md`.

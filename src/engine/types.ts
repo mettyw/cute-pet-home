@@ -101,7 +101,7 @@ export interface Config {
 }
 
 export interface SaveState {
-  version: 1;
+  version: 2;
   stage: PetStage;
   coins: number;
   eggTapsDone: number;
@@ -114,6 +114,7 @@ export interface SaveState {
   babyPromptDue: boolean;
   petName: string;
   petPosition: { x: number; y: number };
+  cookies: number;
   equippedOutfits: string[];
   ownedItems: string[];
   placedFurniture: string[];

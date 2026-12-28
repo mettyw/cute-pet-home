@@ -40,7 +40,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       petEatingUntil: 0,
       petHearts: false,
       petHeartsUntil: 0,
-      cookies: config.cookies.startingCookies,
+      cookies: save.cookies,
       equippedOutfits: [...save.equippedOutfits],
       ownedItems: [...save.ownedItems],
       placedFurniture: [...save.placedFurniture],
@@ -96,7 +96,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
 
 export function toSave(state: EngineState): SaveState {
   return {
-    version: 1,
+    version: 2,
     stage: state.stage,
     coins: state.coins,
     eggTapsDone: state.eggTapsDone,
@@ -109,6 +109,7 @@ export function toSave(state: EngineState): SaveState {
     babyPromptDue: state.babyPromptDue,
     petName: state.petName,
     petPosition: { ...state.petPosition },
+    cookies: state.cookies,
     equippedOutfits: [...state.equippedOutfits],
     ownedItems: [...state.ownedItems],
     placedFurniture: [...state.placedFurniture],

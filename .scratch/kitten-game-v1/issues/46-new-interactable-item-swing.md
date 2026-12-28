@@ -17,3 +17,5 @@
 - [ ] Build and existing test suite pass with no regressions
 
 ## Comments
+
+- Spec delta (2026-12-28): update **Pet behavior** (item desire candidates include the swing) and **Economy** (swing catalog item) in `.scratch/kitten-game-v1/spec.md`; add the swing to `docs/art-style-guide.md` room-item rules and `docs/layout-scheme.md` positions.

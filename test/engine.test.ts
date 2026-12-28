@@ -237,6 +237,27 @@ describe('storage', () => {
     storage.setItem('kitten-game-save', JSON.stringify({ version: 99 }));
     expect(loadSave(storage)).toBeNull();
   });
+
+  it('migrates a v1 save to the current version with default cookies', () => {
+    const storage = makeStorage();
+    const state = createEngine(config, null);
+    const v1 = { ...toSave(state), version: 1 } as Record<string, unknown>;
+    delete v1.cookies;
+    storage.setItem('kitten-game-save', JSON.stringify(v1));
+
+    const loaded = loadSave(storage);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.version).toBe(2);
+    expect(loaded?.cookies).toBe(0);
+    expect(loaded?.coins).toBe(state.coins);
+  });
+
+  it('persists the cookie inventory across a save round-trip', () => {
+    const state = createEngine(config, null);
+    state.cookies = 7;
+    const restored = createEngine(config, toSave(state));
+    expect(restored.cookies).toBe(7);
+  });
 });
 
 describe('baby stage', () => {
