@@ -85,6 +85,8 @@ Outfit overlays are positioned relative to the sprite box and assume the anchors
 | Outfit | Sprite box (x%, y%, w%) | Notes |
 |--------|-------------------------|-------|
 | Sunglasses | left 31%, top 35%, width 38% | covers both eyes (eye centers at 38.3% / 61.7% x, 43.3% y) |
+| Hat | left 29%, top 8.6%, width 42% | sits on the head between the ears (head top at y 11.7%) |
+| Scarf | left 27.5%, top 65.5%, width 45% | wraps the neck above the body (body top at y 69.2%) |
 | Shoes | left 30%, bottom -1%, width 40% | covers both paws (paw centers at 38.3% / 61.7% x, 93.3% y) |
 
 In the closet the kitten is shown larger (80% of the closet stage); the same anchors apply, with the closet overlay positions scaled to match.
