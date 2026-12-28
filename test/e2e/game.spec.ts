@@ -418,6 +418,77 @@ test('closet buys and equips hat and scarf on the grown kitten', async ({ page }
   await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
 });
 
+test('kitten sprite and equipped accessories share one inner layer without moving', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-hat-beanie')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-shoes')).toBeVisible();
+
+  const layout = await page.evaluate(() => {
+    const wrap = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const sprite = wrap.querySelector<HTMLElement>('.kitten')!;
+    const layer = sprite.parentElement!;
+    const overlays = [...wrap.querySelectorAll<HTMLElement>('.kitten-overlay')];
+    const wrapBox = wrap.getBoundingClientRect();
+    const layerBox = layer.getBoundingClientRect();
+    const children = [...layer.children];
+    return {
+      layerInsideWrap: wrap.contains(layer) && layer !== wrap,
+      layerMatchesWrap:
+        Math.abs(layerBox.left - wrapBox.left) < 0.5 &&
+        Math.abs(layerBox.top - wrapBox.top) < 0.5 &&
+        Math.abs(layerBox.width - wrapBox.width) < 0.5 &&
+        Math.abs(layerBox.height - wrapBox.height) < 0.5,
+      spriteInLayer: sprite.parentElement === layer,
+      overlays: overlays.map((el) => {
+        const box = el.getBoundingClientRect();
+        return {
+          className: el.className,
+          inLayer: el.parentElement === layer,
+          afterSprite: children.indexOf(el) > children.indexOf(sprite),
+          left: (box.left - layerBox.left) / layerBox.width,
+          top: (box.top - layerBox.top) / layerBox.height,
+          width: box.width / layerBox.width,
+          bottom: (box.bottom - layerBox.top) / layerBox.height,
+        };
+      }),
+    };
+  });
+
+  expect(layout.layerInsideWrap).toBe(true);
+  expect(layout.layerMatchesWrap).toBe(true);
+  expect(layout.spriteInLayer).toBe(true);
+  expect(layout.overlays).toHaveLength(4);
+  for (const overlay of layout.overlays) {
+    expect(overlay.inLayer, overlay.className).toBe(true);
+    expect(overlay.afterSprite, overlay.className).toBe(true);
+  }
+
+  // Overlay anchors from docs/layout-scheme.md, relative to the sprite box.
+  const byClass = (name: string) => layout.overlays.find((o) => o.className.includes(name))!;
+  const close = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThan(0.01);
+  close(byClass('kitten-overlay-sunglasses-cool').left, 0.31);
+  close(byClass('kitten-overlay-sunglasses-cool').top, 0.35);
+  close(byClass('kitten-overlay-sunglasses-cool').width, 0.38);
+  close(byClass('kitten-overlay-hat-beanie').left, 0.29);
+  close(byClass('kitten-overlay-hat-beanie').top, 0.086);
+  close(byClass('kitten-overlay-hat-beanie').width, 0.42);
+  close(byClass('kitten-overlay-scarf-cozy').left, 0.275);
+  close(byClass('kitten-overlay-scarf-cozy').top, 0.655);
+  close(byClass('kitten-overlay-scarf-cozy').width, 0.45);
+  close(byClass('kitten-overlay-shoes').left, 0.3);
+  close(byClass('kitten-overlay-shoes').width, 0.4);
+  close(byClass('kitten-overlay-shoes').bottom, 1.01);
+});
+
 test('shop categories exist and switching changes visible items', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
