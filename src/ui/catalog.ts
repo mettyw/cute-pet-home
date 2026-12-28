@@ -1,9 +1,11 @@
+import { growingPet } from '../engine/pet';
 import type { CatalogItem, Config, EngineState } from '../engine/types';
-import { getItemName, translate, type Language } from '../i18n';
+import { getItemName, getPetEggName, translate, type Language } from '../i18n';
+import type { PetViews } from './room';
 
-export type ShopCategory = 'room' | 'snacks';
+export type ShopCategory = 'room' | 'snacks' | 'eggs';
 
-const SHOP_CATEGORIES: ShopCategory[] = ['room', 'snacks'];
+const SHOP_CATEGORIES: ShopCategory[] = ['room', 'snacks', 'eggs'];
 
 function categoryLabel(language: Language, category: ShopCategory): string {
   switch (category) {
@@ -11,6 +13,8 @@ function categoryLabel(language: Language, category: ShopCategory): string {
       return translate(language, 'categoryRoomItems');
     case 'snacks':
       return translate(language, 'categorySnacks');
+    case 'eggs':
+      return translate(language, 'categoryEggs');
   }
 }
 
@@ -18,12 +22,14 @@ export function renderCatalog(
   root: HTMLElement,
   state: EngineState,
   config: Config,
+  petViews: PetViews,
   activeCategoryProp: ShopCategory,
   onCategoryChange: (category: ShopCategory) => void,
   onBuy: (id: string) => void,
   onRemove: (id: string) => void,
   onPlace: (id: string) => void,
   onBuyCookies: () => void,
+  onBuyEgg: (petId: string) => void,
   onLeave: () => void,
   language: Language,
 ): void {
@@ -114,12 +120,70 @@ export function renderCatalog(
       button.classList.toggle('active', button === categoryButtons.get(activeCategory));
     }
 
-    if (activeCategory === 'snacks') {
+    if (activeCategory === 'eggs') {
+      renderEggs();
+    } else if (activeCategory === 'snacks') {
       renderSnacks();
     } else {
       for (const item of config.catalog.filter((entry) => entry.kind === 'room')) {
         list.appendChild(renderItemCard(item));
       }
+    }
+  }
+
+  function renderEggs(): void {
+    const owned = new Set(state.pets.map((pet) => pet.id));
+    const busy = growingPet(state) !== undefined;
+    const forSale = config.pets.list.filter(
+      (definition) => definition.eggPrice !== undefined && !owned.has(definition.id),
+    );
+    if (forSale.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'catalog-empty';
+      empty.dataset.testid = 'catalog-eggs-empty';
+      empty.textContent = translate(language, 'allPetsOwned');
+      list.appendChild(empty);
+      return;
+    }
+    for (const definition of forSale) {
+      const price = definition.eggPrice!;
+      const card = document.createElement('div');
+      card.className = 'catalog-card';
+      card.dataset.testid = `catalog-egg-${definition.id}`;
+
+      const img = document.createElement('img');
+      img.draggable = false;
+      img.src = petViews[definition.id]?.egg ?? definition.assets.egg;
+      img.alt = getPetEggName(language, definition.displayName[language]);
+      card.appendChild(img);
+
+      const name = document.createElement('div');
+      name.className = 'catalog-name';
+      name.textContent = definition.displayName[language];
+      card.appendChild(name);
+
+      const priceLabel = document.createElement('div');
+      priceLabel.className = 'catalog-price';
+      priceLabel.textContent = `🪙 ${price}`;
+      card.appendChild(priceLabel);
+
+      const action = document.createElement('button');
+      action.dataset.testid = `catalog-action-egg-${definition.id}`;
+      action.textContent = translate(language, 'buy');
+      // One growing Pet at a time: an egg cannot be bought while another egg or Hatchling waits.
+      action.disabled = busy || state.coins < price;
+      action.addEventListener('click', () => onBuyEgg(definition.id));
+      card.appendChild(action);
+
+      if (busy) {
+        const hint = document.createElement('div');
+        hint.className = 'catalog-hint';
+        hint.dataset.testid = `catalog-egg-busy-${definition.id}`;
+        hint.textContent = translate(language, 'oneEggAtATime');
+        card.appendChild(hint);
+      }
+
+      list.appendChild(card);
     }
   }
 

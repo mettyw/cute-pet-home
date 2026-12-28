@@ -777,6 +777,106 @@ test('shop categories exist and switching changes visible items', async ({ page 
   await page.getByTestId('leave-catalog').click();
 });
 
+test('the shop eggs category disables an egg while another egg waits', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.coins = 6;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-category-eggs').click();
+  // Only the capybara is for sale; the starting kitten hatches from the free egg.
+  await expect(page.getByTestId('catalog-egg-capybara')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-kitten')).toHaveCount(0);
+  await expect(page.getByTestId('catalog-action-egg-capybara')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-capybara')).toHaveText('Immer nur ein Ei auf einmal!');
+  await page.getByTestId('leave-catalog').click();
+});
+
+test('a grown pet player can buy the capybara egg for 5 coins', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 6;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-category-eggs').click();
+  await expect(page.getByTestId('catalog-action-egg-capybara')).toContainText('Kaufen');
+  await page.getByTestId('catalog-action-egg-capybara').click();
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
+  // The bought pet is no longer offered, and the category says all pets are owned.
+  await expect(page.getByTestId('catalog-egg-capybara')).toHaveCount(0);
+  await expect(page.getByTestId('catalog-eggs-empty')).toHaveText('Du hast schon alle Haustiere!');
+  await page.getByTestId('leave-catalog').click();
+
+  const egg = page.getByTestId('egg');
+  await expect(egg).toHaveAttribute('src', 'assets/capybara-egg.svg');
+});
+
+test('an egg cannot be bought without enough coins', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 4;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-category-eggs').click();
+  await expect(page.getByTestId('catalog-action-egg-capybara')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-capybara')).toHaveCount(0);
+  await page.getByTestId('leave-catalog').click();
+});
+
+test('a bought capybara egg hatches and grows up beside the kitten', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { tapCountRange: [2, 2] };
+  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 5;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-category-eggs').click();
+  await page.getByTestId('catalog-action-egg-capybara').click();
+  await page.getByTestId('leave-catalog').click();
+
+  const egg = page.getByTestId('egg');
+  await expect(egg).toHaveAttribute('src', 'assets/capybara-egg.svg');
+  // The kitten stays grown and keeps wandering beside the new egg.
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await page.waitForTimeout(1100); // taps less than a second apart are ignored
+  await egg.click();
+
+  const hatchling = page.getByTestId('hatchling');
+  await expect(hatchling).toHaveAttribute('src', 'assets/capybara-hatchling.svg');
+  for (let feed = 0; feed < 2; feed++) {
+    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
+    await page.getByTestId('bottle').click();
+    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
+  }
+
+  const capybara = page.locator('[data-testid="pet"][data-pet="capybara"]');
+  await expect(capybara).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+  await expect(page.getByTestId('pet')).toHaveCount(2);
+  // Both pets have their own name chip in the HUD.
+  await expect(page.getByTestId('pet-name')).toHaveCount(2);
+  expect(await page.getByTestId('pet-name').allTextContents()).toEqual([
+    expect.any(String),
+    expect.any(String),
+  ]);
+
+  await page.reload();
+  await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+});
+
 test('closet categories exist and switching changes visible items', async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
@@ -824,6 +924,92 @@ test("the pet's name can be changed by tapping it", async ({ page }) => {
 
   await page.reload();
   await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
+});
+
+test('two grown pets have their own name, reaction, and drag', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    const pets = save.pets as SavedPet[];
+    const kitten = pets[0];
+    kitten.stage = 'grown';
+    kitten.name = 'Mimi';
+    pets.push({
+      ...kitten,
+      id: 'capybara',
+      name: 'Mocha',
+      position: { x: 70, y: 82 },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
+  });
+
+  const kitten = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  const capybara = page.locator('[data-testid="pet"][data-pet="capybara"]');
+  await expect(kitten).toBeVisible();
+  await expect(capybara).toBeVisible();
+  await expect(page.getByTestId('pet-name')).toHaveText(['Mimi', 'Mocha']);
+
+  // Tapping the capybara makes only the capybara react.
+  await page.evaluate(() => {
+    const capy = document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="capybara"]')!;
+    const bounds = capy.getBoundingClientRect();
+    const point = {
+      pointerId: 9,
+      pointerType: 'touch',
+      clientX: bounds.x + bounds.width / 2,
+      clientY: bounds.y + bounds.height / 2,
+      bubbles: true,
+    };
+    capy.dispatchEvent(new PointerEvent('pointerdown', point));
+    window.dispatchEvent(new PointerEvent('pointerup', point));
+  });
+  await expect(capybara).toHaveAttribute('data-reacting', 'true');
+  await expect(kitten).not.toHaveAttribute('data-reacting', 'true');
+
+  // Renaming the capybara leaves the kitten's name alone.
+  page.once('dialog', (dialog) => dialog.accept('Nori'));
+  await page.locator('[data-testid="pet-name"][data-pet="capybara"]').click();
+  await expect(page.getByTestId('pet-name')).toHaveText(['Mimi', 'Nori']);
+
+  // Dragging the capybara moves only the capybara.
+  const drag = await page.evaluate(() => {
+    const room = document.querySelector<HTMLElement>('.room')!;
+    const roomBounds = room.getBoundingClientRect();
+    const capy = document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="capybara"]')!;
+    const capyBounds = capy.getBoundingClientRect();
+    const kittenBefore =
+      document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!.style.left;
+    const start = {
+      pointerId: 7,
+      pointerType: 'touch',
+      clientX: capyBounds.x + capyBounds.width / 2,
+      clientY: capyBounds.y + capyBounds.height / 2,
+      bubbles: true,
+    };
+    capy.dispatchEvent(new PointerEvent('pointerdown', start));
+    const move = {
+      pointerId: 7,
+      pointerType: 'touch',
+      clientX: roomBounds.left + roomBounds.width * 0.8,
+      clientY: roomBounds.y + roomBounds.height * 0.84,
+      bubbles: true,
+    };
+    window.dispatchEvent(new PointerEvent('pointermove', move));
+    const during = document
+      .querySelector<HTMLElement>('[data-testid="pet"][data-pet="capybara"]')!
+      .getAttribute('style');
+    document
+      .querySelector<HTMLElement>('[data-testid="pet"][data-pet="capybara"]')!
+      .dispatchEvent(new PointerEvent('pointerup', move));
+    const after = document
+      .querySelector<HTMLElement>('[data-testid="pet"][data-pet="capybara"]')!
+      .getAttribute('style');
+    const kittenAfter =
+      document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!.style.left;
+    return { during, after, kittenBefore, kittenAfter };
+  });
+  expect(drag.during).toContain('left: 80%');
+  expect(drag.after).toContain('left: 80%');
+  expect(drag.kittenAfter).toBe(drag.kittenBefore);
 });
 
 test('touch dragging follows the pointer and drop moves the kitten', async ({ page }) => {

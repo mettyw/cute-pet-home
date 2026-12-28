@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createEgg, createEngine, toSave } from '../src/engine/engine';
-import { buyOutfit, buyRoomItem, equipOutfit, placeRoomItem, removeRoomItem } from '../src/engine/shop';
+import { createEgg, createEngine, giveBottle, tapEgg, tick, toSave } from '../src/engine/engine';
+import {
+  buyOutfit,
+  buyPetEgg,
+  buyRoomItem,
+  equipOutfit,
+  placeRoomItem,
+  removeRoomItem,
+} from '../src/engine/shop';
 import type { Config } from '../src/engine/types';
 import { pet } from './helpers';
 
@@ -48,6 +55,7 @@ const config: Config = {
         id: 'puppy',
         displayName: { de: 'Welpe', en: 'Puppy' },
         defaultNames: ['Rex', 'Bello'],
+        eggPrice: 2,
         assets: {
           sprite: 'assets/puppy.svg',
           hatchling: 'assets/puppy-hatchling.svg',
@@ -356,6 +364,122 @@ describe('outfits are bought per pet', () => {
     expect(restored.pets.map((entry) => [entry.ownedOutfits, entry.equippedOutfits])).toEqual([
       [['sunglasses'], ['sunglasses']],
       [['shoes'], []],
+    ]);
+  });
+});
+
+describe('buying a pet egg', () => {
+  function grownStateWithCoins(coins: number) {
+    const state = stateWithCoins(coins);
+    pet(state).stage = 'grown';
+    return state;
+  }
+
+  it('buys an egg, deducts its price, and adds the pet as a new egg', () => {
+    const state = grownStateWithCoins(3);
+    expect(buyPetEgg(state, config, 'puppy')).toBe(true);
+    expect(state.coins).toBe(1);
+    expect(state.pets.map((entry) => [entry.id, entry.stage])).toEqual([
+      ['kitten', 'grown'],
+      ['puppy', 'egg'],
+    ]);
+    expect(state.pets[1].eggTapsDone).toBe(0);
+  });
+
+  it('draws the new pet\'s tap and baby ranges from the config', () => {
+    for (let i = 0; i < 20; i++) {
+      const state = grownStateWithCoins(3);
+      expect(buyPetEgg(state, config, 'puppy')).toBe(true);
+      const [minTaps, maxTaps] = config.egg.tapCountRange;
+      const [minBaby, maxBaby] = config.baby.durationRangeSeconds;
+      const [minFeeds, maxFeeds] = config.baby.feedCountRange;
+      expect(state.pets[1].eggTapTarget).toBeGreaterThanOrEqual(minTaps);
+      expect(state.pets[1].eggTapTarget).toBeLessThanOrEqual(maxTaps);
+      expect(state.pets[1].babyDurationSeconds).toBeGreaterThanOrEqual(minBaby);
+      expect(state.pets[1].babyDurationSeconds).toBeLessThanOrEqual(maxBaby);
+      expect(state.pets[1].babyFeedTarget).toBeGreaterThanOrEqual(minFeeds);
+      expect(state.pets[1].babyFeedTarget).toBeLessThanOrEqual(maxFeeds);
+    }
+  });
+
+  it('refuses a pet that already exists in any stage', () => {
+    const state = grownStateWithCoins(10);
+    // The starting pet exists from the beginning.
+    expect(buyPetEgg(state, config, 'kitten')).toBe(false);
+    expect(buyPetEgg(state, config, 'puppy')).toBe(true);
+    // ... as an egg ...
+    expect(buyPetEgg(state, config, 'puppy')).toBe(false);
+    state.pets[1].stage = 'hatchling';
+    expect(buyPetEgg(state, config, 'puppy')).toBe(false);
+    state.pets[1].stage = 'grown';
+    expect(buyPetEgg(state, config, 'puppy')).toBe(false);
+    expect(state.coins).toBe(8);
+    expect(state.pets).toHaveLength(2);
+  });
+
+  it('refuses to sell an egg while another egg or hatchling is waiting', () => {
+    // A fresh game: the starting pet is still in its egg.
+    const waitingEgg = stateWithCoins(10);
+    expect(buyPetEgg(waitingEgg, config, 'puppy')).toBe(false);
+    const waitingBaby = stateWithCoins(10);
+    pet(waitingBaby).stage = 'hatchling';
+    expect(buyPetEgg(waitingBaby, config, 'puppy')).toBe(false);
+    expect(waitingEgg.coins).toBe(10);
+    expect(waitingBaby.pets).toHaveLength(1);
+  });
+
+  it('refuses a pet without a price, an unknown pet, and a pet without enough coins', () => {
+    const state = grownStateWithCoins(10);
+    // The starting pet is not for sale.
+    expect(buyPetEgg(state, config, 'kitten')).toBe(false);
+    expect(buyPetEgg(state, config, 'unicorn')).toBe(false);
+    const poor = grownStateWithCoins(1);
+    expect(buyPetEgg(poor, config, 'puppy')).toBe(false);
+    expect(poor.coins).toBe(1);
+    expect(poor.pets).toHaveLength(1);
+
+    const unpriced: Config = {
+      ...config,
+      pets: {
+        ...config.pets,
+        list: config.pets.list.map((definition) =>
+          definition.id === 'puppy' ? { ...definition, eggPrice: undefined } : definition,
+        ),
+      },
+    };
+    expect(buyPetEgg(state, unpriced, 'puppy')).toBe(false);
+    expect(state.coins).toBe(10);
+  });
+
+  it('lets the bought pet hatch and grow up beside the first pet', () => {
+    const state = grownStateWithCoins(3);
+    pet(state).name = 'Luna';
+    buyPetEgg(state, config, 'puppy');
+    const [kitten, puppy] = state.pets;
+    puppy.eggTapTarget = 1;
+    tapEgg(puppy, 0);
+    expect(puppy.stage).toBe('hatchling');
+    expect(kitten.stage).toBe('grown');
+
+    puppy.babyDurationSeconds = 10;
+    puppy.babyFeedTarget = 1;
+    tick(state, 5);
+    expect(puppy.babyPromptDue).toBe(true);
+    giveBottle(puppy);
+    tick(state, 5);
+    expect(puppy.stage).toBe('grown');
+    expect(state.pets.map((entry) => entry.stage)).toEqual(['grown', 'grown']);
+    // The first pet kept its own state throughout.
+    expect(kitten.name).toBe('Luna');
+  });
+
+  it('keeps both pets through a save round-trip', () => {
+    const state = grownStateWithCoins(3);
+    buyPetEgg(state, config, 'puppy');
+    const restored = createEngine(config, toSave(state));
+    expect(restored.pets.map((entry) => [entry.id, entry.stage])).toEqual([
+      ['kitten', 'grown'],
+      ['puppy', 'egg'],
     ]);
   });
 });

@@ -253,10 +253,12 @@ textarea {
   pointer-events: auto;
 }
 
+/* The bottle can now share the Room with Grown Pets and the snack box, so it
+   sits above the snack box (16.25cqw tall) instead of overlapping it. */
 .bottle {
   position: absolute;
-  left: 8%;
-  bottom: 6%;
+  left: 4%;
+  bottom: calc(4% + 18cqw);
   width: 11.25cqw;
   cursor: grab;
   -webkit-user-drag: element;
@@ -1022,6 +1024,24 @@ textarea {
 
 .catalog-count {
   font-size: 0.85rem;
+  font-weight: 700;
+  color: #6b3a4e;
+}
+
+.catalog-name {
+  font-weight: 700;
+  color: #6b3a4e;
+}
+
+.catalog-hint {
+  font-size: 0.8rem;
+  color: #6b3a4e;
+  text-align: center;
+  max-width: 8rem;
+}
+
+.catalog-empty {
+  margin: 0;
   font-weight: 700;
   color: #6b3a4e;
 }

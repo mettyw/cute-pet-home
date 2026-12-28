@@ -64,6 +64,18 @@ describe('game config shape', () => {
     }
   });
 
+  it('sells every pet except the starting pet as a priced egg', () => {
+    for (const pet of config.pets.list) {
+      if (pet.id === config.pets.startingPetId) {
+        // The starting Pet hatches from the free Starter Egg and is never sold.
+        expect(pet.eggPrice).toBeUndefined();
+      } else {
+        expect(pet.eggPrice).toBeGreaterThan(0);
+      }
+    }
+    expect(config.pets.list.length).toBeGreaterThan(1);
+  });
+
   it('has valid catalog entries and room prompts', () => {
     expect(Array.isArray(config.catalog)).toBe(true);
     for (const item of config.catalog) {

@@ -34,7 +34,7 @@ import {
 } from './engine/minigame';
 import { isDebugEnabled } from './engine/debug';
 import { loadSave, persistSave } from './engine/storage';
-import { buyCookies, buyOutfit, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
+import { buyCookies, buyOutfit, buyPetEgg, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
 import { checkPrompts } from './engine/prompts';
 import type { Config, EngineState, PetState } from './engine/types';
 import { renderCatalog, type ShopCategory } from './ui/catalog';
@@ -115,6 +115,8 @@ async function main(): Promise<void> {
   let showPrompts = false;
   let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
+  /** Centre the Room on the new egg when the shop closes. */
+  let centerRoomOnLeave = false;
   /** The Pet whose Closet is open. */
   let closetPetId: string | null = null;
 
@@ -218,6 +220,7 @@ async function main(): Promise<void> {
         roomRoot,
         state,
         config,
+        petViews,
         activeCatalogCategory,
         (category) => {
           activeCatalogCategory = category;
@@ -244,10 +247,21 @@ async function main(): Promise<void> {
           save();
           render();
         },
+        (petId) => {
+          if (buyPetEgg(state, config, petId)) {
+            centerRoomOnLeave = true;
+            save();
+            render();
+          }
+        },
         () => {
           showCatalog = false;
           save();
           render();
+          if (centerRoomOnLeave) {
+            centerRoomOnLeave = false;
+            centerRoom();
+          }
         },
         language,
       );
@@ -276,6 +290,7 @@ async function main(): Promise<void> {
             motions.clear();
             showCatalog = false;
             showCloset = false;
+            centerRoomOnLeave = false;
             save();
             render();
           },

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createEngine, tick, toSave } from '../src/engine/engine';
-import { buyCookies } from '../src/engine/shop';
+import { createEgg, createEngine, tick, toSave } from '../src/engine/engine';
+import { buyCookies, buyRoomItem } from '../src/engine/shop';
 import {
   endPetInteractionIfDue,
   endPetEatingIfDue,
@@ -19,6 +19,7 @@ import {
   feedSnack,
   dragPetTo,
   pickDefaultName,
+  feedSnackFromBox,
   setPetName,
   startPetInteraction,
   ROOM_MAX_X,
@@ -67,6 +68,16 @@ const config: Config = {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+        },
+      },
+      {
+        id: 'puppy',
+        displayName: { de: 'Welpe', en: 'Puppy' },
+        defaultNames: ['Rex', 'Bello'],
+        assets: {
+          sprite: 'assets/puppy.svg',
+          hatchling: 'assets/puppy-hatchling.svg',
+          egg: 'assets/puppy-egg.svg',
         },
       },
     ],
@@ -1038,5 +1049,79 @@ describe('hearts on desire satisfaction', () => {
     startPetInteraction(state, pet(state), config, 'sofa', 30, false);
     expect(pet(state).desire).toEqual({ kind: 'item', itemId: 'sofa' });
     expect(pet(state).hearts).toBe(false);
+  });
+});
+
+describe('two grown pets', () => {
+  function twoGrownPets(): EngineState {
+    const state = grownState();
+    state.pets.push(createEgg(config, 'puppy'));
+    for (const entry of state.pets) entry.stage = 'grown';
+    return state;
+  }
+
+  it('gives each pet its own reaction, expression, desire and hearts', () => {
+    const state = twoGrownPets();
+    const [kitten, puppy] = state.pets;
+
+    petReaction(kitten, config, 10);
+    expect(kitten.expression).toBe('very-happy');
+    expect(isPetReacting(kitten, 11)).toBe(true);
+    expect(puppy.expression).toBe('neutral');
+    expect(isPetReacting(puppy, 11)).toBe(false);
+
+    puppy.desire = { kind: 'snack' };
+    expect(feedSnack(state, puppy, config, 20)).toBe(true);
+    expect(puppy.expression).toBe('super-happy');
+    expect(puppy.hearts).toBe(true);
+    expect(puppy.eating).toBe(true);
+    expect(kitten.hearts).toBe(false);
+    expect(kitten.eating).toBe(false);
+    expect(state.cookies).toBe(config.cookies.startingCookies - 1);
+  });
+
+  it('feeds the pet that craves a snack when the snack box is tapped', () => {
+    const state = twoGrownPets();
+    const [kitten, puppy] = state.pets;
+    puppy.desire = { kind: 'snack' };
+
+    expect(feedSnackFromBox(state, config, 5)).toBe(true);
+    expect(puppy.eating).toBe(true);
+    expect(puppy.desire).toBeNull();
+    expect(kitten.eating).toBe(false);
+
+    // Without a craving the first grown pet gets the snack.
+    expect(feedSnackFromBox(state, config, 20)).toBe(true);
+    expect(kitten.eating).toBe(true);
+  });
+
+  it('never crowds onto an item another pet is playing with', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const state = twoGrownPets();
+    state.coins = 5;
+    const [kitten, puppy] = state.pets;
+    buyRoomItem(state, config, 'sofa');
+
+    expect(pickAutonomousInteraction(state, puppy, config)).toBe('sofa');
+    expect(startPetInteraction(state, kitten, config, 'sofa', 5)).toBe(true);
+    expect(pickAutonomousInteraction(state, puppy, config)).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it('still lets the player drop a pet onto an item another pet uses', () => {
+    const state = twoGrownPets();
+    state.coins = 5;
+    const [kitten, puppy] = state.pets;
+    buyRoomItem(state, config, 'sofa');
+    expect(startPetInteraction(state, kitten, config, 'sofa', 5)).toBe(true);
+    expect(startPetInteraction(state, puppy, config, 'sofa', 6)).toBe(true);
+    expect(puppy.interaction).toEqual({ item: 'sofa', until: 6 + config.pet.interactionSeconds });
+  });
+
+  it('keeps the pets\' names apart', () => {
+    const state = twoGrownPets();
+    setPetName(pet(state), 'Luna');
+    setPetName(state.pets[1], 'Rex');
+    expect(state.pets.map((entry) => entry.name)).toEqual(['Luna', 'Rex']);
   });
 });

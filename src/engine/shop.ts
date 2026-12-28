@@ -1,3 +1,4 @@
+import { createEgg } from './engine';
 import type { CatalogItem, Config, EngineState, PetState } from './types';
 
 export function catalogItem(config: Config, id: string): CatalogItem | undefined {
@@ -14,6 +15,23 @@ export function buyRoomItem(state: EngineState, config: Config, id: string): boo
   state.coins -= item.price;
   state.ownedItems.push(id);
   state.placedFurniture.push(id);
+  return true;
+}
+
+/**
+ * Buys a Pet's egg from the shop; the Pet joins the game in the egg stage.
+ * Every Pet exists at most once, and only one Pet grows up at a time.
+ */
+export function buyPetEgg(state: EngineState, config: Config, petId: string): boolean {
+  const definition = config.pets.list.find((pet) => pet.id === petId);
+  // A Pet Definition without an egg price is not for sale.
+  if (!definition?.eggPrice) return false;
+  if (state.pets.some((pet) => pet.id === petId)) return false;
+  if (state.pets.some((pet) => pet.stage !== 'grown')) return false;
+  if (state.coins < definition.eggPrice) return false;
+
+  state.coins -= definition.eggPrice;
+  state.pets.push(createEgg(config, petId));
   return true;
 }
 

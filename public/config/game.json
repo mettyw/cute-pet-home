@@ -40,6 +40,17 @@
           "hatchling": "assets/hatchling.svg",
           "egg": "assets/egg.svg"
         }
+      },
+      {
+        "id": "capybara",
+        "displayName": { "de": "Capybara", "en": "Capybara" },
+        "defaultNames": ["Mocha", "Nori", "Bruno", "Chilli", "Yuzu", "Poppy"],
+        "eggPrice": 5,
+        "assets": {
+          "sprite": "assets/capybara.svg",
+          "hatchling": "assets/capybara-hatchling.svg",
+          "egg": "assets/capybara-egg.svg"
+        }
       }
     ]
   },
