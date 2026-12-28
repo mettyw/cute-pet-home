@@ -41,9 +41,9 @@ describe('game config shape', () => {
     expect(config.cannon).toHaveProperty('launchSpeed');
   });
 
-  it('tunes pet wandering 15% slower than 8 and another 25% slower under a pointer', () => {
+  it('tunes pet wandering 15% slower than 8 and 60% slower under a pointer', () => {
     expect(config.pet.wanderSpeed).toBeCloseTo(8 * 0.85);
-    expect(config.pet.pointerOverSpeedFactor).toBeCloseTo(0.75);
+    expect(config.pet.pointerOverSpeedFactor).toBeCloseTo(0.4);
   });
 
   it('has a pets section with valid pet definitions and a starting pet', () => {
