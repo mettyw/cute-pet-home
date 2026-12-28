@@ -35,7 +35,7 @@ import {
 import { isDebugEnabled } from './engine/debug';
 import { loadSave, persistSave } from './engine/storage';
 import { buyCookies, buyOutfit, buyPetEgg, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
-import { checkPrompts } from './engine/prompts';
+import { checkPrompts, recordInteraction } from './engine/prompts';
 import type { Config, EngineState, PetState } from './engine/types';
 import { renderCatalog, type ShopCategory } from './ui/catalog';
 import { renderDebugMenu } from './ui/debug';
@@ -290,6 +290,7 @@ async function main(): Promise<void> {
             motions.clear();
             showCatalog = false;
             showCloset = false;
+            closetPetId = null;
             centerRoomOnLeave = false;
             save();
             render();
@@ -376,12 +377,9 @@ async function main(): Promise<void> {
       showCatalog = true;
       render();
     }
-    if (target.dataset.testid === 'open-closet') {
-      showCloset = true;
-      render();
-    }
     if (target.dataset.testid === 'leave-closet') {
       showCloset = false;
+      closetPetId = null;
       save();
       render();
     }
@@ -483,6 +481,16 @@ async function main(): Promise<void> {
     },
     onAutonomousTarget: (pet, target) => {
       motionFor(pet).autonomousTarget = target;
+    },
+    // The Wardrobe and any future fixture open a Pet's Closet on drop.
+    onDropOnObject: (pet, itemId) => {
+      const item = config.catalog.find((entry) => entry.id === itemId);
+      if (!item || item.kind !== 'fixture' || item.interaction !== 'closet') return false;
+      showCloset = true;
+      closetPetId = pet.id;
+      recordInteraction(state, itemId);
+      checkAndCelebrate();
+      return true;
     },
   });
 

@@ -49,6 +49,36 @@ async function startWithSave(
   await page.reload();
 }
 
+/** Drags a grown Pet onto the always-present Wardrobe to open its Closet. */
+async function openCloset(page: Page, petId = 'kitten'): Promise<void> {
+  await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
+  await expect(page.locator(`[data-testid="pet"][data-pet="${petId}"]`)).toBeVisible();
+  await page.evaluate((id) => {
+    const pet = document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${id}"]`)!;
+    const wardrobe = document.querySelector<HTMLElement>('[data-testid="placed-wardrobe"]')!;
+    const petBounds = pet.getBoundingClientRect();
+    const wardrobeBounds = wardrobe.getBoundingClientRect();
+    const start = {
+      pointerId: 11,
+      pointerType: 'touch',
+      clientX: petBounds.x + petBounds.width / 2,
+      clientY: petBounds.y + petBounds.height / 2,
+      bubbles: true,
+    };
+    const end = {
+      pointerId: 11,
+      pointerType: 'touch',
+      clientX: wardrobeBounds.x + wardrobeBounds.width / 2,
+      clientY: wardrobeBounds.y + wardrobeBounds.height / 2,
+      bubbles: true,
+    };
+    pet.dispatchEvent(new PointerEvent('pointerdown', start));
+    window.dispatchEvent(new PointerEvent('pointermove', end));
+    window.dispatchEvent(new PointerEvent('pointerup', end));
+  }, petId);
+  await expect(page.getByTestId('closet-stage')).toBeVisible();
+}
+
 /** The starting Pet of a seeded save. */
 function startingPet(save: Record<string, unknown>): SavedPet {
   return (save.pets as SavedPet[])[0];
@@ -110,7 +140,7 @@ test('fresh save shows the room with the starter egg', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tippe auf das Ei!');
-  await expect(page.locator('.furniture')).toHaveCount(1);
+  await expect(page.locator('.furniture')).toHaveCount(2);
 });
 
 test('the language selector shows flag icons and switches language', async ({ page }) => {
@@ -500,7 +530,7 @@ test('the debug purchase reset clears owned items, placed furniture and outfits'
   await page.getByTestId('leave-catalog').click();
   await expect(page.getByTestId('placed-sofa')).toBeVisible();
 
-  await page.getByTestId('open-closet').click();
+  await openCloset(page);
   await page.getByTestId('closet-action-sunglasses-cool').click();
   await page.getByTestId('closet-action-sunglasses-cool').click();
   await page.getByTestId('leave-closet').click();
@@ -553,13 +583,90 @@ test('shop lists room items only; outfits are absent', async ({ page }) => {
   await page.getByTestId('leave-catalog').click();
 });
 
+test('the wardrobe is always in the room, is not sold, and opens the closet on pet drop', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    // Even a save whose placed list predates the wardrobe gets it back.
+    save.placedFurniture = ['rug'];
+  });
+
+  await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
+  await expect(page.getByTestId('open-closet')).toHaveCount(0);
+
+  // The wardrobe is a fixture, not something the shop sells.
+  await page.getByTestId('open-catalog').click();
+  await expect(page.getByTestId('catalog-wardrobe')).toHaveCount(0);
+  await expect(page.getByTestId('catalog-action-wardrobe')).toHaveCount(0);
+  await page.getByTestId('leave-catalog').click();
+
+  await openCloset(page);
+});
+
+test('visiting the wardrobe completes the wardrobe room prompt', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+  });
+
+  await page.getByTestId('toggle-prompts').click();
+  await expect(page.getByTestId('prompt-card-visit-wardrobe')).toBeVisible();
+  await expect(page.getByTestId('prompt-card-visit-wardrobe')).toContainText('Besuche den Kleiderschrank!');
+
+  await openCloset(page);
+  await expect(page.getByTestId('celebration')).toBeVisible({ timeout: 5000 });
+  await page.getByTestId('leave-closet').click();
+  await expect(page.getByTestId('prompt-card-visit-wardrobe-done')).toBeVisible();
+});
+
+test('outfits are bought and worn per pet through the wardrobe', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    const pets = save.pets as SavedPet[];
+    const kitten = pets[0];
+    kitten.stage = 'grown';
+    kitten.name = 'Mimi';
+    pets.push({
+      ...kitten,
+      id: 'capybara',
+      name: 'Mocha',
+      position: { x: 70, y: 82 },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
+    save.coins = 5;
+  });
+
+  // Buy and wear cool sunglasses on the kitten.
+  await openCloset(page, 'kitten');
+  await expect(page.getByTestId('closet-pet')).toHaveCount(1);
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await expect(page.getByTestId('closet-action-sunglasses-cool')).toHaveText('Anziehen');
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet-overlay-sunglasses-cool')).toBeVisible();
+
+  // The capybara's closet is its own: it does not own the kitten's sunglasses.
+  await openCloset(page, 'capybara');
+  await expect(page.getByTestId('closet-action-sunglasses-cool')).toHaveText('Kaufen 🪙 2');
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toHaveCount(0);
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await expect(page.getByTestId('closet-action-sunglasses-cool')).toHaveText('Anziehen');
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet-overlay-sunglasses-cool')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
+
+  // Both copies survive a reload, each on its own pet.
+  await page.reload();
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet-overlay-sunglasses-cool')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet-overlay-sunglasses-cool')).toBeVisible();
+});
+
 test('closet offers the cool and cute sunglasses at their prices', async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
     save.coins = 5;
   });
 
-  await page.getByTestId('open-closet').click();
+  await openCloset(page);
   await expect(page.getByTestId('closet-action-sunglasses-cool')).toContainText('2');
   await expect(page.getByTestId('closet-action-sunglasses-cute')).toContainText('3');
 
@@ -578,7 +685,7 @@ test('closet buys and equips sunglasses on the grown kitten', async ({ page }) =
     save.coins = 5;
   });
 
-  await page.getByTestId('open-closet').click();
+  await openCloset(page);
   const action = page.getByTestId('closet-action-sunglasses-cool');
   await action.click(); // buy
   await expect(action).toHaveText('Anziehen');
@@ -599,7 +706,7 @@ test('wearing one accessory takes off another in the same category', async ({ pa
     save.coins = 10;
   });
 
-  await page.getByTestId('open-closet').click();
+  await openCloset(page);
   // Buy both pairs of sunglasses.
   await page.getByTestId('closet-action-sunglasses-cool').click();
   await page.getByTestId('closet-action-sunglasses-cute').click();
@@ -621,7 +728,7 @@ test('closet offers the hat and scarf at their prices', async ({ page }) => {
     save.coins = 6;
   });
 
-  await page.getByTestId('open-closet').click();
+  await openCloset(page);
   // Switch to the hats/scarfs category.
   await page.getByTestId('closet-category-hats').click();
   await expect(page.getByTestId('closet-action-hat-beanie')).toContainText('3');
@@ -649,7 +756,7 @@ test('closet buys and equips hat and scarf on the grown kitten', async ({ page }
     save.coins = 6;
   });
 
-  await page.getByTestId('open-closet').click();
+  await openCloset(page);
   await page.getByTestId('closet-category-hats').click();
   const hat = page.getByTestId('closet-action-hat-beanie');
   await hat.click(); // buy
@@ -883,7 +990,7 @@ test('closet categories exist and switching changes visible items', async ({ pag
     save.coins = 10;
   });
 
-  await page.getByTestId('open-closet').click();
+  await openCloset(page);
   // Default category is sunglasses.
   await expect(page.getByTestId('closet-action-sunglasses-cool')).toBeVisible();
   await expect(page.getByTestId('closet-action-hat-beanie')).not.toBeVisible();
@@ -1850,7 +1957,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect(page.locator('.furniture')).toHaveCount(1);
+  await expect(page.locator('.furniture')).toHaveCount(2);
   for (const id of ['toggle-prompts', 'open-minigame', 'open-catalog']) {
     await expect(page.getByTestId(id)).toBeVisible();
   }
@@ -1858,7 +1965,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.reload();
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect(page.locator('.furniture')).toHaveCount(1);
+  await expect(page.locator('.furniture')).toHaveCount(2);
 
   expect(problems).toEqual([]);
 });
@@ -1890,7 +1997,7 @@ test('controls sit in the upper area; the name label joins the coin row', async 
 
   // Every action button sits in the upper half of the room.
   const roomBox = await page.locator('#room').boundingBox();
-  for (const id of ['toggle-prompts', 'open-minigame', 'open-catalog', 'open-closet']) {
+  for (const id of ['toggle-prompts', 'open-minigame', 'open-catalog']) {
     const box = await page.getByTestId(id).boundingBox();
     expect(box, id).not.toBeNull();
     expect(box!.y + box!.height, `${id} must sit above the room's vertical center`).toBeLessThan(
@@ -1913,7 +2020,7 @@ test('controls sit in the upper area; the name label joins the coin row', async 
   await expect(page.locator('img[src$="window.svg"]')).toHaveCount(0);
 
   // The prompt cards must not cover any button (they would block taps).
-  const controlIds = ['toggle-prompts', 'open-minigame', 'open-catalog', 'open-closet'];
+  const controlIds = ['toggle-prompts', 'open-minigame', 'open-catalog'];
   for (const cardId of ['prompt-card-try-trampoline', 'prompt-card-cozy-corner', 'prompt-card-try-swing']) {
     const cardBox = await page.getByTestId(cardId).boundingBox();
     for (const id of controlIds) {
@@ -1934,7 +2041,7 @@ test('the default pet is still the kitten and a fresh save stores its id', async
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
   expect(config.pets.startingPetId).toBe('kitten');
-  expect(config.pets.list.map((pet: { id: string }) => pet.id)).toEqual(['kitten']);
+  expect(config.pets.list.map((pet: { id: string }) => pet.id)).toEqual(['kitten', 'capybara']);
 
   await startFresh(page);
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
@@ -1963,7 +2070,7 @@ test('the Room and Closet render the active pet sprite from config', async ({ pa
   await expect(roomPet).toBeVisible();
   await expect(roomPet.locator('.custom-pet-marker')).toHaveCount(1);
 
-  await page.getByTestId('open-closet').click();
+  await openCloset(page);
   await expect(page.locator('.closet-pet .custom-pet-marker')).toHaveCount(1);
 });
 

@@ -1,6 +1,6 @@
 {
   "startingCoins": 1,
-  "starterFurniture": ["rug"],
+  "starterFurniture": ["rug", "wardrobe"],
   "egg": {
     "tapCountRange": [6, 12]
   },
@@ -73,6 +73,14 @@
     "heartsSeconds": 3
   },
   "catalog": [
+    {
+      "id": "wardrobe",
+      "kind": "fixture",
+      "price": 0,
+      "position": { "x": 86, "y": 76 },
+      "width": 22,
+      "interaction": "closet"
+    },
     {
       "id": "sofa",
       "kind": "room",
@@ -150,6 +158,12 @@
       "description": "Make a cozy corner with a sofa.",
       "requiresOwned": ["sofa"],
       "requiresInteraction": null
+    },
+    {
+      "id": "visit-wardrobe",
+      "description": "Visit the wardrobe!",
+      "requiresOwned": [],
+      "requiresInteraction": "wardrobe"
     },
     {
       "id": "try-swing",

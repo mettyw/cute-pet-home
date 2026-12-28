@@ -97,6 +97,14 @@ function petToSave(pet: PetState): SavedPet {
   };
 }
 
+/** Fixtures (the Wardrobe) are always in the Room, even in saves made before they existed. */
+function withFixtures(config: Config, placed: string[]): string[] {
+  const fixtures = config.catalog
+    .filter((item) => item.kind === 'fixture')
+    .map((item) => item.id);
+  return [...placed, ...fixtures.filter((id) => !placed.includes(id))];
+}
+
 export function createEngine(config: Config, save: SaveState | null): EngineState {
   if (save) {
     // An unknown pet id falls back to the starting Pet; a Pet that then appears
@@ -114,7 +122,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       coins: save.coins,
       cookies: save.cookies,
       ownedItems: [...save.ownedItems],
-      placedFurniture: [...save.placedFurniture],
+      placedFurniture: withFixtures(config, [...save.placedFurniture]),
       completedPrompts: [...save.completedPrompts],
       interactedItems: [...save.interactedItems],
       paused: false,
@@ -127,7 +135,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     coins: config.startingCoins,
     cookies: config.cookies.startingCookies,
     ownedItems: [],
-    placedFurniture: [...config.starterFurniture],
+    placedFurniture: withFixtures(config, [...config.starterFurniture]),
     completedPrompts: [],
     interactedItems: [],
     paused: false,

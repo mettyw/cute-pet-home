@@ -107,7 +107,7 @@ function itemDesireCandidates(state: EngineState, config: Config): string[] {
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
     const item = config.catalog.find((entry) => entry.id === id);
-    return Boolean(item && item.interaction);
+    return Boolean(item && item.kind === 'room' && item.interaction);
   });
 }
 
@@ -265,7 +265,7 @@ function interactionSpot(
   itemId: string,
 ): { x: number; y: number } | null {
   const item = config.catalog.find((entry) => entry.id === itemId);
-  if (!item || !item.interaction) return null;
+  if (!item || item.kind !== 'room' || !item.interaction) return null;
   return { x: item.position.x, y: item.position.y - 8 };
 }
 
@@ -323,7 +323,8 @@ function autonomousInteractionCandidates(state: EngineState, pet: PetState, conf
     if (!state.ownedItems.includes(id)) return false;
     const item = config.catalog.find((entry) => entry.id === id);
     // Pets never crowd onto an item another Pet is playing with.
-    return Boolean(item && item.interaction) && !isItemInUseByOtherPet(state, pet, id);
+    return Boolean(item && item.kind === 'room' && item.interaction) &&
+      !isItemInUseByOtherPet(state, pet, id);
   });
 }
 

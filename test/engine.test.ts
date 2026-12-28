@@ -163,6 +163,22 @@ describe('fresh save', () => {
     expect(state.placedFurniture).toEqual(config.starterFurniture);
   });
 
+  it('always places fixtures, even in a save that predates them', () => {
+    const withFixture: Config = {
+      ...config,
+      starterFurniture: ['rug', 'wardrobe'],
+      catalog: [
+        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 86, y: 76 }, interaction: 'closet' },
+        ...config.catalog,
+      ],
+    };
+    const legacy = createEngine(withFixture, null);
+    const save = toSave(legacy);
+    save.placedFurniture = ['rug'];
+    const restored = createEngine(withFixture, save);
+    expect(restored.placedFurniture).toEqual(['rug', 'wardrobe']);
+  });
+
   it('draws the tap target within the configured range', () => {
     for (let i = 0; i < 50; i++) {
       const state = createEngine(config, null);

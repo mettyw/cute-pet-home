@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150">
+  <defs>
+    <linearGradient id="wardrobe-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6dcff"/>
+      <stop offset="1" stop-color="#c3b2f2"/>
+    </linearGradient>
+    <linearGradient id="wardrobe-door" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff5f7"/>
+      <stop offset="1" stop-color="#ffd6e0"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="60" cy="143" rx="44" ry="4.5" fill="#e8a8c0" opacity="0.3"/>
+  <rect x="22" y="138" width="10" height="8" rx="3" fill="#b9a3ee" stroke="#8a6fd0" stroke-width="2"/>
+  <rect x="88" y="138" width="10" height="8" rx="3" fill="#b9a3ee" stroke="#8a6fd0" stroke-width="2"/>
+  <rect x="16" y="10" width="88" height="132" rx="12" fill="url(#wardrobe-body)" stroke="#8a6fd0" stroke-width="3"/>
+  <rect x="12" y="8" width="96" height="14" rx="7" fill="#ffb3c6" stroke="#e0526f" stroke-width="2.5"/>
+  <rect x="22" y="26" width="36" height="108" rx="6" fill="url(#wardrobe-door)" stroke="#b9a3ee" stroke-width="2.5"/>
+  <rect x="62" y="26" width="36" height="108" rx="6" fill="url(#wardrobe-door)" stroke="#b9a3ee" stroke-width="2.5"/>
+  <rect x="27" y="32" width="26" height="42" rx="4" fill="none" stroke="#ffb3c6" stroke-width="2" opacity="0.8"/>
+  <rect x="27" y="80" width="26" height="48" rx="4" fill="none" stroke="#ffb3c6" stroke-width="2" opacity="0.8"/>
+  <rect x="67" y="32" width="26" height="42" rx="4" fill="none" stroke="#ffb3c6" stroke-width="2" opacity="0.8"/>
+  <rect x="67" y="80" width="26" height="48" rx="4" fill="none" stroke="#ffb3c6" stroke-width="2" opacity="0.8"/>
+  <circle cx="54" cy="82" r="3" fill="#ffd93d" stroke="#f0b429" stroke-width="1.5"/>
+  <circle cx="66" cy="82" r="3" fill="#ffd93d" stroke="#f0b429" stroke-width="1.5"/>
+  <ellipse cx="34" cy="44" rx="5" ry="9" fill="#fff" opacity="0.6" transform="rotate(-12 34 44)"/>
+  <path d="M30 120 q30 6 60 0" stroke="#b9a3ee" stroke-width="2" fill="none" opacity="0.5"/>
+</svg>

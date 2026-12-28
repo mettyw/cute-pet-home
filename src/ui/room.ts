@@ -260,7 +260,9 @@ export function renderRoom(
             ? translate(language, 'promptCozyCorner')
             : prompt.id === 'try-swing'
               ? translate(language, 'promptTrySwing')
-              : translate(language, 'promptGeneric');
+              : prompt.id === 'visit-wardrobe'
+                ? translate(language, 'promptVisitWardrobe')
+                : translate(language, 'promptGeneric');
         card.appendChild(description);
 
         if (done) {
@@ -297,16 +299,6 @@ export function renderRoom(
   shopButton.setAttribute('aria-label', translate(language, 'shop'));
   shopButton.dataset.testid = 'open-catalog';
   actions.appendChild(shopButton);
-
-  if (grownPets(state).length > 0) {
-    const closetButton = document.createElement('button');
-    closetButton.className = 'minigame-button';
-    closetButton.innerHTML = '<img src="assets/icons/closet.svg" alt="" />';
-    closetButton.title = translate(language, 'closet');
-    closetButton.setAttribute('aria-label', translate(language, 'closet'));
-    closetButton.dataset.testid = 'open-closet';
-    actions.appendChild(closetButton);
-  }
 
   // Action row stays fixed to the viewport, not panning with the room.
   root.appendChild(actions);

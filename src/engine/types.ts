@@ -47,7 +47,9 @@ export type MinigameRound = MemoryRound | CannonRound | CookieJumpRound;
 
 export interface CatalogItem {
   id: string;
-  kind: 'room' | 'outfit';
+  /** Room items are bought and placed; outfits are bought per Pet; fixtures are always present. */
+  kind: 'room' | 'outfit' | 'fixture';
+  /** Fixtures are never for sale and cost 0. */
   price: number;
   position: { x: number; y: number };
   /** Optional rendered width in room percent; defaults to 30% when omitted. */

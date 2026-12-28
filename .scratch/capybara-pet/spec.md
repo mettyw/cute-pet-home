@@ -1,6 +1,6 @@
 # Spec: Capybara pet — purchasable eggs, pets living together, wardrobe
 
-**Status:** in progress
+**Status:** implemented
 
 > This spec adds a second **Pet** (the capybara) and the rules for several **Pets**
 > living in one **Room**. It follows ADR-0010 (purchasable pet eggs, one of each pet) and

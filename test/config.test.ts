@@ -80,11 +80,19 @@ describe('game config shape', () => {
     expect(Array.isArray(config.catalog)).toBe(true);
     for (const item of config.catalog) {
       expect(item.id).toBeTruthy();
-      expect(['room', 'outfit']).toContain(item.kind);
-      expect(item.price).toBeGreaterThan(0);
+      expect(['room', 'outfit', 'fixture']).toContain(item.kind);
+      if (item.kind === 'fixture') {
+        // Fixtures are always present and never for sale.
+        expect(item.price).toBe(0);
+        expect(config.starterFurniture).toContain(item.id);
+      } else {
+        expect(item.price).toBeGreaterThan(0);
+      }
       expect(item.position).toHaveProperty('x');
       expect(item.position).toHaveProperty('y');
     }
+    const wardrobe = config.catalog.find((item) => item.id === 'wardrobe');
+    expect(wardrobe).toMatchObject({ kind: 'fixture', interaction: 'closet' });
     for (const prompt of config.roomPrompts) {
       expect(prompt.id).toBeTruthy();
       expect(Array.isArray(prompt.requiresOwned)).toBe(true);

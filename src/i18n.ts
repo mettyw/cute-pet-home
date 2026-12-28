@@ -60,6 +60,7 @@ const translations = {
     promptTryTrampoline: 'Hüpfe auf dem Trampolin!',
     promptCozyCorner: 'Gestalte eine gemütliche Ecke mit einem Sofa.',
     promptTrySwing: 'Schaukel auf der Schaukel!',
+    promptVisitWardrobe: 'Besuche den Kleiderschrank!',
     promptGeneric: 'Versuche eine neue Aktivität!',
     debugTitle: 'Debug',
     debugAddCoins: '+5 Münzen',
@@ -122,6 +123,7 @@ const translations = {
     promptTryTrampoline: 'Bounce on the trampoline!',
     promptCozyCorner: 'Make a cozy corner with a sofa.',
     promptTrySwing: 'Try the swing!',
+    promptVisitWardrobe: 'Visit the wardrobe!',
     promptGeneric: 'Try a new room activity!',
     debugTitle: 'Debug',
     debugAddCoins: '+5 coins',
@@ -161,6 +163,7 @@ const itemNames: Record<Language, Record<string, string>> = {
     shoes: 'Schuhe',
     rug: 'Teppich',
     window: 'Fenster',
+    wardrobe: 'Kleiderschrank',
   },
   en: {
     sofa: 'Sofa',
@@ -173,6 +176,7 @@ const itemNames: Record<Language, Record<string, string>> = {
     shoes: 'Shoes',
     rug: 'Rug',
     window: 'Window',
+    wardrobe: 'Wardrobe',
   },
 };
 

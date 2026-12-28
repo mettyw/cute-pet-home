@@ -29,7 +29,7 @@ A **Pet**'s permanent fully grown form, which wanders around the **Room** and ha
 _Avoid_: Adult stage (when referring to an ongoing lifecycle)
 
 **Pet Definition**:
-The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, and `assets` references for its **Grown Pet** sprite, **Hatchling**, and **Starter Egg**. Adding a **Pet** is one **Pet Definition** plus its SVG assets.
+The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, and `assets` references for its **Grown Pet** sprite, **Hatchling**, and egg. A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop; the starting **Pet** has no price. Adding a **Pet** is one **Pet Definition** plus its SVG assets.
 _Avoid_: Pet type, species config
 
 **Room**:
@@ -49,8 +49,12 @@ A non-essential visual item, such as a pet outfit or room accessory, bought with
 _Avoid_: Upgrade, power-up
 
 **Closet**:
-The place where the player views the **Pet** up close and equips owned pet outfits and accessories.
+The place where the player views one **Pet** up close and buys, equips, and changes that **Pet**'s own outfits and accessories. It opens when the **Pet** is dropped on the **Wardrobe**; each **Pet** has its own.
 _Avoid_: Room catalog
+
+**Wardrobe**:
+The always-present room object (**Wardrobe**) that opens a **Pet**'s **Closet** when that **Pet** is dropped on it. It is a fixture, not a **Room Item**: it is never bought, removed, desired, or played with.
+_Avoid_: Closet button
 
 **Room Item**:
 A room **Cosmetic** that appears at its predefined position when purchased, can be removed back to owned inventory without cost, and may trigger a short pet animation.

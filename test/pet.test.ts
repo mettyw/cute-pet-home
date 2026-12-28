@@ -1052,6 +1052,32 @@ describe('hearts on desire satisfaction', () => {
   });
 });
 
+describe('room fixtures', () => {
+  const fixtureConfig: Config = {
+    ...config,
+    starterFurniture: ['rug', 'wardrobe'],
+    catalog: [
+      { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 86, y: 76 }, interaction: 'closet' },
+      ...config.catalog,
+    ],
+  };
+
+  it('are never desired or played with on their own', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const state = createEngine(fixtureConfig, null);
+    state.pets[0].stage = 'grown';
+    state.placedFurniture = ['rug', 'wardrobe'];
+    expect(state.placedFurniture).toContain('wardrobe');
+
+    expect(pickAutonomousInteraction(state, state.pets[0], fixtureConfig)).toBeNull();
+    updatePetDesire(state, state.pets[0], fixtureConfig, 1000);
+    // A snack craving can still appear, never a desire for the fixture.
+    expect(state.pets[0].desire?.kind).not.toBe('item');
+    expect(startPetInteraction(state, state.pets[0], fixtureConfig, 'wardrobe', 5)).toBe(false);
+    vi.restoreAllMocks();
+  });
+});
+
 describe('two grown pets', () => {
   function twoGrownPets(): EngineState {
     const state = grownState();
