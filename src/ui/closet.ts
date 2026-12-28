@@ -33,7 +33,7 @@ export function renderCloset(
   config: Config,
   activeCategory: ClosetCategory,
   onCategoryChange: (category: ClosetCategory) => void,
-  kittenSvg: string,
+  petSvg: string,
   onBuy: (id: string) => void,
   onLeave: () => void,
   language: Language,
@@ -44,20 +44,20 @@ export function renderCloset(
   wrap.className = 'minigame closet';
 
   const title = document.createElement('h2');
-  title.textContent = getClosetTitle(language, state.petName || translate(language, 'yourKitten'));
+  title.textContent = getClosetTitle(language, state.petName || translate(language, 'yourPet'));
   wrap.appendChild(title);
 
   const stage = document.createElement('div');
   stage.className = 'closet-stage';
   stage.dataset.testid = 'closet-stage';
 
-  const kitten = document.createElement('div');
-  kitten.className = 'closet-kitten';
-  kitten.dataset.expression = state.petExpression;
-  kitten.setAttribute('role', 'img');
-  kitten.setAttribute('aria-label', translate(language, 'closetKittenAlt'));
-  kitten.innerHTML = kittenSvg;
-  stage.appendChild(kitten);
+  const pet = document.createElement('div');
+  pet.className = 'closet-pet';
+  pet.dataset.expression = state.petExpression;
+  pet.setAttribute('role', 'img');
+  pet.setAttribute('aria-label', translate(language, 'closetPetAlt'));
+  pet.innerHTML = petSvg;
+  stage.appendChild(pet);
 
   for (const outfitId of state.equippedOutfits) {
     const overlay = document.createElement('img');

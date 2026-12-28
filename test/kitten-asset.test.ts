@@ -55,23 +55,23 @@ describe('kitten super-happy expression', () => {
   });
 
   it('animates the super-happy state without overriding wrapper transforms', () => {
-    expect(styleCss).toContain(".kitten-wrap[data-expression='super-happy']");
+    expect(styleCss).toContain(".pet-wrap[data-expression='super-happy']");
     expect(styleCss).toContain('@keyframes super-happy-hop');
     expect(styleCss).toContain('@keyframes super-tail-wag');
     expect(styleCss).toContain('@keyframes super-sparkle');
     expect(styleCss).toContain('@keyframes super-blush');
     expect(styleCss).toContain(
-      ".kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']) .kitten svg",
+      ".pet-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']) .pet svg",
     );
     expect(styleCss).toContain(
-      ".kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']) .kitten svg .tail",
+      ".pet-wrap[data-expression='super-happy']:not([data-interaction='sofa']) .pet svg .tail",
     );
     expect(styleCss).toContain(
-      ".kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle",
+      ".pet-wrap[data-expression='super-happy'] .pet svg .face-super-happy .sparkle",
     );
     // The wrapper itself keeps its existing hop/bounce/nap animations.
     expect(styleCss).not.toMatch(
-      /\.kitten-wrap\[data-expression='super-happy'\]\s*\{[^}]*(animation|transform)/,
+      /\.pet-wrap\[data-expression='super-happy'\]\s*\{[^}]*(animation|transform)/,
     );
   });
 });

@@ -22,15 +22,15 @@ export function renderHud(
       const nameLabel = document.createElement('button');
       nameLabel.className = 'pet-name';
       nameLabel.dataset.testid = 'pet-name';
-      nameLabel.title = translate(language, 'renameKitten');
+      nameLabel.title = translate(language, 'renamePet');
       nameLabel.addEventListener('click', onRenamePet);
       nameLabel.textContent = state.petName;
       root.appendChild(nameLabel);
     } else {
       const nameButton = document.createElement('button');
       nameButton.className = 'name-button';
-      nameButton.textContent = translate(language, 'nameKitten');
-      nameButton.dataset.testid = 'name-kitten';
+      nameButton.textContent = translate(language, 'namePet');
+      nameButton.dataset.testid = 'name-pet';
       nameButton.addEventListener('click', onRenamePet);
       root.appendChild(nameButton);
     }

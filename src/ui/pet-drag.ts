@@ -2,7 +2,7 @@ import { dragPetTo, petWanderTarget, startPetInteraction } from '../engine/pet';
 import { recordInteraction } from '../engine/prompts';
 import type { Config, EngineState } from '../engine/types';
 
-export interface KittenDragHandlers {
+export interface PetDragHandlers {
   getElapsed: () => number;
   onInteraction: (itemId: string) => void;
   onDrop: () => void;
@@ -10,19 +10,19 @@ export interface KittenDragHandlers {
   onAutonomousTarget: (target: string | null) => void;
 }
 
-export interface KittenDragController {
+export interface PetDragController {
   isDragging: () => boolean;
 }
 
-// Handles dragging the grown kitten with pointer events (touch/mouse) and the
+// Handles dragging the grown pet with pointer events (touch/mouse) and the
 // HTML5 drag fallback, including the drag-over highlight on interactable items.
-export function createKittenDragController(
+export function createPetDragController(
   roomRoot: HTMLElement,
   state: EngineState,
   config: Config,
-  handlers: KittenDragHandlers,
-): KittenDragController {
-  let draggingKitten = false;
+  handlers: PetDragHandlers,
+): PetDragController {
+  let draggingPet = false;
   let highlightedItem: string | null = null;
 
   function isInteractableItem(itemId: string): boolean {
@@ -48,7 +48,7 @@ export function createKittenDragController(
     }
   }
 
-  function kittenPositionAtPoint(clientX: number, clientY: number): { x: number; y: number } {
+  function petPositionAtPoint(clientX: number, clientY: number): { x: number; y: number } {
     const room = roomRoot.querySelector<HTMLElement>('.room');
     if (!room) return { x: 50, y: 84 };
     const bounds = room.getBoundingClientRect();
@@ -78,13 +78,13 @@ export function createKittenDragController(
     return hit?.dataset.testid?.replace('placed-', '') ?? null;
   }
 
-  function finishKittenDrag(target: Element | null, clientX: number, clientY: number): void {
-    if (!draggingKitten) return;
+  function finishPetDrag(target: Element | null, clientX: number, clientY: number): void {
+    if (!draggingPet) return;
     const placedId = placedItemAtPoint(target, clientX, clientY);
-    const dropPosition = kittenPositionAtPoint(clientX, clientY);
+    const dropPosition = petPositionAtPoint(clientX, clientY);
     dragPetTo(state, dropPosition.x, dropPosition.y);
 
-    draggingKitten = false;
+    draggingPet = false;
     handlers.onAutonomousTarget(null);
     clearDragOverHighlights();
 
@@ -100,61 +100,61 @@ export function createKittenDragController(
 
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
-    const wrap = target.closest('[data-testid="kitten"]');
+    const wrap = target.closest('[data-testid="pet"]');
     if (!wrap || state.stage !== 'grown') return;
-    draggingKitten = true;
+    draggingPet = true;
     event.preventDefault();
   });
 
-  function handleKittenPointerMove(event: PointerEvent): void {
-    if (!draggingKitten) return;
+  function handlePetPointerMove(event: PointerEvent): void {
+    if (!draggingPet) return;
     event.preventDefault();
-    const position = kittenPositionAtPoint(event.clientX, event.clientY);
+    const position = petPositionAtPoint(event.clientX, event.clientY);
     dragPetTo(state, position.x, position.y);
-    const kitten = roomRoot.querySelector<HTMLElement>('[data-testid="kitten"]');
-    if (kitten) {
-      kitten.style.left = `${state.petPosition.x}%`;
-      kitten.style.top = `${state.petPosition.y}%`;
+    const pet = roomRoot.querySelector<HTMLElement>('[data-testid="pet"]');
+    if (pet) {
+      pet.style.left = `${state.petPosition.x}%`;
+      pet.style.top = `${state.petPosition.y}%`;
     }
     const hovered = placedItemAtPoint(event.target as HTMLElement, event.clientX, event.clientY);
     setDragOverHighlight(hovered);
   }
 
-  function handleKittenPointerUp(event: PointerEvent): void {
-    if (!draggingKitten) return;
+  function handlePetPointerUp(event: PointerEvent): void {
+    if (!draggingPet) return;
     event.preventDefault();
-    finishKittenDrag(event.target as HTMLElement, event.clientX, event.clientY);
+    finishPetDrag(event.target as HTMLElement, event.clientX, event.clientY);
   }
 
-  function handleKittenPointerCancel(event: PointerEvent): void {
-    if (!draggingKitten) return;
-    finishKittenDrag(event.target as HTMLElement, event.clientX, event.clientY);
+  function handlePetPointerCancel(event: PointerEvent): void {
+    if (!draggingPet) return;
+    finishPetDrag(event.target as HTMLElement, event.clientX, event.clientY);
   }
 
-  window.addEventListener('pointermove', handleKittenPointerMove);
-  window.addEventListener('pointerup', handleKittenPointerUp);
-  window.addEventListener('pointercancel', handleKittenPointerCancel);
+  window.addEventListener('pointermove', handlePetPointerMove);
+  window.addEventListener('pointerup', handlePetPointerUp);
+  window.addEventListener('pointercancel', handlePetPointerCancel);
 
   roomRoot.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
-    const wrap = target.closest('[data-testid="kitten"]');
+    const wrap = target.closest('[data-testid="pet"]');
     if (wrap) {
-      draggingKitten = true;
-      event.dataTransfer?.setData('text/plain', 'kitten');
+      draggingPet = true;
+      event.dataTransfer?.setData('text/plain', 'pet');
     }
   });
   roomRoot.addEventListener('dragover', (event) => {
-    if (draggingKitten) event.preventDefault();
+    if (draggingPet) event.preventDefault();
   });
   roomRoot.addEventListener('drop', (event) => {
     const target = event.target as HTMLElement;
-    if (draggingKitten) {
+    if (draggingPet) {
       event.preventDefault();
-      finishKittenDrag(target, event.clientX, event.clientY);
+      finishPetDrag(target, event.clientX, event.clientY);
     }
   });
 
   return {
-    isDragging: () => draggingKitten,
+    isDragging: () => draggingPet,
   };
 }

@@ -36,7 +36,7 @@ import { renderHud } from './ui/hud';
 import { renderCannonGame } from './ui/cannon';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom } from './ui/room';
-import { createKittenDragController } from './ui/kitten-drag';
+import { createPetDragController } from './ui/pet-drag';
 import { showCelebration, showMinigameReward } from './ui/reward';
 import {
   getStoredLanguage,
@@ -47,7 +47,7 @@ import {
 
 async function main(): Promise<void> {
   const config = (await fetch('config/game.json').then((r) => r.json())) as Config;
-  const kittenSvg = await fetch('assets/kitten.svg').then((r) => r.text());
+  const petSvg = await fetch('assets/kitten.svg').then((r) => r.text());
   const snackBoxSvg = await fetch('assets/snack-box.svg').then((r) => r.text());
   const state: EngineState = createEngine(config, loadSave(localStorage));
   if (state.stage === 'grown' && !state.petName) {
@@ -131,7 +131,7 @@ async function main(): Promise<void> {
         (category) => {
           activeClosetCategory = category;
         },
-        kittenSvg,
+        petSvg,
         (id) => {
           buyItem(state, config, id);
           checkAndCelebrate();
@@ -183,7 +183,7 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(roomRoot, state, config, kittenSvg, snackBoxSvg, language, showPrompts);
+      renderRoom(roomRoot, state, config, petSvg, snackBoxSvg, language, showPrompts);
     }
     renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
       language = selectedLanguage;
@@ -272,14 +272,14 @@ async function main(): Promise<void> {
     }
   });
 
-  // Only the bottle, the snack box and the kitten are draggable game pieces;
+  // Only the bottle, the snack box and the pet are draggable game pieces;
   // every other image/asset must never start a native browser drag.
   document.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
     const allowed =
       target.dataset?.testid === 'bottle' ||
       target.dataset?.testid === 'snack-box' ||
-      Boolean(target.closest?.('[data-testid="kitten"]'));
+      Boolean(target.closest?.('[data-testid="pet"]'));
     if (!allowed) event.preventDefault();
   });
 
@@ -308,7 +308,7 @@ async function main(): Promise<void> {
       save();
       render();
     }
-    if (draggingSnack && target.closest('[data-testid="kitten"]')) {
+    if (draggingSnack && target.closest('[data-testid="pet"]')) {
       event.preventDefault();
       draggingSnack = false;
       if (feedSnack(state, config, elapsed)) {
@@ -331,12 +331,12 @@ async function main(): Promise<void> {
         render();
       }
     }
-    if (target.dataset.testid === 'kitten') {
+    if (target.dataset.testid === 'pet') {
       petReaction(state, config, elapsed);
       save();
       render();
     }
-    if (target.dataset.testid === 'name-kitten') {
+    if (target.dataset.testid === 'name-pet') {
       renamePet();
     }
   });
@@ -352,7 +352,7 @@ async function main(): Promise<void> {
     }
   });
 
-  const kittenDrag = createKittenDragController(roomRoot, state, config, {
+  const petDrag = createPetDragController(roomRoot, state, config, {
     getElapsed: () => elapsed,
     onInteraction: () => checkAndCelebrate(),
     onDrop: () => {
@@ -382,7 +382,7 @@ async function main(): Promise<void> {
     const positionBefore = { ...state.petPosition };
     tick(state, delta);
 
-    // A kitten that grows up mid-session gets its default name immediately,
+    // A pet that grows up mid-session gets its default name immediately,
     // so it is never shown nameless until the next reload.
     if (state.stage === 'grown' && before !== 'grown' && !state.petName) {
       state.petName = pickDefaultName(config);
@@ -406,7 +406,7 @@ async function main(): Promise<void> {
           save();
           render();
         }
-      } else if (kittenDrag.isDragging()) {
+      } else if (petDrag.isDragging()) {
         autonomousTarget = null;
       } else if (autonomousTarget) {
         const spot = state.placedFurniture.includes(autonomousTarget)
@@ -455,20 +455,20 @@ async function main(): Promise<void> {
     else if (state.petPosition.x > positionBefore.x + 0.01) facing = 'right';
     const walking =
       state.stage === 'grown' &&
-      !kittenDrag.isDragging() &&
+      !petDrag.isDragging() &&
       !state.petInteraction &&
       moved > 0.01;
     if (walking) lastWalkAt = elapsed;
-    const kitten = roomRoot.querySelector<HTMLElement>('[data-testid="kitten"]');
-    if (kitten) {
-      kitten.style.left = `${state.petPosition.x}%`;
-      kitten.style.top = `${state.petPosition.y}%`;
-      kitten.dataset.expression = state.petExpression;
-      kitten.dataset.facing = facing;
-      if (elapsed - lastWalkAt < 0.15) kitten.dataset.walking = 'true';
-      else delete kitten.dataset.walking;
-      if (reacting) kitten.dataset.reacting = 'true';
-      else delete kitten.dataset.reacting;
+    const pet = roomRoot.querySelector<HTMLElement>('[data-testid="pet"]');
+    if (pet) {
+      pet.style.left = `${state.petPosition.x}%`;
+      pet.style.top = `${state.petPosition.y}%`;
+      pet.dataset.expression = state.petExpression;
+      pet.dataset.facing = facing;
+      if (elapsed - lastWalkAt < 0.15) pet.dataset.walking = 'true';
+      else delete pet.dataset.walking;
+      if (reacting) pet.dataset.reacting = 'true';
+      else delete pet.dataset.reacting;
     }
 
     if (
