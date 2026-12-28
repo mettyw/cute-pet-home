@@ -36,29 +36,30 @@ export function renderHud(
     }
   }
 
-  // The language selector sits at the top right of the HUD row.
-  const languageSelector = document.createElement('label');
+  // The language selector sits at the top right of the HUD row. Flag icons
+  // keep it compact on phones; the language names remain available to
+  // assistive tech.
+  const languageSelector = document.createElement('div');
   languageSelector.className = 'language-selector';
   languageSelector.dataset.testid = 'language-selector';
-  // The visible text is just the dropdown so the selector stays compact on
-  // phones; the label text remains available to assistive tech.
+  languageSelector.setAttribute('role', 'group');
   languageSelector.setAttribute('aria-label', translate(language, 'languageLabel'));
 
-  const languageSelect = document.createElement('select');
-  languageSelect.dataset.testid = 'language-select';
-  for (const [value, key] of [
-    ['de', 'languageGerman'],
-    ['en', 'languageEnglish'],
+  for (const [value, key, flag] of [
+    ['de', 'languageGerman', 'flag-de'],
+    ['en', 'languageEnglish', 'flag-en'],
   ] as const) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = translate(language, key);
-    option.selected = language === value;
-    languageSelect.appendChild(option);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'language-option';
+    button.dataset.testid = `language-${value}`;
+    button.dataset.language = value;
+    button.title = translate(language, key);
+    button.setAttribute('aria-label', translate(language, key));
+    button.setAttribute('aria-pressed', String(language === value));
+    button.innerHTML = `<img src="assets/icons/${flag}.svg" alt="" />`;
+    button.addEventListener('click', () => onLanguageChange(value));
+    languageSelector.appendChild(button);
   }
-  languageSelect.addEventListener('change', () => {
-    onLanguageChange(languageSelect.value === 'en' ? 'en' : 'de');
-  });
-  languageSelector.appendChild(languageSelect);
   root.appendChild(languageSelector);
 }

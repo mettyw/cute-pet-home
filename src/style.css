@@ -100,17 +100,26 @@ textarea {
   overflow: hidden;
   border-radius: 1rem 1rem 0 0;
   margin: 0 0.5rem;
+  container-type: size;
 }
 
 .room {
   position: absolute;
-  inset: 0;
-  background: url('/assets/room.svg') no-repeat center / cover;
+  left: 0;
+  top: 0;
+  width: 300%;
+  height: 100%;
+  background: url('/assets/room.svg') no-repeat left center / cover;
+  /* The pan layer is translated horizontally via touch drag; #room clips it.
+     pointer-events: none lets fixed UI siblings (snack box, buttons, prompts)
+     receive clicks; interactive children re-enable it explicitly. */
+  pointer-events: none;
 }
 
 .furniture {
   position: absolute;
   transform: translate(-50%, -50%);
+  pointer-events: auto;
 }
 
 .furniture.drag-over {
@@ -135,11 +144,12 @@ textarea {
   position: absolute;
   left: 50%;
   top: 52%;
-  width: 37.5%;
+  width: 37.5cqw;
   transform: translate(-50%, -50%);
   cursor: pointer;
   transition: transform 0.1s ease;
   animation: egg-tease 4.2s ease-in-out infinite;
+  pointer-events: auto;
 }
 
 .egg:active {
@@ -209,25 +219,27 @@ textarea {
   position: absolute;
   left: 50%;
   top: 52%;
-  width: 40%;
+  width: 40cqw;
   transform: translate(-50%, -50%);
+  pointer-events: auto;
 }
 
 .bottle {
   position: absolute;
   left: 8%;
   bottom: 6%;
-  width: 11.25%;
+  width: 11.25cqw;
   cursor: grab;
   -webkit-user-drag: element;
   user-drag: element;
+  pointer-events: auto;
 }
 
 .snack-box {
   position: absolute;
   left: 4%;
   bottom: 4%;
-  width: 16.25%;
+  width: 16.25cqw;
   cursor: grab;
   -webkit-user-drag: element;
   user-drag: element;
@@ -309,7 +321,7 @@ textarea {
   position: absolute;
   left: 50%;
   top: 58%;
-  width: 32.5%;
+  width: 32.5cqw;
   transform: translate(-50%, -50%);
   animation: cookie-munch 0.4s ease-in-out infinite;
   pointer-events: none;
@@ -394,6 +406,7 @@ textarea {
   border-radius: 1rem;
   animation: bubble-bounce 1s ease-in-out infinite;
   box-shadow: 0 3px 8px rgba(107, 58, 78, 0.18);
+  pointer-events: auto;
 }
 
 .prompt-bubble img {
@@ -1038,11 +1051,12 @@ textarea {
 
 .kitten-wrap {
   position: absolute;
-  width: 27.5%;
+  width: 27.5cqw;
   transform: translate(-50%, -50%);
   cursor: pointer;
   touch-action: none;
   transition: left 0.2s linear, top 0.2s linear;
+  pointer-events: auto;
 }
 
 .kitten-wrap .kitten {
@@ -1327,23 +1341,41 @@ textarea {
 }
 
 .language-selector {
-  padding: 0.35rem 0.6rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #6b3a4e;
-  background: #fff;
-  border: 2px solid #ffb3c6;
-  border-radius: 999px;
-  white-space: nowrap;
-  box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
-.language-selector select {
-  font: inherit;
-  color: #6b3a4e;
-  background: transparent;
-  border: 0;
+.language-option {
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 2px solid #ffb3c6;
+  border-radius: 50%;
   cursor: pointer;
+  box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18);
+  transition: transform 0.1s ease;
+}
+
+.language-option[aria-pressed='true'] {
+  background: #ffe4ec;
+  border-color: #ff6b8a;
+}
+
+.language-option:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #ffb3c6, 0 2px 4px rgba(107, 58, 78, 0.2);
+}
+
+.language-option img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
 .minigame-reward {
@@ -1499,26 +1531,26 @@ textarea {
   }
 
   .kitten-wrap {
-    width: 22%;
+    width: 22cqw;
   }
 
   .egg {
-    width: 30%;
+    width: 30cqw;
   }
 
   .hatchling {
-    width: 32%;
+    width: 32cqw;
   }
 
   .bottle {
-    width: 9%;
+    width: 9cqw;
   }
 
   .snack-box {
-    width: 13%;
+    width: 13cqw;
   }
 
   .kitten-cookie {
-    width: 26%;
+    width: 26cqw;
   }
 }

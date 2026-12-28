@@ -2,8 +2,8 @@ import type { Config, EngineState } from '../engine/types';
 import { getItemName, translate, type Language } from '../i18n';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
-  window: { x: '70%', y: '12%', width: '18%' },
-  rug: { x: '30%', y: '82%', width: '40%' },
+  window: { x: '70%', y: '12%', width: '18cqw' },
+  rug: { x: '30%', y: '82%', width: '40cqw' },
 };
 
 const EGG_CRACK_STAGES = 6;
@@ -30,7 +30,7 @@ export function renderRoom(
       ? {
           x: `${catalogEntry.position.x}%`,
           y: `${catalogEntry.position.y}%`,
-          width: `${catalogEntry.width ?? 30}%`,
+          width: `${catalogEntry.width ?? 30}cqw`,
         }
       : FURNITURE_POSITIONS[item];
     if (!position) continue;
@@ -98,7 +98,9 @@ export function renderRoom(
     bottle.className = 'bottle';
     bottle.dataset.testid = 'bottle';
     bottle.draggable = true;
-    room.appendChild(bottle);
+    // The bottle stays fixed to the viewport (it does not pan with the room)
+    // so it remains reachable for feeding the hatchling.
+    root.appendChild(bottle);
   }
 
   if (state.stage === 'grown') {
@@ -186,7 +188,9 @@ export function renderRoom(
     snackBox.setAttribute('aria-label', translate(language, 'snackBox'));
     snackBox.innerHTML = snackBoxSvg;
     snackBox.draggable = true;
-    room.appendChild(snackBox);
+    // The snack box stays fixed to the viewport (it does not pan with the room)
+    // so it remains reachable for feeding.
+    root.appendChild(snackBox);
 
     if (showPrompts) {
       const cards = document.createElement('div');
@@ -226,7 +230,8 @@ export function renderRoom(
 
         cards.appendChild(card);
       }
-      room.appendChild(cards);
+      // Prompt cards stay fixed to the viewport, not panning with the room.
+      root.appendChild(cards);
     }
   }
 
@@ -261,7 +266,8 @@ export function renderRoom(
     actions.appendChild(closetButton);
   }
 
-  room.appendChild(actions);
+  // Action row stays fixed to the viewport, not panning with the room.
+  root.appendChild(actions);
 
   // The todo-list button sits at the far right edge of the room, separate from
   // the left action row.
@@ -281,7 +287,8 @@ export function renderRoom(
     badge.dataset.testid = 'tasks-badge';
     tasksButton.appendChild(badge);
   }
-  room.appendChild(tasksButton);
+  // Tasks button stays fixed to the viewport, not panning with the room.
+  root.appendChild(tasksButton);
 
   root.appendChild(room);
 }

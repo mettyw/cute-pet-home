@@ -1,18 +1,32 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ROOM_MIN_Y } from '../src/engine/pet';
+import { ROOM_MAX_X, ROOM_MIN_X, ROOM_MIN_Y } from '../src/engine/pet';
 
 const roomSvg = readFileSync(new URL('../public/assets/room.svg', import.meta.url), 'utf-8');
 
-function floorRect(): { y: number; height: number } {
+function floorRect(): { x: number; y: number; width: number; height: number } {
   const match = roomSvg.match(
-    /<rect x="0" y="(\d+)" width="400" height="(\d+)" fill="url\(#floor\)"\/>/,
+    /<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)" fill="url\(#floor\)"\/>/,
   );
   if (!match) throw new Error('floor rect not found in room.svg');
-  return { y: Number(match[1]), height: Number(match[2]) };
+  return {
+    x: Number(match[1]),
+    y: Number(match[2]),
+    width: Number(match[3]),
+    height: Number(match[4]),
+  };
 }
 
 describe('room background asset', () => {
+  it('is three times wider than the original room', () => {
+    expect(roomSvg).toContain('viewBox="0 0 1200 600"');
+    const floor = floorRect();
+    expect(floor.x).toBe(0);
+    expect(floor.width).toBe(1200);
+    expect(roomSvg).toMatch(/<rect width="1200" height="600" fill="url\(#wall\)"\/>/);
+    expect(roomSvg).toMatch(/<rect x="0" y="340" width="1200" height="34" fill="#f6e3ea"\/>/);
+  });
+
   it('shows only the wall pattern on the wall (no decorative clouds)', () => {
     expect(roomSvg).not.toMatch(/<ellipse/);
   });
@@ -28,6 +42,12 @@ describe('room background asset', () => {
     const floor = floorRect();
     const floorTopPercent = (floor.y / 600) * 100;
     expect(ROOM_MIN_Y).toBeGreaterThan(floorTopPercent);
+  });
+
+  it('widens the walkable pet bounds across the wide room', () => {
+    expect(ROOM_MIN_X).toBeLessThanOrEqual(5);
+    expect(ROOM_MAX_X).toBeGreaterThanOrEqual(95);
+    expect(ROOM_MAX_X - ROOM_MIN_X).toBeGreaterThan(85);
   });
 
   it('mutes the non-interactable decoration colors', () => {
