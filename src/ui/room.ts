@@ -23,6 +23,10 @@ export function renderRoom(
   room.className = 'room';
   room.setAttribute('role', 'img');
   room.setAttribute('aria-label', translate(language, 'petRoom'));
+  // The pan layer is the bottom layer: fixed UI (cookie jar, bottle, buttons,
+  // prompt cards) is appended to the viewport root afterwards so it paints on
+  // top of the room background.
+  root.appendChild(room);
 
   for (const item of state.placedFurniture) {
     const catalogEntry = config.catalog.find((entry) => entry.id === item);
@@ -291,6 +295,4 @@ export function renderRoom(
   }
   // Tasks button stays fixed to the viewport, not panning with the room.
   root.appendChild(tasksButton);
-
-  root.appendChild(room);
 }

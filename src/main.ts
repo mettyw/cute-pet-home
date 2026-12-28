@@ -613,7 +613,6 @@ async function main(): Promise<void> {
       target.closest('.prompt-card') ||
       target.closest('.prompt-bubble');
     if (interactive) return;
-    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     startPan(event.clientX);
   });
 

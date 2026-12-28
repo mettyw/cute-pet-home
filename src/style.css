@@ -233,6 +233,8 @@ textarea {
   -webkit-user-drag: element;
   user-drag: element;
   pointer-events: auto;
+  /* Fixed to the viewport, above the panning room layer. */
+  z-index: 4;
 }
 
 .snack-box {
@@ -243,6 +245,8 @@ textarea {
   cursor: grab;
   -webkit-user-drag: element;
   user-drag: element;
+  /* Fixed to the viewport, always bottom-left, above the panning room layer. */
+  z-index: 4;
 }
 
 .snack-box svg {
