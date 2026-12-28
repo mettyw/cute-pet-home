@@ -68,6 +68,7 @@ async function main(): Promise<void> {
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
   const debugRoot = document.querySelector<HTMLElement>('#debug')!;
   const debugEnabled = isDebugEnabled(window.location.search);
+  let debugHidden = false;
   if (!debugEnabled) debugRoot.remove();
   let language: Language = getStoredLanguage(localStorage);
 
@@ -216,7 +217,7 @@ async function main(): Promise<void> {
       setStoredLanguage(localStorage, selectedLanguage);
       render();
     }, language);
-    if (debugEnabled) {
+    if (debugEnabled && !debugHidden) {
       renderDebugMenu(
         debugRoot,
         state,
@@ -233,6 +234,11 @@ async function main(): Promise<void> {
             showCloset = false;
             save();
             render();
+          },
+          onHide: () => {
+            debugHidden = true;
+            debugRoot.innerHTML = '';
+            debugRoot.remove();
           },
         },
         language,
