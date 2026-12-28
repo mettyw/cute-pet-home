@@ -352,6 +352,25 @@ test('the debug menu appears only with the debug parameter and its actions work'
   await expect(page.locator('.coins')).toHaveText('🪙 1');
 });
 
+test('the debug menu can be hidden for the rest of the session', async ({ page }) => {
+  await startFresh(page);
+  await page.goto('/?debug');
+  const menu = page.getByTestId('debug-menu');
+  await expect(menu).toBeVisible();
+
+  await page.getByTestId('debug-hide').click();
+  await expect(menu).toHaveCount(0);
+
+  // The menu stays hidden across re-renders (e.g. after a game action).
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('leave-catalog').click();
+  await expect(menu).toHaveCount(0);
+
+  // Hiding does not reset or modify game state.
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
+  await expect(page.getByTestId('egg')).toBeVisible();
+});
+
 test('the debug purchase reset clears owned items, placed furniture and outfits', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';

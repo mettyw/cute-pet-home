@@ -66,6 +66,7 @@ const translations = {
     debugGrowUp: 'Sofort erwachsen werden',
     debugResetPurchases: 'Käufe zurücksetzen',
     debugResetGame: 'Spiel zurücksetzen',
+    debugHide: 'Debug-Menü ausblenden',
   },
   en: {
     shop: 'Shop',
@@ -125,6 +126,7 @@ const translations = {
     debugGrowUp: 'Grow up immediately',
     debugResetPurchases: 'Reset purchases',
     debugResetGame: 'Reset game',
+    debugHide: 'Hide debug menu',
   },
 } as const;
 
