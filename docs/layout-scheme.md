@@ -78,7 +78,7 @@ Required SVG structure (class names are used by CSS animations and expressions):
 - `.paw-l` and `.paw-r` — the two front paws; lift alternately during the walk cycle.
 - `.ear-l` and `.ear-r` — the ears; twitch on idle.
 - `.face.face-neutral`, `.face.face-happy`, `.face.face-very-happy` — the three expression groups; only the one matching `data-expression` is shown. Each neutral eye must be wrapped in `.eye` for the blink animation.
-- The sprite faces right by default; the game mirrors it with `scaleX(-1)` when walking left, so keep the tail on the right side and the face symmetric.
+- The sprite faces right by default; the game mirrors the shared `.kitten-layer` (sprite plus accessory overlays) with `scale: -1 1` when walking left, so keep the tail on the right side and the face symmetric.
 
 Outfit overlays are positioned relative to the sprite box and assume the anchors above:
 
