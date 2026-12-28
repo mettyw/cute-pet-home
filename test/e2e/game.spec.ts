@@ -389,7 +389,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   await expect(kitten).toBeVisible();
   const dragResult = await page.evaluate(() => {
     const room = document.querySelector<HTMLElement>('.room')!;
-    const bounds = room.getBoundingClientRect();
+    const roomBounds = room.getBoundingClientRect();
     const kitten = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
     const kittenBounds = kitten.getBoundingClientRect();
 
@@ -400,22 +400,23 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
       clientY: kittenBounds.y + kittenBounds.height / 2,
       bubbles: true,
     }));
-    const liveRoom = document.querySelector<HTMLElement>('.room')!;
-    liveRoom.dispatchEvent(new PointerEvent('pointermove', {
+    // Drag to room-% 80% across the wide room layer.
+    window.dispatchEvent(new PointerEvent('pointermove', {
       pointerId: 7,
       pointerType: 'touch',
-      clientX: bounds.x + bounds.width * 0.8,
-      clientY: bounds.y + bounds.height * 0.84,
+      clientX: roomBounds.left + roomBounds.width * 0.8,
+      clientY: roomBounds.y + roomBounds.height * 0.84,
       bubbles: true,
     }));
     const kittenDuringDrag = document.querySelector<HTMLElement>('[data-testid="kitten"]');
     const duringDrag = kittenDuringDrag?.getAttribute('style');
 
-    liveRoom.dispatchEvent(new PointerEvent('pointerup', {
+    const kittenEl = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    kittenEl.dispatchEvent(new PointerEvent('pointerup', {
       pointerId: 7,
       pointerType: 'touch',
-      clientX: bounds.x + bounds.width * 0.8,
-      clientY: bounds.y + bounds.height * 0.84,
+      clientX: roomBounds.left + roomBounds.width * 0.8,
+      clientY: roomBounds.y + roomBounds.height * 0.84,
       bubbles: true,
     }));
     const afterDrop = document.querySelector<HTMLElement>('[data-testid="kitten"]')?.getAttribute('style');
@@ -429,15 +430,14 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   expect(dragResult.afterDrop).toMatch(/top: 84%;/);
 
   const itemResult = await page.evaluate(() => {
-    const room = document.querySelector<HTMLElement>('.room')!;
-    const bounds = room.getBoundingClientRect();
     const kitten = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const kittenBounds = kitten.getBoundingClientRect();
 
     kitten.dispatchEvent(new PointerEvent('pointerdown', {
       pointerId: 8,
       pointerType: 'touch',
-      clientX: bounds.x + bounds.width * 0.25,
-      clientY: bounds.y + bounds.height * 0.84,
+      clientX: kittenBounds.x + kittenBounds.width / 2,
+      clientY: kittenBounds.y + kittenBounds.height / 2,
       bubbles: true,
     }));
     const trampoline = document.querySelector<HTMLElement>('[data-testid="placed-trampoline"]')!;
@@ -469,6 +469,87 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   expect(itemResult.style).toMatch(/top: 70%;/);
 });
 
+test('touch dragging the room background pans the room', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+
+  // The kitten starts centered in the viewport (room 50%, viewport centered on load).
+  const kittenBoxBefore = await kitten.boundingBox();
+
+  // Drag the room background (not the kitten) to pan the room right.
+  const panResult = await page.evaluate(() => {
+    const viewport = document.querySelector<HTMLElement>('#room')!;
+    const room = document.querySelector<HTMLElement>('.room')!;
+    const roomBounds = room.getBoundingClientRect();
+    const startX = roomBounds.left + roomBounds.width / 2;
+    const startY = roomBounds.top + roomBounds.height / 2;
+
+    // Touch down on the viewport (the room layer passes pointer events through).
+    viewport.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerId: 11,
+      pointerType: 'touch',
+      clientX: startX,
+      clientY: startY,
+      bubbles: true,
+    }));
+    // Drag right: the room layer translates left, content shifts left on screen.
+    window.dispatchEvent(new PointerEvent('pointermove', {
+      pointerId: 11,
+      pointerType: 'touch',
+      clientX: startX + 300,
+      clientY: startY,
+      bubbles: true,
+    }));
+    const transform = getComputedStyle(room).transform;
+    window.dispatchEvent(new PointerEvent('pointerup', {
+      pointerId: 11,
+      pointerType: 'touch',
+      clientX: startX + 300,
+      clientY: startY,
+      bubbles: true,
+    }));
+    return { transform };
+  });
+
+  // Panning right translates the room layer left (negative translateX).
+  expect(panResult.transform).not.toBe('none');
+  expect(panResult.transform).toContain('-');
+
+  // The kitten (fixed in room coordinates) shifted left on screen as the room moved.
+  const kittenBoxAfter = await kitten.boundingBox();
+  expect(kittenBoxAfter!.x).toBeLessThan(kittenBoxBefore!.x);
+});
+
+test('room panning is touch-drag only: no wheel, no scrollbar', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const roomLayer = page.locator('.room');
+
+  // The room starts centered on load, so it already has a non-none transform.
+  const transformBefore = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+
+  // Wheel on the room background must not change the pan.
+  const roomBox = await roomLayer.boundingBox();
+  const startX = roomBox!.x + roomBox!.width / 2;
+  const startY = roomBox!.y + roomBox!.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(100);
+  const transformAfterWheel = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  expect(transformAfterWheel).toBe(transformBefore);
+
+  // The room viewport must not show a scrollbar.
+  const viewport = page.locator('#room');
+  const overflow = await viewport.evaluate((el) => getComputedStyle(el).overflow);
+  expect(overflow).toContain('hidden');
+});
+
 test('the kitten can be dragged onto the sofa above the walkable floor bounds and wanders back into bounds', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
@@ -480,10 +561,11 @@ test('the kitten can be dragged onto the sofa above the walkable floor bounds an
   await expect(kitten).toBeVisible();
 
   // The sofa renders larger than the default 30% item width (configured 40%).
+  // Measure against the viewport width (#room), not the 3× .room pan layer.
   const sofaWidth = await page.evaluate(() => {
-    const room = document.querySelector<HTMLElement>('.room')!.getBoundingClientRect();
+    const viewport = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
     const sofa = document.querySelector<HTMLElement>('[data-testid="placed-sofa"]')!.getBoundingClientRect();
-    return (sofa.width / room.width) * 100;
+    return (sofa.width / viewport.width) * 100;
   });
   expect(sofaWidth).toBeGreaterThan(35);
 

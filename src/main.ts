@@ -173,6 +173,9 @@ async function main(): Promise<void> {
       );
     } else {
       renderRoom(roomRoot, state, config, kittenSvg, snackBoxSvg, language, showPrompts);
+      // renderRoom recreates the .room pan layer, so re-apply the current pan
+      // after every render to keep the viewport position stable.
+      applyPan();
     }
     renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
       language = selectedLanguage;
@@ -376,6 +379,49 @@ async function main(): Promise<void> {
 
   let draggingKitten = false;
 
+  // Horizontal pan state: touch drag on the room background only. The .room
+  // layer is 3× the viewport wide and is translated within #room (which clips
+  // it and stays fixed, so HUD/buttons never scroll).
+  let panX = 0;
+  let isPanning = false;
+  let panStartClientX = 0;
+  let panStartPanX = 0;
+
+  function roomLayer(): HTMLElement | null {
+    return roomRoot.querySelector<HTMLElement>('.room');
+  }
+
+  function clampPanX(): void {
+    const layer = roomLayer();
+    const rootBox = roomRoot.getBoundingClientRect();
+    if (!layer) return;
+    const maxPan = Math.max(0, layer.getBoundingClientRect().width - rootBox.width);
+    panX = Math.min(Math.max(panX, 0), maxPan);
+  }
+
+  function applyPan(): void {
+    const layer = roomLayer();
+    if (!layer) return;
+    layer.style.transform = `translateX(${-panX}px)`;
+  }
+
+  function startPan(clientX: number): void {
+    isPanning = true;
+    panStartClientX = clientX;
+    panStartPanX = panX;
+  }
+
+  function movePan(clientX: number): void {
+    if (!isPanning || draggingKitten || draggingBottle || draggingSnack) return;
+    panX = panStartPanX + (clientX - panStartClientX);
+    clampPanX();
+    applyPan();
+  }
+
+  function endPan(): void {
+    isPanning = false;
+  }
+
   function kittenPositionAtPoint(clientX: number, clientY: number): { x: number; y: number } {
     const room = roomRoot.querySelector<HTMLElement>('.room');
     if (!room) return { x: 50, y: 84 };
@@ -464,6 +510,33 @@ async function main(): Promise<void> {
   window.addEventListener('pointermove', handleKittenPointerMove);
   window.addEventListener('pointerup', handleKittenPointerUp);
   window.addEventListener('pointercancel', handleKittenPointerCancel);
+
+  // Touch-drag panning of the room background. Interactive elements (buttons,
+  // kitten, bottle, snack-box, egg, prompt cards, hatchling) never start a pan.
+  roomRoot.addEventListener('pointerdown', (event) => {
+    const target = event.target as HTMLElement;
+    const interactive =
+      target.closest('[data-testid="kitten"]') ||
+      target.closest('[data-testid="bottle"]') ||
+      target.closest('[data-testid="snack-box"]') ||
+      target.closest('[data-testid="egg"]') ||
+      target.closest('[data-testid="hatchling"]') ||
+      target.closest('[data-testid^="placed-"]') ||
+      target.closest('.minigame-button') ||
+      target.closest('.tasks-button') ||
+      target.closest('.prompt-card') ||
+      target.closest('.prompt-bubble');
+    if (interactive) return;
+    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
+    startPan(event.clientX);
+  });
+
+  window.addEventListener('pointermove', (event) => {
+    movePan(event.clientX);
+  });
+
+  window.addEventListener('pointerup', endPan);
+  window.addEventListener('pointercancel', endPan);
 
   roomRoot.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
@@ -615,6 +688,19 @@ async function main(): Promise<void> {
 
   render();
   save();
+
+  // Start the viewport centered on the room so the egg/kitten at room 50% is
+  // visible on load instead of off-screen at pan 0.
+  requestAnimationFrame(() => {
+    clampPanX();
+    const layer = roomLayer();
+    const rootBox = roomRoot.getBoundingClientRect();
+    if (!layer) return;
+    const maxPan = Math.max(0, layer.getBoundingClientRect().width - rootBox.width);
+    panX = maxPan / 2;
+    applyPan();
+  });
+
   requestAnimationFrame(frame);
   window.addEventListener('beforeunload', save);
 }

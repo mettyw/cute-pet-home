@@ -4,7 +4,9 @@ This document describes the room's wall vs. floor regions and the walkable area 
 
 ## Source of truth
 
-The room art is `public/assets/room.svg` with `viewBox="0 0 400 600"`. To convert SVG pixels to room percentages: `x% = svg_x / 4`, `y% = svg_y / 6`.
+The room art is `public/assets/room.svg` with `viewBox="0 0 1200 600"` — triple the original width. To convert SVG pixels to room percentages: `x% = svg_x / 12`, `y% = svg_y / 6`.
+
+The room is wider than the visible viewport. `#room` (the viewport) is fixed and clips; inside it a `.room` layer 300% wide holds all room content (wall, floor, furniture, pet, prompts) and is translated horizontally via touch drag only — no mouse wheel, no scrollbar. HUD and action buttons stay fixed to the viewport and never pan.
 
 ## Regions (room percentage coordinates)
 
@@ -28,7 +30,7 @@ y%  region
 |--------|-------------|----------|-------|
 | Wall | 0–340 px | 0–56.67 | Wallpaper; pet must never walk here |
 | Baseboard strip | 340–374 px | 56.67–62.33 | Decorative trim between wall and floor |
-| Floor | 374–600 px | 62.33–100 | Walkable area; full width (x=0–400 px → 0–100%) |
+| Floor | 374–600 px | 62.33–100 | Walkable area; full width (x=0–1200 px → 0–100%) |
 
 ## Walkable floor bounds (engine constants)
 
@@ -36,28 +38,30 @@ The bounds are for the kitten sprite's **center** (the wrapper is anchored with 
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
-| `ROOM_MIN_X` | 12 | Floor left edge + half sprite width |
-| `ROOM_MAX_X` | 88 | Floor right edge − half sprite width |
+| `ROOM_MIN_X` | 5 | Floor left edge + half sprite width |
+| `ROOM_MAX_X` | 95 | Floor right edge − half sprite width |
 | `ROOM_MIN_Y` | 70 | Floor top edge (62.33%) + half sprite height |
 | `ROOM_MAX_Y` | 92 | Floor bottom edge − half sprite height |
 
-These replace the old whole-room box (X 10–90, Y 40–85). The new box is tighter vertically (min Y 70 > old 40) so the kitten stays on the floor, and keeps a margin from the room edges so the sprite never clips.
+The wider room widens the walkable box horizontally (X 5–95 vs the old X 12–88) so the kitten can roam across the full wide floor while staying fully on-screen.
 
 ## How positioned elements relate to the scheme
 
-- **Furniture / room items**: positioned from `config.catalog[].position` (room percent x/y), rendered in `src/ui/room.ts` as `left: x%`, `top: y%`. Items are placed by the gfx designer; they may sit on the floor or against the wall (e.g. a window). The pet's position is independent of furniture placement.
-- **Pet**: `state.petPosition` (room percent x/y), rendered as `left: x%`, `top: y%` on the kitten wrapper. The grown pet wanders only within the floor bounds above. `petWanderTarget` picks targets inside the floor box; `movePetToward` clamps the resulting position to the floor box, so the kitten never walks onto the wall — including when recovering from a stale save with an out-of-bounds position.
-- **Prompt cards**: sit along the room edge (wall area), outside the walkable floor bounds, so they never overlap the kitten's walking area.
+- **Room coordinates**: furniture positions (`config.catalog[].position`, `state.petPosition`) are room percentages (0–100 of the wide room), rendered as `left: x%`, `top: y%` inside the `.room` pan layer. Positions are unaffected by the pan transform.
+- **Sprite/furniture sizes**: sized relative to the **viewport**, not the 3× room. `.kitten-wrap`, `.egg`, `.hatchling`, `.bottle`, `.snack-box`, `.kitten-cookie`, furniture widths, prompt bubbles, etc. use `cqw` (container query width units, `#room` has `container-type: size`). A catalog `width` of `40` renders as `40cqw` (40% of the viewport), keeping the item's visual size constant when the room triples.
+- **Pet**: `state.petPosition` (room percent x/y), rendered as `left: x%`, `top: y%` on the kitten wrapper inside the pan layer. The grown pet wanders only within the floor bounds above. `petWanderTarget` picks targets inside the floor box; `movePetToward` clamps the resulting position to the floor box, so the kitten never walks onto the wall — including when recovering from a stale save with an out-of-bounds position.
+- **Prompt cards**: sit along the room edge (wall area), outside the walkable floor bounds, so they never overlap the kitten's walking area. They are fixed to the viewport (not panned) so they stay accessible.
+- **Fixed UI**: action row (`.room-actions`), tasks button (`.tasks-button`), prompt cards (`.prompt-cards`), and the cookie jar (`.snack-box`) are direct children of `#room` and stay fixed to the viewport; they do not pan with the room content.
 
 ## For gfx designers
 
 - Keep the floor artwork within y% 62–100 of the room canvas.
-- The kitten sprite is 22% of the room wide and center-anchored; the walkable bounds (X 12–88, Y 70–92) keep it fully on the floor and on-screen. Floor details the kitten should visually reach (e.g. a rug's center) belong inside that box.
+- The kitten sprite is 22% of the viewport wide (`22cqw`) and center-anchored; the walkable bounds (X 5–95, Y 70–92) keep it fully on the floor and on-screen. Floor details the kitten should visually reach (e.g. a rug's center) belong inside that box.
 - Wall-mounted items (window, pictures) belong in y% 0–57; floor items (rug, sofa, trampoline) belong in y% 62–100.
 
 ## Kitten sprite constraints (for gfx artists)
 
-The grown kitten art is `public/assets/kitten.svg` with `viewBox="0 0 120 120"`. The sprite is rendered 22% of the room width, center-anchored (`translate(-50%, -50%)`), so the sprite's center (60, 60 in SVG units) sits on `state.petPosition`. To convert SVG units to room percentages: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the room).
+The grown kitten art is `public/assets/kitten.svg` with `viewBox="0 0 120 120"`. The sprite is rendered 22% of the viewport width (`22cqw`), center-anchored (`translate(-50%, -50%)`), so the sprite's center (60, 60 in SVG units) sits on `state.petPosition`. To convert SVG units to room percentages: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the room).
 
 The following anchors are fixed by the game code (animations, expressions and outfit overlays depend on them). New kitten art must keep these parts inside the given boxes so expressions, walking and outfits keep matching:
 

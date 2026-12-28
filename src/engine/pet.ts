@@ -5,8 +5,8 @@ import type { Config, EngineState } from './types';
 // The bounds are for the kitten sprite's CENTER (the wrapper is anchored with
 // translate(-50%, -50%) and is 22% of the room wide), so they are inset by the
 // sprite's half-extent: the kitten stays fully on the floor artwork and on-screen.
-export const ROOM_MIN_X = 12;
-export const ROOM_MAX_X = 88;
+export const ROOM_MIN_X = 5;
+export const ROOM_MAX_X = 95;
 export const ROOM_MIN_Y = 70;
 export const ROOM_MAX_Y = 92;
 
