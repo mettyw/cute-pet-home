@@ -53,7 +53,6 @@ export function renderHud(
     button.type = 'button';
     button.className = 'language-option';
     button.dataset.testid = `language-${value}`;
-    button.dataset.language = value;
     button.title = translate(language, key);
     button.setAttribute('aria-label', translate(language, key));
     button.setAttribute('aria-pressed', String(language === value));

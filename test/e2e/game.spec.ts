@@ -371,6 +371,26 @@ test('the debug menu can be hidden for the rest of the session', async ({ page }
   await expect(page.getByTestId('egg')).toBeVisible();
 });
 
+test('pressing d toggles the debug menu', async ({ page }) => {
+  await startFresh(page);
+  const menu = page.getByTestId('debug-menu');
+  await expect(menu).toHaveCount(0);
+
+  await page.keyboard.press('d');
+  await expect(menu).toBeVisible();
+
+  await page.keyboard.press('d');
+  await expect(menu).toHaveCount(0);
+
+  // The hide button and the d shortcut share the same visibility state.
+  await page.keyboard.press('d');
+  await expect(menu).toBeVisible();
+  await page.getByTestId('debug-hide').click();
+  await expect(menu).toHaveCount(0);
+  await page.keyboard.press('d');
+  await expect(menu).toBeVisible();
+});
+
 test('the debug purchase reset clears owned items, placed furniture and outfits', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
@@ -776,7 +796,59 @@ test('touch dragging the room background pans the room', async ({ page }) => {
   expect(kittenBoxAfter!.x).toBeLessThan(kittenBoxBefore!.x);
 });
 
-test('room panning is touch-drag only: no wheel, no scrollbar', async ({ page }) => {
+test('mouse dragging the room background pans the room too', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const roomLayer = page.locator('.room');
+  const transformBefore = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+
+  // Drag the room background with the mouse (upper wall area, clear of UI).
+  const viewportBox = (await page.locator('#room').boundingBox())!;
+  const startX = viewportBox.x + viewportBox.width / 2;
+  const startY = viewportBox.y + viewportBox.height * 0.25;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 100, startY, { steps: 5 });
+  await page.mouse.up();
+
+  const transformAfter = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  expect(transformAfter).not.toBe(transformBefore);
+});
+
+test('the cookie jar stays fixed bottom-left while the room pans', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const jar = page.getByTestId('snack-box');
+  await expect(jar).toBeVisible();
+  const jarBefore = (await jar.boundingBox())!;
+
+  // The jar is painted above the panning room layer (not hidden behind it).
+  const topElement = await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y);
+    return el?.closest('[data-testid="snack-box"]') !== null;
+  }, { x: jarBefore.x + jarBefore.width / 2, y: jarBefore.y + jarBefore.height / 2 });
+  expect(topElement).toBe(true);
+
+  // Pan the room with a mouse drag on the background.
+  const viewportBox = (await page.locator('#room').boundingBox())!;
+  const startX = viewportBox.x + viewportBox.width / 2;
+  const startY = viewportBox.y + viewportBox.height * 0.25;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 100, startY, { steps: 5 });
+  await page.mouse.up();
+
+  // The jar did not move with the room.
+  const jarAfter = (await jar.boundingBox())!;
+  expect(jarAfter.x).toBeCloseTo(jarBefore.x, 1);
+  expect(jarAfter.y).toBeCloseTo(jarBefore.y, 1);
+});
+
+test('room panning is drag-only: no wheel, no scrollbar', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
   });

@@ -68,8 +68,7 @@ async function main(): Promise<void> {
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
   const debugRoot = document.querySelector<HTMLElement>('#debug')!;
   const debugEnabled = isDebugEnabled(window.location.search);
-  let debugHidden = false;
-  if (!debugEnabled) debugRoot.remove();
+  let debugVisible = debugEnabled;
   let language: Language = getStoredLanguage(localStorage);
 
   let showCatalog = false;
@@ -217,7 +216,7 @@ async function main(): Promise<void> {
       setStoredLanguage(localStorage, selectedLanguage);
       render();
     }, language);
-    if (debugEnabled && !debugHidden) {
+    if (debugVisible) {
       renderDebugMenu(
         debugRoot,
         state,
@@ -236,15 +235,34 @@ async function main(): Promise<void> {
             render();
           },
           onHide: () => {
-            debugHidden = true;
+            debugVisible = false;
             debugRoot.innerHTML = '';
-            debugRoot.remove();
           },
         },
         language,
       );
+    } else {
+      debugRoot.innerHTML = '';
     }
   }
+
+  window.addEventListener('keydown', (event) => {
+    if (event.repeat) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key.toLowerCase() !== 'd') return;
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    debugVisible = !debugVisible;
+    render();
+  });
 
   function save(): void {
     persistSave(localStorage, toSave(state));
@@ -595,7 +613,6 @@ async function main(): Promise<void> {
       target.closest('.prompt-card') ||
       target.closest('.prompt-bubble');
     if (interactive) return;
-    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
     startPan(event.clientX);
   });
 
