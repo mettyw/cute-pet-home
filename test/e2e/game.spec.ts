@@ -52,7 +52,7 @@ test('fresh save shows the room with the starter egg', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tippe auf das Ei!');
-  await expect(page.locator('.furniture')).toHaveCount(2);
+  await expect(page.locator('.furniture')).toHaveCount(1);
 });
 
 test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
@@ -797,7 +797,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect(page.locator('.furniture')).toHaveCount(2);
+  await expect(page.locator('.furniture')).toHaveCount(1);
   for (const id of ['toggle-prompts', 'open-minigame', 'open-catalog']) {
     await expect(page.getByTestId(id)).toBeVisible();
   }
@@ -805,7 +805,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.reload();
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect(page.locator('.furniture')).toHaveCount(2);
+  await expect(page.locator('.furniture')).toHaveCount(1);
 
   expect(problems).toEqual([]);
 });
@@ -856,21 +856,11 @@ test('controls sit in the upper area; the name label joins the coin row', async 
   await hud.getByTestId('pet-name').click();
   await expect(hud.getByTestId('pet-name')).toHaveText('Snowball');
 
-  // No control overlaps the window or other furniture.
-  const windowBox = await page.locator('img[src$="window.svg"]').boundingBox();
-  const controlIds = ['toggle-prompts', 'open-minigame', 'open-catalog', 'open-closet'];
-  for (const id of controlIds) {
-    const box = await page.getByTestId(id).boundingBox();
-    expect(
-      box!.x >= windowBox!.x + windowBox!.width ||
-        box!.x + box!.width <= windowBox!.x ||
-        box!.y >= windowBox!.y + windowBox!.height ||
-        box!.y + box!.height <= windowBox!.y,
-      `${id} must not overlap the window`,
-    ).toBe(true);
-  }
+  // The window is no longer pre-placed, so no window element should be in the room.
+  await expect(page.locator('img[src$="window.svg"]')).toHaveCount(0);
 
   // The prompt cards must not cover any button (they would block taps).
+  const controlIds = ['toggle-prompts', 'open-minigame', 'open-catalog', 'open-closet'];
   for (const cardId of ['prompt-card-try-trampoline', 'prompt-card-cozy-corner']) {
     const cardBox = await page.getByTestId(cardId).boundingBox();
     for (const id of controlIds) {

@@ -13,7 +13,7 @@ import type { Config } from '../src/engine/types';
 
 const config: Config = {
   startingCoins: 1,
-  starterFurniture: ['rug', 'window'],
+  starterFurniture: ['rug'],
   egg: {
     tapCountRange: [6, 12],
   },
