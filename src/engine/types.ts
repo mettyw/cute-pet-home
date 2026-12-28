@@ -4,7 +4,7 @@ export type PetExpression = 'neutral' | 'happy' | 'very-happy' | 'super-happy';
 
 export type PetDesire = { kind: 'snack' } | { kind: 'item'; itemId: string };
 
-export type MinigameKind = 'memory' | 'cannon';
+export type MinigameKind = 'memory' | 'cannon' | 'cookie-jump';
 
 export interface MemoryRound {
   kind: 'memory';
@@ -28,7 +28,23 @@ export interface CannonRound {
   hit: boolean;
 }
 
-export type MinigameRound = MemoryRound | CannonRound;
+export interface CookieJumpRound {
+  kind: 'cookie-jump';
+  cookies: { x: number; y: number }[];
+  kittenX: number;
+  kittenY: number;
+  scrollY: number;
+  targetCookieIndex: number;
+  jumped: boolean;
+  jumpProgress: number; // 0..1 along the arc to the target cookie
+  jumpScreenY: number; // target screen y at jump time, used for the landing check
+  missed: boolean;
+  completed: boolean;
+  cookiesClimbed: number;
+  elapsedSeconds: number;
+}
+
+export type MinigameRound = MemoryRound | CannonRound | CookieJumpRound;
 
 export interface CatalogItem {
   id: string;
@@ -59,6 +75,14 @@ export interface Config {
   };
   memory: {
     toyIds: string[];
+  };
+  cookieJump: {
+    scrollSpeed: number; // percent of screen height per second
+    targetCookies: number; // cookies to climb to complete the round
+    jumpWindowSeconds: number; // timing window around the ideal jump moment
+    jumpArcSeconds: number; // duration of a jump arc
+    cookieSpacingY: number; // vertical gap between cookies in percent
+    cookieXRange: [number, number]; // horizontal range for cookie placement
   };
   cannon: {
     gravity: number;

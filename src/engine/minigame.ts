@@ -1,4 +1,10 @@
-import type { CannonRound, Config, EngineState, MemoryRound } from './types';
+import type {
+  CannonRound,
+  Config,
+  CookieJumpRound,
+  EngineState,
+  MemoryRound,
+} from './types';
 
 export function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
@@ -147,7 +153,107 @@ export function completeCannonRound(state: EngineState): void {
   state.minigame = null;
 }
 
-const minigameStarters = [startMemoryRound, startCannonRound];
+export const KITTEN_SCREEN_Y = 40; // percent from the top where the kitten catches a cookie
+
+export function startCookieJumpRound(state: EngineState, config: Config): void {
+  const { cookieJump } = config;
+  const cookies: { x: number; y: number }[] = [];
+  for (let i = 0; i <= cookieJump.targetCookies; i++) {
+    const x = i % 2 === 0 ? cookieJump.cookieXRange[0] : cookieJump.cookieXRange[1];
+    // The first cookie sits on the catch line; the rest enter from below.
+    cookies.push({ x, y: KITTEN_SCREEN_Y + i * cookieJump.cookieSpacingY });
+  }
+  state.minigame = {
+    kind: 'cookie-jump',
+    cookies,
+    kittenX: cookies[0].x,
+    kittenY: cookies[0].y,
+    scrollY: 0,
+    targetCookieIndex: 1,
+    jumped: false,
+    jumpProgress: 0,
+    jumpScreenY: 0,
+    missed: false,
+    completed: false,
+    cookiesClimbed: 0,
+    elapsedSeconds: 0,
+  };
+}
+
+export function jumpCookie(state: EngineState, config: Config): void {
+  const round = state.minigame;
+  if (!round || round.kind !== 'cookie-jump') return;
+  if (round.jumped || round.missed || round.completed) return;
+  const target = round.cookies[round.targetCookieIndex];
+  if (!target) return;
+  round.jumped = true;
+  round.jumpProgress = 0;
+  round.jumpScreenY = target.y - round.scrollY;
+}
+
+export function tickCookieJump(state: EngineState, config: Config, seconds: number): void {
+  const round = state.minigame;
+  if (!round || round.kind !== 'cookie-jump' || round.missed || round.completed) return;
+  const { cookieJump } = config;
+
+  round.elapsedSeconds += seconds;
+  if (!round.jumped) {
+    round.scrollY += cookieJump.scrollSpeed * seconds;
+  }
+
+  if (round.jumped) {
+    round.jumpProgress += seconds / cookieJump.jumpArcSeconds;
+    if (round.jumpProgress >= 1) {
+      round.jumpProgress = 1;
+      const target = round.cookies[round.targetCookieIndex];
+      if (!target) {
+        round.missed = true;
+        return;
+      }
+      const halfWindow = (cookieJump.scrollSpeed * cookieJump.jumpWindowSeconds) / 2;
+      const landed = Math.abs(round.jumpScreenY - KITTEN_SCREEN_Y) <= halfWindow;
+      if (landed) {
+        round.kittenX = target.x;
+        round.kittenY = target.y;
+        round.targetCookieIndex++;
+        round.cookiesClimbed++;
+        round.jumped = false;
+        round.jumpProgress = 0;
+        round.jumpScreenY = 0;
+        if (round.cookiesClimbed >= cookieJump.targetCookies) {
+          round.completed = true;
+        }
+      } else {
+        round.missed = true;
+      }
+    }
+    return;
+  }
+
+  const target = round.cookies[round.targetCookieIndex];
+  if (!target) return;
+  const halfWindow = (cookieJump.scrollSpeed * cookieJump.jumpWindowSeconds) / 2;
+  if (target.y - round.scrollY < KITTEN_SCREEN_Y - halfWindow) {
+    round.missed = true;
+  }
+}
+
+export function isCookieJumpRoundComplete(round: CookieJumpRound): boolean {
+  return round.completed;
+}
+
+export function isCookieJumpRoundMissed(round: CookieJumpRound): boolean {
+  return round.missed;
+}
+
+export function completeCookieJumpRound(state: EngineState): void {
+  const round = state.minigame;
+  if (!round || round.kind !== 'cookie-jump' || !isCookieJumpRoundComplete(round)) return;
+  state.coins += 1;
+  state.minigame = null;
+}
+
+const minigameStarters = [startMemoryRound, startCannonRound, startCookieJumpRound];
 
 export function startRandomMinigame(state: EngineState, config: Config): void {
   const start = minigameStarters[Math.floor(Math.random() * minigameStarters.length)];

@@ -799,6 +799,90 @@ textarea {
   cursor: default;
 }
 
+.cookie-jump-scene {
+  position: relative;
+  width: min(100%, 28rem);
+  aspect-ratio: 1;
+  border: 3px solid #ffb3c6;
+  border-radius: 0.75rem;
+  background: linear-gradient(#fff5f7, #ffe9f0);
+  overflow: hidden;
+}
+
+.cookie-jump-cookies {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cookie-jump-cookie {
+  position: absolute;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 rgba(201, 149, 90, 0.6));
+}
+
+.cookie-jump-cookie.target {
+  animation: cookie-jump-pulse 1.2s ease-in-out infinite;
+  border-color: #ff5c8a;
+  box-shadow: 0 0 0 4px rgba(255, 92, 138, 0.35), 0 2px 0 #c9955a;
+}
+
+@keyframes cookie-jump-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.15); }
+}
+
+.cookie-jump-kitten {
+  position: absolute;
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 2;
+  transition: top 0.05s linear, left 0.05s linear;
+}
+
+.cookie-jump-kitten[data-state='jumping'] {
+  animation: cookie-jump-hop 0.5s ease-in-out infinite;
+}
+
+.cookie-jump-kitten[data-state='missed'] {
+  animation: cookie-jump-fall 0.8s ease-in forwards;
+}
+
+@keyframes cookie-jump-hop {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-4deg); }
+  50% { transform: translate(-50%, -50%) rotate(4deg); }
+}
+
+@keyframes cookie-jump-fall {
+  0% { transform: translate(-50%, -50%) rotate(0deg); }
+  100% { transform: translate(-50%, -50%) rotate(180deg); }
+}
+
+.cookie-jump-jump {
+  padding: 0.6rem 1.2rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  background: #ff8fab;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #c97a8e;
+}
+
+.cookie-jump-jump:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cookie-jump-jump:active:not(:disabled) {
+  box-shadow: 0 1px 0 #c97a8e;
+  transform: translateY(1px);
+}
+
 .catalog-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
