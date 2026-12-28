@@ -990,11 +990,15 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
   await expect(kitten.locator('.face-super-happy')).toBeVisible();
 
-  // The super-happy mood plays its own bouncy, sparkly animation.
+  // The super-happy mood plays its own bouncy, sparkly animation on the
+  // shared inner layer so the sprite and accessories hop together.
   await expect(kitten.locator('.face-super-happy .sparkle').first()).toBeVisible();
   expect(
-    await kitten.locator('.kitten svg').evaluate((el) => getComputedStyle(el).animationName),
+    await kitten.locator('.kitten-layer').evaluate((el) => getComputedStyle(el).animationName),
   ).toContain('super-happy-hop');
+  expect(
+    await kitten.locator('.kitten svg').evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toContain('super-happy-hop');
   expect(
     await kitten.locator('.kitten svg .tail').evaluate((el) => getComputedStyle(el).animationName),
   ).toContain('super-tail-wag');
@@ -1012,12 +1016,98 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await expect(kitten.locator('.face-happy')).toBeVisible();
   // The super-happy animation stops once the expression reverts.
   expect(
-    await kitten.locator('.kitten svg').evaluate((el) => getComputedStyle(el).animationName),
+    await kitten.locator('.kitten-layer').evaluate((el) => getComputedStyle(el).animationName),
   ).not.toContain('super-happy-hop');
   expect(
     await kitten.locator('.kitten svg .tail').evaluate((el) => getComputedStyle(el).animationName),
   ).not.toContain('super-tail-wag');
   await expect(page.getByTestId('kitten-cookie')).toBeHidden({ timeout: 5000 });
+});
+
+test('equipped accessories hop with the kitten during the super-happy expression', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pet.snackCravingChance = 1;
+  config.pet.itemDesireChance = 0;
+  config.pet.snackCravingCooldownSeconds = 60;
+  config.pet.itemDesireCooldownSeconds = 1;
+  config.pet.snackCravingSeconds = 30;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+  await expect(page.locator('.kitten-overlay')).toHaveCount(4);
+  await expect(page.getByTestId('pet-desire')).toBeVisible({ timeout: 5000 });
+  await page.getByTestId('snack-box').click();
+  await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
+
+  // The hop lives on the shared inner layer, not on the sprite or wrapper.
+  expect(
+    await kitten.locator('.kitten-layer').evaluate((el) => getComputedStyle(el).animationName),
+  ).toContain('super-happy-hop');
+  expect(
+    await kitten.locator('.kitten svg').evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toContain('super-happy-hop');
+  expect(
+    await kitten.evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toContain('super-happy-hop');
+
+  // Sample the hop: the layer moves while every accessory keeps its position
+  // in the layer's own coordinate space (undoing the hop's translate, scale
+  // and rotate), so the accessories hop with the sprite.
+  const samples = await page.evaluate(async () => {
+    const wrap = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const layer = wrap.querySelector<HTMLElement>('.kitten-layer')!;
+    const overlays = [...wrap.querySelectorAll<HTMLElement>('.kitten-overlay')];
+    const out: { layerTop: number; offsets: number[][] }[] = [];
+    const start = performance.now();
+    while (performance.now() - start < 800) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const layerRect = layer.getBoundingClientRect();
+      const transform = getComputedStyle(layer).transform;
+      const matrix = new DOMMatrix(transform === 'none' ? undefined : transform);
+      const inverse = matrix.inverse();
+      const originX = layerRect.left + layerRect.width / 2 - matrix.e;
+      const originY = layerRect.top + layerRect.height / 2 - matrix.f;
+      out.push({
+        layerTop: layerRect.top,
+        offsets: overlays.map((el) => {
+          const box = el.getBoundingClientRect();
+          const point = inverse.transformPoint(
+            new DOMPoint(
+              box.left + box.width / 2 - originX,
+              box.top + box.height / 2 - originY,
+            ),
+          );
+          return [point.x, point.y];
+        }),
+      });
+    }
+    return out;
+  });
+
+  const layerTops = samples.map((s) => s.layerTop);
+  expect(Math.max(...layerTops) - Math.min(...layerTops)).toBeGreaterThan(1);
+  for (let i = 0; i < 4; i++) {
+    const xs = samples.map((s) => s.offsets[i][0]);
+    const ys = samples.map((s) => s.offsets[i][1]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.5);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
+  }
+
+  // The hop stops when the expression reverts.
+  await page.getByTestId('snack-box').click();
+  await expect(kitten).toHaveAttribute('data-expression', 'happy');
+  expect(
+    await kitten.locator('.kitten-layer').evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toContain('super-happy-hop');
 });
 
 test('cookies deplete, the jar empties and cookies can be bought in the shop', async ({ page }) => {

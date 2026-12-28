@@ -1096,12 +1096,12 @@ textarea {
   }
 }
 
-/* Super-happy mood: a joyful hop on the inner SVG (so the wrapper's
-   hop/bounce/nap and the facing flip keep working), a fast tail wag,
-   twinkling sparkles and pulsing rosy cheeks. The hop is skipped while
-   napping on the sofa or bouncing on the trampoline, which already move
-   the whole wrapper. */
-.kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']) .kitten svg {
+/* Super-happy mood: a joyful hop on the shared inner layer (so the sprite
+   and equipped accessories hop together while the wrapper's hop/bounce/nap
+   keep working), a fast tail wag, twinkling sparkles and pulsing rosy
+   cheeks. The hop is skipped while napping on the sofa or bouncing on the
+   trampoline, which already move the whole wrapper. */
+.kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']) .kitten-layer {
   animation: super-happy-hop 0.7s ease-in-out infinite;
 }
 
