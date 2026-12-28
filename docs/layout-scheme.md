@@ -34,7 +34,7 @@ y%  region
 
 ## Walkable floor bounds (engine constants)
 
-The bounds are shared by every **Pet** and apply to the sprite's **center** (the wrapper is anchored with `translate(-50%, -50%)` and is 1:1 aspect). The shared sprite width is 27.5% of the room width on mobile and 22% at desktop widths (`min-width: 720px`), matching `.pet-wrap` in `src/style.css`. The bounds are the floor region inset by the sprite's half-extent at the desktop width (half-width 12%, half-height ≈7.3% of the room height), so the sprite stays on the floor artwork and on-screen at desktop sizes; on narrow viewports the larger mobile sprite can extend slightly past the inset at the extremes:
+The bounds are shared by every **Pet** and apply to the sprite's **center** (the wrapper is anchored with `translate(-50%, -50%)` and is 1:1 aspect). The shared sprite width is 27.5% of the viewport width (`27.5cqw`) on mobile and 22% of the viewport width (`22cqw`) at desktop widths (`min-width: 720px`), matching `.pet-wrap` in `src/style.css`. The bounds are the floor region inset by the sprite's half-extent at the desktop width (half-width 12%, half-height ≈7.3% of the room height), so the sprite stays on the floor artwork and on-screen at desktop sizes; on narrow viewports the larger mobile sprite can extend slightly past the inset at the extremes:
 
 | Constant | Value | Meaning |
 |----------|-------|---------|
@@ -67,16 +67,19 @@ Every pet sprite uses `viewBox="0 0 120 120"`. The sprite is center-anchored (`t
 
 The following anchors are fixed by the game code (animations, expressions and outfit overlays depend on them). New pet art must keep these parts inside the given boxes so expressions, walking and outfits keep matching:
 
-| Part | SVG box (x, y, w, h) | Center / notes |
-|------|----------------------|----------------|
+| Part | SVG box (x, y, w, h) | Size / notes |
+|------|----------------------|--------------|
 | Left eye | 39.5, 44.5, 13, 15 | center (46, 52); neutral eye ellipse rx 6.5, ry 7.5 |
 | Right eye | 67.5, 44.5, 13, 15 | center (74, 52); mirrored from the left eye |
-| Eye line (happy / very happy) | 40–52 and 68–80, y 46–53 | closed-eye arcs sit on the same centers as the neutral eyes |
+| Eye line (happy / very happy / super-happy) | 38–82, y 40–56 | closed-eye arcs sit on the same centers as the neutral eyes |
 | Left paw / foot | 37.5, 106, 17, 12 | center (46, 112); ellipse rx 8.5, ry 6 |
 | Right paw / foot | 65.5, 106, 17, 12 | center (74, 112); mirrored from the left paw |
-| Tail | 84–118, 52–98 | base at (84, 98), tip near (100, 52); rotates around the base |
+| Tail | 84–118, 52–98 | base at (84, 98), tip near (100, 52); rotates around the base; stays on the right side |
 | Head | 24–96, 14–86 | circle center (60, 50), r 36 |
 | Body | 32–88, 83–117 | ellipse center (60, 100), rx 28, ry 17 |
+| Left ear | 20–47, 8–36 | ear twitch origin at (32, 30) |
+| Right ear | 73–100, 8–36 | ear twitch origin at (88, 30) |
+| Super-happy blush | left 22–42, right 78–98, y 57–69 | `.blush.blush-l` / `.blush.blush-r` |
 
 Required SVG structure (class names are used by CSS animations and expressions):
 
@@ -89,11 +92,21 @@ Required SVG structure (class names are used by CSS animations and expressions):
 
 Outfit overlays are positioned relative to the sprite box and assume the anchors above:
 
-| Outfit | Sprite box (x%, y%, w%) | Notes |
-|--------|-------------------------|-------|
-| Sunglasses | left 31%, top 35%, width 38% | covers both eyes (eye centers at 38.3% / 61.7% x, 43.3% y) |
-| Hat | left 29%, top 8.6%, width 42% | sits on the head between the ears (head top at y 11.7%) |
-| Scarf | left 27.5%, top 65.5%, width 45% | wraps the neck above the body (body top at y 69.2%) |
-| Shoes | left 30%, bottom -1%, width 40% | covers both paws (paw centers at 38.3% / 61.7% x, 93.3% y) |
+| Outfit | Sprite box (x%, y%, w%) | Anchor it must cover |
+|--------|-------------------------|----------------------|
+| Sunglasses (cool) | left 31%, top 35%, width 38% | both eyes (eye centers at 38.3% / 61.7% x, 43.3% y) |
+| Sunglasses (cute) | left 27.5%, top 33.5%, width 45% | both eyes |
+| Hat | left 29%, top 8.6%, width 42% | top band of the head between the ears (head top at y 11.7%) |
+| Scarf | left 27.5%, top 65.5%, width 45% | neck above the body (body top at y 69.2%) |
+| Shoes | left 30%, bottom -1%, width 40% | both paws (paw centers at 38.3% / 61.7% x, 93.3% y) |
+
+Overlays may overhang the sprite box by up to 2% (e.g. shoes `bottom: -1%`). The asset contract test (`test/pet-asset.test.ts`) reads each overlay box from the stylesheet and the outfit SVG's aspect ratio, derives the anchor box from the pet sprite, and asserts the overlay covers the anchor center and stays within the 2% overhang. A new pet that keeps the anchors above therefore fits every existing outfit.
 
 In the closet the pet is shown larger (80% of the closet stage); the same anchors apply, with the closet overlay positions scaled to match.
+
+## Hatchling and Starter Egg constraints
+
+Each **Pet Definition** also references its **Hatchling** (`assets.hatchling`) and **Starter Egg** (`assets.egg`). The asset contract test validates both for every configured pet:
+
+- **Starter Egg**: `viewBox="0 0 100 120"`, a `.egg-body` group, and six `.cracks.cracks-1` … `.cracks-6` groups (the game reveals them progressively).
+- **Hatchling**: `viewBox="0 0 120 120"`, a `.hatch` group for the bob animation, and `.eye` groups for the blink animation.

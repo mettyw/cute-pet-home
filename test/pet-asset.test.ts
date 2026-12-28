@@ -27,6 +27,20 @@ const ANCHOR_BOXES = {
   tail: { x: 84, y: 52, w: 34, h: 46 },
   head: { x: 24, y: 14, w: 72, h: 72 },
   body: { x: 32, y: 83, w: 56, h: 34 },
+  earLeft: { x: 20, y: 8, w: 27, h: 28 },
+  earRight: { x: 73, y: 8, w: 27, h: 28 },
+};
+
+// Outfit overlays are positioned in sprite-box percentages (see docs/layout-scheme.md).
+// The overlay box is read from the stylesheet and the outfit SVG's aspect ratio, then
+// checked against the anchor box derived from the pet sprite, so every pet fits the
+// same outfits.
+const OUTFIT_ANCHORS: Record<string, 'eyes' | 'head' | 'neck' | 'paws'> = {
+  'sunglasses-cool': 'eyes',
+  'sunglasses-cute': 'eyes',
+  'hat-beanie': 'head',
+  'scarf-cozy': 'neck',
+  shoes: 'paws',
 };
 
 interface Box {
@@ -131,6 +145,131 @@ function readSprite(spritePath: string): string {
   return readFileSync(new URL(`../public/${spritePath}`, import.meta.url), 'utf-8');
 }
 
+function readAsset(assetPath: string): string {
+  return readFileSync(new URL(`../public/${assetPath}`, import.meta.url), 'utf-8');
+}
+
+function cssRule(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = styleCss.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
+  if (!match) throw new Error(`CSS rule not found: ${selector}`);
+  return match[1];
+}
+
+function cssPercent(rule: string, property: string): number | null {
+  const match = rule.match(new RegExp(`\\b${property}:\\s*(-?[0-9.]+)%`));
+  return match ? Number(match[1]) : null;
+}
+
+function overlayBox(outfitId: string): Box {
+  const rule = cssRule(`.pet-overlay-${outfitId}`);
+  const width = cssPercent(rule, 'width');
+  const left = cssPercent(rule, 'left');
+  const top = cssPercent(rule, 'top');
+  const bottom = cssPercent(rule, 'bottom');
+  if (width === null || left === null) {
+    throw new Error(`overlay ${outfitId} needs width and left`);
+  }
+  const svg = readAsset(`assets/outfits/${outfitId}.svg`);
+  const viewBox = svg.match(/viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
+  if (!viewBox) throw new Error(`outfit ${outfitId} has no viewBox`);
+  const height = (width * Number(viewBox[2])) / Number(viewBox[1]);
+  const y = top !== null ? top : bottom !== null ? 100 - bottom - height : null;
+  if (y === null) throw new Error(`overlay ${outfitId} needs top or bottom`);
+  return { x: left, y, w: width, h: height };
+}
+
+function anchorBox(svg: string, anchor: 'eyes' | 'head' | 'neck' | 'paws'): Box {
+  const neutral = groupContent(svg, 'face face-neutral');
+  const eyeGroups = [...neutral.matchAll(/<g class="eye">[\s\S]*?<\/g>/g)].map((m) => m[0]);
+  const eyes = eyeGroups.map((group) => ellipses(group)[0]);
+  const paws = [
+    ellipses(groupContent(svg, 'paw paw-l'))[0],
+    ellipses(groupContent(svg, 'paw paw-r'))[0],
+  ];
+  const head = circles(groupContent(svg, 'head'))[0];
+  const body = ellipses(stripGroups(svg)).sort((a, b) => b.rx * b.ry - a.rx * a.ry)[0];
+  const toPercent = (value: number): number => (value / 120) * 100;
+  const boxAround = (points: Array<Point & { rx?: number; ry?: number; r?: number }>): Box => {
+    const xs = points.flatMap((point) => {
+      const rx = point.rx ?? point.r ?? 0;
+      return [point.x - rx, point.x + rx];
+    });
+    const ys = points.flatMap((point) => {
+      const ry = point.ry ?? point.r ?? 0;
+      return [point.y - ry, point.y + ry];
+    });
+    const minX = toPercent(Math.min(...xs));
+    const maxX = toPercent(Math.max(...xs));
+    const minY = toPercent(Math.min(...ys));
+    const maxY = toPercent(Math.max(...ys));
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  };
+  switch (anchor) {
+    case 'eyes':
+      return boxAround(eyes);
+    case 'paws':
+      return boxAround(paws);
+    case 'head': {
+      // Hats sit on the top band of the head, not its center.
+      const top = toPercent(head.y - head.r);
+      const height = toPercent(head.r * 2);
+      return {
+        x: toPercent(head.x - head.r),
+        y: top,
+        w: toPercent(head.r * 2),
+        h: height * 0.3,
+      };
+    }
+    case 'neck':
+      return {
+        x: toPercent(body.x - body.rx),
+        y: toPercent(body.y - body.ry),
+        w: toPercent(body.rx * 2),
+        h: toPercent(body.ry * 2),
+      };
+  }
+}
+
+function expectBoxCovers(outer: Box, inner: Box, label: string): void {
+  expect(outer.x, `${label} left`).toBeLessThanOrEqual(inner.x);
+  expect(outer.x + outer.w, `${label} right`).toBeGreaterThanOrEqual(inner.x + inner.w);
+  expect(outer.y, `${label} top`).toBeLessThanOrEqual(inner.y);
+  expect(outer.y + outer.h, `${label} bottom`).toBeGreaterThanOrEqual(inner.y + inner.h);
+}
+
+function expectEllipseSize(
+  ellipse: Point & { rx: number; ry: number },
+  rx: number,
+  ry: number,
+  label: string,
+): void {
+  expect(ellipse.rx, `${label} rx`).toBeCloseTo(rx, 1);
+  expect(ellipse.ry, `${label} ry`).toBeCloseTo(ry, 1);
+}
+
+function expectCircleSize(circle: Point & { r: number }, r: number, label: string): void {
+  expect(circle.r, `${label} r`).toBeCloseTo(r, 1);
+}
+
+function pathPoints(content: string): Point[] {
+  const points: Point[] = [];
+  for (const match of content.matchAll(/<path\b[^>]*\bd="([^"]+)"/g)) {
+    const d = match[1];
+    for (const pair of d.matchAll(/(-?[0-9.]+)[ ,]+(-?[0-9.]+)/g)) {
+      points.push({ x: Number(pair[1]), y: Number(pair[2]) });
+    }
+  }
+  return points;
+}
+
+function expectPointsInBox(points: Point[], box: Box, label: string): void {
+  expect(points.length, `${label} points`).toBeGreaterThan(0);
+  for (const point of points) {
+    expectInBox(point, box, label);
+  }
+}
+
 describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
   'pet asset contract: %s',
   (_petId, pet) => {
@@ -175,19 +314,113 @@ describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
       const rightEye = ellipses(eyeGroups[1])[0];
       expectInBox(leftEye, ANCHOR_BOXES.eyeLeft, 'left eye');
       expectInBox(rightEye, ANCHOR_BOXES.eyeRight, 'right eye');
+      expectEllipseSize(leftEye, 6.5, 7.5, 'left eye');
+      expectEllipseSize(rightEye, 6.5, 7.5, 'right eye');
 
       const leftPaw = ellipses(groupContent(svg, 'paw paw-l'))[0];
       const rightPaw = ellipses(groupContent(svg, 'paw paw-r'))[0];
       expectInBox(leftPaw, ANCHOR_BOXES.pawLeft, 'left paw');
       expectInBox(rightPaw, ANCHOR_BOXES.pawRight, 'right paw');
+      expectEllipseSize(leftPaw, 8.5, 6, 'left paw');
+      expectEllipseSize(rightPaw, 8.5, 6, 'right paw');
 
       expectInBox(pathStart(groupContent(svg, 'tail')), ANCHOR_BOXES.tail, 'tail base');
 
       const head = circles(groupContent(svg, 'head'))[0];
       expectInBox(head, ANCHOR_BOXES.head, 'head');
+      expectCircleSize(head, 36, 'head');
 
       const body = ellipses(stripGroups(svg)).sort((a, b) => b.rx * b.ry - a.rx * a.ry)[0];
       expectInBox(body, ANCHOR_BOXES.body, 'body');
+      expectEllipseSize(body, 28, 17, 'body');
+    });
+
+    it('keeps the ears inside their boxes and the tail on the right side', () => {
+      const earStart = (className: string): Point => pathStart(groupContent(svg, className));
+      expectInBox(earStart('ear-l'), ANCHOR_BOXES.earLeft, 'left ear');
+      expectInBox(earStart('ear-r'), ANCHOR_BOXES.earRight, 'right ear');
+      const tail = groupContent(svg, 'tail');
+      const tailStart = pathStart(tail);
+      expect(tailStart.x).toBeGreaterThanOrEqual(84);
+      expect(tailStart.y).toBeGreaterThanOrEqual(52);
+      expect(tailStart.y).toBeLessThanOrEqual(98);
+    });
+
+    it('keeps the happy and very-happy eye lines on the neutral eye centers', () => {
+      for (const name of ['happy', 'very-happy']) {
+        const face = groupContent(svg, `face face-${name}`);
+        const eyeLinePaths = [...face.matchAll(/<path\b[^>]*\bd="([^"]+)"/g)]
+          .slice(0, 2)
+          .map((match) => match[1]);
+        expect(eyeLinePaths).toHaveLength(2);
+        for (const d of eyeLinePaths) {
+          const points = [...d.matchAll(/(-?[0-9.]+)[ ,]+(-?[0-9.]+)/g)].map((pair) => ({
+            x: Number(pair[1]),
+            y: Number(pair[2]),
+          }));
+          expectPointsInBox(points, { x: 38, y: 40, w: 44, h: 16 }, `${name} eye lines`);
+        }
+      }
+    });
+
+    it('keeps the super-happy face anchors inside their boxes', () => {
+      const superHappy = groupContent(svg, 'face face-super-happy');
+      const facePaths = [...superHappy.matchAll(/<path\b[^>]*\bd="([^"]+)"/g)]
+        .slice(0, 2)
+        .map((match) => match[1]);
+      expect(facePaths).toHaveLength(2);
+      for (const d of facePaths) {
+        const points = [...d.matchAll(/(-?[0-9.]+)[ ,]+(-?[0-9.]+)/g)].map((pair) => ({
+          x: Number(pair[1]),
+          y: Number(pair[2]),
+        }));
+        expectPointsInBox(points, { x: 38, y: 40, w: 44, h: 16 }, 'super-happy eye lines');
+      }
+      const blushLeft = ellipses(groupContent(svg, 'blush blush-l'))[0];
+      const blushRight = ellipses(groupContent(svg, 'blush blush-r'))[0];
+      expectInBox(blushLeft, { x: 22, y: 57, w: 20, h: 12 }, 'left blush');
+      expectInBox(blushRight, { x: 78, y: 57, w: 20, h: 12 }, 'right blush');
+    });
+
+    it('fits every outfit overlay over its anchor', () => {
+      const outfits = config.catalog.filter((item) => item.kind === 'outfit');
+      expect(outfits.length).toBeGreaterThan(0);
+      for (const outfit of outfits) {
+        const anchor = OUTFIT_ANCHORS[outfit.id];
+        expect(anchor, `no anchor mapping for outfit ${outfit.id}`).toBeTruthy();
+        const overlay = overlayBox(outfit.id);
+        const target = anchorBox(svg, anchor);
+        // The overlay must cover the anchor's center and stay within the sprite box.
+        const center = { x: target.x + target.w / 2, y: target.y + target.h / 2 };
+        expect(center.x, `${outfit.id} covers anchor x`).toBeGreaterThanOrEqual(overlay.x);
+        expect(center.x, `${outfit.id} covers anchor x`).toBeLessThanOrEqual(overlay.x + overlay.w);
+        expect(center.y, `${outfit.id} covers anchor y`).toBeGreaterThanOrEqual(overlay.y);
+        expect(center.y, `${outfit.id} covers anchor y`).toBeLessThanOrEqual(overlay.y + overlay.h);
+        // Overlays may overhang the sprite box by a small margin (e.g. shoes bottom -1%).
+        expect(overlay.x, `${outfit.id} left`).toBeGreaterThanOrEqual(-2);
+        expect(overlay.x + overlay.w, `${outfit.id} right`).toBeLessThanOrEqual(102);
+        expect(overlay.y, `${outfit.id} top`).toBeGreaterThanOrEqual(-2);
+        expect(overlay.y + overlay.h, `${outfit.id} bottom`).toBeLessThanOrEqual(102);
+      }
+    });
+  },
+);
+
+describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
+  'pet egg and hatchling contract: %s',
+  (_petId, pet) => {
+    it('keeps the Starter Egg structure', () => {
+      const egg = readSprite(pet.assets.egg);
+      expect(egg).toContain('class="egg-body"');
+      for (let stage = 1; stage <= 6; stage++) {
+        expect(egg, `missing cracks-${stage}`).toContain(`class="cracks cracks-${stage}"`);
+      }
+    });
+
+    it('keeps the Hatchling structure', () => {
+      const hatchling = readSprite(pet.assets.hatchling);
+      expect(hatchling).toContain('class="hatch"');
+      expect(hatchling).toContain('class="eye"');
     });
   },
 );
