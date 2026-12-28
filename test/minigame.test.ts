@@ -66,6 +66,7 @@ const config: Config = {
   },
   pet: {
     wanderSpeed: 8,
+    pointerOverSpeedFactor: 0.75,
     reactionSeconds: 1.5,
     interactionSeconds: 2,
     autonomousInteractionChance: 0.25,

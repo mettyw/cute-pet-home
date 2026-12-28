@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createEgg, createEngine, tick, toSave } from '../src/engine/engine';
 import { buyCookies, buyRoomItem } from '../src/engine/shop';
 import {
+  effectiveWanderSpeed,
   endPetInteractionIfDue,
   endPetEatingIfDue,
   endPetHeartsIfDue,
@@ -84,6 +85,7 @@ const config: Config = {
   },
   pet: {
     wanderSpeed: 8,
+    pointerOverSpeedFactor: 0.75,
     reactionSeconds: 1.5,
     interactionSeconds: 2,
     autonomousInteractionChance: 0.25,
@@ -165,6 +167,16 @@ describe('naming', () => {
     setPetName(pet(state), 'Pip');
     const restored = createEngine(config, toSave(state));
     expect(pet(restored).name).toBe('Pip');
+  });
+});
+
+describe('wandering speed', () => {
+  it('uses the configured wander speed when no pointer is over the pet', () => {
+    expect(effectiveWanderSpeed(config, false)).toBe(8);
+  });
+
+  it('moves 25% slower while the mouse or a finger is over the pet', () => {
+    expect(effectiveWanderSpeed(config, true)).toBe(6);
   });
 });
 

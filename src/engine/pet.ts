@@ -63,6 +63,12 @@ export function petWanderTarget(): { x: number; y: number } {
   return { x, y };
 }
 
+export function effectiveWanderSpeed(config: Config, pointerOver: boolean): number {
+  return pointerOver
+    ? config.pet.wanderSpeed * config.pet.pointerOverSpeedFactor
+    : config.pet.wanderSpeed;
+}
+
 export function movePetToward(
   pet: PetState,
   target: { x: number; y: number },

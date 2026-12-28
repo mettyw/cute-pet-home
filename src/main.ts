@@ -1,5 +1,6 @@
 import { createEngine, giveBottle, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
+  effectiveWanderSpeed,
   endPetInteractionIfDue,
   endPetEatingIfDue,
   endPetHeartsIfDue,
@@ -571,8 +572,50 @@ async function main(): Promise<void> {
   window.addEventListener('pointerup', endPan);
   window.addEventListener('pointercancel', endPan);
 
+  // Last known pointer positions, used to slow a Pet while the mouse or a
+  // finger is over it. A mouse or pen stays tracked while it hovers; a touch
+  // is tracked only while the finger is down.
+  const pointers = new Map<number, { x: number; y: number; type: string }>();
+  function trackPointer(event: PointerEvent): void {
+    pointers.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+      type: event.pointerType,
+    });
+  }
+  window.addEventListener('pointermove', trackPointer);
+  window.addEventListener('pointerdown', trackPointer);
+  function releasePointer(event: PointerEvent): void {
+    if (event.pointerType === 'touch') pointers.delete(event.pointerId);
+  }
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
+  document.documentElement.addEventListener('pointerleave', () => {
+    for (const [id, pointer] of pointers) {
+      if (pointer.type !== 'touch') pointers.delete(id);
+    }
+  });
+
+  function pointerOverPetIds(): Set<string> {
+    const over = new Set<string>();
+    for (const pointer of pointers.values()) {
+      const target = document.elementFromPoint(pointer.x, pointer.y);
+      const wrap = target instanceof Element
+        ? target.closest<HTMLElement>('[data-testid="pet"]')
+        : null;
+      if (wrap?.dataset.pet) over.add(wrap.dataset.pet);
+    }
+    return over;
+  }
+
   /** Advances one Grown Pet's wandering, moods and play for a time step. */
-  function stepGrownPet(pet: PetState, motion: PetMotion, delta: number): void {
+  function stepGrownPet(
+    pet: PetState,
+    motion: PetMotion,
+    delta: number,
+    pointerOver: boolean,
+  ): void {
+    const speed = effectiveWanderSpeed(config, pointerOver);
     updatePetExpression(pet, config, elapsed);
     updatePetDesire(state, pet, config, elapsed);
     endPetEatingIfDue(pet, elapsed);
@@ -611,7 +654,7 @@ async function main(): Promise<void> {
       if (!spot) {
         motion.autonomousTarget = null;
       } else {
-        movePetToward(pet, spot, delta, config.pet.wanderSpeed);
+        movePetToward(pet, spot, delta, speed);
         if (Math.hypot(spot.x - pet.position.x, spot.y - pet.position.y) < 1) {
           startPetInteraction(state, pet, config, motion.autonomousTarget, elapsed, false);
           motion.autonomousTarget = null;
@@ -619,7 +662,7 @@ async function main(): Promise<void> {
         }
       }
     } else if (motion.wanderTarget) {
-      movePetToward(pet, motion.wanderTarget, delta, config.pet.wanderSpeed);
+      movePetToward(pet, motion.wanderTarget, delta, speed);
     }
   }
 
@@ -680,6 +723,7 @@ async function main(): Promise<void> {
     }
 
     if (!state.paused) {
+      const overPetIds = pointerOverPetIds();
       for (const pet of grownPets(state)) {
         const motion = motionFor(pet);
         const xBefore = pet.position.x;
@@ -688,7 +732,7 @@ async function main(): Promise<void> {
         const eatingBefore = pet.eating;
         const heartsBefore = pet.hearts;
         const interactionBefore = pet.interaction;
-        stepGrownPet(pet, motion, delta);
+        stepGrownPet(pet, motion, delta, overPetIds.has(pet.id));
         const moved = syncPetElement(pet, motion, xBefore, yBefore);
         if (
           pet.desire !== desireBefore ||
