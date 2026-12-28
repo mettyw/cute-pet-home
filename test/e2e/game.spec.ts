@@ -600,6 +600,15 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
   await expect(kitten.locator('.face-super-happy')).toBeVisible();
 
+  // The super-happy mood plays its own bouncy, sparkly animation.
+  await expect(kitten.locator('.face-super-happy .sparkle').first()).toBeVisible();
+  expect(
+    await kitten.locator('.kitten svg').evaluate((el) => getComputedStyle(el).animationName),
+  ).toContain('super-happy-hop');
+  expect(
+    await kitten.locator('.kitten svg .tail').evaluate((el) => getComputedStyle(el).animationName),
+  ).toContain('super-tail-wag');
+
   // The kitten munches a cookie with crumbs falling left and right, and
   // blinking hearts float around its head for a few seconds.
   await expect(page.getByTestId('kitten-cookie')).toBeVisible();
@@ -611,6 +620,13 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await page.getByTestId('snack-box').click();
   await expect(kitten).toHaveAttribute('data-expression', 'happy');
   await expect(kitten.locator('.face-happy')).toBeVisible();
+  // The super-happy animation stops once the expression reverts.
+  expect(
+    await kitten.locator('.kitten svg').evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toContain('super-happy-hop');
+  expect(
+    await kitten.locator('.kitten svg .tail').evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toContain('super-tail-wag');
   await expect(page.getByTestId('kitten-cookie')).toBeHidden({ timeout: 5000 });
 });
 
@@ -672,6 +688,16 @@ test('the kitten desires a placed item and becomes super happy after playing wit
   await page.mouse.up();
   await expect(page.getByTestId('pet-desire')).toBeHidden();
   await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
+  // The super-happy animation composes with the trampoline bounce: the
+  // wrapper keeps bouncing while the tail wags and the sparkles twinkle.
+  expect(
+    await kitten.locator('.kitten svg .tail').evaluate((el) => getComputedStyle(el).animationName),
+  ).toContain('super-tail-wag');
+  expect(
+    await kitten.locator('.face-super-happy .sparkle').first().evaluate(
+      (el) => getComputedStyle(el).animationName,
+    ),
+  ).toContain('super-sparkle');
 });
 
 test('the kitten shows facial expressions and becomes very happy after a tap', async ({ page }) => {

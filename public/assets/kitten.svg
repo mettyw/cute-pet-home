@@ -122,18 +122,26 @@
       <path d="M38 54 Q46 43 54 54" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="0.4" transform="translate(0 -1)"/>
       <path d="M66 54 Q74 43 82 54" stroke="#fff" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="0.4" transform="translate(0 -1)"/>
       <path d="M39 45 Q46 40 53 45 M67 45 Q74 40 81 45" stroke="#4a3b32" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.6"/>
-      <path d="M49 61 Q60 80 71 61 Z" fill="#ff8fb3" stroke="#4a3b32" stroke-width="1.8" stroke-linejoin="round"/>
-      <path d="M53 64 Q60 72 67 64 Q60 66.5 53 64 Z" fill="#ffc7da"/>
-      <path d="M55 62 Q60 65 65 62" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.7"/>
-      <ellipse cx="32" cy="63" rx="10" ry="6" fill="url(#blush)"/>
-      <ellipse cx="88" cy="63" rx="10" ry="6" fill="url(#blush)"/>
-      <path d="M27 33 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4 Z" fill="#ffd93d"/>
-      <path d="M93 33 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4 Z" fill="#ffd93d"/>
-      <path d="M17 43 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1 Z" fill="#ffb3cd"/>
-      <path d="M103 43 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1 Z" fill="#ffb3cd"/>
-      <path d="M60 19 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z" fill="#ffd93d"/>
-      <path d="M46 26 l0.8 2 2 0.8 -2 0.8 -0.8 2 -0.8 -2 -2 -0.8 2 -0.8 Z" fill="#ffd93d" opacity="0.8"/>
-      <path d="M74 26 l0.8 2 2 0.8 -2 0.8 -0.8 2 -0.8 -2 -2 -0.8 2 -0.8 Z" fill="#ffd93d" opacity="0.8"/>
+      <g class="super-mouth">
+        <path d="M49 61 Q60 80 71 61 Z" fill="#ff8fb3" stroke="#4a3b32" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M53 64 Q60 72 67 64 Q60 66.5 53 64 Z" fill="#ffc7da"/>
+        <path d="M55 62 Q60 65 65 62" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.7"/>
+      </g>
+      <g class="blush blush-l">
+        <ellipse cx="32" cy="63" rx="10" ry="6" fill="url(#blush)"/>
+        <ellipse cx="32" cy="63" rx="6.5" ry="3.6" fill="#ff8fb3" opacity="0.28"/>
+        <path d="M27 61 l2 4 M31 60 l2 4 M35 61 l2 4" stroke="#ff8fb3" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+      </g>
+      <g class="blush blush-r">
+        <ellipse cx="88" cy="63" rx="10" ry="6" fill="url(#blush)"/>
+        <ellipse cx="88" cy="63" rx="6.5" ry="3.6" fill="#ff8fb3" opacity="0.28"/>
+        <path d="M81 61 l2 4 M85 60 l2 4 M89 61 l2 4" stroke="#ff8fb3" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+      </g>
+      <path class="sparkle sparkle-1" d="M27 32 l1.8 4.6 4.6 1.8 -4.6 1.8 -1.8 4.6 -1.8 -4.6 -4.6 -1.8 4.6 -1.8 Z" fill="#ffd93d"/>
+      <path class="sparkle sparkle-2" d="M93 32 l1.8 4.6 4.6 1.8 -4.6 1.8 -1.8 4.6 -1.8 -4.6 -4.6 -1.8 4.6 -1.8 Z" fill="#ffd93d"/>
+      <path class="sparkle sparkle-3" d="M17 43 l1.2 3.2 3.2 1.2 -3.2 1.2 -1.2 3.2 -1.2 -3.2 -3.2 -1.2 3.2 -1.2 Z" fill="#ffb3cd"/>
+      <path class="sparkle sparkle-4" d="M103 43 l1.2 3.2 3.2 1.2 -3.2 1.2 -1.2 3.2 -1.2 -3.2 -3.2 -1.2 3.2 -1.2 Z" fill="#ffb3cd"/>
+      <path class="sparkle sparkle-5" d="M60 18 l1.5 3.8 3.8 1.5 -3.8 1.5 -1.5 3.8 -1.5 -3.8 -3.8 -1.5 3.8 -1.5 Z" fill="#ffd93d"/>
     </g>
     <path d="M24 54 L12 50 M24 60 L11 60 M24 66 L13 70" stroke="#e8b988" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M96 54 L108 50 M96 60 L109 60 M96 66 L107 70" stroke="#e8b988" stroke-width="1.8" stroke-linecap="round"/>
