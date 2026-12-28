@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="flag-de-clip">
+      <rect x="6" y="14" width="52" height="36" rx="8"/>
+    </clipPath>
+    <linearGradient id="flag-de-shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="56" rx="20" ry="3.5" fill="#e8a8c0" opacity="0.3"/>
+  <g clip-path="url(#flag-de-clip)">
+    <rect x="6" y="14" width="52" height="12" fill="#4a2b3a"/>
+    <rect x="6" y="26" width="52" height="12" fill="#e0526f"/>
+    <rect x="6" y="38" width="52" height="12" fill="#ffd93d"/>
+    <rect x="6" y="14" width="52" height="18" fill="url(#flag-de-shine)"/>
+  </g>
+  <rect x="6" y="14" width="52" height="36" rx="8" fill="none" stroke="#6b3a4e" stroke-width="3"/>
+  <path d="M12 20 q4 -2 8 0" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.7" stroke-linecap="round"/>
+  <path d="M56 10 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d"/>
+</svg>

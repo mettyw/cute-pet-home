@@ -55,6 +55,36 @@ test('fresh save shows the room with the starter egg', async ({ page }) => {
   await expect(page.locator('.furniture')).toHaveCount(1);
 });
 
+test('the language selector shows flag icons and switches language', async ({ page }) => {
+  await startFresh(page);
+
+  const selector = page.getByTestId('language-selector');
+  await expect(selector).toBeVisible();
+  await expect(selector.locator('select')).toHaveCount(0);
+
+  const german = page.getByTestId('language-de');
+  const english = page.getByTestId('language-en');
+  await expect(german.locator('img')).toHaveAttribute('src', 'assets/icons/flag-de.svg');
+  await expect(english.locator('img')).toHaveAttribute('src', 'assets/icons/flag-en.svg');
+  await expect(german).toHaveAttribute('aria-pressed', 'true');
+  await expect(english).toHaveAttribute('aria-pressed', 'false');
+  await expect(german).toHaveAttribute('aria-label', 'Deutsch');
+  await expect(english).toHaveAttribute('aria-label', 'Englisch');
+
+  await english.click();
+  await expect(page.getByTestId('egg-hint')).toHaveText('Tap the egg!');
+  await expect(english).toHaveAttribute('aria-pressed', 'true');
+  await expect(german).toHaveAttribute('aria-pressed', 'false');
+  await expect(english).toHaveAttribute('aria-label', 'English');
+
+  await page.reload();
+  await expect(page.getByTestId('egg-hint')).toHaveText('Tap the egg!');
+  await expect(page.getByTestId('language-en')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByTestId('language-de').click();
+  await expect(page.getByTestId('egg-hint')).toHaveText('Tippe auf das Ei!');
+});
+
 test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),

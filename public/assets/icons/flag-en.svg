@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="flag-en-clip">
+      <rect x="6" y="14" width="52" height="36" rx="8"/>
+    </clipPath>
+    <linearGradient id="flag-en-field" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff5f7"/>
+      <stop offset="1" stop-color="#ffe9f0"/>
+    </linearGradient>
+    <linearGradient id="flag-en-shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="56" rx="20" ry="3.5" fill="#e8a8c0" opacity="0.3"/>
+  <g clip-path="url(#flag-en-clip)">
+    <rect x="6" y="14" width="52" height="36" fill="url(#flag-en-field)"/>
+    <rect x="28" y="14" width="8" height="36" fill="#e0526f"/>
+    <rect x="6" y="28" width="52" height="8" fill="#e0526f"/>
+    <rect x="6" y="14" width="52" height="18" fill="url(#flag-en-shine)"/>
+  </g>
+  <rect x="6" y="14" width="52" height="36" rx="8" fill="none" stroke="#e0526f" stroke-width="3"/>
+  <path d="M12 20 q4 -2 8 0" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.7" stroke-linecap="round"/>
+  <path d="M56 10 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d"/>
+</svg>
