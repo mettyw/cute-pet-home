@@ -1,16 +1,14 @@
-import type { Config, EngineState } from '../engine/types';
+import type { CatalogItem, Config, EngineState } from '../engine/types';
 import { getItemName, translate, type Language } from '../i18n';
 
-type ShopCategory = 'room' | 'outfit' | 'snacks';
+type ShopCategory = 'room' | 'snacks';
 
-const SHOP_CATEGORIES: ShopCategory[] = ['room', 'outfit', 'snacks'];
+const SHOP_CATEGORIES: ShopCategory[] = ['room', 'snacks'];
 
 function categoryLabel(language: Language, category: ShopCategory): string {
   switch (category) {
     case 'room':
       return translate(language, 'categoryRoomItems');
-    case 'outfit':
-      return translate(language, 'categoryOutfits');
     case 'snacks':
       return translate(language, 'categorySnacks');
   }
@@ -68,12 +66,7 @@ export function renderCatalog(
   list.className = 'catalog-list';
   list.dataset.testid = 'catalog-list';
 
-  interface CatalogItemLike {
-    id: string;
-    price: number;
-  }
-
-  function renderItemCard(item: CatalogItemLike & { kind: string }): HTMLDivElement {
+  function renderItemCard(item: CatalogItem): HTMLDivElement {
     const card = document.createElement('div');
     card.className = 'catalog-card';
     card.dataset.testid = `catalog-${item.id}`;
@@ -97,7 +90,7 @@ export function renderCatalog(
     return card;
   }
 
-  function setupItemAction(action: HTMLButtonElement, item: CatalogItemLike & { kind: string }): void {
+  function setupItemAction(action: HTMLButtonElement, item: CatalogItem): void {
     const owned = state.ownedItems.includes(item.id);
     const placed = state.placedFurniture.includes(item.id);
 
@@ -124,8 +117,8 @@ export function renderCatalog(
     if (activeCategory === 'snacks') {
       renderSnacks();
     } else {
-      for (const item of config.catalog.filter((entry) => entry.kind === activeCategory)) {
-        list.appendChild(renderItemCard(item as CatalogItemLike & { kind: string }));
+      for (const item of config.catalog.filter((entry) => entry.kind === 'room')) {
+        list.appendChild(renderItemCard(item));
       }
     }
   }

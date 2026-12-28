@@ -83,7 +83,7 @@ async function main(): Promise<void> {
   let showCatalog = false;
   let showCloset = false;
   let showPrompts = false;
-  let activeCatalogCategory: 'room' | 'outfit' | 'snacks' = 'room';
+  let activeCatalogCategory: 'room' | 'snacks' = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
 
   function render(): void {
