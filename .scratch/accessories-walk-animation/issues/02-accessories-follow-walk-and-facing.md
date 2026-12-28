@@ -21,3 +21,5 @@
 ## Comments
 
 Implemented on branch `ticket/aw-02` (commits e51b584, 193dc5d), merged as 86341c4. Moved the walk bob from `.kitten` to `.kitten-layer` and the left-facing mirror from `.kitten` to `.kitten-layer` using the independent `scale: -1 1` property so it composes with the animated `transform`; the wrapper stays free for reaction hop, trampoline bounce, and sofa nap. Added CSS/asset assertions and e2e tests proving accessories bob and flip with the kitten while walking, settle back when stopped, and that the walk cycle runs with zero accessories. Updated the main game spec **Pet behavior** section and `docs/layout-scheme.md`. `tsc --noEmit`, `vitest run` (180), `npm run build`, and Playwright (34) all pass.
+
+Re-landed on `integration/accessories-walk-animation` after merging `main`: the walk bob and left-facing mirror now target `.pet-layer` (`.pet-wrap[data-walking='true'] .pet-layer`, `.pet-wrap[data-facing='left'] .pet-layer { scale: -1 1 }`), and the CSS/asset and e2e assertions use the pet vocabulary. `tsc --noEmit`, `vitest run` (213), `npm run build`, and Playwright (49) all pass.

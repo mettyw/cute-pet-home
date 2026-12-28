@@ -15,3 +15,5 @@
 ## Comments
 
 Implemented on branch `ticket/aw-01` (commit f4dec9c), merged as 94b8a8a. Added a `.kitten-layer` div inside `.kitten-wrap`; the `.kitten` sprite and all `.kitten-overlay-*` images now live inside it, with `.kitten-layer { position: relative; width: 100%; }` so overlay percentage anchors resolve against the same box. Bubbles, hearts, and cookie remain direct children of the wrapper. New e2e test asserts the sprite and all four overlays share the inner layer, stack after the sprite, and match the `docs/layout-scheme.md` anchors. `tsc --noEmit`, `vitest run` (179), `npm run build`, and Playwright (31) all pass.
+
+Re-landed on `integration/accessories-walk-animation` after merging `main` (which had renamed kitten vocabulary to pet): the shared layer is `.pet-layer` inside `.pet-wrap`, holding `.pet` and `.pet-overlay-*`. The e2e test now uses the pet vocabulary and asserts the same anchors.

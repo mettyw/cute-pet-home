@@ -433,7 +433,7 @@ describe('pet super-happy animation CSS', () => {
     expect(styleCss).toContain('@keyframes super-sparkle');
     expect(styleCss).toContain('@keyframes super-blush');
     expect(styleCss).toContain(
-      ".pet-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']):not([data-interaction='swing']) .pet svg",
+      ".pet-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']):not([data-interaction='swing']) .pet-layer",
     );
     expect(styleCss).toContain(
       ".pet-wrap[data-expression='super-happy']:not([data-interaction='sofa']) .pet svg .tail",
@@ -444,6 +444,30 @@ describe('pet super-happy animation CSS', () => {
     // The wrapper itself keeps its existing hop/bounce/nap animations.
     expect(styleCss).not.toMatch(
       /\.pet-wrap\[data-expression='super-happy'\]\s*\{[^}]*(animation|transform)/,
+    );
+  });
+});
+
+describe('pet walk and facing transforms', () => {
+  it('applies the walk cycle and left-facing mirror to the shared pet layer', () => {
+    // The walk bob and facing flip target the shared layer that holds the
+    // sprite and every accessory overlay, so accessories follow automatically.
+    expect(styleCss).toMatch(
+      /\.pet-wrap\[data-walking='true'\]\s+\.pet-layer\s*\{[^}]*animation:\s*walk-bob/,
+    );
+    expect(styleCss).toMatch(
+      /\.pet-wrap\[data-facing='left'\]\s+\.pet-layer\s*\{[^}]*(scale:\s*-1\s+1|transform:\s*scaleX\(-1\))/,
+    );
+    // The sprite itself must not also carry the walk/facing transform, or the
+    // animation would be applied twice.
+    expect(styleCss).not.toMatch(/\.pet-wrap\[data-walking='true'\]\s+\.pet\s*\{/);
+    expect(styleCss).not.toMatch(/\.pet-wrap\[data-facing='left'\]\s+\.pet\s*\{/);
+    // The wrapper stays free for the reaction hop, trampoline bounce and sofa nap.
+    expect(styleCss).not.toMatch(
+      /\.pet-wrap\[data-walking='true'\]\s*\{[^}]*(animation|transform)/,
+    );
+    expect(styleCss).not.toMatch(
+      /\.pet-wrap\[data-facing='left'\]\s*\{[^}]*(animation|transform)/,
     );
   });
 });
