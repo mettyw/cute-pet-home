@@ -85,7 +85,7 @@ const config: Config = {
   },
   pet: {
     wanderSpeed: 8,
-    pointerOverSpeedFactor: 0.75,
+    pointerOverSpeedFactor: 0.4,
     reactionSeconds: 1.5,
     interactionSeconds: 2,
     autonomousInteractionChance: 0.25,
@@ -175,8 +175,8 @@ describe('wandering speed', () => {
     expect(effectiveWanderSpeed(config, false)).toBe(8);
   });
 
-  it('moves 25% slower while the mouse or a finger is over the pet', () => {
-    expect(effectiveWanderSpeed(config, true)).toBe(6);
+  it('moves 60% slower while the mouse or a finger is over the pet', () => {
+    expect(effectiveWanderSpeed(config, true)).toBe(3.2);
   });
 });
 

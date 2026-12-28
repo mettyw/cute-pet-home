@@ -1535,7 +1535,7 @@ test('the kitten walks with a walk cycle and faces its direction of travel', asy
   await expect(kitten).toHaveAttribute('data-facing', /left|right/);
 });
 
-test('pets wander 25% slower while the mouse is over them', async ({ page }) => {
+test('pets move 60% slower while the mouse is over them', async ({ page }) => {
   await page.addInitScript(() => {
     // A fixed wander target far to the left so the pets walk at full speed
     // across the sample window without picking new targets.
@@ -1596,8 +1596,8 @@ test('pets wander 25% slower while the mouse is over them', async ({ page }) => 
 
   expect(free.kitten).toBeGreaterThan(5.8);
   expect(free.kitten).toBeLessThan(7.3);
-  expect(hovered.kitten / free.kitten).toBeGreaterThan(0.65);
-  expect(hovered.kitten / free.kitten).toBeLessThan(0.85);
+  expect(hovered.kitten / free.kitten).toBeGreaterThan(0.25);
+  expect(hovered.kitten / free.kitten).toBeLessThan(0.55);
   expect(hovered.capybara / free.capybara).toBeGreaterThan(0.85);
   expect(hovered.capybara / free.capybara).toBeLessThan(1.15);
   expect(freeAgain.kitten / free.kitten).toBeGreaterThan(0.85);
