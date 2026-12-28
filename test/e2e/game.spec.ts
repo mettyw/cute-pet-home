@@ -366,12 +366,17 @@ test('closet offers the hat and scarf at their prices', async ({ page }) => {
   });
 
   await page.getByTestId('open-closet').click();
+  // Switch to the hats/scarfs category.
+  await page.getByTestId('closet-category-hats').click();
   await expect(page.getByTestId('closet-action-hat-beanie')).toContainText('3');
+  await page.getByTestId('closet-category-scarfs').click();
   await expect(page.getByTestId('closet-action-scarf-cozy')).toContainText('2');
 
   // Buy and wear both outfits.
+  await page.getByTestId('closet-category-hats').click();
   await page.getByTestId('closet-action-hat-beanie').click();
   await page.getByTestId('closet-action-hat-beanie').click();
+  await page.getByTestId('closet-category-scarfs').click();
   await page.getByTestId('closet-action-scarf-cozy').click();
   await page.getByTestId('closet-action-scarf-cozy').click();
   await expect(page.getByTestId('wearing-hat-beanie')).toBeVisible();
@@ -389,12 +394,14 @@ test('closet buys and equips hat and scarf on the grown kitten', async ({ page }
   });
 
   await page.getByTestId('open-closet').click();
+  await page.getByTestId('closet-category-hats').click();
   const hat = page.getByTestId('closet-action-hat-beanie');
   await hat.click(); // buy
   await expect(hat).toHaveText('Anziehen');
   await hat.click(); // wear
   await expect(page.getByTestId('wearing-hat-beanie')).toBeVisible();
 
+  await page.getByTestId('closet-category-scarfs').click();
   const scarf = page.getByTestId('closet-action-scarf-cozy');
   await scarf.click(); // buy
   await expect(scarf).toHaveText('Anziehen');
@@ -408,6 +415,60 @@ test('closet buys and equips hat and scarf on the grown kitten', async ({ page }
 
   await page.reload();
   await expect(page.locator('.kitten-overlay-hat-beanie')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
+});
+
+test('shop categories exist and switching changes visible items', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 10;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  // Default category is room items.
+  await expect(page.getByTestId('catalog-sofa')).toBeVisible();
+  await expect(page.getByTestId('catalog-action-cookies')).not.toBeVisible();
+
+  // Switch to snacks: cookies card appears, room items disappear.
+  await page.getByTestId('catalog-category-snacks').click();
+  await expect(page.getByTestId('catalog-action-cookies')).toBeVisible();
+  await expect(page.getByTestId('catalog-sofa')).not.toBeVisible();
+
+  // Switch to outfits: outfits appear, cookies disappear.
+  await page.getByTestId('catalog-category-outfit').click();
+  await expect(page.getByTestId('catalog-sunglasses-cool')).toBeVisible();
+  await expect(page.getByTestId('catalog-action-cookies')).not.toBeVisible();
+
+  await page.getByTestId('leave-catalog').click();
+});
+
+test('closet categories exist and switching changes visible items', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 10;
+  });
+
+  await page.getByTestId('open-closet').click();
+  // Default category is sunglasses.
+  await expect(page.getByTestId('closet-action-sunglasses-cool')).toBeVisible();
+  await expect(page.getByTestId('closet-action-hat-beanie')).not.toBeVisible();
+
+  // Switch to hats.
+  await page.getByTestId('closet-category-hats').click();
+  await expect(page.getByTestId('closet-action-hat-beanie')).toBeVisible();
+  await expect(page.getByTestId('closet-action-sunglasses-cool')).not.toBeVisible();
+
+  // Switch to scarfs.
+  await page.getByTestId('closet-category-scarfs').click();
+  await expect(page.getByTestId('closet-action-scarf-cozy')).toBeVisible();
+  await expect(page.getByTestId('closet-action-hat-beanie')).not.toBeVisible();
+
+  // Buy and wear the scarf so its overlay shows after leaving.
+  await page.getByTestId('closet-action-scarf-cozy').click();
+  await page.getByTestId('closet-action-scarf-cozy').click();
+  await expect(page.getByTestId('wearing-scarf-cozy')).toBeVisible();
+
+  await page.getByTestId('leave-closet').click();
   await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
 });
 
@@ -784,6 +845,7 @@ test('cookies deplete, the jar empties and cookies can be bought in the shop', a
 
   // Buy three cookies for one coin in the shop.
   await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-category-snacks').click();
   await expect(page.getByTestId('catalog-cookies-count')).toContainText('0');
   await page.getByTestId('catalog-action-cookies').click();
   await expect(page.getByTestId('catalog-cookies-count')).toContainText('3');

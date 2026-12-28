@@ -70,6 +70,8 @@ async function main(): Promise<void> {
   let showCatalog = false;
   let showCloset = false;
   let showPrompts = false;
+  let activeCatalogCategory: 'room' | 'outfit' | 'snacks' = 'room';
+  let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
 
   function render(): void {
     const round = state.minigame;
@@ -124,6 +126,10 @@ async function main(): Promise<void> {
         roomRoot,
         state,
         config,
+        activeClosetCategory,
+        (category) => {
+          activeClosetCategory = category;
+        },
         kittenSvg,
         (id) => {
           buyItem(state, config, id);
@@ -142,6 +148,10 @@ async function main(): Promise<void> {
         roomRoot,
         state,
         config,
+        activeCatalogCategory,
+        (category) => {
+          activeCatalogCategory = category;
+        },
         (id) => {
           buyRoomItem(state, config, id);
           checkAndCelebrate();
