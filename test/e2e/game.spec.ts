@@ -1059,9 +1059,9 @@ test('equipped accessories hop with the kitten during the super-happy expression
     await kitten.evaluate((el) => getComputedStyle(el).animationName),
   ).not.toContain('super-happy-hop');
 
-  // Sample the hop: the layer moves while every accessory keeps its position
-  // in the layer's own coordinate space (undoing the hop's translate, scale
-  // and rotate), so the accessories hop with the sprite.
+  // Sample the hop: the shared layer moves while every accessory stays at a
+  // fixed layout position inside that layer, so the accessories hop with the
+  // sprite instead of drifting away from it.
   const samples = await page.evaluate(async () => {
     const wrap = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
     const layer = wrap.querySelector<HTMLElement>('.kitten-layer')!;
@@ -1070,24 +1070,10 @@ test('equipped accessories hop with the kitten during the super-happy expression
     const start = performance.now();
     while (performance.now() - start < 800) {
       await new Promise((resolve) => requestAnimationFrame(resolve));
-      const layerRect = layer.getBoundingClientRect();
-      const transform = getComputedStyle(layer).transform;
-      const matrix = new DOMMatrix(transform === 'none' ? undefined : transform);
-      const inverse = matrix.inverse();
-      const originX = layerRect.left + layerRect.width / 2 - matrix.e;
-      const originY = layerRect.top + layerRect.height / 2 - matrix.f;
+      const width = layer.clientWidth;
       out.push({
-        layerTop: layerRect.top,
-        offsets: overlays.map((el) => {
-          const box = el.getBoundingClientRect();
-          const point = inverse.transformPoint(
-            new DOMPoint(
-              box.left + box.width / 2 - originX,
-              box.top + box.height / 2 - originY,
-            ),
-          );
-          return [point.x, point.y];
-        }),
+        layerTop: layer.getBoundingClientRect().top,
+        offsets: overlays.map((el) => [el.offsetLeft / width, el.offsetTop / width]),
       });
     }
     return out;
@@ -1098,8 +1084,8 @@ test('equipped accessories hop with the kitten during the super-happy expression
   for (let i = 0; i < 4; i++) {
     const xs = samples.map((s) => s.offsets[i][0]);
     const ys = samples.map((s) => s.offsets[i][1]);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.5);
-    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.01);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.01);
   }
 
   // The hop stops when the expression reverts.
