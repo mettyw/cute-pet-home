@@ -1,0 +1,287 @@
+import type { Config, EngineState } from '../engine/types';
+import { getItemName, translate, type Language } from '../i18n';
+
+const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
+  window: { x: '70%', y: '12%', width: '18%' },
+  rug: { x: '30%', y: '82%', width: '40%' },
+};
+
+const EGG_CRACK_STAGES = 6;
+
+export function renderRoom(
+  root: HTMLElement,
+  state: EngineState,
+  config: Config,
+  kittenSvg: string,
+  snackBoxSvg: string,
+  language: Language,
+  showPrompts: boolean,
+): void {
+  root.innerHTML = '';
+
+  const room = document.createElement('div');
+  room.className = 'room';
+  room.setAttribute('role', 'img');
+  room.setAttribute('aria-label', translate(language, 'petRoom'));
+
+  for (const item of state.placedFurniture) {
+    const catalogEntry = config.catalog.find((entry) => entry.id === item);
+    const position = catalogEntry
+      ? {
+          x: `${catalogEntry.position.x}%`,
+          y: `${catalogEntry.position.y}%`,
+          width: `${catalogEntry.width ?? 30}%`,
+        }
+      : FURNITURE_POSITIONS[item];
+    if (!position) continue;
+    const el = document.createElement('img');
+    el.draggable = false;
+    el.src = `assets/items/${item}.svg`;
+    el.alt = getItemName(language, item);
+    el.className = 'furniture';
+    el.style.left = position.x;
+    el.style.top = position.y;
+    el.style.width = position.width;
+    if (catalogEntry) {
+      el.dataset.testid = `placed-${item}`;
+    }
+    room.appendChild(el);
+  }
+
+  if (state.stage === 'egg') {
+    const egg = document.createElement('img');
+    egg.draggable = false;
+    egg.src = 'assets/egg.svg';
+    egg.alt = translate(language, 'starterEgg');
+    egg.className = 'egg';
+    egg.dataset.testid = 'egg';
+    const crackStage = Math.min(
+      Math.floor((state.eggTapsDone / state.eggTapTarget) * EGG_CRACK_STAGES),
+      EGG_CRACK_STAGES,
+    );
+    if (crackStage > 0) egg.dataset.cracks = String(crackStage);
+    room.appendChild(egg);
+
+    if (state.eggTapsDone < state.eggTapTarget) {
+      const hint = document.createElement('div');
+      hint.className = 'prompt-bubble egg-hint';
+      hint.dataset.testid = 'egg-hint';
+      hint.textContent = translate(language, 'eggHint');
+      room.appendChild(hint);
+    }
+  }
+
+  if (state.stage === 'hatchling') {
+    const hatchling = document.createElement('img');
+    hatchling.draggable = false;
+    hatchling.src = 'assets/hatchling.svg';
+    hatchling.alt = translate(language, 'hatchling');
+    hatchling.className = 'hatchling';
+    hatchling.dataset.testid = 'hatchling';
+    room.appendChild(hatchling);
+
+    if (state.babyPromptDue) {
+      const bubble = document.createElement('div');
+      bubble.className = 'prompt-bubble';
+      bubble.dataset.testid = 'bottle-prompt';
+      const bottleIcon = document.createElement('img');
+      bottleIcon.draggable = false;
+      bottleIcon.src = 'assets/bottle.svg';
+      bottleIcon.alt = translate(language, 'wantsBottle');
+      bubble.appendChild(bottleIcon);
+      room.appendChild(bubble);
+    }
+
+    const bottle = document.createElement('img');
+    bottle.src = 'assets/bottle.svg';
+    bottle.alt = translate(language, 'bottle');
+    bottle.className = 'bottle';
+    bottle.dataset.testid = 'bottle';
+    bottle.draggable = true;
+    room.appendChild(bottle);
+  }
+
+  if (state.stage === 'grown') {
+    const kitten = document.createElement('div');
+    kitten.className = 'kitten-wrap';
+    kitten.dataset.testid = 'kitten';
+
+    const body = document.createElement('div');
+    body.className = 'kitten';
+    body.setAttribute('role', 'img');
+    body.setAttribute('aria-label', state.petName || translate(language, 'kitten'));
+    body.innerHTML = kittenSvg;
+    kitten.appendChild(body);
+
+    for (const outfitId of state.equippedOutfits) {
+      const overlay = document.createElement('img');
+      overlay.draggable = false;
+      overlay.src = `assets/outfits/${outfitId}.svg`;
+      overlay.alt = getItemName(language, outfitId);
+      overlay.className = `kitten-overlay kitten-overlay-${outfitId}`;
+      kitten.appendChild(overlay);
+    }
+
+    kitten.style.left = `${state.petPosition.x}%`;
+    kitten.style.top = `${state.petPosition.y}%`;
+    kitten.dataset.expression = state.petExpression;
+    kitten.dataset.facing = 'right';
+    if (state.petReactionUntil > 0) kitten.dataset.reacting = 'true';
+    if (state.petInteraction) {
+      kitten.dataset.interaction = state.petInteraction.item;
+    }
+    if (state.petDesire) {
+      const bubble = document.createElement('div');
+      bubble.className = 'prompt-bubble snack-bubble';
+      bubble.dataset.testid = 'pet-desire';
+      const icon = document.createElement('img');
+      icon.draggable = false;
+      if (state.petDesire.kind === 'snack') {
+        icon.src = 'assets/snack.svg';
+        icon.alt = translate(language, 'wantsSnack');
+      } else {
+        icon.src = `assets/items/${state.petDesire.itemId}.svg`;
+        icon.alt = getItemName(language, state.petDesire.itemId);
+      }
+      bubble.appendChild(icon);
+      kitten.appendChild(bubble);
+    }
+    if (state.petHearts) {
+      const hearts = document.createElement('div');
+      hearts.className = 'kitten-hearts';
+      hearts.dataset.testid = 'kitten-hearts';
+      for (let i = 0; i < 5; i++) {
+        const heart = document.createElement('span');
+        heart.className = `kitten-heart kitten-heart-${i + 1}`;
+        heart.textContent = '💗';
+        hearts.appendChild(heart);
+      }
+      kitten.appendChild(hearts);
+    }
+    if (state.petEating) {
+      const cookie = document.createElement('img');
+      cookie.draggable = false;
+      cookie.src = 'assets/snack.svg';
+      cookie.alt = '';
+      cookie.className = 'kitten-cookie';
+      cookie.dataset.testid = 'kitten-cookie';
+      kitten.appendChild(cookie);
+
+      for (const side of ['left', 'right']) {
+        for (let i = 0; i < 3; i++) {
+          const crumb = document.createElement('span');
+          crumb.className = `crumb crumb-${side} crumb-${i + 1}`;
+          crumb.dataset.testid = 'crumb';
+          kitten.appendChild(crumb);
+        }
+      }
+    }
+    room.appendChild(kitten);
+
+    const snackBox = document.createElement('div');
+    snackBox.className = 'snack-box';
+    snackBox.dataset.testid = 'snack-box';
+    snackBox.dataset.cookies = String(Math.min(state.cookies, 3));
+    snackBox.setAttribute('role', 'img');
+    snackBox.setAttribute('aria-label', translate(language, 'snackBox'));
+    snackBox.innerHTML = snackBoxSvg;
+    snackBox.draggable = true;
+    room.appendChild(snackBox);
+
+    if (showPrompts) {
+      const cards = document.createElement('div');
+      cards.className = 'prompt-cards';
+      for (const prompt of config.roomPrompts) {
+        const done = state.completedPrompts.includes(prompt.id);
+        const card = document.createElement('div');
+        card.className = `prompt-card${done ? ' done' : ''}`;
+        card.dataset.testid = done ? `prompt-card-${prompt.id}-done` : `prompt-card-${prompt.id}`;
+
+        const picture = document.createElement('span');
+        if (prompt.requiresOwned.length > 0) {
+          const img = document.createElement('img');
+          img.draggable = false;
+          img.src = `assets/items/${prompt.requiresOwned[0]}.svg`;
+          img.alt = getItemName(language, prompt.requiresOwned[0]);
+          picture.appendChild(img);
+        } else {
+          picture.textContent = '🎯';
+        }
+        card.appendChild(picture);
+
+        const description = document.createElement('span');
+        description.textContent = prompt.id === 'try-trampoline'
+          ? translate(language, 'promptTryTrampoline')
+          : prompt.id === 'cozy-corner'
+            ? translate(language, 'promptCozyCorner')
+            : translate(language, 'promptGeneric');
+        card.appendChild(description);
+
+        if (done) {
+          const badge = document.createElement('span');
+          badge.className = 'prompt-done-badge';
+          badge.textContent = '✓';
+          card.appendChild(badge);
+        }
+
+        cards.appendChild(card);
+      }
+      room.appendChild(cards);
+    }
+  }
+
+  // Icon-only action buttons sit in a row along the room's top edge, clear of
+  // the walkable floor and the prompt cards.
+  const actions = document.createElement('div');
+  actions.className = 'room-actions';
+
+  const minigameButton = document.createElement('button');
+  minigameButton.className = 'minigame-button';
+  minigameButton.innerHTML = '<img src="assets/icons/play.svg" alt="" />';
+  minigameButton.title = translate(language, 'play');
+  minigameButton.setAttribute('aria-label', translate(language, 'play'));
+  minigameButton.dataset.testid = 'open-minigame';
+  actions.appendChild(minigameButton);
+
+  const shopButton = document.createElement('button');
+  shopButton.className = 'minigame-button';
+  shopButton.innerHTML = '<img src="assets/icons/shop.svg" alt="" />';
+  shopButton.title = translate(language, 'shop');
+  shopButton.setAttribute('aria-label', translate(language, 'shop'));
+  shopButton.dataset.testid = 'open-catalog';
+  actions.appendChild(shopButton);
+
+  if (state.stage === 'grown') {
+    const closetButton = document.createElement('button');
+    closetButton.className = 'minigame-button';
+    closetButton.innerHTML = '<img src="assets/icons/closet.svg" alt="" />';
+    closetButton.title = translate(language, 'closet');
+    closetButton.setAttribute('aria-label', translate(language, 'closet'));
+    closetButton.dataset.testid = 'open-closet';
+    actions.appendChild(closetButton);
+  }
+
+  room.appendChild(actions);
+
+  // The todo-list button sits at the far right edge of the room, separate from
+  // the left action row.
+  const tasksButton = document.createElement('button');
+  tasksButton.className = 'minigame-button tasks-button';
+  tasksButton.innerHTML = '<img src="assets/icons/tasks.svg" alt="" />';
+  tasksButton.title = translate(language, 'tasks');
+  tasksButton.setAttribute('aria-label', translate(language, 'tasks'));
+  tasksButton.dataset.testid = 'toggle-prompts';
+  if (showPrompts) tasksButton.dataset.active = 'true';
+  const hasOpenPrompts = config.roomPrompts.some(
+    (prompt) => !state.completedPrompts.includes(prompt.id),
+  );
+  if (hasOpenPrompts && !showPrompts) {
+    const badge = document.createElement('span');
+    badge.className = 'tasks-badge';
+    badge.dataset.testid = 'tasks-badge';
+    tasksButton.appendChild(badge);
+  }
+  room.appendChild(tasksButton);
+
+  root.appendChild(room);
+}

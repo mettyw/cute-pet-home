@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A fresh visit shows the Room with starter furniture and the Starter Egg, without any account or setup
-- [ ] The layout works portrait-first on a phone and wider on desktop, touch and mouse
-- [ ] The developer JSON config loads at startup and supplies the values the shell uses (starting coins, starter furniture, egg presence)
-- [ ] Progress auto-saves to browser local storage and is restored after reload
-- [ ] The core state engine exists as a headless module and the shell renders from it (engine tests cover save/restore round-trip and config-driven values)
-- [ ] No analytics, network calls, or personal data collection
+- [x] A fresh visit shows the Room with starter furniture and the Starter Egg, without any account or setup
+- [x] The layout works portrait-first on a phone and wider on desktop, touch and mouse
+- [x] The developer JSON config loads at startup and supplies the values the shell uses (starting coins, starter furniture, egg presence)
+- [x] Progress auto-saves to browser local storage and is restored after reload
+- [x] The core state engine exists as a headless module and the shell renders from it (engine tests cover save/restore round-trip and config-driven values)
+- [x] No analytics, network calls, or personal data collection

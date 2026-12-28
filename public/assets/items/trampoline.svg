@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 70">
+  <defs>
+    <radialGradient id="mat" cx="0.5" cy="0.4" r="0.75">
+      <stop offset="0" stop-color="#d6f0ff"/>
+      <stop offset="0.6" stop-color="#a8dcff"/>
+      <stop offset="1" stop-color="#7fc8f5"/>
+    </radialGradient>
+    <linearGradient id="leg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fc8f5"/>
+      <stop offset="1" stop-color="#4a9ad6"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="60" cy="64" rx="46" ry="5" fill="#5aa9e6" opacity="0.25"/>
+  <ellipse cx="60" cy="30" rx="52" ry="16" fill="url(#mat)" stroke="#5aa9e6" stroke-width="5"/>
+  <ellipse cx="60" cy="27" rx="38" ry="9" fill="#eaf7ff" opacity="0.85"/>
+  <ellipse cx="60" cy="27" rx="26" ry="6" fill="none" stroke="#fff" stroke-width="2" opacity="0.7"/>
+  <path d="M14 30 q8 -4 16 0 M90 30 q8 -4 16 0" stroke="#fff" stroke-width="2" fill="none" opacity="0.7" stroke-linecap="round"/>
+  <line x1="16" y1="36" x2="10" y2="62" stroke="url(#leg)" stroke-width="6" stroke-linecap="round"/>
+  <line x1="104" y1="36" x2="110" y2="62" stroke="url(#leg)" stroke-width="6" stroke-linecap="round"/>
+  <line x1="60" y1="44" x2="60" y2="64" stroke="url(#leg)" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="10" cy="62" r="4.5" fill="#ffd93d" stroke="#f0b429" stroke-width="1.5"/>
+  <circle cx="10" cy="62" r="2" fill="#fff" opacity="0.8"/>
+  <circle cx="110" cy="62" r="4.5" fill="#ffd93d" stroke="#f0b429" stroke-width="1.5"/>
+  <circle cx="110" cy="62" r="2" fill="#fff" opacity="0.8"/>
+  <circle cx="60" cy="64" r="4.5" fill="#ffd93d" stroke="#f0b429" stroke-width="1.5"/>
+  <circle cx="60" cy="64" r="2" fill="#fff" opacity="0.8"/>
+  <path d="M60 20 l1.6 3.6 3.6 1.6 -3.6 1.6 -1.6 3.6 -1.6 -3.6 -3.6 -1.6 3.6 -1.6 Z" fill="#fff" opacity="0.9"/>
+  <path d="M30 22 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d" opacity="0.9"/>
+  <path d="M90 22 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d" opacity="0.9"/>
+</svg>

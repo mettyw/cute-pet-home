@@ -4,10 +4,10 @@
 
 **Blocked by:** 08 (Kitten–item interactions) — prompts suggest interactions that must exist first.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A few optional prompts suggest trying or owning items/sets, shown as friendly pictures
-- [ ] Completing a prompt's condition shows a small celebration or completion mark
-- [ ] Prompts award no coins and confer no gameplay advantage
-- [ ] Prompts never expire, never repeat-nag, and can be ignored without consequence
-- [ ] Engine tests verify: prompt completion detection, celebration-only reward, and that prompt definitions come from the config
+- [x] A few optional prompts suggest trying or owning items/sets, shown as friendly pictures
+- [x] Completing a prompt's condition shows a small celebration or completion mark
+- [x] Prompts award no coins and confer no gameplay advantage
+- [x] Prompts never expire, never repeat-nag, and can be ignored without consequence
+- [x] Engine tests verify: prompt completion detection, celebration-only reward, and that prompt definitions come from the config

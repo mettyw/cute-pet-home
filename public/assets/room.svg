@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde8f0"/>
+      <stop offset="1" stop-color="#f9d7e4"/>
+    </linearGradient>
+    <pattern id="dots" width="46" height="46" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="3.5" fill="#fff" opacity="0.28"/>
+      <circle cx="34" cy="30" r="2.5" fill="#f3c3d3" opacity="0.3"/>
+      <path d="M23 20 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6 Z" fill="#fff" opacity="0.22"/>
+    </pattern>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7c8d8"/>
+      <stop offset="1" stop-color="#f2b6cc"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="600" fill="url(#wall)"/>
+  <rect width="400" height="600" fill="url(#dots)"/>
+  <rect x="0" y="340" width="400" height="34" fill="#f6e3ea"/>
+  <rect x="0" y="340" width="400" height="34" fill="none" stroke="#e9cdd8" stroke-width="2"/>
+  <line x1="0" y1="357" x2="400" y2="357" stroke="#e9cdd8" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <rect x="0" y="374" width="400" height="226" fill="url(#floor)"/>
+  <path d="M0 374 Q100 364 200 374 T400 374 L400 388 L0 388 Z" fill="#e3b3c6"/>
+  <path d="M40 410 L120 410 M200 398 L290 398 M120 440 L230 440 M300 420 L370 420 M60 470 L180 470 M250 460 L340 460 M150 500 L260 500 M80 540 L200 540 M240 570 L360 570" stroke="#d9a9bb" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+</svg>

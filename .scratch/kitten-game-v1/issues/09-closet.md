@@ -4,11 +4,11 @@
 
 **Blocked by:** 04 (Grown kitten in the room), 07 (Catalog and Room Items) — shares the catalog/purchase pattern and requires the grown kitten.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The Closet opens from the Room and shows a large close-up of the kitten
-- [ ] Sunglasses and shoes are purchasable with Coins at configured prices
-- [ ] Owned outfits can be equipped, changed, and removed freely at no cost
-- [ ] Equipped cosmetics are visible on the kitten in the Room
-- [ ] Owned and equipped cosmetics persist across reloads
-- [ ] Engine tests verify: purchase, equip/unequip at no cost, and persistence of the equipped set
+- [x] The Closet opens from the Room and shows a large close-up of the kitten
+- [x] Sunglasses and shoes are purchasable with Coins at configured prices
+- [x] Owned outfits can be equipped, changed, and removed freely at no cost
+- [x] Equipped cosmetics are visible on the kitten in the Room
+- [x] Owned and equipped cosmetics persist across reloads
+- [x] Engine tests verify: purchase, equip/unequip at no cost, and persistence of the equipped set

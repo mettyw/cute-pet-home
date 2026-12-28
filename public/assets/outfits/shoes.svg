@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 24">
+  <defs>
+    <linearGradient id="shoe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb3c6"/>
+      <stop offset="0.6" stop-color="#ff8fa8"/>
+      <stop offset="1" stop-color="#f06e93"/>
+    </linearGradient>
+  </defs>
+  <path d="M4 6 Q4 3 8 3 L20 3 Q24 3 24 7 L24 15 Q24 20 19 20 L9 20 Q4 20 4 15 Z" fill="url(#shoe)" stroke="#e0526f" stroke-width="2"/>
+  <path d="M4 6 Q4 3 8 3 L20 3 Q24 3 24 7 L24 15 Q24 20 19 20 L9 20 Q4 20 4 15 Z" fill="none" stroke="#e0526f" stroke-width="2"/>
+  <rect x="4" y="15" width="20" height="5" rx="2.5" fill="#fff"/>
+  <path d="M6 10 L22 10" stroke="#e0526f" stroke-width="2.5"/>
+  <circle cx="14" cy="10" r="2.6" fill="#ffd93d" stroke="#f0b429" stroke-width="1"/>
+  <path d="M8 6 Q12 4.5 16 6" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.7" stroke-linecap="round"/>
+  <path d="M36 6 Q36 3 40 3 L52 3 Q56 3 56 7 L56 15 Q56 20 51 20 L41 20 Q36 20 36 15 Z" fill="url(#shoe)" stroke="#e0526f" stroke-width="2"/>
+  <path d="M36 6 Q36 3 40 3 L52 3 Q56 3 56 7 L56 15 Q56 20 51 20 L41 20 Q36 20 36 15 Z" fill="none" stroke="#e0526f" stroke-width="2"/>
+  <rect x="36" y="15" width="20" height="5" rx="2.5" fill="#fff"/>
+  <path d="M38 10 L54 10" stroke="#e0526f" stroke-width="2.5"/>
+  <circle cx="46" cy="10" r="2.6" fill="#ffd93d" stroke="#f0b429" stroke-width="1"/>
+  <path d="M40 6 Q44 4.5 48 6" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.7" stroke-linecap="round"/>
+  <path d="M30 4 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d"/>
+</svg>

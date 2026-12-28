@@ -1,0 +1,1345 @@
+* {
+  box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family: system-ui, sans-serif;
+  background: #ffe9f0;
+}
+
+img {
+  -webkit-user-drag: none;
+  user-drag: none;
+  pointer-events: auto;
+}
+
+input,
+select,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+#hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+#hud .coins {
+  justify-self: start;
+}
+
+#hud .pet-name,
+#hud .name-button {
+  justify-self: center;
+}
+
+#hud .language-selector {
+  justify-self: end;
+}
+
+.coins {
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(107, 58, 78, 0.25);
+}
+
+#debug:empty {
+  display: none;
+}
+
+.debug-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #2b2b2b;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.debug-menu h3 {
+  margin: 0;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.debug-menu button {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+  color: #fff;
+  background: #444;
+  border: 1px solid #666;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+#room {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 1rem 1rem 0 0;
+  margin: 0 0.5rem;
+}
+
+.room {
+  position: absolute;
+  inset: 0;
+  background: url('/assets/room.svg') no-repeat center / cover;
+}
+
+.furniture {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.egg {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 37.5%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+  animation: egg-tease 4.2s ease-in-out infinite;
+}
+
+.egg:active {
+  transform: translate(-50%, -50%) scale(0.96);
+}
+
+/* A lively shake plays on every touch. */
+.egg.egg-tapped {
+  animation: egg-shake 0.45s ease;
+}
+
+@keyframes egg-tease {
+  0%,
+  82%,
+  100% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
+  86% {
+    transform: translate(-50%, -50%) rotate(3deg) scale(1.02);
+  }
+  90% {
+    transform: translate(-50%, -50%) rotate(-3deg) scale(1.02);
+  }
+  94% {
+    transform: translate(-50%, -50%) rotate(2deg) scale(1.01);
+  }
+}
+
+@keyframes egg-shake {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
+  15% {
+    transform: translate(-50%, -50%) rotate(-9deg) scale(1.08);
+  }
+  30% {
+    transform: translate(-50%, -50%) rotate(9deg) scale(1.08);
+  }
+  45% {
+    transform: translate(-50%, -50%) rotate(-7deg) scale(1.06);
+  }
+  60% {
+    transform: translate(-50%, -50%) rotate(7deg) scale(1.06);
+  }
+  75% {
+    transform: translate(-50%, -50%) rotate(-4deg) scale(1.03);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+  }
+}
+
+.egg[data-cracks='1'] .cracks-1,
+.egg[data-cracks='2'] .cracks-2,
+.egg[data-cracks='3'] .cracks-3,
+.egg[data-cracks='4'] .cracks-4,
+.egg[data-cracks='5'] .cracks-5,
+.egg[data-cracks='6'] .cracks-6 {
+  display: block;
+}
+
+.egg .cracks {
+  display: none;
+}
+
+.hatchling {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 40%;
+  transform: translate(-50%, -50%);
+}
+
+.bottle {
+  position: absolute;
+  left: 8%;
+  bottom: 6%;
+  width: 11.25%;
+  cursor: grab;
+  -webkit-user-drag: element;
+  user-drag: element;
+}
+
+.snack-box {
+  position: absolute;
+  left: 4%;
+  bottom: 4%;
+  width: 16.25%;
+  cursor: grab;
+  -webkit-user-drag: element;
+  user-drag: element;
+}
+
+.snack-box svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+/* The jar shows 0, 1, 2 or 3 cookies depending on how many are left. */
+.snack-box[data-cookies='0'] .jar-cookies {
+  display: none;
+}
+
+.snack-box[data-cookies='1'] .jar-cookies circle:nth-child(n + 5) {
+  display: none;
+}
+
+.snack-box[data-cookies='2'] .jar-cookies circle:nth-child(n + 9) {
+  display: none;
+}
+
+.snack-bubble {
+  left: 78%;
+  top: -18%;
+  padding: 0.25rem;
+}
+
+.snack-bubble img {
+  width: 1.8rem;
+  height: auto;
+  display: block;
+}
+
+.kitten-hearts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.kitten-heart {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  font-size: 1.1rem;
+  opacity: 0;
+  animation: heart-float 1.5s ease-out infinite;
+}
+
+.kitten-heart-1 { --dx: -2.2rem; --dy: -1.6rem; animation-delay: 0s; }
+.kitten-heart-2 { --dx: 2.2rem; --dy: -1.8rem; animation-delay: 0.3s; }
+.kitten-heart-3 { --dx: -1.2rem; --dy: -2.6rem; animation-delay: 0.6s; }
+.kitten-heart-4 { --dx: 1.4rem; --dy: -2.4rem; animation-delay: 0.9s; }
+.kitten-heart-5 { --dx: 0rem; --dy: -3rem; animation-delay: 1.2s; }
+
+@keyframes heart-float {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.5), calc(-50% + var(--dy) * 0.5)) scale(1.1);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.85), calc(-50% + var(--dy) * 0.85)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.8);
+  }
+}
+
+.kitten-cookie {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 32.5%;
+  transform: translate(-50%, -50%);
+  animation: cookie-munch 0.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes cookie-munch {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(0.86);
+  }
+}
+
+.crumb {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: #d99a5b;
+  pointer-events: none;
+  opacity: 0;
+  animation: crumb-fall 0.9s ease-in infinite;
+}
+
+.crumb-left {
+  animation-name: crumb-fall-left;
+}
+
+.crumb-right {
+  animation-name: crumb-fall-right;
+}
+
+.crumb-2 {
+  animation-delay: 0.3s;
+  background: #c9955a;
+}
+
+.crumb-3 {
+  animation-delay: 0.6s;
+  background: #e8b988;
+}
+
+@keyframes crumb-fall-left {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-160%, 120%) scale(1);
+  }
+}
+
+@keyframes crumb-fall-right {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(60%, 120%) scale(1);
+  }
+}
+
+.prompt-bubble {
+  position: absolute;
+  left: 62%;
+  top: 30%;
+  padding: 0.4rem;
+  background: #fff;
+  border: 3px solid #ffb3c6;
+  border-radius: 1rem;
+  animation: bubble-bounce 1s ease-in-out infinite;
+  box-shadow: 0 3px 8px rgba(107, 58, 78, 0.18);
+}
+
+.prompt-bubble img {
+  width: 2.2rem;
+  height: auto;
+  display: block;
+}
+
+.egg-hint {
+  left: 62%;
+  top: 26%;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #6b3a4e;
+  white-space: nowrap;
+}
+
+.egg-hint::after {
+  content: '';
+  position: absolute;
+  left: -0.55rem;
+  top: 50%;
+  width: 0.8rem;
+  height: 0.8rem;
+  background: #fff;
+  border-left: 3px solid #ffb3c6;
+  border-bottom: 3px solid #ffb3c6;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+@keyframes bubble-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.kitten {
+  width: 100%;
+}
+
+.kitten svg,
+.closet-kitten svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.kitten svg .tail,
+.closet-kitten svg .tail {
+  transform-origin: 86px 98px;
+  animation: tail-sway 3.2s ease-in-out infinite;
+}
+
+.kitten svg .ear-l,
+.closet-kitten svg .ear-l {
+  transform-origin: 32px 30px;
+  animation: ear-twitch 5.2s ease-in-out infinite;
+}
+
+.kitten svg .ear-r,
+.closet-kitten svg .ear-r {
+  transform-origin: 88px 30px;
+  animation: ear-twitch 5.2s ease-in-out 0.4s infinite;
+}
+
+.kitten svg .eye,
+.closet-kitten svg .eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eye-blink 4.4s infinite;
+}
+
+@keyframes ear-twitch {
+  0%,
+  90%,
+  100% {
+    transform: rotate(0deg);
+  }
+  93% {
+    transform: rotate(-7deg);
+  }
+  96% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes eye-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+/* Facial expressions: only the group matching the pet's expression shows. */
+.kitten svg .face,
+.closet-kitten svg .face {
+  display: none;
+}
+
+[data-expression='neutral'] svg .face-neutral,
+[data-expression='happy'] svg .face-happy,
+[data-expression='very-happy'] svg .face-very-happy,
+[data-expression='super-happy'] svg .face-super-happy {
+  display: inline;
+}
+
+@keyframes tail-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes happy-hop {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  50% {
+    transform: translate(-50%, -60%);
+  }
+}
+
+@keyframes trampoline-bounce {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateY(0);
+  }
+  50% {
+    transform: translate(-50%, -50%) translateY(-40%);
+  }
+}
+
+@keyframes sofa-nap {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  25% {
+    transform: translate(-50%, -52%) scale(1.08, 0.92) rotate(-3deg);
+  }
+  50% {
+    transform: translate(-50%, -54%) scale(1.12, 0.88) rotate(0deg);
+  }
+  75% {
+    transform: translate(-50%, -52%) scale(1.08, 0.92) rotate(3deg);
+  }
+}
+
+.pet-name {
+  padding: 0.3rem 0.9rem;
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: inherit;
+  color: #6b3a4e;
+  background: #fff;
+  border: 3px solid #ffb3c6;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18);
+}
+
+.name-button {
+  padding: 0.4rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: inherit;
+  color: #6b3a4e;
+  background: #fff;
+  border: 3px solid #ffb3c6;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18);
+}
+
+/* Icon-only action buttons sit in a row along the room's top edge so the
+   lower area stays free for the pet and drag-and-drop play. */
+.room-actions {
+  position: absolute;
+  left: 4%;
+  top: 4%;
+  display: flex;
+  gap: 0.4rem;
+  z-index: 6;
+}
+
+.minigame-button {
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  line-height: 1;
+  color: #6b3a4e;
+  background: #fff5f7;
+  border: 3px solid #ff8fab;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #ffb3c6, 0 6px 12px rgba(107, 58, 78, 0.2);
+  transition: transform 0.1s ease;
+}
+
+.minigame-button[data-active='true'] {
+  background: #ffe4ec;
+  border-color: #ff6b8a;
+}
+
+.minigame-button {
+  position: relative;
+}
+
+.tasks-button {
+  position: absolute;
+  right: 4%;
+  top: 4%;
+  z-index: 6;
+}
+
+.tasks-badge {
+  position: absolute;
+  top: -0.15rem;
+  right: -0.15rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #ff5c8a;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px rgba(255, 92, 138, 0.35);
+  animation: tasks-badge-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes tasks-badge-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 2px rgba(255, 92, 138, 0.35);
+  }
+  50% {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 5px rgba(255, 92, 138, 0.15);
+  }
+}
+
+.minigame-button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #ffb3c6, 0 2px 4px rgba(107, 58, 78, 0.2);
+}
+
+.minigame-button img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.minigame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: #fff5f7;
+}
+
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  width: min(100%, 28rem);
+}
+
+.memory-card {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 3px solid #ffb3c6;
+  border-radius: 0.75rem;
+  background: #ffd6e0;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.memory-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  visibility: hidden;
+}
+
+.memory-card[data-face='up'] img {
+  visibility: visible;
+}
+
+.memory-card[data-state='matched'] {
+  border-color: #b9e3c4;
+  background: #e6f7ec;
+}
+
+.memory-card[data-state='wrong'] {
+  border-color: #ffb36b;
+}
+
+.cannon-scene {
+  position: relative;
+  width: min(100%, 28rem);
+  aspect-ratio: 1;
+  border: 3px solid #ffb3c6;
+  border-radius: 0.75rem;
+  background: linear-gradient(#e8f4ff, #fff5f7);
+  overflow: hidden;
+}
+
+.cannon-trajectory {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.cannon-preview {
+  fill: none;
+  stroke: #ff8fab;
+  stroke-width: 0.8;
+  stroke-dasharray: 2 2;
+}
+
+.cannon-shot {
+  fill: none;
+  stroke: #6b3a4e;
+  stroke-width: 0.8;
+}
+
+.cannon-ball {
+  fill: #ff8fab;
+}
+
+.cannon-target {
+  position: absolute;
+  width: 12%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 30%, #ff5c8a 30% 60%, #fff 60% 75%, #ff5c8a 75%);
+  border: 2px solid #ff5c8a;
+}
+
+.cannon {
+  position: absolute;
+  width: 12%;
+  height: 6%;
+  transform-origin: 0% 50%;
+  background: #6b3a4e;
+  border-radius: 0 999px 999px 0;
+}
+
+.cannon-controls {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.cannon-controls label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-weight: 700;
+  color: #6b3a4e;
+}
+
+.cannon-fire {
+  padding: 0.6rem 1.2rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  background: #ff5c8a;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.cannon-fire:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 1rem;
+  width: min(100%, 30rem);
+}
+
+.catalog-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.8rem;
+  background: #fff;
+  border: 3px solid #ffb3c6;
+  border-radius: 1rem;
+}
+
+.catalog-card img {
+  width: 5rem;
+  height: auto;
+}
+
+.catalog-price {
+  font-weight: 700;
+  color: #6b3a4e;
+}
+
+.catalog-count {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #6b3a4e;
+}
+
+.catalog-card button {
+  padding: 0.35rem 1rem;
+  font-weight: 700;
+  color: #6b3a4e;
+  background: #ffd6e0;
+  border: 2px solid #ff8fab;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.catalog-card button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.closet-stage {
+  position: relative;
+  width: min(70vw, 18rem);
+  aspect-ratio: 6 / 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 4px solid #ffb3c6;
+  border-radius: 1.5rem;
+}
+
+.closet-kitten {
+  width: 80%;
+}
+
+.closet-overlay {
+  position: absolute;
+  pointer-events: none;
+}
+
+.closet-overlay-sunglasses-cool {
+  width: 32%;
+  top: 36.5%;
+  left: 34.5%;
+}
+
+.closet-overlay-sunglasses-cute {
+  width: 38%;
+  top: 35%;
+  left: 31.5%;
+}
+
+.closet-overlay-shoes {
+  width: 33%;
+  bottom: 0.5%;
+  left: 33.5%;
+}
+
+.kitten-wrap {
+  position: absolute;
+  width: 27.5%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  touch-action: none;
+  transition: left 0.2s linear, top 0.2s linear;
+}
+
+.kitten-wrap .kitten {
+  display: block;
+  width: 100%;
+}
+
+.kitten-overlay {
+  position: absolute;
+  pointer-events: none;
+}
+
+.kitten-overlay-sunglasses-cool {
+  width: 38%;
+  top: 35%;
+  left: 31%;
+}
+
+.kitten-overlay-sunglasses-cute {
+  width: 45%;
+  top: 33.5%;
+  left: 27.5%;
+}
+
+.kitten-overlay-shoes {
+  width: 40%;
+  bottom: -1%;
+  left: 30%;
+}
+
+.kitten-wrap[data-reacting='true'] {
+  animation: happy-hop 0.4s ease-in-out 3;
+}
+
+.kitten-wrap[data-walking='true'] .kitten {
+  animation: walk-bob 0.5s ease-in-out infinite;
+}
+
+.kitten-wrap[data-walking='true'] .kitten svg .paw-l {
+  animation: paw-step 0.5s ease-in-out infinite;
+}
+
+.kitten-wrap[data-walking='true'] .kitten svg .paw-r {
+  animation: paw-step 0.5s ease-in-out 0.25s infinite;
+}
+
+.kitten-wrap[data-walking='true'] .kitten svg .tail {
+  animation: tail-wag 0.5s ease-in-out infinite;
+}
+
+.kitten-wrap[data-facing='left'] .kitten {
+  transform: scaleX(-1);
+}
+
+@keyframes walk-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-4%) rotate(2deg);
+  }
+}
+
+@keyframes paw-step {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes tail-wag {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+.kitten-wrap[data-interaction='trampoline'] {
+  animation: trampoline-bounce 0.6s ease-in-out infinite;
+}
+
+.kitten-wrap[data-interaction='sofa'] {
+  animation: sofa-nap 1.6s ease-in-out infinite;
+}
+
+.kitten-wrap[data-interaction='sofa']::after {
+  content: '💤';
+  position: absolute;
+  left: 78%;
+  top: -18%;
+  font-size: 1.4rem;
+  animation: nap-zzz 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes nap-zzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(0.4rem, -0.6rem) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(1rem, -1.6rem) scale(1.2);
+  }
+}
+
+/* Super-happy mood: a joyful hop on the inner SVG (so the wrapper's
+   hop/bounce/nap and the facing flip keep working), a fast tail wag,
+   twinkling sparkles and pulsing rosy cheeks. The hop is skipped while
+   napping on the sofa or bouncing on the trampoline, which already move
+   the whole wrapper. */
+.kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']) .kitten svg {
+  animation: super-happy-hop 0.7s ease-in-out infinite;
+}
+
+.kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']) .kitten svg .tail {
+  animation: super-tail-wag 0.45s ease-in-out infinite;
+}
+
+.kitten-wrap[data-expression='super-happy'] .kitten svg .ear-l,
+.kitten-wrap[data-expression='super-happy'] .kitten svg .ear-r {
+  animation-duration: 1.6s;
+}
+
+.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: super-sparkle 0.9s ease-in-out infinite;
+}
+
+.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle-2 { animation-delay: 0.15s; }
+.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle-3 { animation-delay: 0.3s; }
+.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle-4 { animation-delay: 0.45s; }
+.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .sparkle-5 { animation-delay: 0.6s; }
+
+.kitten-wrap[data-expression='super-happy'] .kitten svg .face-super-happy .blush {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: super-blush 1.2s ease-in-out infinite;
+}
+
+@keyframes super-happy-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-2%) scale(1.03, 0.97) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-7%) scale(0.98, 1.04) rotate(2deg);
+  }
+  75% {
+    transform: translateY(-2%) scale(1.02, 0.98) rotate(-1deg);
+  }
+}
+
+@keyframes super-tail-wag {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(20deg);
+  }
+}
+
+@keyframes super-sparkle {
+  0%,
+  100% {
+    transform: scale(0.65) rotate(0deg);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.3) rotate(18deg);
+    opacity: 1;
+  }
+}
+
+@keyframes super-blush {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+.room-prompt {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  padding: 0.4rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #6b3a4e;
+  background: #fff;
+  border: 3px solid #ffd93d;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.prompt-done {
+  position: absolute;
+  right: 6%;
+  top: 6%;
+  font-size: 1.4rem;
+}
+
+/* Prompt cards stack along the room's upper-right edge, below the window,
+   clear of the walkable floor area. */
+.prompt-cards {
+  position: absolute;
+  right: 1%;
+  top: 26%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.prompt-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+  border: 3px solid #ffb3c6;
+  border-radius: 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #6b3a4e;
+  /* Keep cards compact so they never reach the left button stack on phones. */
+  max-width: 14rem;
+  white-space: normal;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #ffb3c6, 0 4px 10px rgba(107, 58, 78, 0.16);
+}
+
+.prompt-card img {
+  width: 2.5rem;
+  height: auto;
+  display: block;
+}
+
+.prompt-card.done {
+  opacity: 0.55;
+  border-color: #b9e3c4;
+}
+
+.prompt-done-badge {
+  font-size: 1.2rem;
+}
+
+.language-selector {
+  padding: 0.35rem 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #6b3a4e;
+  background: #fff;
+  border: 2px solid #ffb3c6;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18);
+}
+
+.language-selector select {
+  font: inherit;
+  color: #6b3a4e;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.minigame-reward {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  width: 10rem;
+  height: 10rem;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 11;
+}
+
+.reward-coin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 4rem;
+  transform: translate(-50%, -50%);
+  animation: reward-coin-pop 1.5s ease forwards;
+}
+
+@keyframes reward-coin-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.3) rotate(-20deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25) rotate(8deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -60%) scale(1) rotate(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -110%) scale(0.9) rotate(0deg);
+  }
+}
+
+.reward-sparkle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 1.4rem;
+  opacity: 0;
+  animation: reward-sparkle-burst 1.2s ease-out forwards;
+}
+
+.reward-sparkle-1 { --dx: -5rem; --dy: -3.5rem; animation-delay: 0.05s; }
+.reward-sparkle-2 { --dx: 5rem; --dy: -3.5rem; animation-delay: 0.1s; }
+.reward-sparkle-3 { --dx: -6rem; --dy: 0.5rem; animation-delay: 0.15s; }
+.reward-sparkle-4 { --dx: 6rem; --dy: 0.5rem; animation-delay: 0.2s; }
+.reward-sparkle-5 { --dx: -3.5rem; --dy: 3.5rem; animation-delay: 0.25s; }
+.reward-sparkle-6 { --dx: 3.5rem; --dy: 3.5rem; animation-delay: 0.3s; }
+.reward-sparkle-7 { --dx: 0rem; --dy: -5rem; animation-delay: 0.35s; }
+.reward-sparkle-8 { --dx: 0rem; --dy: 4.5rem; animation-delay: 0.4s; }
+
+@keyframes reward-sparkle-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.6), calc(-50% + var(--dy) * 0.6)) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.8);
+  }
+}
+
+.reward-confetti {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.8rem;
+  border-radius: 0.2rem;
+  opacity: 0;
+  animation: reward-confetti-fall 1.4s ease-in forwards;
+}
+
+.reward-confetti-1 { --dx: -4rem; background: #ff8fab; animation-delay: 0.1s; }
+.reward-confetti-2 { --dx: 4rem; background: #ffd93d; animation-delay: 0.15s; }
+.reward-confetti-3 { --dx: -2.5rem; background: #a8dcff; animation-delay: 0.2s; }
+.reward-confetti-4 { --dx: 2.5rem; background: #b9a3ee; animation-delay: 0.25s; }
+.reward-confetti-5 { --dx: -5.5rem; background: #ffb3c6; animation-delay: 0.3s; }
+.reward-confetti-6 { --dx: 5.5rem; background: #8fce8f; animation-delay: 0.35s; }
+
+@keyframes reward-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), 6rem) rotate(320deg);
+  }
+}
+
+.celebration {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  font-size: 4rem;
+  animation: celebration-pop 2s ease forwards;
+  pointer-events: none;
+  z-index: 10;
+}
+
+@keyframes celebration-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.5);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -80%) scale(1);
+  }
+}
+
+.leave-button {
+  padding: 0.5rem 1.2rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #6b3a4e;
+  background: #fff;
+  border: 3px solid #ffb3c6;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+@media (min-width: 720px) {
+  #room {
+    margin: 0 1rem;
+  }
+
+  .minigame-button {
+    width: 4.08rem;
+    height: 4.08rem;
+    padding: 0.36rem;
+  }
+
+  .kitten-wrap {
+    width: 22%;
+  }
+
+  .egg {
+    width: 30%;
+  }
+
+  .hatchling {
+    width: 32%;
+  }
+
+  .bottle {
+    width: 9%;
+  }
+
+  .snack-box {
+    width: 13%;
+  }
+
+  .kitten-cookie {
+    width: 26%;
+  }
+}
