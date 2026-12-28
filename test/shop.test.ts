@@ -46,6 +46,8 @@ const config: Config = {
     { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
     { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
     { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
+    { id: 'hat-beanie', kind: 'outfit', price: 3, position: { x: 0, y: 0 }, interaction: null },
+    { id: 'scarf-cozy', kind: 'outfit', price: 2, position: { x: 0, y: 0 }, interaction: null },
   ],
   roomPrompts: [],
 };
@@ -183,6 +185,37 @@ describe('outfits', () => {
     equipOutfit(state, 'sunglasses');
     const restored = createEngine(config, toSave(state));
     expect(restored.equippedOutfits).toEqual(['sunglasses']);
+  });
+
+  it('buys and equips the hat and scarf together', () => {
+    const state = stateWithCoins(6);
+    expect(buyItem(state, config, 'hat-beanie')).toBe(true);
+    expect(buyItem(state, config, 'scarf-cozy')).toBe(true);
+    expect(state.coins).toBe(1);
+    expect(state.ownedItems).toEqual(['hat-beanie', 'scarf-cozy']);
+
+    equipOutfit(state, 'hat-beanie');
+    equipOutfit(state, 'scarf-cozy');
+    expect(state.equippedOutfits).toEqual(['hat-beanie', 'scarf-cozy']);
+
+    // Taking off works like sunglasses/shoes.
+    expect(equipOutfit(state, 'hat-beanie')).toBe(true);
+    expect(state.equippedOutfits).toEqual(['scarf-cozy']);
+  });
+
+  it('rejects buying the hat and scarf with insufficient coins', () => {
+    const state = stateWithCoins(2);
+    expect(buyItem(state, config, 'hat-beanie')).toBe(false);
+    expect(buyItem(state, config, 'scarf-cozy')).toBe(true);
+    expect(state.coins).toBe(0);
+    expect(buyItem(state, config, 'hat-beanie')).toBe(false);
+  });
+
+  it('cannot equip an unowned hat or scarf', () => {
+    const state = stateWithCoins(10);
+    expect(equipOutfit(state, 'hat-beanie')).toBe(false);
+    expect(equipOutfit(state, 'scarf-cozy')).toBe(false);
+    expect(state.equippedOutfits).toEqual([]);
   });
 });
 

@@ -887,6 +887,18 @@ textarea {
   left: 33.5%;
 }
 
+.closet-overlay-hat-beanie {
+  width: 38%;
+  top: 10%;
+  left: 31%;
+}
+
+.closet-overlay-scarf-cozy {
+  width: 40%;
+  top: 62%;
+  left: 30%;
+}
+
 .kitten-wrap {
   position: absolute;
   width: 27.5%;
@@ -922,6 +934,18 @@ textarea {
   width: 40%;
   bottom: -1%;
   left: 30%;
+}
+
+.kitten-overlay-hat-beanie {
+  width: 42%;
+  top: 6%;
+  left: 29%;
+}
+
+.kitten-overlay-scarf-cozy {
+  width: 45%;
+  top: 64%;
+  left: 27.5%;
 }
 
 .kitten-wrap[data-reacting='true'] {
