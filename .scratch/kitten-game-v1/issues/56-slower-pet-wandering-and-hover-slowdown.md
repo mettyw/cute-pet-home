@@ -1,4 +1,4 @@
-# 52: Slow pet wandering by 15% and slow another 25% while the pointer is over a pet
+# 56: Slow pet wandering by 15% and slow another 25% while the pointer is over a pet
 
 **What to build:** Pets wander 15% slower than the current configured speed (8 room-%/s → 6.8), and while the mouse pointer or a finger is over a Pet, that Pet moves another 25% slower (factor 0.75) so it is easier to catch. Update the living specs accordingly.
 
