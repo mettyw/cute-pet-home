@@ -1535,6 +1535,57 @@ test('the kitten walks with a walk cycle and faces its direction of travel', asy
   await expect(kitten).toHaveAttribute('data-facing', /left|right/);
 });
 
+test('pets wander 25% slower while the mouse is over them', async ({ page }) => {
+  await page.addInitScript(() => {
+    // A fixed wander target far to the left so the pet walks at full speed
+    // across the sample window without picking a new target.
+    Math.random = () => 0;
+  });
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pet.wanderSpeed = 8;
+  config.pet.pointerOverSpeedFactor = 0.75;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    startingPet(save).position = { x: 55, y: 82 };
+  });
+
+  const pet = page.getByTestId('pet');
+  await expect(pet).toBeVisible();
+  await expect(pet).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
+
+  // Room-% per second along the pet's leftward walk.
+  const measureSpeed = () =>
+    pet.evaluate(async (el) => {
+      const startLeft = parseFloat((el as HTMLElement).style.left);
+      const start = performance.now();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const endLeft = parseFloat((el as HTMLElement).style.left);
+      const end = performance.now();
+      return ((startLeft - endLeft) / (end - start)) * 1000;
+    });
+
+  await page.mouse.move(5, 5);
+  const freeSpeed = await measureSpeed();
+
+  const box = (await pet.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const hoveredSpeed = await measureSpeed();
+
+  await page.mouse.move(5, 5);
+  const freeAgainSpeed = await measureSpeed();
+
+  expect(freeSpeed).toBeGreaterThan(7);
+  expect(freeSpeed).toBeLessThan(9);
+  expect(hoveredSpeed / freeSpeed).toBeGreaterThan(0.65);
+  expect(hoveredSpeed / freeSpeed).toBeLessThan(0.85);
+  expect(freeAgainSpeed / freeSpeed).toBeGreaterThan(0.85);
+  expect(freeAgainSpeed / freeSpeed).toBeLessThan(1.15);
+});
+
 test('equipped accessories bob and flip with the pet while it walks', async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.5;

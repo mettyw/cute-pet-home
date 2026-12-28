@@ -34,10 +34,16 @@ describe('game config shape', () => {
     expect(config.cookies).toHaveProperty('bundleSize');
     expect(config.cookies).toHaveProperty('startingCookies');
     expect(config.pet).toHaveProperty('wanderSpeed');
+    expect(config.pet).toHaveProperty('pointerOverSpeedFactor');
     expect(config.pet).toHaveProperty('snackCravingChance');
     expect(config.pet).toHaveProperty('itemDesireChance');
     expect(config.cannon).toHaveProperty('gravity');
     expect(config.cannon).toHaveProperty('launchSpeed');
+  });
+
+  it('tunes pet wandering 15% slower than 8 and another 25% slower under a pointer', () => {
+    expect(config.pet.wanderSpeed).toBeCloseTo(8 * 0.85);
+    expect(config.pet.pointerOverSpeedFactor).toBeCloseTo(0.75);
   });
 
   it('has a pets section with valid pet definitions and a starting pet', () => {

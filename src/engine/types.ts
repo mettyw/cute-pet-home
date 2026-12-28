@@ -127,6 +127,7 @@ export interface Config {
   pets: PetsConfig;
   pet: {
     wanderSpeed: number;
+    pointerOverSpeedFactor: number;
     reactionSeconds: number;
     interactionSeconds: number;
     autonomousInteractionChance: number;
