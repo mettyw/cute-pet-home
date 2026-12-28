@@ -19,11 +19,14 @@ import {
 } from './engine/pet';
 import {
   completeCannonRound,
+  completeCookieJumpRound,
   completeMemoryRound,
   isCannonRoundComplete,
+  isCookieJumpRoundComplete,
   isMemoryRoundComplete,
   leaveMinigame,
   startRandomMinigame,
+  tickCookieJump,
 } from './engine/minigame';
 import { isDebugEnabled } from './engine/debug';
 import { loadSave, persistSave } from './engine/storage';
@@ -35,6 +38,7 @@ import { renderDebugMenu } from './ui/debug';
 import { renderCloset } from './ui/closet';
 import { renderHud } from './ui/hud';
 import { renderCannonGame } from './ui/cannon';
+import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom } from './ui/room';
 import {
@@ -70,6 +74,8 @@ async function main(): Promise<void> {
   let showCatalog = false;
   let showCloset = false;
   let showPrompts = false;
+  let activeCatalogCategory: 'room' | 'outfit' | 'snacks' = 'room';
+  let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
 
   function render(): void {
     const round = state.minigame;
@@ -119,11 +125,35 @@ async function main(): Promise<void> {
         },
         language,
       );
+    } else if (round?.kind === 'cookie-jump') {
+      renderCookieJumpGame(
+        roomRoot,
+        state,
+        config,
+        () => {
+          if (state.minigame?.kind === 'cookie-jump' && isCookieJumpRoundComplete(state.minigame)) {
+            completeCookieJumpRound(state);
+            showMinigameReward();
+          }
+          save();
+          render();
+        },
+        () => {
+          leaveMinigame(state);
+          save();
+          render();
+        },
+        language,
+      );
     } else if (showCloset) {
       renderCloset(
         roomRoot,
         state,
         config,
+        activeClosetCategory,
+        (category) => {
+          activeClosetCategory = category;
+        },
         kittenSvg,
         (id) => {
           buyItem(state, config, id);
@@ -142,6 +172,10 @@ async function main(): Promise<void> {
         roomRoot,
         state,
         config,
+        activeCatalogCategory,
+        (category) => {
+          activeCatalogCategory = category;
+        },
         (id) => {
           buyRoomItem(state, config, id);
           checkAndCelebrate();
@@ -378,6 +412,30 @@ async function main(): Promise<void> {
   });
 
   let draggingKitten = false;
+  let highlightedItem: string | null = null;
+
+  function isInteractableItem(itemId: string): boolean {
+    const item = config.catalog.find((entry) => entry.id === itemId);
+    return Boolean(item && item.interaction);
+  }
+
+  function clearDragOverHighlights(): void {
+    for (const el of roomRoot.querySelectorAll<HTMLElement>('[data-testid^="placed-"]')) {
+      el.classList.remove('drag-over');
+    }
+    highlightedItem = null;
+  }
+
+  function setDragOverHighlight(itemId: string | null): void {
+    if (itemId === highlightedItem) return;
+    clearDragOverHighlights();
+    if (!itemId || !isInteractableItem(itemId)) return;
+    const el = roomRoot.querySelector<HTMLElement>(`[data-testid="placed-${itemId}"]`);
+    if (el) {
+      el.classList.add('drag-over');
+      highlightedItem = itemId;
+    }
+  }
 
   // Horizontal pan state: touch drag on the room background only. The .room
   // layer is 3× the viewport wide and is translated within #room (which clips
@@ -465,6 +523,8 @@ async function main(): Promise<void> {
     draggingKitten = false;
     autonomousTarget = null;
 
+    clearDragOverHighlights();
+
     if (placedId && startPetInteraction(state, config, placedId, elapsed)) {
       recordInteraction(state, placedId);
       checkAndCelebrate();
@@ -494,6 +554,8 @@ async function main(): Promise<void> {
       kitten.style.left = `${state.petPosition.x}%`;
       kitten.style.top = `${state.petPosition.y}%`;
     }
+    const hovered = placedItemAtPoint(event.target as HTMLElement, event.clientX, event.clientY);
+    setDragOverHighlight(hovered);
   }
 
   function handleKittenPointerUp(event: PointerEvent): void {

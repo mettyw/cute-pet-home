@@ -1,6 +1,6 @@
 {
   "startingCoins": 1,
-  "starterFurniture": ["rug", "window"],
+  "starterFurniture": ["rug"],
   "egg": {
     "tapCountRange": [6, 12]
   },
@@ -37,13 +37,13 @@
     "expressionCooldownSeconds": 4,
     "happyChance": 0.35,
     "veryHappySeconds": 2.5,
-    "superHappySeconds": 6,
+    "superHappySeconds": 10,
     "snackCravingChance": 0.5,
     "snackCravingSeconds": 24,
-    "snackCravingCooldownSeconds": 20,
+    "snackCravingCooldownSeconds": 50,
     "itemDesireChance": 0.3,
     "itemDesireSeconds": 24,
-    "itemDesireCooldownSeconds": 20,
+    "itemDesireCooldownSeconds": 50,
     "eatingSeconds": 1.6,
     "heartsSeconds": 3
   },
@@ -84,6 +84,20 @@
       "price": 1,
       "position": { "x": 0, "y": 0 },
       "interaction": null
+    },
+    {
+      "id": "hat-beanie",
+      "kind": "outfit",
+      "price": 3,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null
+    },
+    {
+      "id": "scarf-cozy",
+      "kind": "outfit",
+      "price": 2,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null
     }
   ],
   "roomPrompts": [
@@ -99,5 +113,16 @@
       "requiresOwned": ["sofa"],
       "requiresInteraction": null
     }
-  ]
+  ],
+  "cookieJump": {
+    "scrollSpeed": 12,
+    "targetCookies": 5,
+    "jumpWindowSeconds": 0.6,
+    "jumpArcSeconds": 0.5,
+    "cookieSpacingY": 60,
+    "cookieXRange": [
+      30,
+      70
+    ]
+  }
 }

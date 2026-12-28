@@ -4,11 +4,13 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Remove "window" from `starterFurniture` in `config/game.json` so it no longer appears in the room
-- [ ] The window asset (`assets/items/window.svg`) can remain; it is simply not pre-placed
-- [ ] Room renders without the window in the back; all other starter furniture (rug) still appears
-- [ ] Build and existing test suite pass with no regressions
+- [x] Remove "window" from `starterFurniture` in `config/game.json` so it no longer appears in the room
+- [x] The window asset (`assets/items/window.svg`) can remain; it is simply not pre-placed
+- [x] Room renders without the window in the back; all other starter furniture (rug) still appears
+- [x] Build and existing test suite pass with no regressions
 
 ## Comments
+
+Done. Removed "window" from `starterFurniture` in `public/config/game.json` (rug remains). Updated test config literals in `test/engine.test.ts`, `test/shop.test.ts`, `test/debug.test.ts` to `['rug']`. Updated `test/e2e/game.spec.ts`: fresh-save and layout furniture counts changed from 2 to 1, and the window-overlap block replaced with an assertion that no `img[src$="window.svg"]` is present. The window asset remains as a catalog item (it is not in the catalog, only was pre-placed), so nothing purchasable changed. Verified: `npx tsc --noEmit` clean, `npx vitest run` 171 passed, `E2E_PORT=5295 npx playwright test` 25 passed.
