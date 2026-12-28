@@ -371,6 +371,26 @@ test('the debug menu can be hidden for the rest of the session', async ({ page }
   await expect(page.getByTestId('egg')).toBeVisible();
 });
 
+test('pressing d toggles the debug menu', async ({ page }) => {
+  await startFresh(page);
+  const menu = page.getByTestId('debug-menu');
+  await expect(menu).toHaveCount(0);
+
+  await page.keyboard.press('d');
+  await expect(menu).toBeVisible();
+
+  await page.keyboard.press('d');
+  await expect(menu).toHaveCount(0);
+
+  // The hide button and the d shortcut share the same visibility state.
+  await page.keyboard.press('d');
+  await expect(menu).toBeVisible();
+  await page.getByTestId('debug-hide').click();
+  await expect(menu).toHaveCount(0);
+  await page.keyboard.press('d');
+  await expect(menu).toBeVisible();
+});
+
 test('the debug purchase reset clears owned items, placed furniture and outfits', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
