@@ -61,7 +61,7 @@ describe('kitten super-happy expression', () => {
     expect(styleCss).toContain('@keyframes super-sparkle');
     expect(styleCss).toContain('@keyframes super-blush');
     expect(styleCss).toContain(
-      ".kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']) .kitten svg",
+      ".kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']):not([data-interaction='swing']) .kitten svg",
     );
     expect(styleCss).toContain(
       ".kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']) .kitten svg .tail",

@@ -65,6 +65,14 @@
       "interaction": "bounce"
     },
     {
+      "id": "swing",
+      "kind": "room",
+      "price": 3,
+      "position": { "x": 60, "y": 74 },
+      "width": 30,
+      "interaction": "swing"
+    },
+    {
       "id": "sunglasses-cool",
       "kind": "outfit",
       "price": 2,
@@ -112,6 +120,12 @@
       "description": "Make a cozy corner with a sofa.",
       "requiresOwned": ["sofa"],
       "requiresInteraction": null
+    },
+    {
+      "id": "try-swing",
+      "description": "Try the swing!",
+      "requiresOwned": ["swing"],
+      "requiresInteraction": "swing"
     }
   ],
   "cookieJump": {

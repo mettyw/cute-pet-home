@@ -218,7 +218,9 @@ export function renderRoom(
           ? translate(language, 'promptTryTrampoline')
           : prompt.id === 'cozy-corner'
             ? translate(language, 'promptCozyCorner')
-            : translate(language, 'promptGeneric');
+            : prompt.id === 'try-swing'
+              ? translate(language, 'promptTrySwing')
+              : translate(language, 'promptGeneric');
         card.appendChild(description);
 
         if (done) {

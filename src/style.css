@@ -552,6 +552,16 @@ textarea {
   }
 }
 
+@keyframes swing-ride {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) rotate(-8deg);
+  }
+  50% {
+    transform: translate(-50%, -50%) rotate(8deg);
+  }
+}
+
 @keyframes sofa-nap {
   0%,
   100% {
@@ -1161,6 +1171,11 @@ textarea {
   animation: sofa-nap 1.6s ease-in-out infinite;
 }
 
+.kitten-wrap[data-interaction='swing'] {
+  animation: swing-ride 1.2s ease-in-out infinite;
+  transform-origin: 50% 0%;
+}
+
 .kitten-wrap[data-interaction='sofa']::after {
   content: '💤';
   position: absolute;
@@ -1191,7 +1206,7 @@ textarea {
    twinkling sparkles and pulsing rosy cheeks. The hop is skipped while
    napping on the sofa or bouncing on the trampoline, which already move
    the whole wrapper. */
-.kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']) .kitten svg {
+.kitten-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']):not([data-interaction='swing']) .kitten svg {
   animation: super-happy-hop 0.7s ease-in-out infinite;
 }
 

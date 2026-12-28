@@ -89,6 +89,13 @@ const config: Config = {
       position: { x: 40, y: 78 },
       interaction: 'bounce',
     },
+    {
+      id: 'swing',
+      kind: 'room',
+      price: 3,
+      position: { x: 60, y: 74 },
+      interaction: 'swing',
+    },
   ],
   roomPrompts: [],
 };
@@ -870,6 +877,23 @@ describe('item desires', () => {
     startPetInteraction(state, config, other, 30);
     expect(state.petDesire).toEqual(desired);
     expect(state.petExpression).toBe('neutral');
+  });
+
+  it('the swing is a candidate for item desire and fulfilling it shows super happy with hearts', () => {
+    const state = grownState();
+    state.ownedItems.push('swing');
+    state.placedFurniture.push('swing');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petDesire).toEqual({ kind: 'item', itemId: 'swing' });
+    startPetInteraction(state, config, 'swing', 30);
+    expect(state.petDesire).toBeNull();
+    expect(state.petExpression).toBe('super-happy');
+    expect(state.petHearts).toBe(true);
   });
 
   it('stays neutral while an item desire is active', () => {
