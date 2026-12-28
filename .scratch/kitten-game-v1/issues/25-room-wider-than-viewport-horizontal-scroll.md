@@ -14,3 +14,5 @@
 - [ ] Build and existing test suite pass with no regressions
 
 ## Comments
+
+- Update: since this ticket was written, the room gained a top action row (Play, Shop, Closet, todo-list toggle at the right edge), a cookie jar at the bottom left, a snack desire bubble, and mobile content scaled 25% larger. The wider room must keep all of these accessible and positioned correctly, and the walkable bounds (`ROOM_MIN_X`/`ROOM_MAX_X` in `src/engine/pet.ts`) must be widened together with the room art.
