@@ -359,6 +359,58 @@ test('closet buys and equips sunglasses on the grown kitten', async ({ page }) =
   await expect(page.locator('.kitten-overlay-sunglasses-cool')).toBeVisible();
 });
 
+test('closet offers the hat and scarf at their prices', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 6;
+  });
+
+  await page.getByTestId('open-closet').click();
+  await expect(page.getByTestId('closet-action-hat-beanie')).toContainText('3');
+  await expect(page.getByTestId('closet-action-scarf-cozy')).toContainText('2');
+
+  // Buy and wear both outfits.
+  await page.getByTestId('closet-action-hat-beanie').click();
+  await page.getByTestId('closet-action-hat-beanie').click();
+  await page.getByTestId('closet-action-scarf-cozy').click();
+  await page.getByTestId('closet-action-scarf-cozy').click();
+  await expect(page.getByTestId('wearing-hat-beanie')).toBeVisible();
+  await expect(page.getByTestId('wearing-scarf-cozy')).toBeVisible();
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('.kitten-overlay-hat-beanie')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
+});
+
+test('closet buys and equips hat and scarf on the grown kitten', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 6;
+  });
+
+  await page.getByTestId('open-closet').click();
+  const hat = page.getByTestId('closet-action-hat-beanie');
+  await hat.click(); // buy
+  await expect(hat).toHaveText('Anziehen');
+  await hat.click(); // wear
+  await expect(page.getByTestId('wearing-hat-beanie')).toBeVisible();
+
+  const scarf = page.getByTestId('closet-action-scarf-cozy');
+  await scarf.click(); // buy
+  await expect(scarf).toHaveText('Anziehen');
+  await scarf.click(); // wear
+  await expect(page.getByTestId('wearing-scarf-cozy')).toBeVisible();
+
+  await page.getByTestId('leave-closet').click();
+  await expect(page.getByTestId('kitten')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-hat-beanie')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator('.kitten-overlay-hat-beanie')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
+});
+
 test("the pet's name can be changed by tapping it", async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';

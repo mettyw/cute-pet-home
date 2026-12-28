@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">
+  <defs>
+    <linearGradient id="beanie" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb3c6"/>
+      <stop offset="1" stop-color="#f06e93"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="30" cy="33" rx="24" ry="5" fill="#e8a8c0" opacity="0.3"/>
+  <path d="M6 14 Q6 6 20 6 L40 6 Q54 6 54 14 Q54 26 44 30 L16 30 Q6 26 6 14 Z" fill="url(#beanie)" stroke="#e0526f" stroke-width="2"/>
+  <ellipse cx="18" cy="11" rx="7" ry="5" fill="#fff" opacity="0.6"/>
+  <path d="M30 8 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d"/>
+</svg>
