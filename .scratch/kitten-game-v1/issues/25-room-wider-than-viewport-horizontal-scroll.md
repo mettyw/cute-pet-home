@@ -20,3 +20,5 @@
 - Update: panning is touch-drag only — no mouse wheel, no scrollbar. The default room width shall be triple the current size.
 
 Implemented: room.svg widened to viewBox 1200×600 (3× width); `.room` is a 300%-wide pan layer inside the fixed `#room` viewport, translated via touch-drag only (no wheel listener, no scrollbar); HUD, action row, tasks button, prompt cards, cookie jar and bottle stay fixed to the viewport; sprite/furniture sizes use `cqw` so they stay viewport-relative; walkable bounds widened to X 5–95; viewport starts centered on the room; `docs/layout-scheme.md` updated; asset test updated for the 1200-wide room; e2e tests for touch-drag panning and no-wheel/no-scrollbar.
+
+- Update: panning now works with mouse drag as well as touch/pen (still no mouse wheel, no scrollbar). The `.room` pan layer is appended first and the fixed UI (cookie jar, bottle, prompt cards, buttons) paints above it; the cookie jar stays pinned bottom-left while the room pans.
