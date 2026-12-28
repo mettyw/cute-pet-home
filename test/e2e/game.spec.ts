@@ -541,6 +541,89 @@ test('the kitten can be dragged onto the sofa above the walkable floor bounds an
     .toBeGreaterThanOrEqual(70);
 });
 
+test('dragging the kitten over an interactable item highlights it, and dropping still starts the interaction', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.ownedItems = ['sofa', 'trampoline'];
+    save.placedFurniture = ['rug', 'window', 'sofa', 'trampoline'];
+  });
+
+  const kitten = page.getByTestId('kitten');
+  await expect(kitten).toBeVisible();
+  await expect(page.getByTestId('placed-sofa')).toBeVisible();
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+
+  const highlightResult = await page.evaluate(() => {
+    const room = document.querySelector<HTMLElement>('.room')!;
+    const bounds = room.getBoundingClientRect();
+    const kitten = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const kittenBounds = kitten.getBoundingClientRect();
+
+    kitten.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerId: 10,
+      pointerType: 'touch',
+      clientX: kittenBounds.x + kittenBounds.width / 2,
+      clientY: kittenBounds.y + kittenBounds.height / 2,
+      bubbles: true,
+    }));
+    // The tap reaction re-renders the room; re-query the live room element.
+    const liveRoom = document.querySelector<HTMLElement>('.room')!;
+
+    const sofa = document.querySelector<HTMLElement>('[data-testid="placed-sofa"]')!;
+    const sofaBounds = sofa.getBoundingClientRect();
+    const overSofa = new PointerEvent('pointermove', {
+      pointerId: 10,
+      pointerType: 'touch',
+      clientX: sofaBounds.x + sofaBounds.width / 2,
+      clientY: sofaBounds.y + sofaBounds.height / 2,
+      bubbles: true,
+    });
+    liveRoom.dispatchEvent(overSofa);
+    const sofaHighlighted = sofa.classList.contains('drag-over');
+
+    const trampoline = document.querySelector<HTMLElement>('[data-testid="placed-trampoline"]')!;
+    const trampolineBounds = trampoline.getBoundingClientRect();
+    const overTrampoline = new PointerEvent('pointermove', {
+      pointerId: 10,
+      pointerType: 'touch',
+      clientX: trampolineBounds.x + trampolineBounds.width / 2,
+      clientY: trampolineBounds.y + trampolineBounds.height / 2,
+      bubbles: true,
+    });
+    liveRoom.dispatchEvent(overTrampoline);
+    const trampolineHighlighted = trampoline.classList.contains('drag-over');
+    const sofaStillHighlighted = sofa.classList.contains('drag-over');
+
+    liveRoom.dispatchEvent(new PointerEvent('pointerup', {
+      pointerId: 10,
+      pointerType: 'touch',
+      clientX: trampolineBounds.x + trampolineBounds.width / 2,
+      clientY: trampolineBounds.y + trampolineBounds.height / 2,
+      bubbles: true,
+    }));
+
+    // The drop re-renders the room, so re-query the placed items.
+    const afterSofa = document.querySelector<HTMLElement>('[data-testid="placed-sofa"]')!;
+    const afterTrampoline = document.querySelector<HTMLElement>('[data-testid="placed-trampoline"]')!;
+    const kittenAfterDrop = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    return {
+      sofaHighlighted,
+      trampolineHighlighted,
+      sofaStillHighlighted,
+      afterDropSofa: afterSofa.classList.contains('drag-over'),
+      afterDropTrampoline: afterTrampoline.classList.contains('drag-over'),
+      interaction: kittenAfterDrop.getAttribute('data-interaction'),
+    };
+  });
+
+  expect(highlightResult.sofaHighlighted).toBe(true);
+  expect(highlightResult.trampolineHighlighted).toBe(true);
+  expect(highlightResult.sofaStillHighlighted).toBe(false);
+  expect(highlightResult.afterDropSofa).toBe(false);
+  expect(highlightResult.afterDropTrampoline).toBe(false);
+  expect(highlightResult.interaction).toBe('trampoline');
+});
+
 test('the kitten walks to a placed item and plays with it on its own', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
