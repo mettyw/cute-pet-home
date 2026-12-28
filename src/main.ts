@@ -19,11 +19,14 @@ import {
 } from './engine/pet';
 import {
   completeCannonRound,
+  completeCookieJumpRound,
   completeMemoryRound,
   isCannonRoundComplete,
+  isCookieJumpRoundComplete,
   isMemoryRoundComplete,
   leaveMinigame,
   startRandomMinigame,
+  tickCookieJump,
 } from './engine/minigame';
 import { isDebugEnabled } from './engine/debug';
 import { loadSave, persistSave } from './engine/storage';
@@ -35,6 +38,7 @@ import { renderDebugMenu } from './ui/debug';
 import { renderCloset } from './ui/closet';
 import { renderHud } from './ui/hud';
 import { renderCannonGame } from './ui/cannon';
+import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom } from './ui/room';
 import { createPetDragController } from './ui/pet-drag';
@@ -112,6 +116,26 @@ async function main(): Promise<void> {
         () => {
           if (state.minigame?.kind === 'cannon' && isCannonRoundComplete(state.minigame)) {
             completeCannonRound(state);
+            showMinigameReward();
+          }
+          save();
+          render();
+        },
+        () => {
+          leaveMinigame(state);
+          save();
+          render();
+        },
+        language,
+      );
+    } else if (round?.kind === 'cookie-jump') {
+      renderCookieJumpGame(
+        roomRoot,
+        state,
+        config,
+        () => {
+          if (state.minigame?.kind === 'cookie-jump' && isCookieJumpRoundComplete(state.minigame)) {
+            completeCookieJumpRound(state);
             showMinigameReward();
           }
           save();

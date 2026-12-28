@@ -2,18 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { createEngine } from '../src/engine/engine';
 import {
   completeCannonRound,
+  completeCookieJumpRound,
   completeMemoryRound,
   dismissWrongPair,
   fireCannon,
   flipCard,
   isCannonRoundComplete,
+  isCookieJumpRoundComplete,
   isMemoryRoundComplete,
   leaveMinigame,
+  jumpCookie,
   setCannonAim,
   shuffle,
   startCannonRound,
+  startCookieJumpRound,
   startMemoryRound,
   startRandomMinigame,
+  tickCookieJump,
 } from '../src/engine/minigame';
 import type { Config } from '../src/engine/types';
 
@@ -23,6 +28,14 @@ const config: Config = {
   egg: { tapCountRange: [6, 12] },
   baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
+  cookieJump: {
+    scrollSpeed: 12,
+    targetCookies: 5,
+    jumpWindowSeconds: 0.6,
+    jumpArcSeconds: 0.5,
+    cookieSpacingY: 22,
+    cookieXRange: [30, 70],
+  },
   cannon: {
     gravity: 80,
     launchSpeed: 140,
@@ -343,14 +356,163 @@ describe('firing the cannon', () => {
   });
 });
 
+function cookieJumpRound(state: ReturnType<typeof createEngine>) {
+  const round = state.minigame;
+  if (!round || round.kind !== 'cookie-jump') throw new Error('expected cookie-jump round');
+  return round;
+}
+
+describe('cookie-jump round setup', () => {
+  it('places the kitten on the first cookie and targets the second', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    expect(round.cookies.length).toBe(config.cookieJump.targetCookies + 1);
+    expect(round.kittenX).toBe(round.cookies[0].x);
+    expect(round.kittenY).toBe(round.cookies[0].y);
+    expect(round.targetCookieIndex).toBe(1);
+    expect(round.missed).toBe(false);
+    expect(round.completed).toBe(false);
+  });
+
+  it('alternates cookie x positions', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    const xs = round.cookies.map((c) => c.x);
+    expect(xs[0]).toBe(config.cookieJump.cookieXRange[0]);
+    expect(xs[1]).toBe(config.cookieJump.cookieXRange[1]);
+    expect(xs[2]).toBe(config.cookieJump.cookieXRange[0]);
+  });
+});
+
+describe('jumping cookies', () => {
+  it('scrolls upward over time', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    const scrollBefore = round.scrollY;
+    tickCookieJump(state, config, 1);
+    expect(round.scrollY).toBeGreaterThan(scrollBefore);
+  });
+
+  it('lands on the cookie when jumped at the right time', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    const target = round.cookies[round.targetCookieIndex];
+
+    // Jump when the target cookie is at the kitten's catch height.
+    round.scrollY = target.y - 40;
+    jumpCookie(state, config);
+    tickCookieJump(state, config, config.cookieJump.jumpArcSeconds / 2);
+    expect(round.jumpProgress).toBeGreaterThan(0);
+    expect(round.jumpProgress).toBeLessThan(1);
+    tickCookieJump(state, config, config.cookieJump.jumpArcSeconds / 2);
+
+    expect(round.kittenX).toBe(target.x);
+    expect(round.kittenY).toBe(target.y);
+    expect(round.targetCookieIndex).toBe(2);
+    expect(round.cookiesClimbed).toBe(1);
+    expect(round.missed).toBe(false);
+  });
+
+  it('misses when jumping too early', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    const target = round.cookies[round.targetCookieIndex];
+
+    // Target cookie is still far above the catch height -> too early.
+    round.scrollY = target.y - 40 - config.cookieJump.scrollSpeed * config.cookieJump.jumpWindowSeconds * 2;
+    jumpCookie(state, config);
+    tickCookieJump(state, config, config.cookieJump.jumpArcSeconds);
+
+    expect(round.missed).toBe(true);
+    expect(round.completed).toBe(false);
+  });
+
+  it('misses when jumping too late', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    const target = round.cookies[round.targetCookieIndex];
+
+    // Target cookie already past the catch height -> too late.
+    round.scrollY = target.y - 40 + config.cookieJump.scrollSpeed * config.cookieJump.jumpWindowSeconds * 2;
+    jumpCookie(state, config);
+    tickCookieJump(state, config, config.cookieJump.jumpArcSeconds);
+
+    expect(round.missed).toBe(true);
+  });
+
+  it('ignores a second jump while one is in flight', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    const target = round.cookies[round.targetCookieIndex];
+    round.scrollY = target.y - 40;
+    jumpCookie(state, config);
+    const progressBefore = round.jumpProgress;
+    jumpCookie(state, config);
+    expect(round.jumpProgress).toBe(progressBefore);
+  });
+
+  it('completes after climbing the target number of cookies and awards one coin', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    const coinsBefore = state.coins;
+
+    for (let i = 1; i <= config.cookieJump.targetCookies; i++) {
+      const target = round.cookies[round.targetCookieIndex];
+      if (!target) break;
+      round.scrollY = target.y - 40;
+      jumpCookie(state, config);
+      tickCookieJump(state, config, config.cookieJump.jumpArcSeconds);
+      if (round.missed) break;
+    }
+
+    expect(round.completed).toBe(true);
+    completeCookieJumpRound(state);
+    expect(state.coins).toBe(coinsBefore + 1);
+    expect(state.minigame).toBeNull();
+  });
+
+  it('refuses completion before the target height is reached', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    completeCookieJumpRound(state);
+    expect(state.minigame).not.toBeNull();
+    expect(state.coins).toBe(config.startingCoins);
+  });
+
+  it('ends the round on a miss without awarding a coin', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    const target = round.cookies[round.targetCookieIndex];
+    const coinsBefore = state.coins;
+
+    round.scrollY = target.y - 40 + config.cookieJump.scrollSpeed * config.cookieJump.jumpWindowSeconds * 2;
+    jumpCookie(state, config);
+    tickCookieJump(state, config, config.cookieJump.jumpArcSeconds);
+
+    expect(round.missed).toBe(true);
+    completeCookieJumpRound(state);
+    expect(state.minigame).not.toBeNull();
+    expect(state.coins).toBe(coinsBefore);
+  });
+});
+
 describe('random minigame selection', () => {
-  it('starts either memory or cannon', () => {
+  it('starts memory, cannon, or cookie-jump', () => {
     const kinds = new Set<string>();
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 60; i++) {
       const state = createEngine(config, null);
       startRandomMinigame(state, config);
       kinds.add(state.minigame!.kind);
     }
-    expect(kinds).toEqual(new Set(['memory', 'cannon']));
+    expect(kinds).toEqual(new Set(['memory', 'cannon', 'cookie-jump']));
   });
 });
