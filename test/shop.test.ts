@@ -22,8 +22,22 @@ const config: Config = {
     targetRadius: 6,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  pets: {
+    startingPetId: 'kitten',
+    list: [
+      {
+        id: 'kitten',
+        displayName: { de: 'Kätzchen', en: 'Kitten' },
+        defaultNames: ['Mimi', 'Luna', 'Momo'],
+        assets: {
+          sprite: 'assets/kitten.svg',
+          hatchling: 'assets/hatchling.svg',
+          egg: 'assets/egg.svg',
+        },
+      },
+    ],
+  },
   pet: {
-    defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,
     reactionSeconds: 1.5,
     interactionSeconds: 2,

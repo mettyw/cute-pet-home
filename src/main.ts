@@ -12,6 +12,7 @@ import {
   endPetHeartsIfDue,
   pickAutonomousInteraction,
   pickDefaultName,
+  activePet,
   setPetName,
   startPetInteraction,
   interactionApproachSpot,
@@ -47,11 +48,12 @@ import {
 
 async function main(): Promise<void> {
   const config = (await fetch('config/game.json').then((r) => r.json())) as Config;
-  const petSvg = await fetch('assets/kitten.svg').then((r) => r.text());
+  const state: EngineState = createEngine(config, loadSave(localStorage, config));
+  const pet = activePet(config, state);
+  const petSvg = await fetch(pet.assets.sprite).then((r) => r.text());
   const snackBoxSvg = await fetch('assets/snack-box.svg').then((r) => r.text());
-  const state: EngineState = createEngine(config, loadSave(localStorage));
   if (state.stage === 'grown' && !state.petName) {
-    state.petName = pickDefaultName(config);
+    state.petName = pickDefaultName(config, state);
   }
 
   let wanderTarget: { x: number; y: number } | null = null;
@@ -183,7 +185,7 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(roomRoot, state, config, petSvg, snackBoxSvg, language, showPrompts);
+      renderRoom(roomRoot, state, config, petSvg, pet.assets, snackBoxSvg, language, showPrompts);
     }
     renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
       language = selectedLanguage;
@@ -385,7 +387,7 @@ async function main(): Promise<void> {
     // A pet that grows up mid-session gets its default name immediately,
     // so it is never shown nameless until the next reload.
     if (state.stage === 'grown' && before !== 'grown' && !state.petName) {
-      state.petName = pickDefaultName(config);
+      state.petName = pickDefaultName(config, state);
     }
 
     if (state.stage === 'grown' && !state.paused) {

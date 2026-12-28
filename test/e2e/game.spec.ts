@@ -1072,3 +1072,56 @@ test('controls sit in the upper area; the name label joins the coin row', async 
     }
   }
 });
+
+test('the default pet is still the kitten and a fresh save stores its id', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  expect(config.pets.startingPetId).toBe('kitten');
+  expect(config.pets.list.map((pet: { id: string }) => pet.id)).toEqual(['kitten']);
+
+  await startFresh(page);
+  await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
+  const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(save.version).toBe(3);
+  expect(save.petId).toBe('kitten');
+});
+
+test('the Room and Closet render the active pet sprite from config', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  const customSprite = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g class="custom-pet-marker"></g></svg>';
+  config.pets.list[0].assets.sprite = 'assets/custom-pet.svg';
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  await page.route('**/assets/custom-pet.svg', (route) =>
+    route.fulfill({ contentType: 'image/svg+xml', body: customSprite }),
+  );
+
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const roomPet = page.getByTestId('pet');
+  await expect(roomPet).toBeVisible();
+  await expect(roomPet.locator('.custom-pet-marker')).toHaveCount(1);
+
+  await page.getByTestId('open-closet').click();
+  await expect(page.locator('.closet-pet .custom-pet-marker')).toHaveCount(1);
+});
+
+test('the Starter Egg and Hatchling use the active pet assets from config', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pets.list[0].assets.egg = 'assets/custom-egg.svg';
+  config.pets.list[0].assets.hatchling = 'assets/custom-hatchling.svg';
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startFresh(page);
+  await expect(page.getByTestId('egg')).toHaveAttribute('src', 'assets/custom-egg.svg');
+
+  await page.goto('/?debug');
+  await page.getByTestId('debug-instant-hatch').click();
+  await expect(page.getByTestId('hatchling')).toHaveAttribute('src', 'assets/custom-hatchling.svg');
+});

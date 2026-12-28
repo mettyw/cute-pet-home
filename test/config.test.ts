@@ -16,6 +16,7 @@ describe('game config shape', () => {
       'memory',
       'cannon',
       'cookies',
+      'pets',
       'pet',
       'catalog',
       'roomPrompts',
@@ -32,12 +33,35 @@ describe('game config shape', () => {
     expect(config.cookies).toHaveProperty('price');
     expect(config.cookies).toHaveProperty('bundleSize');
     expect(config.cookies).toHaveProperty('startingCookies');
-    expect(config.pet).toHaveProperty('defaultNames');
     expect(config.pet).toHaveProperty('wanderSpeed');
     expect(config.pet).toHaveProperty('snackCravingChance');
     expect(config.pet).toHaveProperty('itemDesireChance');
     expect(config.cannon).toHaveProperty('gravity');
     expect(config.cannon).toHaveProperty('launchSpeed');
+  });
+
+  it('has a pets section with valid pet definitions and a starting pet', () => {
+    expect(config.pets).toHaveProperty('startingPetId');
+    expect(Array.isArray(config.pets.list)).toBe(true);
+    expect(config.pets.list.length).toBeGreaterThan(0);
+    expect(config.pets.list.some((pet) => pet.id === config.pets.startingPetId)).toBe(true);
+
+    const ids = new Set<string>();
+    for (const pet of config.pets.list) {
+      expect(pet.id).toBeTruthy();
+      expect(ids.has(pet.id)).toBe(false);
+      ids.add(pet.id);
+      expect(pet.displayName.de).toBeTruthy();
+      expect(pet.displayName.en).toBeTruthy();
+      expect(Array.isArray(pet.defaultNames)).toBe(true);
+      expect(pet.defaultNames.length).toBeGreaterThan(0);
+      for (const name of pet.defaultNames) {
+        expect(name).toBeTruthy();
+      }
+      expect(pet.assets.sprite).toBeTruthy();
+      expect(pet.assets.hatchling).toBeTruthy();
+      expect(pet.assets.egg).toBeTruthy();
+    }
   });
 
   it('has valid catalog entries and room prompts', () => {

@@ -1,4 +1,4 @@
-import type { Config, EngineState } from '../engine/types';
+import type { Config, EngineState, PetAssets } from '../engine/types';
 import { getItemName, translate, type Language } from '../i18n';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
@@ -13,6 +13,7 @@ export function renderRoom(
   state: EngineState,
   config: Config,
   petSvg: string,
+  petAssets: PetAssets,
   snackBoxSvg: string,
   language: Language,
   showPrompts: boolean,
@@ -51,7 +52,7 @@ export function renderRoom(
   if (state.stage === 'egg') {
     const egg = document.createElement('img');
     egg.draggable = false;
-    egg.src = 'assets/egg.svg';
+    egg.src = petAssets.egg;
     egg.alt = translate(language, 'starterEgg');
     egg.className = 'egg';
     egg.dataset.testid = 'egg';
@@ -74,7 +75,7 @@ export function renderRoom(
   if (state.stage === 'hatchling') {
     const hatchling = document.createElement('img');
     hatchling.draggable = false;
-    hatchling.src = 'assets/hatchling.svg';
+    hatchling.src = petAssets.hatchling;
     hatchling.alt = translate(language, 'hatchling');
     hatchling.className = 'hatchling';
     hatchling.dataset.testid = 'hatchling';
