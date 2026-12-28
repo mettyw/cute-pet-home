@@ -17,3 +17,7 @@ The repository uses a single-context layout: `GLOSSARY.md` at the root and `docs
 ### Art style guide
 
 All SVG assets under `public/assets/` must follow `docs/art-style-guide.md` (palette, detail level per asset class, required class names). Read it before creating or revising any asset.
+
+### Adding a pet
+
+When adding another **Pet** (new pet definition, sprite, hatchling, egg, or pet selection), follow `docs/agents/adding-a-pet.md` for the required todos and guidelines.

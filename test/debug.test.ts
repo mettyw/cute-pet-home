@@ -18,6 +18,14 @@ const config: Config = {
   egg: { tapCountRange: [6, 12] },
   baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
+  cookieJump: {
+    scrollSpeed: 12,
+    targetCookies: 5,
+    jumpWindowSeconds: 0.6,
+    jumpArcSeconds: 0.5,
+    cookieSpacingY: 22,
+    cookieXRange: [30, 70],
+  },
   cannon: {
     gravity: 80,
     launchSpeed: 140,
@@ -31,8 +39,22 @@ const config: Config = {
     targetRadius: 6,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  pets: {
+    startingPetId: 'kitten',
+    list: [
+      {
+        id: 'kitten',
+        displayName: { de: 'Kätzchen', en: 'Kitten' },
+        defaultNames: ['Mimi', 'Luna', 'Momo'],
+        assets: {
+          sprite: 'assets/kitten.svg',
+          hatchling: 'assets/hatchling.svg',
+          egg: 'assets/egg.svg',
+        },
+      },
+    ],
+  },
   pet: {
-    defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,
     reactionSeconds: 1.5,
     interactionSeconds: 2,
@@ -52,7 +74,7 @@ const config: Config = {
   },
   catalog: [
     { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
-    { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
+    { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'sunglasses' },
   ],
   roomPrompts: [],
 };
@@ -102,7 +124,7 @@ describe('debug actions', () => {
     growUp(state, config);
     expect(state.stage).toBe('grown');
     expect(state.petName).not.toBe('');
-    expect(config.pet.defaultNames).toContain(state.petName);
+    expect(config.pets.list[0].defaultNames).toContain(state.petName);
     expect(state.babyPromptDue).toBe(false);
   });
 

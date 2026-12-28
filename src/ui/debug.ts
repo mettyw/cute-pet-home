@@ -5,6 +5,7 @@ import { translate, type Language, type TranslationKey } from '../i18n';
 export interface DebugMenuHandlers {
   onChange: () => void;
   onResetGame: () => void;
+  onHide: () => void;
 }
 
 export function renderDebugMenu(
@@ -58,6 +59,12 @@ export function renderDebugMenu(
     button.addEventListener('click', action);
     panel.appendChild(button);
   }
+
+  const hide = document.createElement('button');
+  hide.dataset.testid = 'debug-hide';
+  hide.textContent = translate(language, 'debugHide');
+  hide.addEventListener('click', handlers.onHide);
+  panel.appendChild(hide);
 
   root.appendChild(panel);
 }

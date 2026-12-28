@@ -6,11 +6,12 @@ type ClosetCategory = 'sunglasses' | 'hats' | 'scarfs' | 'shoes';
 
 const CLOSET_CATEGORIES: ClosetCategory[] = ['sunglasses', 'hats', 'scarfs', 'shoes'];
 
-function closetCategoryOf(itemId: string): ClosetCategory | null {
-  if (itemId.startsWith('sunglasses-')) return 'sunglasses';
-  if (itemId.startsWith('hat-')) return 'hats';
-  if (itemId.startsWith('scarf-')) return 'scarfs';
-  if (itemId === 'shoes' || itemId.startsWith('shoes-')) return 'shoes';
+function closetCategoryOf(itemId: string, category?: string): ClosetCategory | null {
+  const key = category ?? itemId;
+  if (key === 'sunglasses' || key.startsWith('sunglasses-')) return 'sunglasses';
+  if (key === 'hat' || key === 'hats' || key.startsWith('hat-')) return 'hats';
+  if (key === 'scarf' || key === 'scarfs' || key.startsWith('scarf-')) return 'scarfs';
+  if (key === 'shoes' || key.startsWith('shoes-')) return 'shoes';
   return null;
 }
 
@@ -33,7 +34,7 @@ export function renderCloset(
   config: Config,
   activeCategory: ClosetCategory,
   onCategoryChange: (category: ClosetCategory) => void,
-  kittenSvg: string,
+  petSvg: string,
   onBuy: (id: string) => void,
   onLeave: () => void,
   language: Language,
@@ -44,20 +45,20 @@ export function renderCloset(
   wrap.className = 'minigame closet';
 
   const title = document.createElement('h2');
-  title.textContent = getClosetTitle(language, state.petName || translate(language, 'yourKitten'));
+  title.textContent = getClosetTitle(language, state.petName || translate(language, 'yourPet'));
   wrap.appendChild(title);
 
   const stage = document.createElement('div');
   stage.className = 'closet-stage';
   stage.dataset.testid = 'closet-stage';
 
-  const kitten = document.createElement('div');
-  kitten.className = 'closet-kitten';
-  kitten.dataset.expression = state.petExpression;
-  kitten.setAttribute('role', 'img');
-  kitten.setAttribute('aria-label', translate(language, 'closetKittenAlt'));
-  kitten.innerHTML = kittenSvg;
-  stage.appendChild(kitten);
+  const pet = document.createElement('div');
+  pet.className = 'closet-pet';
+  pet.dataset.expression = state.petExpression;
+  pet.setAttribute('role', 'img');
+  pet.setAttribute('aria-label', translate(language, 'closetPetAlt'));
+  pet.innerHTML = petSvg;
+  stage.appendChild(pet);
 
   for (const outfitId of state.equippedOutfits) {
     const overlay = document.createElement('img');
@@ -129,7 +130,7 @@ export function renderCloset(
     } else {
       action.textContent = worn ? translate(language, 'takeOff') : translate(language, 'wear');
       action.addEventListener('click', () => {
-        equipOutfit(state, item.id);
+        equipOutfit(state, config, item.id);
         onLeave();
       });
     }
@@ -143,7 +144,7 @@ export function renderCloset(
     }
 
     const outfits = config.catalog.filter(
-      (item) => item.kind === 'outfit' && closetCategoryOf(item.id) === activeCategory,
+      (item) => item.kind === 'outfit' && closetCategoryOf(item.id, item.category) === activeCategory,
     );
     for (const item of outfits) {
       list.appendChild(renderItemCard(item));

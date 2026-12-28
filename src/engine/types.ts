@@ -4,7 +4,7 @@ export type PetExpression = 'neutral' | 'happy' | 'very-happy' | 'super-happy';
 
 export type PetDesire = { kind: 'snack' } | { kind: 'item'; itemId: string };
 
-export type MinigameKind = 'memory' | 'cannon';
+export type MinigameKind = 'memory' | 'cannon' | 'cookie-jump';
 
 export interface MemoryRound {
   kind: 'memory';
@@ -28,7 +28,22 @@ export interface CannonRound {
   hit: boolean;
 }
 
-export type MinigameRound = MemoryRound | CannonRound;
+export interface CookieJumpRound {
+  kind: 'cookie-jump';
+  cookies: { x: number; y: number }[];
+  petX: number;
+  petY: number;
+  scrollY: number;
+  targetCookieIndex: number;
+  jumped: boolean;
+  jumpProgress: number; // 0..1 along the arc to the target cookie
+  jumpScreenY: number; // target screen y at jump time, used for the landing check
+  missed: boolean;
+  completed: boolean;
+  cookiesClimbed: number;
+}
+
+export type MinigameRound = MemoryRound | CannonRound | CookieJumpRound;
 
 export interface CatalogItem {
   id: string;
@@ -38,6 +53,8 @@ export interface CatalogItem {
   /** Optional rendered width in room percent; defaults to 30% when omitted. */
   width?: number;
   interaction: string | null;
+  /** Outfit slot (e.g. 'sunglasses', 'hat', 'scarf', 'shoes'); one per slot. */
+  category?: string;
 }
 
 export interface RoomPrompt {
@@ -45,6 +62,24 @@ export interface RoomPrompt {
   description: string;
   requiresOwned: string[];
   requiresInteraction: string | null;
+}
+
+export interface PetAssets {
+  sprite: string;
+  hatchling: string;
+  egg: string;
+}
+
+export interface PetDefinition {
+  id: string;
+  displayName: { de: string; en: string };
+  defaultNames: string[];
+  assets: PetAssets;
+}
+
+export interface PetsConfig {
+  startingPetId: string;
+  list: PetDefinition[];
 }
 
 export interface Config {
@@ -59,6 +94,14 @@ export interface Config {
   };
   memory: {
     toyIds: string[];
+  };
+  cookieJump: {
+    scrollSpeed: number; // percent of screen height per second
+    targetCookies: number; // cookies to climb to complete the round
+    jumpWindowSeconds: number; // timing window around the ideal jump moment
+    jumpArcSeconds: number; // duration of a jump arc
+    cookieSpacingY: number; // vertical gap between cookies in percent
+    cookieXRange: [number, number]; // horizontal range for cookie placement
   };
   cannon: {
     gravity: number;
@@ -77,8 +120,8 @@ export interface Config {
     bundleSize: number;
     startingCookies: number;
   };
+  pets: PetsConfig;
   pet: {
-    defaultNames: string[];
     wanderSpeed: number;
     reactionSeconds: number;
     interactionSeconds: number;
@@ -101,7 +144,8 @@ export interface Config {
 }
 
 export interface SaveState {
-  version: 2;
+  version: 3;
+  petId: string;
   stage: PetStage;
   coins: number;
   eggTapsDone: number;
@@ -123,6 +167,7 @@ export interface SaveState {
 }
 
 export interface EngineState {
+  petId: string;
   stage: PetStage;
   coins: number;
   eggTapsDone: number;

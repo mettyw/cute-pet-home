@@ -34,6 +34,14 @@ const config: Config = {
   egg: { tapCountRange: [6, 12] },
   baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
+  cookieJump: {
+    scrollSpeed: 12,
+    targetCookies: 5,
+    jumpWindowSeconds: 0.6,
+    jumpArcSeconds: 0.5,
+    cookieSpacingY: 22,
+    cookieXRange: [30, 70],
+  },
   cannon: {
     gravity: 80,
     launchSpeed: 140,
@@ -47,8 +55,22 @@ const config: Config = {
     targetRadius: 6,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  pets: {
+    startingPetId: 'kitten',
+    list: [
+      {
+        id: 'kitten',
+        displayName: { de: 'Kätzchen', en: 'Kitten' },
+        defaultNames: ['Mimi', 'Luna', 'Momo'],
+        assets: {
+          sprite: 'assets/kitten.svg',
+          hatchling: 'assets/hatchling.svg',
+          egg: 'assets/egg.svg',
+        },
+      },
+    ],
+  },
   pet: {
-    defaultNames: ['Mimi', 'Luna', 'Momo'],
     wanderSpeed: 8,
     reactionSeconds: 1.5,
     interactionSeconds: 2,
@@ -81,6 +103,13 @@ const config: Config = {
       position: { x: 40, y: 78 },
       interaction: 'bounce',
     },
+    {
+      id: 'swing',
+      kind: 'room',
+      price: 3,
+      position: { x: 60, y: 74 },
+      interaction: 'swing',
+    },
   ],
   roomPrompts: [],
 };
@@ -94,7 +123,7 @@ function grownState(): EngineState {
 describe('default name', () => {
   it('picks a name from the configured list', () => {
     for (let i = 0; i < 20; i++) {
-      expect(config.pet.defaultNames).toContain(pickDefaultName(config));
+      expect(config.pets.list[0].defaultNames).toContain(pickDefaultName(config, createEngine(config, null)));
     }
   });
 });
@@ -124,7 +153,8 @@ describe('naming', () => {
     setPetName(state, 'Pip');
     const restored = createEngine(config, {
       ...{
-        version: 2,
+        version: 3,
+        petId: 'kitten',
         stage: state.stage,
         coins: state.coins,
         eggElapsedSeconds: 0,
@@ -863,6 +893,23 @@ describe('item desires', () => {
     startPetInteraction(state, config, other, 30);
     expect(state.petDesire).toEqual(desired);
     expect(state.petExpression).toBe('neutral');
+  });
+
+  it('the swing is a candidate for item desire and fulfilling it shows super happy with hearts', () => {
+    const state = grownState();
+    state.ownedItems.push('swing');
+    state.placedFurniture.push('swing');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(state.petDesire).toEqual({ kind: 'item', itemId: 'swing' });
+    startPetInteraction(state, config, 'swing', 30);
+    expect(state.petDesire).toBeNull();
+    expect(state.petExpression).toBe('super-happy');
+    expect(state.petHearts).toBe(true);
   });
 
   it('stays neutral while an item desire is active', () => {

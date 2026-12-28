@@ -2,17 +2,24 @@ import type { Config, EngineState } from '../engine/types';
 import { getItemName, translate, type Language } from '../i18n';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
-  window: { x: '70%', y: '12%', width: '18%' },
-  rug: { x: '30%', y: '82%', width: '40%' },
+  window: { x: '70%', y: '12%', width: '18cqw' },
+  rug: { x: '30%', y: '82%', width: '40cqw' },
 };
 
 const EGG_CRACK_STAGES = 6;
+
+export interface PetView {
+  spriteSvg: string;
+  egg: string;
+  hatchling: string;
+  displayName: { de: string; en: string };
+}
 
 export function renderRoom(
   root: HTMLElement,
   state: EngineState,
   config: Config,
-  kittenSvg: string,
+  petView: PetView,
   snackBoxSvg: string,
   language: Language,
   showPrompts: boolean,
@@ -23,6 +30,10 @@ export function renderRoom(
   room.className = 'room';
   room.setAttribute('role', 'img');
   room.setAttribute('aria-label', translate(language, 'petRoom'));
+  // The pan layer is the bottom layer: fixed UI (cookie jar, bottle, buttons,
+  // prompt cards) is appended to the viewport root afterwards so it paints on
+  // top of the room background.
+  root.appendChild(room);
 
   for (const item of state.placedFurniture) {
     const catalogEntry = config.catalog.find((entry) => entry.id === item);
@@ -30,7 +41,7 @@ export function renderRoom(
       ? {
           x: `${catalogEntry.position.x}%`,
           y: `${catalogEntry.position.y}%`,
-          width: `${catalogEntry.width ?? 30}%`,
+          width: `${catalogEntry.width ?? 30}cqw`,
         }
       : FURNITURE_POSITIONS[item];
     if (!position) continue;
@@ -51,7 +62,7 @@ export function renderRoom(
   if (state.stage === 'egg') {
     const egg = document.createElement('img');
     egg.draggable = false;
-    egg.src = 'assets/egg.svg';
+    egg.src = petView.egg;
     egg.alt = translate(language, 'starterEgg');
     egg.className = 'egg';
     egg.dataset.testid = 'egg';
@@ -74,7 +85,7 @@ export function renderRoom(
   if (state.stage === 'hatchling') {
     const hatchling = document.createElement('img');
     hatchling.draggable = false;
-    hatchling.src = 'assets/hatchling.svg';
+    hatchling.src = petView.hatchling;
     hatchling.alt = translate(language, 'hatchling');
     hatchling.className = 'hatchling';
     hatchling.dataset.testid = 'hatchling';
@@ -98,41 +109,39 @@ export function renderRoom(
     bottle.className = 'bottle';
     bottle.dataset.testid = 'bottle';
     bottle.draggable = true;
-    room.appendChild(bottle);
+    // The bottle stays fixed to the viewport (it does not pan with the room)
+    // so it remains reachable for feeding the hatchling.
+    root.appendChild(bottle);
   }
 
   if (state.stage === 'grown') {
-    const kitten = document.createElement('div');
-    kitten.className = 'kitten-wrap';
-    kitten.dataset.testid = 'kitten';
-
-    const layer = document.createElement('div');
-    layer.className = 'kitten-layer';
-    kitten.appendChild(layer);
+    const pet = document.createElement('div');
+    pet.className = 'pet-wrap';
+    pet.dataset.testid = 'pet';
 
     const body = document.createElement('div');
-    body.className = 'kitten';
+    body.className = 'pet';
     body.setAttribute('role', 'img');
-    body.setAttribute('aria-label', state.petName || translate(language, 'kitten'));
-    body.innerHTML = kittenSvg;
-    layer.appendChild(body);
+    body.setAttribute('aria-label', state.petName || petView.displayName[language] || translate(language, 'pet'));
+    body.innerHTML = petView.spriteSvg;
+    pet.appendChild(body);
 
     for (const outfitId of state.equippedOutfits) {
       const overlay = document.createElement('img');
       overlay.draggable = false;
       overlay.src = `assets/outfits/${outfitId}.svg`;
       overlay.alt = getItemName(language, outfitId);
-      overlay.className = `kitten-overlay kitten-overlay-${outfitId}`;
-      layer.appendChild(overlay);
+      overlay.className = `pet-overlay pet-overlay-${outfitId}`;
+      pet.appendChild(overlay);
     }
 
-    kitten.style.left = `${state.petPosition.x}%`;
-    kitten.style.top = `${state.petPosition.y}%`;
-    kitten.dataset.expression = state.petExpression;
-    kitten.dataset.facing = 'right';
-    if (state.petReactionUntil > 0) kitten.dataset.reacting = 'true';
+    pet.style.left = `${state.petPosition.x}%`;
+    pet.style.top = `${state.petPosition.y}%`;
+    pet.dataset.expression = state.petExpression;
+    pet.dataset.facing = 'right';
+    if (state.petReactionUntil > 0) pet.dataset.reacting = 'true';
     if (state.petInteraction) {
-      kitten.dataset.interaction = state.petInteraction.item;
+      pet.dataset.interaction = state.petInteraction.item;
     }
     if (state.petDesire) {
       const bubble = document.createElement('div');
@@ -148,39 +157,39 @@ export function renderRoom(
         icon.alt = getItemName(language, state.petDesire.itemId);
       }
       bubble.appendChild(icon);
-      kitten.appendChild(bubble);
+      pet.appendChild(bubble);
     }
     if (state.petHearts) {
       const hearts = document.createElement('div');
-      hearts.className = 'kitten-hearts';
-      hearts.dataset.testid = 'kitten-hearts';
+      hearts.className = 'pet-hearts';
+      hearts.dataset.testid = 'pet-hearts';
       for (let i = 0; i < 5; i++) {
         const heart = document.createElement('span');
-        heart.className = `kitten-heart kitten-heart-${i + 1}`;
+        heart.className = `pet-heart pet-heart-${i + 1}`;
         heart.textContent = '💗';
         hearts.appendChild(heart);
       }
-      kitten.appendChild(hearts);
+      pet.appendChild(hearts);
     }
     if (state.petEating) {
       const cookie = document.createElement('img');
       cookie.draggable = false;
       cookie.src = 'assets/snack.svg';
       cookie.alt = '';
-      cookie.className = 'kitten-cookie';
-      cookie.dataset.testid = 'kitten-cookie';
-      kitten.appendChild(cookie);
+      cookie.className = 'pet-cookie';
+      cookie.dataset.testid = 'pet-cookie';
+      pet.appendChild(cookie);
 
       for (const side of ['left', 'right']) {
         for (let i = 0; i < 3; i++) {
           const crumb = document.createElement('span');
           crumb.className = `crumb crumb-${side} crumb-${i + 1}`;
           crumb.dataset.testid = 'crumb';
-          kitten.appendChild(crumb);
+          pet.appendChild(crumb);
         }
       }
     }
-    room.appendChild(kitten);
+    room.appendChild(pet);
 
     const snackBox = document.createElement('div');
     snackBox.className = 'snack-box';
@@ -190,7 +199,9 @@ export function renderRoom(
     snackBox.setAttribute('aria-label', translate(language, 'snackBox'));
     snackBox.innerHTML = snackBoxSvg;
     snackBox.draggable = true;
-    room.appendChild(snackBox);
+    // The snack box stays fixed to the viewport (it does not pan with the room)
+    // so it remains reachable for feeding.
+    root.appendChild(snackBox);
 
     if (showPrompts) {
       const cards = document.createElement('div');
@@ -218,7 +229,9 @@ export function renderRoom(
           ? translate(language, 'promptTryTrampoline')
           : prompt.id === 'cozy-corner'
             ? translate(language, 'promptCozyCorner')
-            : translate(language, 'promptGeneric');
+            : prompt.id === 'try-swing'
+              ? translate(language, 'promptTrySwing')
+              : translate(language, 'promptGeneric');
         card.appendChild(description);
 
         if (done) {
@@ -230,7 +243,8 @@ export function renderRoom(
 
         cards.appendChild(card);
       }
-      room.appendChild(cards);
+      // Prompt cards stay fixed to the viewport, not panning with the room.
+      root.appendChild(cards);
     }
   }
 
@@ -265,7 +279,8 @@ export function renderRoom(
     actions.appendChild(closetButton);
   }
 
-  room.appendChild(actions);
+  // Action row stays fixed to the viewport, not panning with the room.
+  root.appendChild(actions);
 
   // The todo-list button sits at the far right edge of the room, separate from
   // the left action row.
@@ -285,7 +300,6 @@ export function renderRoom(
     badge.dataset.testid = 'tasks-badge';
     tasksButton.appendChild(badge);
   }
-  room.appendChild(tasksButton);
-
-  root.appendChild(room);
+  // Tasks button stays fixed to the viewport, not panning with the room.
+  root.appendChild(tasksButton);
 }

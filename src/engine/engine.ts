@@ -1,3 +1,4 @@
+import { resolvePet } from './pet';
 import type { Config, EngineState, SaveState } from './types';
 
 export const MIN_TAP_INTERVAL_SECONDS = 1;
@@ -13,6 +14,7 @@ export function randomIntBetween(min: number, max: number): number {
 export function createEngine(config: Config, save: SaveState | null): EngineState {
   if (save) {
     return {
+      petId: resolvePet(config, save.petId).id,
       stage: save.stage,
       coins: save.coins,
       eggTapsDone: save.eggTapsDone,
@@ -56,6 +58,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
   const [minFeeds, maxFeeds] = config.baby.feedCountRange;
 
   return {
+    petId: resolvePet(config, config.pets.startingPetId).id,
     stage: 'egg',
     coins: config.startingCoins,
     eggTapsDone: 0,
@@ -96,7 +99,8 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
 
 export function toSave(state: EngineState): SaveState {
   return {
-    version: 2,
+    version: 3,
+    petId: state.petId,
     stage: state.stage,
     coins: state.coins,
     eggTapsDone: state.eggTapsDone,

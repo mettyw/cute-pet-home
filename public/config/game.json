@@ -28,8 +28,22 @@
     "bundleSize": 3,
     "startingCookies": 3
   },
+  "pets": {
+    "startingPetId": "kitten",
+    "list": [
+      {
+        "id": "kitten",
+        "displayName": { "de": "Kätzchen", "en": "Kitten" },
+        "defaultNames": ["Mimi", "Luna", "Momo", "Pip", "Coco", "Nala"],
+        "assets": {
+          "sprite": "assets/kitten.svg",
+          "hatchling": "assets/hatchling.svg",
+          "egg": "assets/egg.svg"
+        }
+      }
+    ]
+  },
   "pet": {
-    "defaultNames": ["Mimi", "Luna", "Momo", "Pip", "Coco", "Nala"],
     "wanderSpeed": 8,
     "reactionSeconds": 1.5,
     "interactionSeconds": 2,
@@ -65,39 +79,52 @@
       "interaction": "bounce"
     },
     {
+      "id": "swing",
+      "kind": "room",
+      "price": 3,
+      "position": { "x": 60, "y": 74 },
+      "width": 30,
+      "interaction": "swing"
+    },
+    {
       "id": "sunglasses-cool",
       "kind": "outfit",
       "price": 2,
       "position": { "x": 0, "y": 0 },
-      "interaction": null
+      "interaction": null,
+      "category": "sunglasses"
     },
     {
       "id": "sunglasses-cute",
       "kind": "outfit",
       "price": 3,
       "position": { "x": 0, "y": 0 },
-      "interaction": null
+      "interaction": null,
+      "category": "sunglasses"
     },
     {
       "id": "shoes",
       "kind": "outfit",
       "price": 1,
       "position": { "x": 0, "y": 0 },
-      "interaction": null
+      "interaction": null,
+      "category": "shoes"
     },
     {
       "id": "hat-beanie",
       "kind": "outfit",
       "price": 3,
       "position": { "x": 0, "y": 0 },
-      "interaction": null
+      "interaction": null,
+      "category": "hat"
     },
     {
       "id": "scarf-cozy",
       "kind": "outfit",
       "price": 2,
       "position": { "x": 0, "y": 0 },
-      "interaction": null
+      "interaction": null,
+      "category": "scarf"
     }
   ],
   "roomPrompts": [
@@ -112,6 +139,23 @@
       "description": "Make a cozy corner with a sofa.",
       "requiresOwned": ["sofa"],
       "requiresInteraction": null
+    },
+    {
+      "id": "try-swing",
+      "description": "Try the swing!",
+      "requiresOwned": ["swing"],
+      "requiresInteraction": "swing"
     }
-  ]
+  ],
+  "cookieJump": {
+    "scrollSpeed": 12,
+    "targetCookies": 5,
+    "jumpWindowSeconds": 0.6,
+    "jumpArcSeconds": 0.5,
+    "cookieSpacingY": 60,
+    "cookieXRange": [
+      30,
+      70
+    ]
+  }
 }

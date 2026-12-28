@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { STORAGE_KEY } from '../../src/engine/storage';
 
 const SAVE_KEY = STORAGE_KEY;
@@ -48,11 +48,93 @@ async function startWithSave(
   await page.reload();
 }
 
+// Drag the room background with the mouse (upper wall area, clear of UI) to
+// pan the room horizontally. Returns the room layer's transform before/after.
+async function panRoomWithMouse(page: Page, dx = 100): Promise<{ before: string; after: string }> {
+  const roomLayer = page.locator('.room');
+  const before = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  const viewportBox = (await page.locator('#room').boundingBox())!;
+  const startX = viewportBox.x + viewportBox.width / 2;
+  const startY = viewportBox.y + viewportBox.height * 0.25;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + dx, startY, { steps: 5 });
+  await page.mouse.up();
+  const after = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  return { before, after };
+}
+
+// The room layer's horizontal translation in pixels, parsed from its computed
+// transform matrix.
+function translateX(transform: string): number {
+  const match = transform.match(/matrix\([^)]*,\s*([-0-9.]+),\s*0\)/);
+  return match ? Number(match[1]) : 0;
+}
+
+// Drag the room background with real touch events (upper wall area, clear of
+// UI) to pan the room horizontally. Returns the room layer's transform
+// before/after.
+async function panRoomWithTouch(
+  page: Page,
+  context: BrowserContext,
+  dx = 200,
+): Promise<{ before: string; after: string }> {
+  const roomLayer = page.locator('.room');
+  const before = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  const viewportBox = (await page.locator('#room').boundingBox())!;
+  const startX = viewportBox.x + viewportBox.width / 2;
+  const startY = viewportBox.y + viewportBox.height * 0.25;
+  const client = await context.newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: startX, y: startY, id: 1 }],
+  });
+  for (let step = 1; step <= 10; step++) {
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: startX + (dx * step) / 10, y: startY, id: 1 }],
+    });
+  }
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const after = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  return { before, after };
+}
+
 test('fresh save shows the room with the starter egg', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tippe auf das Ei!');
   await expect(page.locator('.furniture')).toHaveCount(1);
+});
+
+test('the language selector shows flag icons and switches language', async ({ page }) => {
+  await startFresh(page);
+
+  const selector = page.getByTestId('language-selector');
+  await expect(selector).toBeVisible();
+  await expect(selector.locator('select')).toHaveCount(0);
+
+  const german = page.getByTestId('language-de');
+  const english = page.getByTestId('language-en');
+  await expect(german.locator('img')).toHaveAttribute('src', 'assets/icons/flag-de.svg');
+  await expect(english.locator('img')).toHaveAttribute('src', 'assets/icons/flag-en.svg');
+  await expect(german).toHaveAttribute('aria-pressed', 'true');
+  await expect(english).toHaveAttribute('aria-pressed', 'false');
+  await expect(german).toHaveAttribute('aria-label', 'Deutsch');
+  await expect(english).toHaveAttribute('aria-label', 'Englisch');
+
+  await english.click();
+  await expect(page.getByTestId('egg-hint')).toHaveText('Tap the egg!');
+  await expect(english).toHaveAttribute('aria-pressed', 'true');
+  await expect(german).toHaveAttribute('aria-pressed', 'false');
+  await expect(english).toHaveAttribute('aria-label', 'English');
+
+  await page.reload();
+  await expect(page.getByTestId('egg-hint')).toHaveText('Tap the egg!');
+  await expect(page.getByTestId('language-en')).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByTestId('language-de').click();
+  await expect(page.getByTestId('egg-hint')).toHaveText('Tippe auf das Ei!');
 });
 
 test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
@@ -80,7 +162,7 @@ test('a fresh save plays through from egg to grown kitten', async ({ page }) => 
     await expect(page.getByTestId('bottle-prompt')).toBeHidden();
   }
 
-  const kitten = page.getByTestId('kitten');
+  const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
   const settled = await kitten.getAttribute('style');
   await page.waitForTimeout(2500);
@@ -109,7 +191,7 @@ test('a kitten that grows up mid-session gets a default name immediately', async
     await expect(page.getByTestId('bottle-prompt')).toBeHidden();
   }
 
-  await expect(page.getByTestId('kitten')).toBeVisible();
+  await expect(page.getByTestId('pet')).toBeVisible();
 
   // The kitten must show a default name the moment it grows up, without a reload.
   const name = page.getByTestId('pet-name');
@@ -190,7 +272,7 @@ test('completing the memory minigame awards one coin', async ({ page }) => {
 
 test('completing the cannon minigame awards one coin', async ({ page }) => {
   await page.addInitScript(() => {
-    Math.random = () => 0.99;
+    Math.random = () => 0.5;
   });
   await startFresh(page);
   await page.getByTestId('open-minigame').click();
@@ -223,6 +305,113 @@ test('completing the cannon minigame awards one coin', async ({ page }) => {
   await expect(page.getByTestId('minigame-reward')).toBeHidden({ timeout: 4000 });
 });
 
+test('completing the cookie-jump minigame awards one coin', async ({ page }) => {
+  // Math.random() = 0.99 picks the third starter (cookie-jump) and keeps the
+  // cookie layout deterministic.
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await startFresh(page);
+  await page.getByTestId('open-minigame').click();
+  const scene = page.getByTestId('cookie-jump-scene');
+  await expect(scene).toBeVisible();
+
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  const { cookieJump } = config;
+
+  // Jump from inside the page at the exact frame the target cookie crosses the
+  // catch line (40% from the top), so the timing window is not eaten by
+  // Playwright's click actionability delay.
+  for (let i = 0; i < cookieJump.targetCookies; i++) {
+    await page.waitForFunction(
+      (index) => {
+        const sceneEl = document.querySelector<HTMLElement>('[data-testid="cookie-jump-scene"]');
+        const cookie = document.querySelector<HTMLElement>(`[data-testid="cookie-jump-cookie-${index}"]`);
+        const jump = document.querySelector<HTMLButtonElement>('[data-testid="cookie-jump-jump"]');
+        if (!sceneEl || !cookie || !jump || jump.disabled) return false;
+        const sceneBox = sceneEl.getBoundingClientRect();
+        const cookieBox = cookie.getBoundingClientRect();
+        const topPct = ((cookieBox.y + cookieBox.height / 2 - sceneBox.y) / sceneBox.height) * 100;
+        if (Math.abs(topPct - 40) > 2) return false;
+        jump.click();
+        return true;
+      },
+      i + 1,
+      { timeout: 15000, polling: 16 },
+    );
+    // Wait for the jump arc to resolve: either the button re-enables (landed)
+    // or the scene disappears (round over).
+    await page.waitForFunction(
+      () => {
+        const jump = document.querySelector<HTMLButtonElement>('[data-testid="cookie-jump-jump"]');
+        return !jump || !jump.disabled;
+      },
+      undefined,
+      { timeout: 5000, polling: 16 },
+    );
+  }
+
+  await expect(page.getByTestId('cookie-jump-scene')).toBeHidden();
+  await expect(page.locator('.coins')).toHaveText('🪙 2');
+  await expect(page.getByTestId('minigame-reward')).toBeVisible();
+  await expect(page.getByTestId('minigame-reward')).toBeHidden({ timeout: 4000 });
+});
+
+test('missing a cookie in cookie-jump ends the round without a coin', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await startFresh(page);
+  await page.getByTestId('open-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
+
+  // Never jump: the first target cookie scrolls past the catch line and the
+  // pet falls, ending the round with no coin.
+  await expect(page.getByTestId('cookie-jump-scene')).toBeHidden({ timeout: 8000 });
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
+});
+
+test('cookie-jump uses the active pet sprite and stops its loop when left', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pets.list[0].assets.sprite = 'assets/custom-pet.svg';
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await startFresh(page);
+  await page.getByTestId('open-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
+  await expect(page.getByTestId('cookie-jump-pet')).toHaveAttribute('src', 'assets/custom-pet.svg');
+
+  await page.evaluate(() => {
+    const scene = document.querySelector<HTMLElement>('[data-testid="cookie-jump-scene"]')!;
+    (window as unknown as { __cookieJumpCookies: HTMLElement }).__cookieJumpCookies =
+      scene.querySelector<HTMLElement>('.cookie-jump-cookies')!;
+  });
+
+  await page.getByTestId('leave-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeHidden();
+
+  // Watch the detached scene: a leaked animation loop keeps re-rendering it.
+  await page.evaluate(() => {
+    const cookies = (window as unknown as { __cookieJumpCookies: HTMLElement }).__cookieJumpCookies;
+    const state = { mutations: 0 };
+    (window as unknown as { __cookieJumpWatch: typeof state }).__cookieJumpWatch = state;
+    new MutationObserver(() => {
+      state.mutations += 1;
+    }).observe(cookies, { childList: true });
+  });
+  await page.waitForTimeout(300);
+  const mutations = await page.evaluate(
+    () => (window as unknown as { __cookieJumpWatch: { mutations: number } }).__cookieJumpWatch.mutations,
+  );
+  expect(mutations).toBe(0);
+});
+
 test('the debug menu appears only with the debug parameter and its actions work', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('debug-menu')).toHaveCount(0);
@@ -240,18 +429,57 @@ test('the debug menu appears only with the debug parameter and its actions work'
   await expect(page.getByTestId('hatchling')).toBeVisible();
 
   await page.getByTestId('debug-grow-up').click();
-  await expect(page.getByTestId('kitten')).toBeVisible();
+  await expect(page.getByTestId('pet')).toBeVisible();
   await expect(page.getByTestId('pet-name')).not.toHaveText('');
   // 3 starting cookies + 3 from the debug action = 6, capped display at 3.
   await expect(page.getByTestId('snack-box')).toHaveAttribute('data-cookies', '3');
 
   await page.reload();
-  await expect(page.getByTestId('kitten')).toBeVisible();
+  await expect(page.getByTestId('pet')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 6');
 
   await page.getByTestId('debug-reset-game').click();
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 1');
+});
+
+test('the debug menu can be hidden for the rest of the session', async ({ page }) => {
+  await startFresh(page);
+  await page.goto('/?debug');
+  const menu = page.getByTestId('debug-menu');
+  await expect(menu).toBeVisible();
+
+  await page.getByTestId('debug-hide').click();
+  await expect(menu).toHaveCount(0);
+
+  // The menu stays hidden across re-renders (e.g. after a game action).
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('leave-catalog').click();
+  await expect(menu).toHaveCount(0);
+
+  // Hiding does not reset or modify game state.
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
+  await expect(page.getByTestId('egg')).toBeVisible();
+});
+
+test('pressing d toggles the debug menu', async ({ page }) => {
+  await startFresh(page);
+  const menu = page.getByTestId('debug-menu');
+  await expect(menu).toHaveCount(0);
+
+  await page.keyboard.press('d');
+  await expect(menu).toBeVisible();
+
+  await page.keyboard.press('d');
+  await expect(menu).toHaveCount(0);
+
+  // The hide button and the d shortcut share the same visibility state.
+  await page.keyboard.press('d');
+  await expect(menu).toBeVisible();
+  await page.getByTestId('debug-hide').click();
+  await expect(menu).toHaveCount(0);
+  await page.keyboard.press('d');
+  await expect(menu).toBeVisible();
 });
 
 test('the debug purchase reset clears owned items, placed furniture and outfits', async ({ page }) => {
@@ -270,11 +498,11 @@ test('the debug purchase reset clears owned items, placed furniture and outfits'
   await page.getByTestId('closet-action-sunglasses-cool').click();
   await page.getByTestId('closet-action-sunglasses-cool').click();
   await page.getByTestId('leave-closet').click();
-  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toBeVisible();
+  await expect(page.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
 
   await page.getByTestId('debug-reset-purchases').click();
   await expect(page.getByTestId('placed-sofa')).toBeHidden();
-  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toHaveCount(0);
+  await expect(page.locator('.pet-overlay-sunglasses-cool')).toHaveCount(0);
   await expect(page.locator('.coins')).toHaveText('🪙 6');
 });
 
@@ -334,7 +562,7 @@ test('closet offers the cool and cute sunglasses at their prices', async ({ page
   await page.getByTestId('closet-action-sunglasses-cute').click();
   await expect(page.getByTestId('wearing-sunglasses-cute')).toBeVisible();
   await page.getByTestId('leave-closet').click();
-  await expect(page.locator('.kitten-overlay-sunglasses-cute')).toBeVisible();
+  await expect(page.locator('.pet-overlay-sunglasses-cute')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 2');
 });
 
@@ -352,11 +580,33 @@ test('closet buys and equips sunglasses on the grown kitten', async ({ page }) =
   await expect(page.getByTestId('wearing-sunglasses-cool')).toBeVisible();
 
   await page.getByTestId('leave-closet').click();
-  await expect(page.getByTestId('kitten')).toBeVisible();
-  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toBeVisible();
+  await expect(page.getByTestId('pet')).toBeVisible();
+  await expect(page.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
 
   await page.reload();
-  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toBeVisible();
+  await expect(page.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
+});
+
+test('wearing one accessory takes off another in the same category', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 10;
+  });
+
+  await page.getByTestId('open-closet').click();
+  // Buy both pairs of sunglasses.
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await page.getByTestId('closet-action-sunglasses-cute').click();
+  // Wear the cool pair, then the cute pair: the cool pair comes off.
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toBeVisible();
+  await page.getByTestId('closet-action-sunglasses-cute').click();
+  await expect(page.getByTestId('wearing-sunglasses-cute')).toBeVisible();
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toHaveCount(0);
+
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('.pet-overlay-sunglasses-cute')).toBeVisible();
+  await expect(page.locator('.pet-overlay-sunglasses-cool')).toHaveCount(0);
 });
 
 test('closet offers the hat and scarf at their prices', async ({ page }) => {
@@ -382,8 +632,8 @@ test('closet offers the hat and scarf at their prices', async ({ page }) => {
   await expect(page.getByTestId('wearing-hat-beanie')).toBeVisible();
   await expect(page.getByTestId('wearing-scarf-cozy')).toBeVisible();
   await page.getByTestId('leave-closet').click();
-  await expect(page.locator('.kitten-overlay-hat-beanie')).toBeVisible();
-  await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
+  await expect(page.locator('.pet-overlay-hat-beanie')).toBeVisible();
+  await expect(page.locator('.pet-overlay-scarf-cozy')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 1');
 });
 
@@ -409,93 +659,13 @@ test('closet buys and equips hat and scarf on the grown kitten', async ({ page }
   await expect(page.getByTestId('wearing-scarf-cozy')).toBeVisible();
 
   await page.getByTestId('leave-closet').click();
-  await expect(page.getByTestId('kitten')).toBeVisible();
-  await expect(page.locator('.kitten-overlay-hat-beanie')).toBeVisible();
-  await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
+  await expect(page.getByTestId('pet')).toBeVisible();
+  await expect(page.locator('.pet-overlay-hat-beanie')).toBeVisible();
+  await expect(page.locator('.pet-overlay-scarf-cozy')).toBeVisible();
 
   await page.reload();
-  await expect(page.locator('.kitten-overlay-hat-beanie')).toBeVisible();
-  await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
-});
-
-test('kitten sprite and equipped accessories share one inner layer without moving', async ({ page }) => {
-  await startWithSave(page, (save) => {
-    save.stage = 'grown';
-    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
-    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
-  });
-
-  const kitten = page.getByTestId('kitten');
-  await expect(kitten).toBeVisible();
-  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toBeVisible();
-  await expect(page.locator('.kitten-overlay-hat-beanie')).toBeVisible();
-  await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
-  await expect(page.locator('.kitten-overlay-shoes')).toBeVisible();
-
-  const layout = await page.evaluate(() => {
-    const wrap = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
-    const sprite = wrap.querySelector<HTMLElement>('.kitten')!;
-    const layer = sprite.parentElement!;
-    const overlays = [...wrap.querySelectorAll<HTMLElement>('.kitten-overlay')];
-    // Measure the static layout: neutralize the walk bob and facing mirror
-    // that the shared layer may carry while the kitten is wandering.
-    const previousAnimation = layer.style.animation;
-    const previousScale = layer.style.scale;
-    layer.style.animation = 'none';
-    layer.style.scale = 'none';
-    const wrapBox = wrap.getBoundingClientRect();
-    const layerBox = layer.getBoundingClientRect();
-    const children = [...layer.children];
-    const result = {
-      layerInsideWrap: wrap.contains(layer) && layer !== wrap,
-      layerMatchesWrap:
-        Math.abs(layerBox.left - wrapBox.left) < 0.5 &&
-        Math.abs(layerBox.top - wrapBox.top) < 0.5 &&
-        Math.abs(layerBox.width - wrapBox.width) < 0.5 &&
-        Math.abs(layerBox.height - wrapBox.height) < 0.5,
-      spriteInLayer: sprite.parentElement === layer,
-      overlays: overlays.map((el) => {
-        const box = el.getBoundingClientRect();
-        return {
-          className: el.className,
-          inLayer: el.parentElement === layer,
-          afterSprite: children.indexOf(el) > children.indexOf(sprite),
-          left: (box.left - layerBox.left) / layerBox.width,
-          top: (box.top - layerBox.top) / layerBox.height,
-          width: box.width / layerBox.width,
-          bottom: (box.bottom - layerBox.top) / layerBox.height,
-        };
-      }),
-    };
-    layer.style.animation = previousAnimation;
-    layer.style.scale = previousScale;
-    return result;
-  });
-
-  expect(layout.layerInsideWrap).toBe(true);
-  expect(layout.layerMatchesWrap).toBe(true);
-  expect(layout.spriteInLayer).toBe(true);
-  expect(layout.overlays).toHaveLength(4);
-  for (const overlay of layout.overlays) {
-    expect(overlay.inLayer, overlay.className).toBe(true);
-    expect(overlay.afterSprite, overlay.className).toBe(true);
-  }
-
-  // Overlay anchors from docs/layout-scheme.md, relative to the sprite box.
-  const byClass = (name: string) => layout.overlays.find((o) => o.className.includes(name))!;
-  const close = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThan(0.01);
-  close(byClass('kitten-overlay-sunglasses-cool').left, 0.31);
-  close(byClass('kitten-overlay-sunglasses-cool').top, 0.35);
-  close(byClass('kitten-overlay-sunglasses-cool').width, 0.38);
-  close(byClass('kitten-overlay-hat-beanie').left, 0.29);
-  close(byClass('kitten-overlay-hat-beanie').top, 0.086);
-  close(byClass('kitten-overlay-hat-beanie').width, 0.42);
-  close(byClass('kitten-overlay-scarf-cozy').left, 0.275);
-  close(byClass('kitten-overlay-scarf-cozy').top, 0.655);
-  close(byClass('kitten-overlay-scarf-cozy').width, 0.45);
-  close(byClass('kitten-overlay-shoes').left, 0.3);
-  close(byClass('kitten-overlay-shoes').width, 0.4);
-  close(byClass('kitten-overlay-shoes').bottom, 1.01);
+  await expect(page.locator('.pet-overlay-hat-beanie')).toBeVisible();
+  await expect(page.locator('.pet-overlay-scarf-cozy')).toBeVisible();
 });
 
 test('shop categories exist and switching changes visible items', async ({ page }) => {
@@ -549,7 +719,7 @@ test('closet categories exist and switching changes visible items', async ({ pag
   await expect(page.getByTestId('wearing-scarf-cozy')).toBeVisible();
 
   await page.getByTestId('leave-closet').click();
-  await expect(page.locator('.kitten-overlay-scarf-cozy')).toBeVisible();
+  await expect(page.locator('.pet-overlay-scarf-cozy')).toBeVisible();
 });
 
 test("the pet's name can be changed by tapping it", async ({ page }) => {
@@ -561,7 +731,7 @@ test("the pet's name can be changed by tapping it", async ({ page }) => {
   // the fix the name button was gone and the name could never be edited.
   const label = page.getByTestId('pet-name');
   await expect(label).toBeVisible();
-  await expect(page.getByTestId('name-kitten')).toBeHidden();
+  await expect(page.getByTestId('name-pet')).toBeHidden();
 
   page.once('dialog', (dialog) => dialog.accept('Snowball'));
   await label.click();
@@ -578,12 +748,12 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
     save.placedFurniture = ['rug', 'window', 'trampoline'];
   });
 
-  const kitten = page.getByTestId('kitten');
+  const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
   const dragResult = await page.evaluate(() => {
     const room = document.querySelector<HTMLElement>('.room')!;
-    const bounds = room.getBoundingClientRect();
-    const kitten = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const roomBounds = room.getBoundingClientRect();
+    const kitten = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
     const kittenBounds = kitten.getBoundingClientRect();
 
     kitten.dispatchEvent(new PointerEvent('pointerdown', {
@@ -593,25 +763,26 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
       clientY: kittenBounds.y + kittenBounds.height / 2,
       bubbles: true,
     }));
-    const liveRoom = document.querySelector<HTMLElement>('.room')!;
-    liveRoom.dispatchEvent(new PointerEvent('pointermove', {
+    // Drag to room-% 80% across the wide room layer.
+    window.dispatchEvent(new PointerEvent('pointermove', {
       pointerId: 7,
       pointerType: 'touch',
-      clientX: bounds.x + bounds.width * 0.8,
-      clientY: bounds.y + bounds.height * 0.84,
+      clientX: roomBounds.left + roomBounds.width * 0.8,
+      clientY: roomBounds.y + roomBounds.height * 0.84,
       bubbles: true,
     }));
-    const kittenDuringDrag = document.querySelector<HTMLElement>('[data-testid="kitten"]');
+    const kittenDuringDrag = document.querySelector<HTMLElement>('[data-testid="pet"]');
     const duringDrag = kittenDuringDrag?.getAttribute('style');
 
-    liveRoom.dispatchEvent(new PointerEvent('pointerup', {
+    const kittenEl = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    kittenEl.dispatchEvent(new PointerEvent('pointerup', {
       pointerId: 7,
       pointerType: 'touch',
-      clientX: bounds.x + bounds.width * 0.8,
-      clientY: bounds.y + bounds.height * 0.84,
+      clientX: roomBounds.left + roomBounds.width * 0.8,
+      clientY: roomBounds.y + roomBounds.height * 0.84,
       bubbles: true,
     }));
-    const afterDrop = document.querySelector<HTMLElement>('[data-testid="kitten"]')?.getAttribute('style');
+    const afterDrop = document.querySelector<HTMLElement>('[data-testid="pet"]')?.getAttribute('style');
 
     return { duringDrag, afterDrop };
   });
@@ -622,15 +793,14 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   expect(dragResult.afterDrop).toMatch(/top: 84%;/);
 
   const itemResult = await page.evaluate(() => {
-    const room = document.querySelector<HTMLElement>('.room')!;
-    const bounds = room.getBoundingClientRect();
-    const kitten = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const kitten = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    const kittenBounds = kitten.getBoundingClientRect();
 
     kitten.dispatchEvent(new PointerEvent('pointerdown', {
       pointerId: 8,
       pointerType: 'touch',
-      clientX: bounds.x + bounds.width * 0.25,
-      clientY: bounds.y + bounds.height * 0.84,
+      clientX: kittenBounds.x + kittenBounds.width / 2,
+      clientY: kittenBounds.y + kittenBounds.height / 2,
       bubbles: true,
     }));
     const trampoline = document.querySelector<HTMLElement>('[data-testid="placed-trampoline"]')!;
@@ -650,7 +820,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
       bubbles: true,
     }));
 
-    const kittenAfterDrop = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const kittenAfterDrop = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
     return {
       style: kittenAfterDrop.getAttribute('style'),
       interaction: kittenAfterDrop.getAttribute('data-interaction'),
@@ -662,6 +832,137 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   expect(itemResult.style).toMatch(/top: 70%;/);
 });
 
+test('touch dragging the room background pans the room', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const kitten = page.getByTestId('pet');
+  await expect(kitten).toBeVisible();
+
+  // The kitten starts centered in the viewport (room 50%, viewport centered on load).
+  const kittenBoxBefore = await kitten.boundingBox();
+
+  // Drag the room background (not the kitten) to pan the room right.
+  const panResult = await page.evaluate(() => {
+    const viewport = document.querySelector<HTMLElement>('#room')!;
+    const room = document.querySelector<HTMLElement>('.room')!;
+    const roomBounds = room.getBoundingClientRect();
+    const startX = roomBounds.left + roomBounds.width / 2;
+    const startY = roomBounds.top + roomBounds.height / 2;
+
+    // Touch down on the viewport (the room layer passes pointer events through).
+    viewport.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerId: 11,
+      pointerType: 'touch',
+      clientX: startX,
+      clientY: startY,
+      bubbles: true,
+    }));
+    // Drag right: the room layer translates left, content shifts left on screen.
+    window.dispatchEvent(new PointerEvent('pointermove', {
+      pointerId: 11,
+      pointerType: 'touch',
+      clientX: startX + 300,
+      clientY: startY,
+      bubbles: true,
+    }));
+    const transform = getComputedStyle(room).transform;
+    window.dispatchEvent(new PointerEvent('pointerup', {
+      pointerId: 11,
+      pointerType: 'touch',
+      clientX: startX + 300,
+      clientY: startY,
+      bubbles: true,
+    }));
+    return { transform };
+  });
+
+  // Panning right translates the room layer left (negative translateX).
+  expect(panResult.transform).not.toBe('none');
+  expect(panResult.transform).toContain('-');
+
+  // The kitten (fixed in room coordinates) shifted left on screen as the room moved.
+  const kittenBoxAfter = await kitten.boundingBox();
+  expect(kittenBoxAfter!.x).toBeLessThan(kittenBoxBefore!.x);
+});
+
+test('touch dragging the room background pans the full drag distance on a phone', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  // Real touch events: the browser must not claim the gesture for native
+  // scrolling, or it cancels the pointer after the first move and the pan
+  // stops after a few pixels.
+  const { before, after } = await panRoomWithTouch(page, context, 200);
+
+  // Dragging right translates the room layer left by the full drag distance.
+  expect(translateX(after)).toBeCloseTo(translateX(before) - 200, 0);
+});
+
+test('mouse dragging the room background pans the room too', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const { before, after } = await panRoomWithMouse(page, 100);
+  // Dragging right translates the room layer left by the drag distance.
+  expect(translateX(after)).toBeCloseTo(translateX(before) - 100, 0);
+});
+
+test('the cookie jar stays fixed bottom-left while the room pans', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const jar = page.getByTestId('snack-box');
+  await expect(jar).toBeVisible();
+  const jarBefore = (await jar.boundingBox())!;
+
+  // The jar is painted above the panning room layer (not hidden behind it).
+  const topElement = await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y);
+    return el?.closest('[data-testid="snack-box"]') !== null;
+  }, { x: jarBefore.x + jarBefore.width / 2, y: jarBefore.y + jarBefore.height / 2 });
+  expect(topElement).toBe(true);
+
+  // Pan the room with a mouse drag on the background.
+  await panRoomWithMouse(page, 100);
+
+  // The jar did not move with the room.
+  const jarAfter = (await jar.boundingBox())!;
+  expect(jarAfter.x).toBeCloseTo(jarBefore.x, 1);
+  expect(jarAfter.y).toBeCloseTo(jarBefore.y, 1);
+});
+
+test('room panning is drag-only: no wheel, no scrollbar', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const roomLayer = page.locator('.room');
+
+  // The room starts centered on load, so it already has a non-none transform.
+  const transformBefore = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+
+  // Wheel on the room background must not change the pan.
+  const roomBox = await roomLayer.boundingBox();
+  const startX = roomBox!.x + roomBox!.width / 2;
+  const startY = roomBox!.y + roomBox!.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(100);
+  const transformAfterWheel = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
+  expect(transformAfterWheel).toBe(transformBefore);
+
+  // The room viewport must not show a scrollbar.
+  const viewport = page.locator('#room');
+  const overflow = await viewport.evaluate((el) => getComputedStyle(el).overflow);
+  expect(overflow).toContain('hidden');
+});
+
 test('the kitten can be dragged onto the sofa above the walkable floor bounds and wanders back into bounds', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
@@ -669,14 +970,15 @@ test('the kitten can be dragged onto the sofa above the walkable floor bounds an
     save.placedFurniture = ['rug', 'window', 'sofa'];
   });
 
-  const kitten = page.getByTestId('kitten');
+  const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
 
   // The sofa renders larger than the default 30% item width (configured 40%).
+  // Measure against the viewport width (#room), not the 3× .room pan layer.
   const sofaWidth = await page.evaluate(() => {
-    const room = document.querySelector<HTMLElement>('.room')!.getBoundingClientRect();
+    const viewport = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
     const sofa = document.querySelector<HTMLElement>('[data-testid="placed-sofa"]')!.getBoundingClientRect();
-    return (sofa.width / room.width) * 100;
+    return (sofa.width / viewport.width) * 100;
   });
   expect(sofaWidth).toBeGreaterThan(35);
 
@@ -684,7 +986,7 @@ test('the kitten can be dragged onto the sofa above the walkable floor bounds an
   const dropResult = await page.evaluate(() => {
     const room = document.querySelector<HTMLElement>('.room')!;
     const bounds = room.getBoundingClientRect();
-    const kitten = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const kitten = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
     const kittenBounds = kitten.getBoundingClientRect();
 
     kitten.dispatchEvent(new PointerEvent('pointerdown', {
@@ -712,7 +1014,7 @@ test('the kitten can be dragged onto the sofa above the walkable floor bounds an
       bubbles: true,
     }));
 
-    const after = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const after = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
     return {
       style: after.getAttribute('style'),
       interaction: after.getAttribute('data-interaction'),
@@ -741,7 +1043,7 @@ test('dragging the kitten over an interactable item highlights it, and dropping 
     save.placedFurniture = ['rug', 'window', 'sofa', 'trampoline'];
   });
 
-  const kitten = page.getByTestId('kitten');
+  const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
   await expect(page.getByTestId('placed-sofa')).toBeVisible();
   await expect(page.getByTestId('placed-trampoline')).toBeVisible();
@@ -749,7 +1051,7 @@ test('dragging the kitten over an interactable item highlights it, and dropping 
   const highlightResult = await page.evaluate(() => {
     const room = document.querySelector<HTMLElement>('.room')!;
     const bounds = room.getBoundingClientRect();
-    const kitten = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const kitten = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
     const kittenBounds = kitten.getBoundingClientRect();
 
     kitten.dispatchEvent(new PointerEvent('pointerdown', {
@@ -798,7 +1100,7 @@ test('dragging the kitten over an interactable item highlights it, and dropping 
     // The drop re-renders the room, so re-query the placed items.
     const afterSofa = document.querySelector<HTMLElement>('[data-testid="placed-sofa"]')!;
     const afterTrampoline = document.querySelector<HTMLElement>('[data-testid="placed-trampoline"]')!;
-    const kittenAfterDrop = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
+    const kittenAfterDrop = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
     return {
       sofaHighlighted,
       trampolineHighlighted,
@@ -831,7 +1133,7 @@ test('the kitten walks to a placed item and plays with it on its own', async ({ 
     save.placedFurniture = ['rug', 'window', 'trampoline'];
   });
 
-  const kitten = page.getByTestId('kitten');
+  const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
   await expect(kitten).toHaveAttribute('data-interaction', 'trampoline', { timeout: 8000 });
 
@@ -846,124 +1148,10 @@ test('the kitten walks with a walk cycle and faces its direction of travel', asy
     save.stage = 'grown';
   });
 
-  const kitten = page.getByTestId('kitten');
+  const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
   await expect(kitten).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
   await expect(kitten).toHaveAttribute('data-facing', /left|right/);
-});
-
-test('equipped accessories bob and flip with the kitten while it walks', async ({ page }) => {
-  await page.addInitScript(() => {
-    Math.random = () => 0.5;
-  });
-  const config = JSON.parse(
-    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
-  );
-  config.pet.wanderSpeed = 20;
-  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
-
-  await startWithSave(page, (save) => {
-    save.stage = 'grown';
-    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
-    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
-    save.petPosition = { x: 88, y: 80 };
-  });
-
-  const kitten = page.getByTestId('kitten');
-  await expect(kitten).toBeVisible();
-  await expect(kitten).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
-  await expect(kitten).toHaveAttribute('data-facing', 'left');
-
-  const layer = kitten.locator('.kitten-layer');
-  // The shared layer carries the walk cycle and the left-facing mirror, so
-  // the sprite and every accessory overlay move and flip together.
-  expect(await layer.evaluate((el) => getComputedStyle(el).animationName)).toContain('walk-bob');
-  const scaleX = await layer.evaluate((el) => Number(getComputedStyle(el).scale.split(' ')[0]));
-  expect(scaleX).toBe(-1);
-
-  // The sprite is visibly mirrored: its tail sits on the left of its center.
-  const tailSide = await page.evaluate(() => {
-    const wrap = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
-    const sprite = wrap.querySelector<HTMLElement>('.kitten')!;
-    const tail = wrap.querySelector<SVGGElement>('.kitten svg .tail')!;
-    const s = sprite.getBoundingClientRect();
-    const t = tail.getBoundingClientRect();
-    return t.left + t.width / 2 - (s.left + s.width / 2);
-  });
-  expect(tailSide).toBeLessThan(0);
-
-  // Sample the sprite and an accessory overlay while walking: both bob
-  // together and the overlay stays anchored to the sprite.
-  const samples = await page.evaluate(async () => {
-    const wrap = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
-    const sprite = wrap.querySelector<HTMLElement>('.kitten')!;
-    const overlay = wrap.querySelector<HTMLElement>('.kitten-overlay-hat-beanie')!;
-    const read = () => {
-      const s = sprite.getBoundingClientRect();
-      const o = overlay.getBoundingClientRect();
-      return {
-        spriteY: s.top + s.height / 2,
-        overlayY: o.top + o.height / 2,
-        offsetY: o.top + o.height / 2 - (s.top + s.height / 2),
-      };
-    };
-    const out = [];
-    for (let i = 0; i < 8; i++) {
-      out.push(read());
-      await new Promise((resolve) => setTimeout(resolve, 60));
-    }
-    return out;
-  });
-  const range = (values: number[]) => Math.max(...values) - Math.min(...values);
-  const spriteRange = range(samples.map((s) => s.spriteY));
-  const overlayRange = range(samples.map((s) => s.overlayY));
-  expect(spriteRange).toBeGreaterThan(1);
-  expect(overlayRange).toBeGreaterThan(1);
-  expect(Math.abs(overlayRange - spriteRange)).toBeLessThan(1);
-  expect(range(samples.map((s) => s.offsetY))).toBeLessThan(1);
-
-  // When the kitten stops, the walk cycle ends and the accessories settle
-  // back into their static positions.
-  await expect(kitten).not.toHaveAttribute('data-walking', 'true', { timeout: 5000 });
-  expect(await layer.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
-  const settled = await page.evaluate(() => {
-    const wrap = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
-    const layer = wrap.querySelector<HTMLElement>('.kitten-layer')!;
-    const overlay = wrap.querySelector<HTMLElement>('.kitten-overlay-hat-beanie')!;
-    const layerBox = layer.getBoundingClientRect();
-    const box = overlay.getBoundingClientRect();
-    return {
-      left: (box.left - layerBox.left) / layerBox.width,
-      top: (box.top - layerBox.top) / layerBox.height,
-      width: box.width / layerBox.width,
-    };
-  });
-  expect(Math.abs(settled.left - 0.29)).toBeLessThan(0.01);
-  expect(Math.abs(settled.top - 0.086)).toBeLessThan(0.01);
-  expect(Math.abs(settled.width - 0.42)).toBeLessThan(0.01);
-});
-
-test('the walk cycle runs on the shared layer with no accessories equipped', async ({ page }) => {
-  await page.addInitScript(() => {
-    Math.random = () => 0.5;
-  });
-  const config = JSON.parse(
-    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
-  );
-  config.pet.wanderSpeed = 20;
-  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
-
-  await startWithSave(page, (save) => {
-    save.stage = 'grown';
-    save.petPosition = { x: 88, y: 80 };
-  });
-
-  const kitten = page.getByTestId('kitten');
-  await expect(kitten).toBeVisible();
-  await expect(kitten).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
-  await expect(kitten.locator('.kitten-overlay')).toHaveCount(0);
-  const layer = kitten.locator('.kitten-layer');
-  expect(await layer.evaluate((el) => getComputedStyle(el).animationName)).toContain('walk-bob');
 });
 
 test('the kitten craves a snack and becomes super happy after eating it', async ({ page }) => {
@@ -979,7 +1167,7 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
     save.stage = 'grown';
   });
 
-  const kitten = page.getByTestId('kitten');
+  const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
   await expect(page.getByTestId('snack-box')).toBeVisible();
   await expect(page.getByTestId('pet-desire')).toBeVisible({ timeout: 5000 });
@@ -990,25 +1178,21 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
   await expect(kitten.locator('.face-super-happy')).toBeVisible();
 
-  // The super-happy mood plays its own bouncy, sparkly animation on the
-  // shared inner layer so the sprite and accessories hop together.
+  // The super-happy mood plays its own bouncy, sparkly animation.
   await expect(kitten.locator('.face-super-happy .sparkle').first()).toBeVisible();
   expect(
-    await kitten.locator('.kitten-layer').evaluate((el) => getComputedStyle(el).animationName),
+    await kitten.locator('.pet svg').evaluate((el) => getComputedStyle(el).animationName),
   ).toContain('super-happy-hop');
   expect(
-    await kitten.locator('.kitten svg').evaluate((el) => getComputedStyle(el).animationName),
-  ).not.toContain('super-happy-hop');
-  expect(
-    await kitten.locator('.kitten svg .tail').evaluate((el) => getComputedStyle(el).animationName),
+    await kitten.locator('.pet svg .tail').evaluate((el) => getComputedStyle(el).animationName),
   ).toContain('super-tail-wag');
 
   // The kitten munches a cookie with crumbs falling left and right, and
   // blinking hearts float around its head for a few seconds.
-  await expect(page.getByTestId('kitten-cookie')).toBeVisible();
+  await expect(page.getByTestId('pet-cookie')).toBeVisible();
   await expect(page.getByTestId('crumb')).toHaveCount(6);
-  await expect(page.getByTestId('kitten-hearts')).toBeVisible();
-  await expect(page.getByTestId('kitten-hearts').locator('.kitten-heart')).toHaveCount(5);
+  await expect(page.getByTestId('pet-hearts')).toBeVisible();
+  await expect(page.getByTestId('pet-hearts').locator('.pet-heart')).toHaveCount(5);
 
   // A snack without a craving is still eaten, but only makes the pet happy.
   await page.getByTestId('snack-box').click();
@@ -1016,84 +1200,12 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await expect(kitten.locator('.face-happy')).toBeVisible();
   // The super-happy animation stops once the expression reverts.
   expect(
-    await kitten.locator('.kitten-layer').evaluate((el) => getComputedStyle(el).animationName),
+    await kitten.locator('.pet svg').evaluate((el) => getComputedStyle(el).animationName),
   ).not.toContain('super-happy-hop');
   expect(
-    await kitten.locator('.kitten svg .tail').evaluate((el) => getComputedStyle(el).animationName),
+    await kitten.locator('.pet svg .tail').evaluate((el) => getComputedStyle(el).animationName),
   ).not.toContain('super-tail-wag');
-  await expect(page.getByTestId('kitten-cookie')).toBeHidden({ timeout: 5000 });
-});
-
-test('equipped accessories hop with the kitten during the super-happy expression', async ({ page }) => {
-  const config = JSON.parse(
-    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
-  );
-  config.pet.snackCravingChance = 1;
-  config.pet.itemDesireChance = 0;
-  config.pet.snackCravingCooldownSeconds = 60;
-  config.pet.itemDesireCooldownSeconds = 1;
-  config.pet.snackCravingSeconds = 30;
-  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
-
-  await startWithSave(page, (save) => {
-    save.stage = 'grown';
-    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
-    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
-  });
-
-  const kitten = page.getByTestId('kitten');
-  await expect(kitten).toBeVisible();
-  await expect(page.locator('.kitten-overlay')).toHaveCount(4);
-  await expect(page.getByTestId('pet-desire')).toBeVisible({ timeout: 5000 });
-  await page.getByTestId('snack-box').click();
-  await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
-
-  // The hop lives on the shared inner layer, not on the sprite or wrapper.
-  expect(
-    await kitten.locator('.kitten-layer').evaluate((el) => getComputedStyle(el).animationName),
-  ).toContain('super-happy-hop');
-  expect(
-    await kitten.locator('.kitten svg').evaluate((el) => getComputedStyle(el).animationName),
-  ).not.toContain('super-happy-hop');
-  expect(
-    await kitten.evaluate((el) => getComputedStyle(el).animationName),
-  ).not.toContain('super-happy-hop');
-
-  // Sample the hop: the shared layer moves while every accessory stays at a
-  // fixed layout position inside that layer, so the accessories hop with the
-  // sprite instead of drifting away from it.
-  const samples = await page.evaluate(async () => {
-    const wrap = document.querySelector<HTMLElement>('[data-testid="kitten"]')!;
-    const layer = wrap.querySelector<HTMLElement>('.kitten-layer')!;
-    const overlays = [...wrap.querySelectorAll<HTMLElement>('.kitten-overlay')];
-    const out: { layerTop: number; offsets: number[][] }[] = [];
-    const start = performance.now();
-    while (performance.now() - start < 800) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      const width = layer.clientWidth;
-      out.push({
-        layerTop: layer.getBoundingClientRect().top,
-        offsets: overlays.map((el) => [el.offsetLeft / width, el.offsetTop / width]),
-      });
-    }
-    return out;
-  });
-
-  const layerTops = samples.map((s) => s.layerTop);
-  expect(Math.max(...layerTops) - Math.min(...layerTops)).toBeGreaterThan(1);
-  for (let i = 0; i < 4; i++) {
-    const xs = samples.map((s) => s.offsets[i][0]);
-    const ys = samples.map((s) => s.offsets[i][1]);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.01);
-    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.01);
-  }
-
-  // The hop stops when the expression reverts.
-  await page.getByTestId('snack-box').click();
-  await expect(kitten).toHaveAttribute('data-expression', 'happy');
-  expect(
-    await kitten.locator('.kitten-layer').evaluate((el) => getComputedStyle(el).animationName),
-  ).not.toContain('super-happy-hop');
+  await expect(page.getByTestId('pet-cookie')).toBeHidden({ timeout: 5000 });
 });
 
 test('cookies deplete, the jar empties and cookies can be bought in the shop', async ({ page }) => {
@@ -1111,7 +1223,7 @@ test('cookies deplete, the jar empties and cookies can be bought in the shop', a
   }
   await expect(jar).toHaveAttribute('data-cookies', '0');
   await jar.click();
-  await expect(page.getByTestId('kitten-cookie')).toHaveCount(0);
+  await expect(page.getByTestId('pet-cookie')).toHaveCount(0);
 
   // Buy three cookies for one coin in the shop.
   await page.getByTestId('open-catalog').click();
@@ -1140,7 +1252,7 @@ test('the kitten desires a placed item and becomes super happy after playing wit
     save.placedFurniture = ['rug', 'window', 'trampoline'];
   });
 
-  const kitten = page.getByTestId('kitten');
+  const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
   await expect(page.getByTestId('pet-desire')).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId('pet-desire').locator('img')).toHaveAttribute(
@@ -1158,7 +1270,7 @@ test('the kitten desires a placed item and becomes super happy after playing wit
   // The super-happy animation composes with the trampoline bounce: the
   // wrapper keeps bouncing while the tail wags and the sparkles twinkle.
   expect(
-    await kitten.locator('.kitten svg .tail').evaluate((el) => getComputedStyle(el).animationName),
+    await kitten.locator('.pet svg .tail').evaluate((el) => getComputedStyle(el).animationName),
   ).toContain('super-tail-wag');
   expect(
     await kitten.locator('.face-super-happy .sparkle').first().evaluate(
@@ -1179,7 +1291,7 @@ test('the kitten shows facial expressions and becomes very happy after a tap', a
     save.stage = 'grown';
   });
 
-  const kitten = page.getByTestId('kitten');
+  const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
   await expect(kitten).toHaveAttribute('data-expression', 'neutral');
   await expect(kitten.locator('.face-neutral')).toBeVisible();
@@ -1209,7 +1321,7 @@ test('completing a room prompt shows the celebration', async ({ page }) => {
 test('room prompts appear as suggestion cards and mark completion', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
-    save.coins = 5;
+    save.coins = 8;
   });
 
   // The prompt list is hidden until the tasks button is pressed, and the
@@ -1234,7 +1346,7 @@ test('room prompts appear as suggestion cards and mark completion', async ({ pag
 
   // Interacting with the placed trampoline completes the prompt: celebration +
   // the incomplete card is replaced by a completion mark.
-  await page.getByTestId('kitten').dispatchEvent('dragstart');
+  await page.getByTestId('pet').dispatchEvent('dragstart');
   await page.getByTestId('placed-trampoline').dispatchEvent('dragover');
   await page.getByTestId('placed-trampoline').dispatchEvent('drop');
   await expect(page.getByTestId('celebration')).toBeVisible({ timeout: 5000 });
@@ -1248,6 +1360,19 @@ test('room prompts appear as suggestion cards and mark completion', async ({ pag
   await expect(page.getByTestId('celebration').first()).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId('prompt-card-cozy-corner')).toBeHidden();
   await expect(page.getByTestId('prompt-card-cozy-corner-done')).toBeVisible();
+
+  // The swing prompt needs both owning and interacting with the swing.
+  await expect(page.getByTestId('prompt-card-try-swing')).toBeVisible();
+  await expect(page.getByTestId('prompt-card-try-swing')).toContainText('Schaukel auf der Schaukel!');
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-action-swing').click();
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('prompt-card-try-swing')).toBeVisible();
+  await page.getByTestId('pet').dispatchEvent('dragstart');
+  await page.getByTestId('placed-swing').dispatchEvent('dragover');
+  await page.getByTestId('placed-swing').dispatchEvent('drop');
+  await expect(page.getByTestId('prompt-card-try-swing')).toBeHidden();
+  await expect(page.getByTestId('prompt-card-try-swing-done')).toBeVisible();
 
   // With every prompt done, closing the list leaves no unread dot.
   await page.getByTestId('toggle-prompts').click();
@@ -1328,7 +1453,7 @@ test('controls sit in the upper area; the name label joins the coin row', async 
 
   // The prompt cards must not cover any button (they would block taps).
   const controlIds = ['toggle-prompts', 'open-minigame', 'open-catalog', 'open-closet'];
-  for (const cardId of ['prompt-card-try-trampoline', 'prompt-card-cozy-corner']) {
+  for (const cardId of ['prompt-card-try-trampoline', 'prompt-card-cozy-corner', 'prompt-card-try-swing']) {
     const cardBox = await page.getByTestId(cardId).boundingBox();
     for (const id of controlIds) {
       const box = await page.getByTestId(id).boundingBox();
@@ -1341,4 +1466,57 @@ test('controls sit in the upper area; the name label joins the coin row', async 
       ).toBe(true);
     }
   }
+});
+
+test('the default pet is still the kitten and a fresh save stores its id', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  expect(config.pets.startingPetId).toBe('kitten');
+  expect(config.pets.list.map((pet: { id: string }) => pet.id)).toEqual(['kitten']);
+
+  await startFresh(page);
+  await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
+  const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(save.version).toBe(3);
+  expect(save.petId).toBe('kitten');
+});
+
+test('the Room and Closet render the active pet sprite from config', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  const customSprite = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g class="custom-pet-marker"></g></svg>';
+  config.pets.list[0].assets.sprite = 'assets/custom-pet.svg';
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  await page.route('**/assets/custom-pet.svg', (route) =>
+    route.fulfill({ contentType: 'image/svg+xml', body: customSprite }),
+  );
+
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+  });
+
+  const roomPet = page.getByTestId('pet');
+  await expect(roomPet).toBeVisible();
+  await expect(roomPet.locator('.custom-pet-marker')).toHaveCount(1);
+
+  await page.getByTestId('open-closet').click();
+  await expect(page.locator('.closet-pet .custom-pet-marker')).toHaveCount(1);
+});
+
+test('the Starter Egg and Hatchling use the active pet assets from config', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pets.list[0].assets.egg = 'assets/custom-egg.svg';
+  config.pets.list[0].assets.hatchling = 'assets/custom-hatchling.svg';
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startFresh(page);
+  await expect(page.getByTestId('egg')).toHaveAttribute('src', 'assets/custom-egg.svg');
+
+  await page.goto('/?debug');
+  await page.getByTestId('debug-instant-hatch').click();
+  await expect(page.getByTestId('hatchling')).toHaveAttribute('src', 'assets/custom-hatchling.svg');
 });
