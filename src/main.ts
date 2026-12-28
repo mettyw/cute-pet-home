@@ -375,6 +375,30 @@ async function main(): Promise<void> {
   });
 
   let draggingKitten = false;
+  let highlightedItem: string | null = null;
+
+  function isInteractableItem(itemId: string): boolean {
+    const item = config.catalog.find((entry) => entry.id === itemId);
+    return Boolean(item && item.interaction);
+  }
+
+  function clearDragOverHighlights(): void {
+    for (const el of roomRoot.querySelectorAll<HTMLElement>('[data-testid^="placed-"]')) {
+      el.classList.remove('drag-over');
+    }
+    highlightedItem = null;
+  }
+
+  function setDragOverHighlight(itemId: string | null): void {
+    if (itemId === highlightedItem) return;
+    clearDragOverHighlights();
+    if (!itemId || !isInteractableItem(itemId)) return;
+    const el = roomRoot.querySelector<HTMLElement>(`[data-testid="placed-${itemId}"]`);
+    if (el) {
+      el.classList.add('drag-over');
+      highlightedItem = itemId;
+    }
+  }
 
   function kittenPositionAtPoint(clientX: number, clientY: number): { x: number; y: number } {
     const room = roomRoot.querySelector<HTMLElement>('.room');
@@ -419,6 +443,8 @@ async function main(): Promise<void> {
     draggingKitten = false;
     autonomousTarget = null;
 
+    clearDragOverHighlights();
+
     if (placedId && startPetInteraction(state, config, placedId, elapsed)) {
       recordInteraction(state, placedId);
       checkAndCelebrate();
@@ -448,6 +474,8 @@ async function main(): Promise<void> {
       kitten.style.left = `${state.petPosition.x}%`;
       kitten.style.top = `${state.petPosition.y}%`;
     }
+    const hovered = placedItemAtPoint(event.target as HTMLElement, event.clientX, event.clientY);
+    setDragOverHighlight(hovered);
   }
 
   function handleKittenPointerUp(event: PointerEvent): void {

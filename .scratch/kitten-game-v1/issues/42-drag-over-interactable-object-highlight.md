@@ -4,13 +4,15 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] While the kitten is dragged over an interactable placed object, the object wiggles slightly and shows a shadow all around
-- [ ] The highlight only applies to objects that have an interaction (sofa, trampoline), not to non-interactable decoration
-- [ ] The highlight appears on hover during the drag and disappears when the kitten leaves the object or is dropped
-- [ ] Dropping the kitten on a highlighted object still starts the item's play interaction as before
-- [ ] Design spec (`.scratch/kitten-game-v1/spec.md`) updated to document the drag-over highlight behavior under pet behavior / room interaction
-- [ ] Build and existing test suite pass with no regressions
+- [x] While the kitten is dragged over an interactable placed object, the object wiggles slightly and shows a shadow all around
+- [x] The highlight only applies to objects that have an interaction (sofa, trampoline), not to non-interactable decoration
+- [x] The highlight appears on hover during the drag and disappears when the kitten leaves the object or is dropped
+- [x] Dropping the kitten on a highlighted object still starts the item's play interaction as before
+- [x] Design spec (`.scratch/kitten-game-v1/spec.md`) updated to document the drag-over highlight behavior under pet behavior / room interaction
+- [x] Build and existing test suite pass with no regressions
 
 ## Comments
+
+Implemented drag-over highlight: during kitten drag, `handleKittenPointerMove` computes the hovered placed item via `placedItemAtPoint` and applies a `drag-over` class to interactable items (catalog `interaction` field set — sofa, trampoline). `clearDragOverHighlights` removes it on drop/cancel and when the kitten leaves. CSS adds a soft plum/rgba shadow plus a subtle `drag-wiggle` keyframe rotation. E2E test added covering highlight appear/disappear and drop still starting the interaction. Spec updated under pet behavior / room interaction.
