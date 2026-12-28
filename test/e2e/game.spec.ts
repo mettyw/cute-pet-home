@@ -1119,7 +1119,7 @@ test('completing a room prompt shows the celebration', async ({ page }) => {
 test('room prompts appear as suggestion cards and mark completion', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
-    save.coins = 5;
+    save.coins = 8;
   });
 
   // The prompt list is hidden until the tasks button is pressed, and the
@@ -1158,6 +1158,19 @@ test('room prompts appear as suggestion cards and mark completion', async ({ pag
   await expect(page.getByTestId('celebration').first()).toBeVisible({ timeout: 5000 });
   await expect(page.getByTestId('prompt-card-cozy-corner')).toBeHidden();
   await expect(page.getByTestId('prompt-card-cozy-corner-done')).toBeVisible();
+
+  // The swing prompt needs both owning and interacting with the swing.
+  await expect(page.getByTestId('prompt-card-try-swing')).toBeVisible();
+  await expect(page.getByTestId('prompt-card-try-swing')).toContainText('Schaukel auf der Schaukel!');
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-action-swing').click();
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('prompt-card-try-swing')).toBeVisible();
+  await page.getByTestId('kitten').dispatchEvent('dragstart');
+  await page.getByTestId('placed-swing').dispatchEvent('dragover');
+  await page.getByTestId('placed-swing').dispatchEvent('drop');
+  await expect(page.getByTestId('prompt-card-try-swing')).toBeHidden();
+  await expect(page.getByTestId('prompt-card-try-swing-done')).toBeVisible();
 
   // With every prompt done, closing the list leaves no unread dot.
   await page.getByTestId('toggle-prompts').click();
@@ -1238,7 +1251,7 @@ test('controls sit in the upper area; the name label joins the coin row', async 
 
   // The prompt cards must not cover any button (they would block taps).
   const controlIds = ['toggle-prompts', 'open-minigame', 'open-catalog', 'open-closet'];
-  for (const cardId of ['prompt-card-try-trampoline', 'prompt-card-cozy-corner']) {
+  for (const cardId of ['prompt-card-try-trampoline', 'prompt-card-cozy-corner', 'prompt-card-try-swing']) {
     const cardBox = await page.getByTestId(cardId).boundingBox();
     for (const id of controlIds) {
       const box = await page.getByTestId(id).boundingBox();

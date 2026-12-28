@@ -52,6 +52,7 @@ const config: Config = {
   catalog: [
     { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
     { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
+    { id: 'swing', kind: 'room', price: 3, position: { x: 60, y: 74 }, interaction: 'swing' },
     { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
     { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null },
     { id: 'hat-beanie', kind: 'outfit', price: 3, position: { x: 0, y: 0 }, interaction: null },
@@ -73,6 +74,14 @@ describe('buying room items', () => {
     expect(state.coins).toBe(1);
     expect(state.ownedItems).toEqual(['sofa']);
     expect(state.placedFurniture).toContain('sofa');
+  });
+
+  it('buys the swing, deducts its price, and auto-places it', () => {
+    const state = stateWithCoins(3);
+    expect(buyItem(state, config, 'swing')).toBe(true);
+    expect(state.coins).toBe(0);
+    expect(state.ownedItems).toEqual(['swing']);
+    expect(state.placedFurniture).toContain('swing');
   });
 
   it('rejects a purchase with insufficient coins', () => {
