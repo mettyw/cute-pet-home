@@ -1,6 +1,6 @@
 {
   "startingCoins": 1,
-  "starterFurniture": ["rug", "window"],
+  "starterFurniture": ["rug"],
   "egg": {
     "tapCountRange": [6, 12]
   },
