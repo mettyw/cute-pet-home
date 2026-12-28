@@ -668,6 +668,86 @@ test('closet buys and equips hat and scarf on the grown kitten', async ({ page }
   await expect(page.locator('.pet-overlay-scarf-cozy')).toBeVisible();
 });
 
+test('pet sprite and equipped accessories share one inner layer without moving', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+  });
+
+  const pet = page.getByTestId('pet');
+  await expect(pet).toBeVisible();
+  await expect(page.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
+  await expect(page.locator('.pet-overlay-hat-beanie')).toBeVisible();
+  await expect(page.locator('.pet-overlay-scarf-cozy')).toBeVisible();
+  await expect(page.locator('.pet-overlay-shoes')).toBeVisible();
+
+  const layout = await page.evaluate(() => {
+    const wrap = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    const sprite = wrap.querySelector<HTMLElement>('.pet')!;
+    const layer = sprite.parentElement!;
+    const overlays = [...wrap.querySelectorAll<HTMLElement>('.pet-overlay')];
+    // Measure the static layout: neutralize the walk bob and facing mirror
+    // that the shared layer may carry while the pet is wandering.
+    const previousAnimation = layer.style.animation;
+    const previousScale = layer.style.scale;
+    layer.style.animation = 'none';
+    layer.style.scale = 'none';
+    const wrapBox = wrap.getBoundingClientRect();
+    const layerBox = layer.getBoundingClientRect();
+    const children = [...layer.children];
+    const result = {
+      layerInsideWrap: wrap.contains(layer) && layer !== wrap,
+      layerMatchesWrap:
+        Math.abs(layerBox.left - wrapBox.left) < 0.5 &&
+        Math.abs(layerBox.top - wrapBox.top) < 0.5 &&
+        Math.abs(layerBox.width - wrapBox.width) < 0.5 &&
+        Math.abs(layerBox.height - wrapBox.height) < 0.5,
+      spriteInLayer: sprite.parentElement === layer,
+      overlays: overlays.map((el) => {
+        const box = el.getBoundingClientRect();
+        return {
+          className: el.className,
+          inLayer: el.parentElement === layer,
+          afterSprite: children.indexOf(el) > children.indexOf(sprite),
+          left: (box.left - layerBox.left) / layerBox.width,
+          top: (box.top - layerBox.top) / layerBox.height,
+          width: box.width / layerBox.width,
+          bottom: (box.bottom - layerBox.top) / layerBox.height,
+        };
+      }),
+    };
+    layer.style.animation = previousAnimation;
+    layer.style.scale = previousScale;
+    return result;
+  });
+
+  expect(layout.layerInsideWrap).toBe(true);
+  expect(layout.layerMatchesWrap).toBe(true);
+  expect(layout.spriteInLayer).toBe(true);
+  expect(layout.overlays).toHaveLength(4);
+  for (const overlay of layout.overlays) {
+    expect(overlay.inLayer, overlay.className).toBe(true);
+    expect(overlay.afterSprite, overlay.className).toBe(true);
+  }
+
+  // Overlay anchors from docs/layout-scheme.md, relative to the sprite box.
+  const byClass = (name: string) => layout.overlays.find((o) => o.className.includes(name))!;
+  const close = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThan(0.01);
+  close(byClass('pet-overlay-sunglasses-cool').left, 0.31);
+  close(byClass('pet-overlay-sunglasses-cool').top, 0.35);
+  close(byClass('pet-overlay-sunglasses-cool').width, 0.38);
+  close(byClass('pet-overlay-hat-beanie').left, 0.29);
+  close(byClass('pet-overlay-hat-beanie').top, 0.086);
+  close(byClass('pet-overlay-hat-beanie').width, 0.42);
+  close(byClass('pet-overlay-scarf-cozy').left, 0.275);
+  close(byClass('pet-overlay-scarf-cozy').top, 0.655);
+  close(byClass('pet-overlay-scarf-cozy').width, 0.45);
+  close(byClass('pet-overlay-shoes').left, 0.3);
+  close(byClass('pet-overlay-shoes').width, 0.4);
+  close(byClass('pet-overlay-shoes').bottom, 1.01);
+});
+
 test('shop categories exist and switching changes visible items', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';
@@ -1154,6 +1234,120 @@ test('the kitten walks with a walk cycle and faces its direction of travel', asy
   await expect(kitten).toHaveAttribute('data-facing', /left|right/);
 });
 
+test('equipped accessories bob and flip with the pet while it walks', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.5;
+  });
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pet.wanderSpeed = 20;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    save.petPosition = { x: 88, y: 80 };
+  });
+
+  const pet = page.getByTestId('pet');
+  await expect(pet).toBeVisible();
+  await expect(pet).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
+  await expect(pet).toHaveAttribute('data-facing', 'left');
+
+  const layer = pet.locator('.pet-layer');
+  // The shared layer carries the walk cycle and the left-facing mirror, so
+  // the sprite and every accessory overlay move and flip together.
+  expect(await layer.evaluate((el) => getComputedStyle(el).animationName)).toContain('walk-bob');
+  const scaleX = await layer.evaluate((el) => Number(getComputedStyle(el).scale.split(' ')[0]));
+  expect(scaleX).toBe(-1);
+
+  // The sprite is visibly mirrored: its tail sits on the left of its center.
+  const tailSide = await page.evaluate(() => {
+    const wrap = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    const sprite = wrap.querySelector<HTMLElement>('.pet')!;
+    const tail = wrap.querySelector<SVGGElement>('.pet svg .tail')!;
+    const s = sprite.getBoundingClientRect();
+    const t = tail.getBoundingClientRect();
+    return t.left + t.width / 2 - (s.left + s.width / 2);
+  });
+  expect(tailSide).toBeLessThan(0);
+
+  // Sample the sprite and an accessory overlay while walking: both bob
+  // together and the overlay stays anchored to the sprite.
+  const samples = await page.evaluate(async () => {
+    const wrap = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    const sprite = wrap.querySelector<HTMLElement>('.pet')!;
+    const overlay = wrap.querySelector<HTMLElement>('.pet-overlay-hat-beanie')!;
+    const read = () => {
+      const s = sprite.getBoundingClientRect();
+      const o = overlay.getBoundingClientRect();
+      return {
+        spriteY: s.top + s.height / 2,
+        overlayY: o.top + o.height / 2,
+        offsetY: o.top + o.height / 2 - (s.top + s.height / 2),
+      };
+    };
+    const out = [];
+    for (let i = 0; i < 8; i++) {
+      out.push(read());
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    }
+    return out;
+  });
+  const range = (values: number[]) => Math.max(...values) - Math.min(...values);
+  const spriteRange = range(samples.map((s) => s.spriteY));
+  const overlayRange = range(samples.map((s) => s.overlayY));
+  expect(spriteRange).toBeGreaterThan(1);
+  expect(overlayRange).toBeGreaterThan(1);
+  expect(Math.abs(overlayRange - spriteRange)).toBeLessThan(1);
+  expect(range(samples.map((s) => s.offsetY))).toBeLessThan(1);
+
+  // When the pet stops, the walk cycle ends and the accessories settle
+  // back into their static positions.
+  await expect(pet).not.toHaveAttribute('data-walking', 'true', { timeout: 5000 });
+  expect(await layer.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  const settled = await page.evaluate(() => {
+    const wrap = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    const layer = wrap.querySelector<HTMLElement>('.pet-layer')!;
+    const overlay = wrap.querySelector<HTMLElement>('.pet-overlay-hat-beanie')!;
+    const layerBox = layer.getBoundingClientRect();
+    const box = overlay.getBoundingClientRect();
+    return {
+      left: (box.left - layerBox.left) / layerBox.width,
+      top: (box.top - layerBox.top) / layerBox.height,
+      width: box.width / layerBox.width,
+    };
+  });
+  expect(Math.abs(settled.left - 0.29)).toBeLessThan(0.01);
+  expect(Math.abs(settled.top - 0.086)).toBeLessThan(0.01);
+  expect(Math.abs(settled.width - 0.42)).toBeLessThan(0.01);
+});
+
+test('the walk cycle runs on the shared layer with no accessories equipped', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.5;
+  });
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pet.wanderSpeed = 20;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.petPosition = { x: 88, y: 80 };
+  });
+
+  const pet = page.getByTestId('pet');
+  await expect(pet).toBeVisible();
+  await expect(pet).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
+  await expect(pet.locator('.pet-overlay')).toHaveCount(0);
+  const layer = pet.locator('.pet-layer');
+  expect(await layer.evaluate((el) => getComputedStyle(el).animationName)).toContain('walk-bob');
+});
+
 test('the kitten craves a snack and becomes super happy after eating it', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
@@ -1178,11 +1372,15 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
   await expect(kitten.locator('.face-super-happy')).toBeVisible();
 
-  // The super-happy mood plays its own bouncy, sparkly animation.
+  // The super-happy mood plays its own bouncy, sparkly animation on the
+  // shared inner layer so the sprite and accessories hop together.
   await expect(kitten.locator('.face-super-happy .sparkle').first()).toBeVisible();
   expect(
-    await kitten.locator('.pet svg').evaluate((el) => getComputedStyle(el).animationName),
+    await kitten.locator('.pet-layer').evaluate((el) => getComputedStyle(el).animationName),
   ).toContain('super-happy-hop');
+  expect(
+    await kitten.locator('.pet svg').evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toContain('super-happy-hop');
   expect(
     await kitten.locator('.pet svg .tail').evaluate((el) => getComputedStyle(el).animationName),
   ).toContain('super-tail-wag');
@@ -1200,12 +1398,84 @@ test('the kitten craves a snack and becomes super happy after eating it', async 
   await expect(kitten.locator('.face-happy')).toBeVisible();
   // The super-happy animation stops once the expression reverts.
   expect(
-    await kitten.locator('.pet svg').evaluate((el) => getComputedStyle(el).animationName),
+    await kitten.locator('.pet-layer').evaluate((el) => getComputedStyle(el).animationName),
   ).not.toContain('super-happy-hop');
   expect(
     await kitten.locator('.pet svg .tail').evaluate((el) => getComputedStyle(el).animationName),
   ).not.toContain('super-tail-wag');
   await expect(page.getByTestId('pet-cookie')).toBeHidden({ timeout: 5000 });
+});
+
+test('equipped accessories hop with the pet during the super-happy expression', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pet.snackCravingChance = 1;
+  config.pet.itemDesireChance = 0;
+  config.pet.snackCravingCooldownSeconds = 60;
+  config.pet.itemDesireCooldownSeconds = 1;
+  config.pet.snackCravingSeconds = 30;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.ownedItems = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+    save.equippedOutfits = ['sunglasses-cool', 'hat-beanie', 'scarf-cozy', 'shoes'];
+  });
+
+  const pet = page.getByTestId('pet');
+  await expect(pet).toBeVisible();
+  await expect(page.locator('.pet-overlay')).toHaveCount(4);
+  await expect(page.getByTestId('pet-desire')).toBeVisible({ timeout: 5000 });
+  await page.getByTestId('snack-box').click();
+  await expect(pet).toHaveAttribute('data-expression', 'super-happy');
+
+  // The hop lives on the shared inner layer, not on the sprite or wrapper.
+  expect(
+    await pet.locator('.pet-layer').evaluate((el) => getComputedStyle(el).animationName),
+  ).toContain('super-happy-hop');
+  expect(
+    await pet.locator('.pet svg').evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toContain('super-happy-hop');
+  expect(
+    await pet.evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toContain('super-happy-hop');
+
+  // Sample the hop: the shared layer moves while every accessory stays at a
+  // fixed layout position inside that layer, so the accessories hop with the
+  // sprite instead of drifting away from it.
+  const samples = await page.evaluate(async () => {
+    const wrap = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    const layer = wrap.querySelector<HTMLElement>('.pet-layer')!;
+    const overlays = [...wrap.querySelectorAll<HTMLElement>('.pet-overlay')];
+    const out: { layerTop: number; offsets: number[][] }[] = [];
+    const start = performance.now();
+    while (performance.now() - start < 800) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const width = layer.clientWidth;
+      out.push({
+        layerTop: layer.getBoundingClientRect().top,
+        offsets: overlays.map((el) => [el.offsetLeft / width, el.offsetTop / width]),
+      });
+    }
+    return out;
+  });
+
+  const layerTops = samples.map((s) => s.layerTop);
+  expect(Math.max(...layerTops) - Math.min(...layerTops)).toBeGreaterThan(1);
+  for (let i = 0; i < 4; i++) {
+    const xs = samples.map((s) => s.offsets[i][0]);
+    const ys = samples.map((s) => s.offsets[i][1]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(0.01);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.01);
+  }
+
+  // The hop stops when the expression reverts.
+  await page.getByTestId('snack-box').click();
+  await expect(pet).toHaveAttribute('data-expression', 'happy');
+  expect(
+    await pet.locator('.pet-layer').evaluate((el) => getComputedStyle(el).animationName),
+  ).not.toContain('super-happy-hop');
 });
 
 test('cookies deplete, the jar empties and cookies can be bought in the shop', async ({ page }) => {

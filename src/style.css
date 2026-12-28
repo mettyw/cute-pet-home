@@ -1090,6 +1090,11 @@ textarea {
   pointer-events: auto;
 }
 
+.pet-layer {
+  position: relative;
+  width: 100%;
+}
+
 .pet-wrap .pet {
   display: block;
   width: 100%;
@@ -1134,7 +1139,10 @@ textarea {
   animation: happy-hop 0.4s ease-in-out 3;
 }
 
-.pet-wrap[data-walking='true'] .pet {
+/* Walk bob and facing flip target the shared layer so the sprite and every
+   accessory overlay move and mirror together. The mirror uses the independent
+   `scale` property so it composes with the animated `transform`. */
+.pet-wrap[data-walking='true'] .pet-layer {
   animation: walk-bob 0.5s ease-in-out infinite;
 }
 
@@ -1150,8 +1158,8 @@ textarea {
   animation: tail-wag 0.5s ease-in-out infinite;
 }
 
-.pet-wrap[data-facing='left'] .pet {
-  transform: scaleX(-1);
+.pet-wrap[data-facing='left'] .pet-layer {
+  scale: -1 1;
 }
 
 @keyframes walk-bob {
@@ -1222,12 +1230,12 @@ textarea {
   }
 }
 
-/* Super-happy mood: a joyful hop on the inner SVG (so the wrapper's
-   hop/bounce/nap and the facing flip keep working), a fast tail wag,
-   twinkling sparkles and pulsing rosy cheeks. The hop is skipped while
-   napping on the sofa or bouncing on the trampoline, which already move
-   the whole wrapper. */
-.pet-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']):not([data-interaction='swing']) .pet svg {
+/* Super-happy mood: a joyful hop on the shared inner layer (so the sprite
+   and equipped accessories hop together while the wrapper's hop/bounce/nap
+   keep working), a fast tail wag, twinkling sparkles and pulsing rosy
+   cheeks. The hop is skipped while napping on the sofa or bouncing on the
+   trampoline, which already move the whole wrapper. */
+.pet-wrap[data-expression='super-happy']:not([data-interaction='sofa']):not([data-interaction='trampoline']):not([data-interaction='swing']) .pet-layer {
   animation: super-happy-hop 0.7s ease-in-out infinite;
 }
 

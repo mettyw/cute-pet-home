@@ -119,12 +119,16 @@ export function renderRoom(
     pet.className = 'pet-wrap';
     pet.dataset.testid = 'pet';
 
+    const layer = document.createElement('div');
+    layer.className = 'pet-layer';
+    pet.appendChild(layer);
+
     const body = document.createElement('div');
     body.className = 'pet';
     body.setAttribute('role', 'img');
     body.setAttribute('aria-label', state.petName || petView.displayName[language] || translate(language, 'pet'));
     body.innerHTML = petView.spriteSvg;
-    pet.appendChild(body);
+    layer.appendChild(body);
 
     for (const outfitId of state.equippedOutfits) {
       const overlay = document.createElement('img');
@@ -132,7 +136,7 @@ export function renderRoom(
       overlay.src = `assets/outfits/${outfitId}.svg`;
       overlay.alt = getItemName(language, outfitId);
       overlay.className = `pet-overlay pet-overlay-${outfitId}`;
-      pet.appendChild(overlay);
+      layer.appendChild(overlay);
     }
 
     pet.style.left = `${state.petPosition.x}%`;

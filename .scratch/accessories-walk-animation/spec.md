@@ -1,6 +1,6 @@
 # Spec: Accessories follow the kitten's walk animation
 
-**Status:** ready-for-agent
+**Status:** implemented
 
 ## Problem Statement
 

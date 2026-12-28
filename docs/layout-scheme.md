@@ -88,7 +88,7 @@ Required SVG structure (class names are used by CSS animations and expressions):
 - `.ear-l` and `.ear-r` — the ears; twitch on idle.
 - `.face.face-neutral`, `.face.face-happy`, `.face.face-very-happy`, `.face.face-super-happy` — the four expression groups; only the one matching `data-expression` is shown. Each neutral eye must be wrapped in `.eye` for the blink animation.
 - The super-happy face keeps 5–6 `.sparkle.sparkle-N` elements, `.blush.blush-l` and `.blush.blush-r` cheeks with a stronger inner blush layer (`fill="#ff8fb3" opacity="0.28"`) and blush lines (`stroke="#ff8fb3"`).
-- The sprite faces right by default; the game mirrors it with `scaleX(-1)` when walking left, so keep the tail on the right side and the face symmetric.
+- The sprite faces right by default; the game mirrors the shared `.pet-layer` (sprite plus accessory overlays) with `scale: -1 1` when walking left, so keep the tail on the right side and the face symmetric.
 
 Outfit overlays are positioned relative to the sprite box and assume the anchors above:
 
