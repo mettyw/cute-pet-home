@@ -457,6 +457,28 @@ test('closet buys and equips sunglasses on the grown kitten', async ({ page }) =
   await expect(page.locator('.kitten-overlay-sunglasses-cool')).toBeVisible();
 });
 
+test('wearing one accessory takes off another in the same category', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.stage = 'grown';
+    save.coins = 10;
+  });
+
+  await page.getByTestId('open-closet').click();
+  // Buy both pairs of sunglasses.
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await page.getByTestId('closet-action-sunglasses-cute').click();
+  // Wear the cool pair, then the cute pair: the cool pair comes off.
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toBeVisible();
+  await page.getByTestId('closet-action-sunglasses-cute').click();
+  await expect(page.getByTestId('wearing-sunglasses-cute')).toBeVisible();
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toHaveCount(0);
+
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('.kitten-overlay-sunglasses-cute')).toBeVisible();
+  await expect(page.locator('.kitten-overlay-sunglasses-cool')).toHaveCount(0);
+});
+
 test('closet offers the hat and scarf at their prices', async ({ page }) => {
   await startWithSave(page, (save) => {
     save.stage = 'grown';

@@ -54,6 +54,8 @@ export interface CatalogItem {
   /** Optional rendered width in room percent; defaults to 30% when omitted. */
   width?: number;
   interaction: string | null;
+  /** Outfit slot (e.g. 'sunglasses', 'hat', 'scarf', 'shoes'); one per slot. */
+  category?: string;
 }
 
 export interface RoomPrompt {

@@ -77,35 +77,40 @@
       "kind": "outfit",
       "price": 2,
       "position": { "x": 0, "y": 0 },
-      "interaction": null
+      "interaction": null,
+      "category": "sunglasses"
     },
     {
       "id": "sunglasses-cute",
       "kind": "outfit",
       "price": 3,
       "position": { "x": 0, "y": 0 },
-      "interaction": null
+      "interaction": null,
+      "category": "sunglasses"
     },
     {
       "id": "shoes",
       "kind": "outfit",
       "price": 1,
       "position": { "x": 0, "y": 0 },
-      "interaction": null
+      "interaction": null,
+      "category": "shoes"
     },
     {
       "id": "hat-beanie",
       "kind": "outfit",
       "price": 3,
       "position": { "x": 0, "y": 0 },
-      "interaction": null
+      "interaction": null,
+      "category": "hat"
     },
     {
       "id": "scarf-cozy",
       "kind": "outfit",
       "price": 2,
       "position": { "x": 0, "y": 0 },
-      "interaction": null
+      "interaction": null,
+      "category": "scarf"
     }
   ],
   "roomPrompts": [
