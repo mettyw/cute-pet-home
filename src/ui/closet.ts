@@ -2,10 +2,37 @@ import { equipOutfit } from '../engine/shop';
 import type { Config, EngineState } from '../engine/types';
 import { getClosetTitle, getItemName, translate, type Language } from '../i18n';
 
+type ClosetCategory = 'sunglasses' | 'hats' | 'scarfs' | 'shoes';
+
+const CLOSET_CATEGORIES: ClosetCategory[] = ['sunglasses', 'hats', 'scarfs', 'shoes'];
+
+function closetCategoryOf(itemId: string): ClosetCategory | null {
+  if (itemId.startsWith('sunglasses-')) return 'sunglasses';
+  if (itemId.startsWith('hat-')) return 'hats';
+  if (itemId.startsWith('scarf-')) return 'scarfs';
+  if (itemId === 'shoes' || itemId.startsWith('shoes-')) return 'shoes';
+  return null;
+}
+
+function categoryLabel(language: Language, category: ClosetCategory): string {
+  switch (category) {
+    case 'sunglasses':
+      return translate(language, 'categorySunglasses');
+    case 'hats':
+      return translate(language, 'categoryHats');
+    case 'scarfs':
+      return translate(language, 'categoryScarfs');
+    case 'shoes':
+      return translate(language, 'categoryShoes');
+  }
+}
+
 export function renderCloset(
   root: HTMLElement,
   state: EngineState,
   config: Config,
+  activeCategory: ClosetCategory,
+  onCategoryChange: (category: ClosetCategory) => void,
   kittenSvg: string,
   onBuy: (id: string) => void,
   onLeave: () => void,
@@ -44,12 +71,35 @@ export function renderCloset(
 
   wrap.appendChild(stage);
 
-  const outfits = config.catalog.filter((item) => item.kind === 'outfit');
-  const grid = document.createElement('div');
-  grid.className = 'catalog-grid';
-  grid.dataset.testid = 'closet-grid';
+  // Vertical category rail: vertical swipe/scroll switches the active category.
+  const rail = document.createElement('div');
+  rail.className = 'category-rail';
+  rail.dataset.testid = 'closet-category-rail';
 
-  for (const item of outfits) {
+  const categoryButtons = new Map<ClosetCategory, HTMLButtonElement>();
+
+  for (const category of CLOSET_CATEGORIES) {
+    const button = document.createElement('button');
+    button.className = 'category-button';
+    button.dataset.testid = `closet-category-${category}`;
+    button.textContent = categoryLabel(language, category);
+    button.addEventListener('click', () => {
+      activeCategory = category;
+      onCategoryChange(category);
+      refreshCategory();
+    });
+    categoryButtons.set(category, button);
+    rail.appendChild(button);
+  }
+
+  wrap.appendChild(rail);
+
+  // Horizontal item list: overflow-x scroll, touch-friendly on phones.
+  const list = document.createElement('div');
+  list.className = 'closet-list';
+  list.dataset.testid = 'closet-list';
+
+  function renderItemCard(item: { id: string; price: number }): HTMLDivElement {
     const card = document.createElement('div');
     card.className = 'catalog-card';
     card.dataset.testid = `closet-${item.id}`;
@@ -60,10 +110,18 @@ export function renderCloset(
     img.alt = getItemName(language, item.id);
     card.appendChild(img);
 
+    const action = document.createElement('button');
+    action.dataset.testid = `closet-action-${item.id}`;
+    setupItemAction(action, item);
+    card.appendChild(action);
+
+    return card;
+  }
+
+  function setupItemAction(action: HTMLButtonElement, item: { id: string; price: number }): void {
     const owned = state.ownedItems.includes(item.id);
     const worn = state.equippedOutfits.includes(item.id);
 
-    const action = document.createElement('button');
     if (!owned) {
       action.textContent = `${translate(language, 'buy')} 🪙 ${item.price}`;
       action.disabled = state.coins < item.price;
@@ -75,13 +133,26 @@ export function renderCloset(
         onLeave();
       });
     }
-    action.dataset.testid = `closet-action-${item.id}`;
-    card.appendChild(action);
-
-    grid.appendChild(card);
   }
 
-  wrap.appendChild(grid);
+  function refreshCategory(): void {
+    list.innerHTML = '';
+
+    for (const button of categoryButtons.values()) {
+      button.classList.toggle('active', button === categoryButtons.get(activeCategory));
+    }
+
+    const outfits = config.catalog.filter(
+      (item) => item.kind === 'outfit' && closetCategoryOf(item.id) === activeCategory,
+    );
+    for (const item of outfits) {
+      list.appendChild(renderItemCard(item));
+    }
+  }
+
+  refreshCategory();
+
+  wrap.appendChild(list);
 
   const leave = document.createElement('button');
   leave.className = 'leave-button';

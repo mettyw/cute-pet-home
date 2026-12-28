@@ -1,10 +1,27 @@
 import type { Config, EngineState } from '../engine/types';
 import { getItemName, translate, type Language } from '../i18n';
 
+type ShopCategory = 'room' | 'outfit' | 'snacks';
+
+const SHOP_CATEGORIES: ShopCategory[] = ['room', 'outfit', 'snacks'];
+
+function categoryLabel(language: Language, category: ShopCategory): string {
+  switch (category) {
+    case 'room':
+      return translate(language, 'categoryRoomItems');
+    case 'outfit':
+      return translate(language, 'categoryOutfits');
+    case 'snacks':
+      return translate(language, 'categorySnacks');
+  }
+}
+
 export function renderCatalog(
   root: HTMLElement,
   state: EngineState,
   config: Config,
+  activeCategoryProp: ShopCategory,
+  onCategoryChange: (category: ShopCategory) => void,
   onBuy: (id: string) => void,
   onRemove: (id: string) => void,
   onPlace: (id: string) => void,
@@ -21,11 +38,42 @@ export function renderCatalog(
   title.textContent = translate(language, 'shop');
   wrap.appendChild(title);
 
-  const grid = document.createElement('div');
-  grid.className = 'catalog-grid';
-  grid.dataset.testid = 'catalog-grid';
+  // Vertical category rail: vertical swipe/scroll switches the active category.
+  const rail = document.createElement('div');
+  rail.className = 'category-rail';
+  rail.dataset.testid = 'catalog-category-rail';
 
-  for (const item of config.catalog.filter((item) => item.kind === 'room')) {
+  let activeCategory = activeCategoryProp;
+
+  const categoryButtons = new Map<ShopCategory, HTMLButtonElement>();
+
+  for (const category of SHOP_CATEGORIES) {
+    const button = document.createElement('button');
+    button.className = 'category-button';
+    button.dataset.testid = `catalog-category-${category}`;
+    button.textContent = categoryLabel(language, category);
+    button.addEventListener('click', () => {
+      activeCategory = category;
+      onCategoryChange(category);
+      refreshCategory();
+    });
+    categoryButtons.set(category, button);
+    rail.appendChild(button);
+  }
+
+  wrap.appendChild(rail);
+
+  // Horizontal item list: overflow-x scroll, touch-friendly on phones.
+  const list = document.createElement('div');
+  list.className = 'catalog-list';
+  list.dataset.testid = 'catalog-list';
+
+  interface CatalogItemLike {
+    id: string;
+    price: number;
+  }
+
+  function renderItemCard(item: CatalogItemLike & { kind: string }): HTMLDivElement {
     const card = document.createElement('div');
     card.className = 'catalog-card';
     card.dataset.testid = `catalog-${item.id}`;
@@ -41,10 +89,18 @@ export function renderCatalog(
     price.textContent = `🪙 ${item.price}`;
     card.appendChild(price);
 
+    const action = document.createElement('button');
+    action.dataset.testid = `catalog-action-${item.id}`;
+    setupItemAction(action, item);
+    card.appendChild(action);
+
+    return card;
+  }
+
+  function setupItemAction(action: HTMLButtonElement, item: CatalogItemLike & { kind: string }): void {
     const owned = state.ownedItems.includes(item.id);
     const placed = state.placedFurniture.includes(item.id);
 
-    const action = document.createElement('button');
     if (!owned) {
       action.textContent = translate(language, 'buy');
       action.disabled = state.coins < item.price;
@@ -56,44 +112,59 @@ export function renderCatalog(
       action.textContent = translate(language, 'place');
       action.addEventListener('click', () => onPlace(item.id));
     }
-    action.dataset.testid = `catalog-action-${item.id}`;
-    card.appendChild(action);
-
-    grid.appendChild(card);
   }
 
-  // Cookies are a consumable: always purchasable again while coins last.
-  const cookieCard = document.createElement('div');
-  cookieCard.className = 'catalog-card';
-  cookieCard.dataset.testid = 'catalog-cookies';
+  function refreshCategory(): void {
+    list.innerHTML = '';
 
-  const cookieImg = document.createElement('img');
-  cookieImg.draggable = false;
-  cookieImg.src = 'assets/snack-box.svg';
-  cookieImg.alt = translate(language, 'cookies');
-  cookieCard.appendChild(cookieImg);
+    for (const button of categoryButtons.values()) {
+      button.classList.toggle('active', button === categoryButtons.get(activeCategory));
+    }
 
-  const cookiePrice = document.createElement('div');
-  cookiePrice.className = 'catalog-price';
-  cookiePrice.textContent = `🪙 ${config.cookies.price}`;
-  cookieCard.appendChild(cookiePrice);
+    if (activeCategory === 'snacks') {
+      renderSnacks();
+    } else {
+      for (const item of config.catalog.filter((entry) => entry.kind === activeCategory)) {
+        list.appendChild(renderItemCard(item as CatalogItemLike & { kind: string }));
+      }
+    }
+  }
 
-  const cookieCount = document.createElement('div');
-  cookieCount.className = 'catalog-count';
-  cookieCount.dataset.testid = 'catalog-cookies-count';
-  cookieCount.textContent = `${translate(language, 'cookies')}: ${state.cookies}`;
-  cookieCard.appendChild(cookieCount);
+  function renderSnacks(): void {
+    const card = document.createElement('div');
+    card.className = 'catalog-card';
+    card.dataset.testid = 'catalog-cookies';
 
-  const cookieAction = document.createElement('button');
-  cookieAction.textContent = `${translate(language, 'buyCookies')} (${config.cookies.bundleSize})`;
-  cookieAction.disabled = state.coins < config.cookies.price;
-  cookieAction.dataset.testid = 'catalog-action-cookies';
-  cookieAction.addEventListener('click', onBuyCookies);
-  cookieCard.appendChild(cookieAction);
+    const img = document.createElement('img');
+    img.draggable = false;
+    img.src = 'assets/snack-box.svg';
+    img.alt = translate(language, 'cookies');
+    card.appendChild(img);
 
-  grid.appendChild(cookieCard);
+    const price = document.createElement('div');
+    price.className = 'catalog-price';
+    price.textContent = `🪙 ${config.cookies.price}`;
+    card.appendChild(price);
 
-  wrap.appendChild(grid);
+    const cookieCount = document.createElement('div');
+    cookieCount.className = 'catalog-count';
+    cookieCount.dataset.testid = 'catalog-cookies-count';
+    cookieCount.textContent = `${translate(language, 'cookies')}: ${state.cookies}`;
+    card.appendChild(cookieCount);
+
+    const cookieAction = document.createElement('button');
+    cookieAction.textContent = `${translate(language, 'buyCookies')} (${config.cookies.bundleSize})`;
+    cookieAction.disabled = state.coins < config.cookies.price;
+    cookieAction.dataset.testid = 'catalog-action-cookies';
+    cookieAction.addEventListener('click', onBuyCookies);
+    card.appendChild(cookieAction);
+
+    list.appendChild(card);
+  }
+
+  refreshCategory();
+
+  wrap.appendChild(list);
 
   const leave = document.createElement('button');
   leave.className = 'leave-button';

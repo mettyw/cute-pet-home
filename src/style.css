@@ -806,6 +806,58 @@ textarea {
   width: min(100%, 30rem);
 }
 
+.category-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(100%, 30rem);
+  max-height: 12rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  margin-bottom: 0.5rem;
+}
+
+.category-button {
+  text-align: left;
+  padding: 0.5rem 0.8rem;
+  font-weight: 700;
+  color: #6b3a4e;
+  background: #fff;
+  border: 2px solid #ff8fab;
+  border-radius: 0.6rem;
+  cursor: pointer;
+}
+
+.category-button.active {
+  background: #ffd6e0;
+  border-color: #ff6b8b;
+}
+
+.category-button:focus-visible {
+  outline: 2px solid #6b3a4e;
+}
+
+.catalog-list,
+.closet-list {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  width: min(100%, 30rem);
+  scrollbar-width: thin;
+  padding-bottom: 0.5rem;
+}
+
+.catalog-list::-webkit-scrollbar,
+.closet-list::-webkit-scrollbar {
+  height: 8px;
+}
+
+.catalog-list::-webkit-scrollbar-thumb,
+.closet-list::-webkit-scrollbar-thumb {
+  background: #ffb3c6;
+  border-radius: 4px;
+}
+
 .catalog-card {
   display: flex;
   flex-direction: column;
@@ -815,6 +867,7 @@ textarea {
   background: #fff;
   border: 3px solid #ffb3c6;
   border-radius: 1rem;
+  flex: 0 0 auto;
 }
 
 .catalog-card img {
