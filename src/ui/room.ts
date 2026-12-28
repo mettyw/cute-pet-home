@@ -1,4 +1,4 @@
-import type { Config, EngineState, PetAssets } from '../engine/types';
+import type { Config, EngineState } from '../engine/types';
 import { getItemName, translate, type Language } from '../i18n';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
@@ -8,12 +8,18 @@ const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string 
 
 const EGG_CRACK_STAGES = 6;
 
+export interface PetView {
+  spriteSvg: string;
+  egg: string;
+  hatchling: string;
+  displayName: { de: string; en: string };
+}
+
 export function renderRoom(
   root: HTMLElement,
   state: EngineState,
   config: Config,
-  petSvg: string,
-  petAssets: PetAssets,
+  petView: PetView,
   snackBoxSvg: string,
   language: Language,
   showPrompts: boolean,
@@ -52,7 +58,7 @@ export function renderRoom(
   if (state.stage === 'egg') {
     const egg = document.createElement('img');
     egg.draggable = false;
-    egg.src = petAssets.egg;
+    egg.src = petView.egg;
     egg.alt = translate(language, 'starterEgg');
     egg.className = 'egg';
     egg.dataset.testid = 'egg';
@@ -75,7 +81,7 @@ export function renderRoom(
   if (state.stage === 'hatchling') {
     const hatchling = document.createElement('img');
     hatchling.draggable = false;
-    hatchling.src = petAssets.hatchling;
+    hatchling.src = petView.hatchling;
     hatchling.alt = translate(language, 'hatchling');
     hatchling.className = 'hatchling';
     hatchling.dataset.testid = 'hatchling';
@@ -110,8 +116,8 @@ export function renderRoom(
     const body = document.createElement('div');
     body.className = 'pet';
     body.setAttribute('role', 'img');
-    body.setAttribute('aria-label', state.petName || translate(language, 'pet'));
-    body.innerHTML = petSvg;
+    body.setAttribute('aria-label', state.petName || petView.displayName[language] || translate(language, 'pet'));
+    body.innerHTML = petView.spriteSvg;
     pet.appendChild(body);
 
     for (const outfitId of state.equippedOutfits) {

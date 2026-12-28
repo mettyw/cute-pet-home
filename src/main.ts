@@ -40,7 +40,7 @@ import { renderHud } from './ui/hud';
 import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
-import { renderRoom } from './ui/room';
+import { renderRoom, type PetView } from './ui/room';
 import { createPetDragController } from './ui/pet-drag';
 import { showCelebration, showMinigameReward } from './ui/reward';
 import {
@@ -55,6 +55,12 @@ async function main(): Promise<void> {
   const state: EngineState = createEngine(config, loadSave(localStorage, config));
   const pet = activePet(config, state);
   const petSvg = await fetch(pet.assets.sprite).then((r) => r.text());
+  const petView: PetView = {
+    spriteSvg: petSvg,
+    egg: pet.assets.egg,
+    hatchling: pet.assets.hatchling,
+    displayName: pet.displayName,
+  };
   const snackBoxSvg = await fetch('assets/snack-box.svg').then((r) => r.text());
   if (state.stage === 'grown' && !state.petName) {
     state.petName = pickDefaultName(config, state);
@@ -133,6 +139,7 @@ async function main(): Promise<void> {
         roomRoot,
         state,
         config,
+        pet.assets.sprite,
         () => {
           if (state.minigame?.kind === 'cookie-jump' && isCookieJumpRoundComplete(state.minigame)) {
             completeCookieJumpRound(state);
@@ -209,7 +216,7 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(roomRoot, state, config, petSvg, pet.assets, snackBoxSvg, language, showPrompts);
+      renderRoom(roomRoot, state, config, petView, snackBoxSvg, language, showPrompts);
     }
     renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
       language = selectedLanguage;

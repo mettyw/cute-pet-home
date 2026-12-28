@@ -48,7 +48,7 @@ describe('language selection', () => {
     expect(translate('de', 'hatchling')).toBe('Junges Tier in der zerbrochenen Schale');
   });
 
-  it('uses neutral pet wording for generic UI strings and keeps the kitten species name', () => {
+  it('uses neutral pet wording for generic UI strings', () => {
     expect(translate('de', 'yourPet')).toBe('Dein Haustier');
     expect(translate('en', 'yourPet')).toBe('Your pet');
     expect(translate('de', 'namePet')).toBe('Nenne dein Haustier');
@@ -61,8 +61,6 @@ describe('language selection', () => {
     expect(translate('en', 'closetPetAlt')).toBe('Your pet up close');
     expect(translate('de', 'petRoom')).toBe('Das Zimmer des Haustiers');
     expect(translate('en', 'petRoom')).toBe('The pet room');
-    expect(translate('de', 'kittenName')).toBe('Kätzchen');
-    expect(translate('en', 'kittenName')).toBe('Kitten');
   });
 
   it('formats the closet heading naturally in both languages', () => {

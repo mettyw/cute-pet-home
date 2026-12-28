@@ -1,15 +1,25 @@
-import { KITTEN_SCREEN_Y, jumpCookie, tickCookieJump } from '../engine/minigame';
+import { PET_SCREEN_Y, jumpCookie, tickCookieJump } from '../engine/minigame';
 import type { Config, EngineState } from '../engine/types';
 import { translate, type Language } from '../i18n';
 
-const KITTEN_SIZE = 16; // percent of scene width
+const PET_SIZE = 16; // percent of scene width
 const COOKIE_SIZE = 12; // percent of scene width
 const MISS_FALL_SECONDS = 0.8;
+
+let activeFrame: number | null = null;
+
+function cancelActiveFrame(): void {
+  if (activeFrame !== null) {
+    cancelAnimationFrame(activeFrame);
+    activeFrame = null;
+  }
+}
 
 export function renderCookieJumpGame(
   root: HTMLElement,
   state: EngineState,
   config: Config,
+  petSprite: string,
   onComplete: () => void,
   onLeave: () => void,
   language: Language,
@@ -18,6 +28,7 @@ export function renderCookieJumpGame(
   if (!current || current.kind !== 'cookie-jump') return;
   const round = current;
 
+  cancelActiveFrame();
   root.innerHTML = '';
 
   const wrap = document.createElement('div');
@@ -35,22 +46,26 @@ export function renderCookieJumpGame(
   cookies.className = 'cookie-jump-cookies';
   scene.appendChild(cookies);
 
-  const kitten = document.createElement('img');
-  kitten.className = 'cookie-jump-kitten';
-  kitten.dataset.testid = 'cookie-jump-kitten';
-  kitten.src = 'assets/kitten.svg';
-  kitten.alt = '';
-  kitten.draggable = false;
-  scene.appendChild(kitten);
+  const pet = document.createElement('img');
+  pet.className = 'cookie-jump-pet';
+  pet.dataset.testid = 'cookie-jump-pet';
+  pet.src = petSprite;
+  pet.alt = '';
+  pet.draggable = false;
+  scene.appendChild(pet);
 
   wrap.appendChild(scene);
+
+  let lastFrame: number | null = null;
+  let missElapsed = 0;
+  let finished = false;
 
   const jump = document.createElement('button');
   jump.className = 'cookie-jump-jump';
   jump.textContent = `🐾 ${translate(language, 'cookieJumpJump')}`;
   jump.dataset.testid = 'cookie-jump-jump';
   jump.addEventListener('click', () => {
-    jumpCookie(state, config);
+    jumpCookie(state);
   });
   wrap.appendChild(jump);
 
@@ -58,14 +73,14 @@ export function renderCookieJumpGame(
   leave.className = 'leave-button';
   leave.textContent = translate(language, 'backToRoom');
   leave.dataset.testid = 'leave-minigame';
-  leave.addEventListener('click', onLeave);
+  leave.addEventListener('click', () => {
+    finished = true;
+    cancelActiveFrame();
+    onLeave();
+  });
   wrap.appendChild(leave);
 
   root.appendChild(wrap);
-
-  let lastFrame: number | null = null;
-  let missElapsed = 0;
-  let finished = false;
 
   function renderFrame(): void {
     const target = round.cookies[round.targetCookieIndex];
@@ -87,28 +102,32 @@ export function renderCookieJumpGame(
       cookies.appendChild(el);
     });
 
-    // Kitten sits on the catch line; during a jump it arcs toward the target.
-    let kittenX = round.kittenX;
-    let kittenY = KITTEN_SCREEN_Y;
+    // The pet sits on the catch line; during a jump it arcs toward the target.
+    let petX = round.petX;
+    let petY = PET_SCREEN_Y;
     if (round.jumped && target) {
       const from = round.cookies[round.targetCookieIndex - 1] ?? target;
       const p = round.jumpProgress;
-      kittenX = from.x + (target.x - from.x) * p;
-      kittenY = KITTEN_SCREEN_Y - Math.sin(p * Math.PI) * 14;
+      petX = from.x + (target.x - from.x) * p;
+      petY = PET_SCREEN_Y - Math.sin(p * Math.PI) * 14;
     }
     if (round.missed) {
-      kittenY = KITTEN_SCREEN_Y + (missElapsed / MISS_FALL_SECONDS) * 70;
+      petY = PET_SCREEN_Y + (missElapsed / MISS_FALL_SECONDS) * 70;
     }
-    kitten.style.left = `${kittenX}%`;
-    kitten.style.top = `${kittenY}%`;
-    kitten.style.width = `${KITTEN_SIZE}%`;
-    kitten.dataset.state = round.missed ? 'missed' : round.jumped ? 'jumping' : 'idle';
+    pet.style.left = `${petX}%`;
+    pet.style.top = `${petY}%`;
+    pet.style.width = `${PET_SIZE}%`;
+    pet.dataset.state = round.missed ? 'missed' : round.jumped ? 'jumping' : 'idle';
 
     jump.disabled = round.jumped || round.missed || round.completed;
   }
 
   function loop(timestamp: number): void {
-    if (finished) return;
+    activeFrame = null;
+    if (finished || state.minigame !== round) {
+      finished = true;
+      return;
+    }
     const now = timestamp / 1000;
     if (lastFrame !== null) {
       const delta = Math.min(Math.max(now - lastFrame, 0), 0.25);
@@ -128,7 +147,7 @@ export function renderCookieJumpGame(
       onLeave();
       return;
     }
-    requestAnimationFrame(loop);
+    activeFrame = requestAnimationFrame(loop);
   }
-  requestAnimationFrame(loop);
+  activeFrame = requestAnimationFrame(loop);
 }

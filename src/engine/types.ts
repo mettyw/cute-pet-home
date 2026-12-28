@@ -31,8 +31,8 @@ export interface CannonRound {
 export interface CookieJumpRound {
   kind: 'cookie-jump';
   cookies: { x: number; y: number }[];
-  kittenX: number;
-  kittenY: number;
+  petX: number;
+  petY: number;
   scrollY: number;
   targetCookieIndex: number;
   jumped: boolean;
@@ -41,7 +41,6 @@ export interface CookieJumpRound {
   missed: boolean;
   completed: boolean;
   cookiesClimbed: number;
-  elapsedSeconds: number;
 }
 
 export type MinigameRound = MemoryRound | CannonRound | CookieJumpRound;

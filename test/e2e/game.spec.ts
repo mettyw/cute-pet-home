@@ -286,9 +286,48 @@ test('missing a cookie in cookie-jump ends the round without a coin', async ({ p
   await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
 
   // Never jump: the first target cookie scrolls past the catch line and the
-  // kitten falls, ending the round with no coin.
+  // pet falls, ending the round with no coin.
   await expect(page.getByTestId('cookie-jump-scene')).toBeHidden({ timeout: 8000 });
   await expect(page.locator('.coins')).toHaveText('🪙 1');
+});
+
+test('cookie-jump uses the active pet sprite and stops its loop when left', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.pets.list[0].assets.sprite = 'assets/custom-pet.svg';
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await startFresh(page);
+  await page.getByTestId('open-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
+  await expect(page.getByTestId('cookie-jump-pet')).toHaveAttribute('src', 'assets/custom-pet.svg');
+
+  await page.evaluate(() => {
+    const scene = document.querySelector<HTMLElement>('[data-testid="cookie-jump-scene"]')!;
+    (window as unknown as { __cookieJumpCookies: HTMLElement }).__cookieJumpCookies =
+      scene.querySelector<HTMLElement>('.cookie-jump-cookies')!;
+  });
+
+  await page.getByTestId('leave-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeHidden();
+
+  // Watch the detached scene: a leaked animation loop keeps re-rendering it.
+  await page.evaluate(() => {
+    const cookies = (window as unknown as { __cookieJumpCookies: HTMLElement }).__cookieJumpCookies;
+    const state = { mutations: 0 };
+    (window as unknown as { __cookieJumpWatch: typeof state }).__cookieJumpWatch = state;
+    new MutationObserver(() => {
+      state.mutations += 1;
+    }).observe(cookies, { childList: true });
+  });
+  await page.waitForTimeout(300);
+  const mutations = await page.evaluate(
+    () => (window as unknown as { __cookieJumpWatch: { mutations: number } }).__cookieJumpWatch.mutations,
+  );
+  expect(mutations).toBe(0);
 });
 
 test('the debug menu appears only with the debug parameter and its actions work', async ({ page }) => {

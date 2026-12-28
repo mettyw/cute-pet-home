@@ -820,13 +820,13 @@ textarea {
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  filter: drop-shadow(0 2px 0 rgba(201, 149, 90, 0.6));
+  filter: drop-shadow(0 2px 0 rgba(107, 58, 78, 0.18)) drop-shadow(0 4px 8px rgba(107, 58, 78, 0.18));
 }
 
 .cookie-jump-cookie.target {
   animation: cookie-jump-pulse 1.2s ease-in-out infinite;
-  border-color: #ff5c8a;
-  box-shadow: 0 0 0 4px rgba(255, 92, 138, 0.35), 0 2px 0 #c9955a;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 4px rgba(255, 92, 138, 0.35), 0 2px 0 #fff, 0 4px 8px rgba(107, 58, 78, 0.18);
 }
 
 @keyframes cookie-jump-pulse {
@@ -834,7 +834,7 @@ textarea {
   50% { transform: translate(-50%, -50%) scale(1.15); }
 }
 
-.cookie-jump-kitten {
+.cookie-jump-pet {
   position: absolute;
   height: auto;
   transform: translate(-50%, -50%);
@@ -843,11 +843,11 @@ textarea {
   transition: top 0.05s linear, left 0.05s linear;
 }
 
-.cookie-jump-kitten[data-state='jumping'] {
+.cookie-jump-pet[data-state='jumping'] {
   animation: cookie-jump-hop 0.5s ease-in-out infinite;
 }
 
-.cookie-jump-kitten[data-state='missed'] {
+.cookie-jump-pet[data-state='missed'] {
   animation: cookie-jump-fall 0.8s ease-in forwards;
 }
 
@@ -870,7 +870,7 @@ textarea {
   border: none;
   border-radius: 999px;
   cursor: pointer;
-  box-shadow: 0 2px 0 #c97a8e;
+  box-shadow: 0 2px 0 #c97a8e, 0 4px 8px rgba(107, 58, 78, 0.18);
 }
 
 .cookie-jump-jump:disabled {
@@ -879,8 +879,8 @@ textarea {
 }
 
 .cookie-jump-jump:active:not(:disabled) {
-  box-shadow: 0 1px 0 #c97a8e;
-  transform: translateY(1px);
+  box-shadow: 0 1px 0 #c97a8e, 0 2px 4px rgba(107, 58, 78, 0.18);
+  transform: translateY(2px);
 }
 
 .catalog-grid {

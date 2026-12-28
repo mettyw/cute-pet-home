@@ -363,13 +363,13 @@ function cookieJumpRound(state: ReturnType<typeof createEngine>) {
 }
 
 describe('cookie-jump round setup', () => {
-  it('places the kitten on the first cookie and targets the second', () => {
+  it('places the pet on the first cookie and targets the second', () => {
     const state = createEngine(config, null);
     startCookieJumpRound(state, config);
     const round = cookieJumpRound(state);
     expect(round.cookies.length).toBe(config.cookieJump.targetCookies + 1);
-    expect(round.kittenX).toBe(round.cookies[0].x);
-    expect(round.kittenY).toBe(round.cookies[0].y);
+    expect(round.petX).toBe(round.cookies[0].x);
+    expect(round.petY).toBe(round.cookies[0].y);
     expect(round.targetCookieIndex).toBe(1);
     expect(round.missed).toBe(false);
     expect(round.completed).toBe(false);
@@ -402,16 +402,16 @@ describe('jumping cookies', () => {
     const round = cookieJumpRound(state);
     const target = round.cookies[round.targetCookieIndex];
 
-    // Jump when the target cookie is at the kitten's catch height.
+    // Jump when the target cookie is at the pet's catch height.
     round.scrollY = target.y - 40;
-    jumpCookie(state, config);
+    jumpCookie(state);
     tickCookieJump(state, config, config.cookieJump.jumpArcSeconds / 2);
     expect(round.jumpProgress).toBeGreaterThan(0);
     expect(round.jumpProgress).toBeLessThan(1);
     tickCookieJump(state, config, config.cookieJump.jumpArcSeconds / 2);
 
-    expect(round.kittenX).toBe(target.x);
-    expect(round.kittenY).toBe(target.y);
+    expect(round.petX).toBe(target.x);
+    expect(round.petY).toBe(target.y);
     expect(round.targetCookieIndex).toBe(2);
     expect(round.cookiesClimbed).toBe(1);
     expect(round.missed).toBe(false);
@@ -425,7 +425,7 @@ describe('jumping cookies', () => {
 
     // Target cookie is still far above the catch height -> too early.
     round.scrollY = target.y - 40 - config.cookieJump.scrollSpeed * config.cookieJump.jumpWindowSeconds * 2;
-    jumpCookie(state, config);
+    jumpCookie(state);
     tickCookieJump(state, config, config.cookieJump.jumpArcSeconds);
 
     expect(round.missed).toBe(true);
@@ -440,7 +440,7 @@ describe('jumping cookies', () => {
 
     // Target cookie already past the catch height -> too late.
     round.scrollY = target.y - 40 + config.cookieJump.scrollSpeed * config.cookieJump.jumpWindowSeconds * 2;
-    jumpCookie(state, config);
+    jumpCookie(state);
     tickCookieJump(state, config, config.cookieJump.jumpArcSeconds);
 
     expect(round.missed).toBe(true);
@@ -452,9 +452,9 @@ describe('jumping cookies', () => {
     const round = cookieJumpRound(state);
     const target = round.cookies[round.targetCookieIndex];
     round.scrollY = target.y - 40;
-    jumpCookie(state, config);
+    jumpCookie(state);
     const progressBefore = round.jumpProgress;
-    jumpCookie(state, config);
+    jumpCookie(state);
     expect(round.jumpProgress).toBe(progressBefore);
   });
 
@@ -468,7 +468,7 @@ describe('jumping cookies', () => {
       const target = round.cookies[round.targetCookieIndex];
       if (!target) break;
       round.scrollY = target.y - 40;
-      jumpCookie(state, config);
+      jumpCookie(state);
       tickCookieJump(state, config, config.cookieJump.jumpArcSeconds);
       if (round.missed) break;
     }
@@ -495,7 +495,7 @@ describe('jumping cookies', () => {
     const coinsBefore = state.coins;
 
     round.scrollY = target.y - 40 + config.cookieJump.scrollSpeed * config.cookieJump.jumpWindowSeconds * 2;
-    jumpCookie(state, config);
+    jumpCookie(state);
     tickCookieJump(state, config, config.cookieJump.jumpArcSeconds);
 
     expect(round.missed).toBe(true);
