@@ -25,8 +25,12 @@ A pictogram thought bubble asking the player to drag the free reusable bottle fr
 _Avoid_: Hunger meter, chore
 
 **Grown Pet**:
-The kitten's permanent fully grown form, which wanders around the **Room** and has no further age stages.
+A **Pet**'s permanent fully grown form, which wanders around the **Room** and has no further age stages.
 _Avoid_: Adult stage (when referring to an ongoing lifecycle)
+
+**Pet Definition**:
+The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, and `assets` references for its **Grown Pet** sprite, **Hatchling**, and **Starter Egg**. Adding a **Pet** is one **Pet Definition** plus its SVG assets.
+_Avoid_: Pet type, species config
 
 **Room**:
 The pet's home space that the player decorates with **Cosmetics**.
