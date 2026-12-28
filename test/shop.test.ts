@@ -9,6 +9,14 @@ const config: Config = {
   egg: { tapCountRange: [6, 12] },
   baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
+  cookieJump: {
+    scrollSpeed: 12,
+    targetCookies: 5,
+    jumpWindowSeconds: 0.6,
+    jumpArcSeconds: 0.5,
+    cookieSpacingY: 22,
+    cookieXRange: [30, 70],
+  },
   cannon: {
     gravity: 80,
     launchSpeed: 140,

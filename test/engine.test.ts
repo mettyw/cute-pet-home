@@ -24,6 +24,14 @@ const config: Config = {
   memory: {
     toyIds: ['ball', 'fish', 'star', 'heart'],
   },
+  cookieJump: {
+    scrollSpeed: 12,
+    targetCookies: 5,
+    jumpWindowSeconds: 0.6,
+    jumpArcSeconds: 0.5,
+    cookieSpacingY: 22,
+    cookieXRange: [30, 70],
+  },
   cannon: {
     gravity: 80,
     launchSpeed: 140,
