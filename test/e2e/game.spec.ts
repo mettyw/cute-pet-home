@@ -190,7 +190,7 @@ test('completing the memory minigame awards one coin', async ({ page }) => {
 
 test('completing the cannon minigame awards one coin', async ({ page }) => {
   await page.addInitScript(() => {
-    Math.random = () => 0.99;
+    Math.random = () => 0.5;
   });
   await startFresh(page);
   await page.getByTestId('open-minigame').click();
@@ -221,6 +221,74 @@ test('completing the cannon minigame awards one coin', async ({ page }) => {
   await expect(page.locator('.coins')).toHaveText('🪙 2');
   await expect(page.getByTestId('minigame-reward')).toBeVisible();
   await expect(page.getByTestId('minigame-reward')).toBeHidden({ timeout: 4000 });
+});
+
+test('completing the cookie-jump minigame awards one coin', async ({ page }) => {
+  // Math.random() = 0.99 picks the third starter (cookie-jump) and keeps the
+  // cookie layout deterministic.
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await startFresh(page);
+  await page.getByTestId('open-minigame').click();
+  const scene = page.getByTestId('cookie-jump-scene');
+  await expect(scene).toBeVisible();
+
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  const { cookieJump } = config;
+
+  // Jump from inside the page at the exact frame the target cookie crosses the
+  // catch line (40% from the top), so the timing window is not eaten by
+  // Playwright's click actionability delay.
+  for (let i = 0; i < cookieJump.targetCookies; i++) {
+    await page.waitForFunction(
+      (index) => {
+        const sceneEl = document.querySelector<HTMLElement>('[data-testid="cookie-jump-scene"]');
+        const cookie = document.querySelector<HTMLElement>(`[data-testid="cookie-jump-cookie-${index}"]`);
+        const jump = document.querySelector<HTMLButtonElement>('[data-testid="cookie-jump-jump"]');
+        if (!sceneEl || !cookie || !jump || jump.disabled) return false;
+        const sceneBox = sceneEl.getBoundingClientRect();
+        const cookieBox = cookie.getBoundingClientRect();
+        const topPct = ((cookieBox.y + cookieBox.height / 2 - sceneBox.y) / sceneBox.height) * 100;
+        if (Math.abs(topPct - 40) > 2) return false;
+        jump.click();
+        return true;
+      },
+      i + 1,
+      { timeout: 15000, polling: 16 },
+    );
+    // Wait for the jump arc to resolve: either the button re-enables (landed)
+    // or the scene disappears (round over).
+    await page.waitForFunction(
+      () => {
+        const jump = document.querySelector<HTMLButtonElement>('[data-testid="cookie-jump-jump"]');
+        return !jump || !jump.disabled;
+      },
+      undefined,
+      { timeout: 5000, polling: 16 },
+    );
+  }
+
+  await expect(page.getByTestId('cookie-jump-scene')).toBeHidden();
+  await expect(page.locator('.coins')).toHaveText('🪙 2');
+  await expect(page.getByTestId('minigame-reward')).toBeVisible();
+  await expect(page.getByTestId('minigame-reward')).toBeHidden({ timeout: 4000 });
+});
+
+test('missing a cookie in cookie-jump ends the round without a coin', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await startFresh(page);
+  await page.getByTestId('open-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
+
+  // Never jump: the first target cookie scrolls past the catch line and the
+  // kitten falls, ending the round with no coin.
+  await expect(page.getByTestId('cookie-jump-scene')).toBeHidden({ timeout: 8000 });
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
 });
 
 test('the debug menu appears only with the debug parameter and its actions work', async ({ page }) => {
