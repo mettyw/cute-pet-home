@@ -56,13 +56,13 @@ const config: Config = {
     expressionCooldownSeconds: 4,
     happyChance: 0.35,
     veryHappySeconds: 2.5,
-    superHappySeconds: 4,
+    superHappySeconds: 10,
     snackCravingChance: 0.5,
     snackCravingSeconds: 12,
-    snackCravingCooldownSeconds: 20,
+    snackCravingCooldownSeconds: 50,
     itemDesireChance: 0.3,
     itemDesireSeconds: 12,
-    itemDesireCooldownSeconds: 20,
+    itemDesireCooldownSeconds: 50,
     eatingSeconds: 1.6,
     heartsSeconds: 3,
   },
@@ -670,6 +670,90 @@ describe('snack craving', () => {
     expect(state.petExpression).toBe('super-happy');
     updatePetExpression(state, config, 10 + config.pet.superHappySeconds);
     expect(state.petExpression).toBe('neutral');
+  });
+});
+
+describe('extended happy and desireless period after fulfillment', () => {
+  it('stays super happy after a snack craving is fed, then no new desire before cooldown', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      expect(state.petDesire).toEqual({ kind: 'snack' });
+      expect(feedSnack(state, config, 30)).toBe(true);
+      expect(state.petExpression).toBe('super-happy');
+      expect(state.petExpressionUntil).toBe(30 + config.pet.superHappySeconds);
+      // Still super happy just before the window ends.
+      updatePetExpression(state, config, 30 + config.pet.superHappySeconds - 0.1);
+      expect(state.petExpression).toBe('super-happy');
+      // Back to neutral once the super-happy window elapses.
+      updatePetExpression(state, config, 30 + config.pet.superHappySeconds);
+      expect(state.petExpression).toBe('neutral');
+      // No new desire appears while the post-fulfillment cooldown is active.
+      updatePetDesire(state, config, 30 + config.pet.snackCravingCooldownSeconds - 0.1);
+      expect(state.petDesire).toBeNull();
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('a new snack desire eventually appears after the post-fulfillment cooldown', () => {
+    const state = grownState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      expect(feedSnack(state, config, 30)).toBe(true);
+      // Cooldown not yet elapsed: no desire.
+      updatePetDesire(state, config, 30 + config.pet.snackCravingCooldownSeconds - 0.1);
+      expect(state.petDesire).toBeNull();
+      // Cooldown elapsed: a new craving starts.
+      updatePetDesire(state, config, 30 + config.pet.snackCravingCooldownSeconds);
+      expect(state.petDesire).toEqual({ kind: 'snack' });
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('stays super happy after an item desire is satisfied, then no new desire before cooldown', () => {
+    const state = grownState();
+    state.ownedItems.push('sofa');
+    state.placedFurniture.push('sofa');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      expect(state.petDesire).toEqual({ kind: 'item', itemId: 'sofa' });
+      expect(satisfyItemDesire(state, config, 'sofa', 30)).toBe(true);
+      expect(state.petExpression).toBe('super-happy');
+      expect(state.petExpressionUntil).toBe(30 + config.pet.superHappySeconds);
+      updatePetExpression(state, config, 30 + config.pet.superHappySeconds - 0.1);
+      expect(state.petExpression).toBe('super-happy');
+      updatePetExpression(state, config, 30 + config.pet.superHappySeconds);
+      expect(state.petExpression).toBe('neutral');
+      // No new desire while the post-fulfillment cooldown is active.
+      updatePetDesire(state, config, 30 + config.pet.itemDesireCooldownSeconds - 0.1);
+      expect(state.petDesire).toBeNull();
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('a new item desire eventually appears after the post-fulfillment cooldown', () => {
+    const state = grownState();
+    state.ownedItems.push('sofa');
+    state.placedFurniture.push('sofa');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    try {
+      updatePetDesire(state, config, config.pet.snackCravingCooldownSeconds);
+      expect(satisfyItemDesire(state, config, 'sofa', 30)).toBe(true);
+      // Cooldown not yet elapsed: no desire.
+      updatePetDesire(state, config, 30 + config.pet.itemDesireCooldownSeconds - 0.1);
+      expect(state.petDesire).toBeNull();
+      // Cooldown elapsed: a new desire starts.
+      updatePetDesire(state, config, 30 + config.pet.itemDesireCooldownSeconds);
+      expect(state.petDesire).not.toBeNull();
+    } finally {
+      random.mockRestore();
+    }
   });
 });
 
