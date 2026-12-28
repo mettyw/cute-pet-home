@@ -425,6 +425,21 @@ describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
   },
 );
 
+describe('pet sprites in one document', () => {
+  it('gives every Pet sprite its own ids so inlined gradients never collide', () => {
+    const owner = new Map<string, string>();
+    for (const pet of config.pets.list) {
+      const svg = readSprite(pet.assets.sprite);
+      for (const match of svg.matchAll(/\bid="([^"]+)"/g)) {
+        const id = match[1];
+        expect(owner.has(id), `duplicate sprite id "${id}" in ${pet.id} and ${owner.get(id)}`).toBe(false);
+        owner.set(id, pet.id);
+      }
+    }
+    expect(owner.size).toBeGreaterThan(0);
+  });
+});
+
 describe('pet super-happy animation CSS', () => {
   it('animates the super-happy state without overriding wrapper transforms', () => {
     expect(styleCss).toContain(".pet-wrap[data-expression='super-happy']");

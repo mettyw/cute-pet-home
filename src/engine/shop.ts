@@ -5,14 +5,19 @@ export function catalogItem(config: Config, id: string): CatalogItem | undefined
   return config.catalog.find((item) => item.id === id);
 }
 
+function spendCoins(state: EngineState, price: number): boolean {
+  if (state.coins < price) return false;
+  state.coins -= price;
+  return true;
+}
+
 /** Buys a room item from the shop; room items auto-place at their fixed position. */
 export function buyRoomItem(state: EngineState, config: Config, id: string): boolean {
   const item = catalogItem(config, id);
   if (!item || item.kind !== 'room') return false;
   if (state.ownedItems.includes(id)) return false;
-  if (state.coins < item.price) return false;
+  if (!spendCoins(state, item.price)) return false;
 
-  state.coins -= item.price;
   state.ownedItems.push(id);
   state.placedFurniture.push(id);
   return true;
@@ -28,16 +33,14 @@ export function buyPetEgg(state: EngineState, config: Config, petId: string): bo
   if (!definition?.eggPrice) return false;
   if (state.pets.some((pet) => pet.id === petId)) return false;
   if (state.pets.some((pet) => pet.stage !== 'grown')) return false;
-  if (state.coins < definition.eggPrice) return false;
+  if (!spendCoins(state, definition.eggPrice)) return false;
 
-  state.coins -= definition.eggPrice;
   state.pets.push(createEgg(config, petId));
   return true;
 }
 
 export function buyCookies(state: EngineState, config: Config): boolean {
-  if (state.coins < config.cookies.price) return false;
-  state.coins -= config.cookies.price;
+  if (!spendCoins(state, config.cookies.price)) return false;
   state.cookies += config.cookies.bundleSize;
   return true;
 }
@@ -47,9 +50,8 @@ export function buyOutfit(state: EngineState, pet: PetState, config: Config, id:
   const item = catalogItem(config, id);
   if (!item || item.kind !== 'outfit') return false;
   if (pet.ownedOutfits.includes(id)) return false;
-  if (state.coins < item.price) return false;
+  if (!spendCoins(state, item.price)) return false;
 
-  state.coins -= item.price;
   pet.ownedOutfits.push(id);
   return true;
 }
@@ -73,7 +75,9 @@ export function equipOutfit(pet: PetState, config: Config, id: string): boolean 
   return true;
 }
 
-export function removeRoomItem(state: EngineState, id: string): boolean {
+/** Removes a placed room item; fixtures such as the Wardrobe are never removable. */
+export function removeRoomItem(state: EngineState, config: Config, id: string): boolean {
+  if (catalogItem(config, id)?.kind === 'fixture') return false;
   const index = state.placedFurniture.indexOf(id);
   if (index === -1) return false;
   state.placedFurniture.splice(index, 1);

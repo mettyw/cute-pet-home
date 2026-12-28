@@ -972,6 +972,9 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   await expect(capybara).toBeVisible({ timeout: 8000 });
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
   await expect(page.getByTestId('pet')).toHaveCount(2);
+  // Each Pet renders its own sprite, not the other's.
+  await expect(capybara.locator('.pet svg #cy-iris')).toHaveCount(1);
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet svg #iris')).toHaveCount(1);
   // Both pets have their own name chip in the HUD.
   await expect(page.getByTestId('pet-name')).toHaveCount(2);
   expect(await page.getByTestId('pet-name').allTextContents()).toEqual([

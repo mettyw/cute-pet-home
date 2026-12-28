@@ -77,7 +77,7 @@ The capybara is a second **Pet Definition** with its own **Grown Pet** sprite,
 - **Snacks.** A **Snack** dropped on a **Pet** feeds that **Pet**. Tapping the snack box feeds a **Grown Pet** that craves a **Snack**, or otherwise the first **Grown Pet**.
 - **Interactions.** A **Pet** never starts playing with a **Room Item** on its own while another **Pet** is playing with it; the player may still drop a **Pet** on any item.
 - **Host motion.** Walk targets, the autonomous interaction target, facing, and the walk timer are kept per **Pet** in the host; the debug *reset game* action clears them.
-- **Localization.** New strings (`categoryEggs`, `allPetsOwned`, `oneEggAtATime`, `promptVisitWardrobe`, `choosePet`, `closetPetAlt` wording) exist in German and English; the **Pet**'s name and egg name come from its **Pet Definition** and the i18n egg-name format.
+- **Localization.** New strings (`categoryEggs`, `allPetsOwned`, `oneEggAtATime`, `promptVisitWardrobe`) exist in German and English; the **Pet**'s name and egg name come from its **Pet Definition** and `getPetEggName`.
 - **Sprites in one document.** Pet sprites are inlined into the page, so every sprite's gradient ids must be unique across **Pets**; the asset contract test checks it.
 
 ## Testing Decisions

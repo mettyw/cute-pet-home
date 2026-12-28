@@ -8,8 +8,9 @@ How to add another **Pet** to the game. The codebase is already species-agnostic
 
 1. **Add the Pet Definition to config.** In `public/config/game.json`, append an entry to
    `pets.list` with a stable `id`, `displayName` (`de` and `en`), `defaultNames`, and
-   `assets.sprite`, `assets.hatchling`, `assets.egg`. Do not change the `Config` type —
-   `PetDefinition` already covers it.
+   `assets.sprite`, `assets.hatchling`, `assets.egg`, and optionally `eggPrice` (the
+   egg's price in the shop; omit it for a pet that is not for sale). Do not change the
+   `Config` type — `PetDefinition` already covers it.
    - Done when `npm test` passes the config shape test (`test/config.test.ts`).
 
 2. **Create the Grown Pet sprite.** Add the SVG under `public/assets/` following
@@ -30,19 +31,16 @@ How to add another **Pet** to the game. The codebase is already species-agnostic
    - Done when the egg and hatchling render for the new pet in the Room and the asset
      contract test passes for both.
 
-4. **Decide how the player gets the pet.** Pick one:
-   - change `pets.startingPetId` so new saves start with it (existing saves keep their
-     `petId`),
-   - add a debug action that sets `state.petId`, or
-   - build a pet selection/adoption UI (new feature).
-   Runtime resolution happens once at startup in `src/main.ts` (`activePet` → fetch
-   sprite → `PetView`). A runtime switch must re-resolve the active pet, re-fetch its
-   sprite, rebuild `PetView`, and re-render.
+4. **Decide how the player gets the pet.** Set `eggPrice` so the pet's egg is sold in
+   the shop's Eggs category for that many Coins, or leave it unset for a pet that is only
+   reachable as `pets.startingPetId`. Buying an egg follows ADR-0010: each pet exists at
+   most once, and only one pet at a time may be in the egg or Baby Stage. Every
+   configured pet's sprite is loaded at startup in `src/main.ts` (`loadPetViews` →
+   `PetView`) and rendered by id in the Room, Closet, and HUD.
    - Done when the chosen path is implemented and covered by a test.
 
-5. **Update tests that pin the pet list.** The end-to-end test "the default pet is still
-   the kitten and a fresh save stores its id" asserts `pets.list` is exactly `['kitten']`;
-   update it when a second pet is added.
+5. **Update tests that pin the pet list.** Tests that pin the configured pet list or the
+   starting pet's assets must be updated when a pet is added.
    - Done when `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e`
      all pass.
 
@@ -57,8 +55,8 @@ How to add another **Pet** to the game. The codebase is already species-agnostic
 - Respect ADR-0002 (config-driven content), ADR-0003 (layered SVG assets), ADR-0004
   (room-percentage coordinates), ADR-0006 (versioned save migration), and ADR-0007
   (i18n key table).
-- Resolve pet assets through the active **Pet Definition** (`activePet` / `resolvePet`);
-  never hard-code a pet asset path.
+- Resolve each **Pet**'s assets through its **Pet Definition** (`resolvePet` /
+  `petDefinition`); never hard-code a pet asset path.
 - Keep the engine species-agnostic: no per-pet branching in game rules. Walkable bounds,
   interaction spots, desires, expressions, and stage rules are shared.
 - Keep the shared layout constraints: all **Pets** use the same sprite box, anchors, and
@@ -68,7 +66,8 @@ How to add another **Pet** to the game. The codebase is already species-agnostic
   configured pet.
 - Use generic pet vocabulary for test ids, CSS classes, and i18n keys; the species name
   lives in the **Pet Definition**'s `displayName`.
-- The save stores `petId`; unknown or missing ids fall back to the starting **Pet**.
-  Adding a pet does not require a save version bump.
+- The save stores one entry per **Pet** (`state.pets[]`); unknown or missing ids fall
+  back to the starting **Pet**. Adding a pet to existing saves does not require a save
+  version bump.
 - Do not add new pet-specific gameplay (stats, diets, growth timings) unless the spec
   asks for it.

@@ -142,7 +142,7 @@ describe('removing and re-placing', () => {
     const state = stateWithCoins(10);
     buyRoomItem(state, config, 'sofa');
     const coinsBefore = state.coins;
-    expect(removeRoomItem(state, 'sofa')).toBe(true);
+    expect(removeRoomItem(state, config, 'sofa')).toBe(true);
     expect(state.placedFurniture).not.toContain('sofa');
     expect(state.ownedItems).toContain('sofa');
     expect(state.coins).toBe(coinsBefore);
@@ -151,7 +151,7 @@ describe('removing and re-placing', () => {
   it('re-places an owned item for free', () => {
     const state = stateWithCoins(10);
     buyRoomItem(state, config, 'sofa');
-    removeRoomItem(state, 'sofa');
+    removeRoomItem(state, config, 'sofa');
     expect(placeRoomItem(state, 'sofa')).toBe(true);
     expect(state.placedFurniture).toContain('sofa');
   });
@@ -163,8 +163,22 @@ describe('removing and re-placing', () => {
 
   it('cannot remove starter furniture', () => {
     const state = stateWithCoins(10);
-    expect(removeRoomItem(state, 'rug')).toBe(true);
+    expect(removeRoomItem(state, config, 'rug')).toBe(true);
     expect(state.placedFurniture).not.toContain('rug');
+  });
+
+  it('never removes a fixture such as the Wardrobe', () => {
+    const fixtureConfig: Config = {
+      ...config,
+      catalog: [
+        ...config.catalog,
+        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 86, y: 76 }, interaction: 'closet' },
+      ],
+    };
+    const state = stateWithCoins(0);
+    state.placedFurniture.push('wardrobe');
+    expect(removeRoomItem(state, fixtureConfig, 'wardrobe')).toBe(false);
+    expect(state.placedFurniture).toContain('wardrobe');
   });
 });
 
@@ -189,7 +203,7 @@ describe('persistence', () => {
   it('owned and placed items survive a save round-trip', () => {
     const state = stateWithCoins(5);
     buyRoomItem(state, config, 'sofa');
-    removeRoomItem(state, 'sofa');
+    removeRoomItem(state, config, 'sofa');
     const restored = createEngine(config, toSave(state));
     expect(restored.ownedItems).toEqual(['sofa']);
     expect(restored.placedFurniture).not.toContain('sofa');

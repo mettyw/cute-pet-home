@@ -47,9 +47,9 @@ The wider room widens the walkable box horizontally (X 5–95 vs the old X 12–
 
 ## How positioned elements relate to the scheme
 
-- **Room coordinates**: furniture positions (`config.catalog[].position`, `state.petPosition`) are room percentages (0–100 of the wide room), rendered as `left: x%`, `top: y%` inside the `.room` pan layer. Positions are unaffected by the pan transform.
+- **Room coordinates**: furniture positions (`config.catalog[].position`, `state.pets[].position`) are room percentages (0–100 of the wide room), rendered as `left: x%`, `top: y%` inside the `.room` pan layer. Positions are unaffected by the pan transform.
 - **Sprite/furniture sizes**: sized relative to the **viewport**, not the 3× room. `.pet-wrap`, `.egg`, `.hatchling`, `.bottle`, `.snack-box`, `.pet-cookie`, furniture widths, prompt bubbles, etc. use `cqw` (container query width units, `#room` has `container-type: size`). A catalog `width` of `40` renders as `40cqw` (40% of the viewport), keeping the item's visual size constant when the room triples.
-- **Pet**: `state.petPosition` (room percent x/y), rendered as `left: x%`, `top: y%` on the pet wrapper inside the pan layer. The **Grown Pet** wanders only within the floor bounds above. `petWanderTarget` picks targets inside the floor box; `movePetToward` clamps the resulting position to the floor box, so the pet never walks onto the wall — including when recovering from a stale save with an out-of-bounds position.
+- **Pet**: `state.pets[].position` (room percent x/y), rendered as `left: x%`, `top: y%` on the pet wrapper inside the pan layer. The **Grown Pet** wanders only within the floor bounds above. `petWanderTarget` picks targets inside the floor box; `movePetToward` clamps the resulting position to the floor box, so the pet never walks onto the wall — including when recovering from a stale save with an out-of-bounds position.
 - **Prompt cards**: sit along the room edge (wall area), outside the walkable floor bounds, so they never overlap the pet's walking area. They are fixed to the viewport (not panned) so they stay accessible.
 - **Fixed UI**: action row (`.room-actions`), tasks button (`.tasks-button`), prompt cards (`.prompt-cards`), and the cookie jar (`.snack-box`) are direct children of `#room` and stay fixed to the viewport; they do not pan with the room content.
 
@@ -63,7 +63,7 @@ The wider room widens the walkable box horizontally (X 5–95 vs the old X 12–
 
 These constraints are shared by every configured **Pet**. Each **Pet Definition** in `public/config/game.json` (`pets.list[]`) references its **Grown Pet** sprite via `assets.sprite`; the asset contract test (`test/pet-asset.test.ts`) iterates over every configured pet and validates its sprite against the constraints below, so adding a pet automatically adds its asset validation. The kitten (`public/assets/kitten.svg`) is the reference example.
 
-Every pet sprite uses `viewBox="0 0 120 120"`. The sprite is center-anchored (`translate(-50%, -50%)`), so the sprite's center (60, 60 in SVG units) sits on `state.petPosition`. To convert SVG units to room percentages: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the room).
+Every pet sprite uses `viewBox="0 0 120 120"`. The sprite is center-anchored (`translate(-50%, -50%)`), so the sprite's center (60, 60 in SVG units) sits on `state.pets[].position`. To convert SVG units to room percentages: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the room).
 
 The following anchors are fixed by the game code (animations, expressions and outfit overlays depend on them). New pet art must keep these parts inside the given boxes so expressions, walking and outfits keep matching:
 

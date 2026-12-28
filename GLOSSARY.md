@@ -13,7 +13,7 @@ The free egg a new save receives to hatch its first **Pet**.
 _Avoid_: Paid egg
 
 **Hatchling**:
-The young **Pet** that emerges from the **Starter Egg** and stays in the broken shell during the **Baby Stage**.
+The young **Pet** that emerges from its egg (the **Starter Egg** for the first **Pet**, a bought egg for later **Pets**) and stays in the broken shell during the **Baby Stage**.
 _Avoid_: Baby (when referring to the whole stage)
 
 **Baby Stage**:

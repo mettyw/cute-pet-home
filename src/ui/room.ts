@@ -1,6 +1,6 @@
 import { growingPet, grownPets } from '../engine/pet';
 import type { Config, EngineState, PetState } from '../engine/types';
-import { getItemName, getPetEggName, translate, type Language } from '../i18n';
+import { getItemName, getPetEggName, translate, type Language, type TranslationKey } from '../i18n';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
   window: { x: '70%', y: '12%', width: '18cqw' },
@@ -8,6 +8,13 @@ const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string 
 };
 
 const EGG_CRACK_STAGES = 6;
+
+const PROMPT_DESCRIPTION_KEYS: Record<string, TranslationKey> = {
+  'try-trampoline': 'promptTryTrampoline',
+  'cozy-corner': 'promptCozyCorner',
+  'try-swing': 'promptTrySwing',
+  'visit-wardrobe': 'promptVisitWardrobe',
+};
 
 export interface PetView {
   /** Path of the Grown Pet sprite, for places that load it as an image. */
@@ -254,15 +261,10 @@ export function renderRoom(
         card.appendChild(picture);
 
         const description = document.createElement('span');
-        description.textContent = prompt.id === 'try-trampoline'
-          ? translate(language, 'promptTryTrampoline')
-          : prompt.id === 'cozy-corner'
-            ? translate(language, 'promptCozyCorner')
-            : prompt.id === 'try-swing'
-              ? translate(language, 'promptTrySwing')
-              : prompt.id === 'visit-wardrobe'
-                ? translate(language, 'promptVisitWardrobe')
-                : translate(language, 'promptGeneric');
+        description.textContent = translate(
+          language,
+          PROMPT_DESCRIPTION_KEYS[prompt.id] ?? 'promptGeneric',
+        );
         card.appendChild(description);
 
         if (done) {

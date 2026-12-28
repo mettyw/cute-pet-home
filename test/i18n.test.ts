@@ -4,6 +4,7 @@ import {
   getStoredLanguage,
   getItemName,
   getClosetTitle,
+  getPetEggName,
   getToyName,
   setStoredLanguage,
   translate,
@@ -61,6 +62,21 @@ describe('language selection', () => {
     expect(translate('en', 'closetPetAlt')).toBe('Your pet up close');
     expect(translate('de', 'petRoom')).toBe('Das Zimmer des Haustiers');
     expect(translate('en', 'petRoom')).toBe('The pet room');
+  });
+
+  it('provides both languages for the shop eggs, wardrobe, and egg names', () => {
+    expect(translate('de', 'categoryEggs')).toBe('Eier');
+    expect(translate('en', 'categoryEggs')).toBe('Eggs');
+    expect(translate('de', 'allPetsOwned')).toBe('Du hast schon alle Haustiere!');
+    expect(translate('en', 'allPetsOwned')).toBe('You already have every pet!');
+    expect(translate('de', 'oneEggAtATime')).toBe('Immer nur ein Ei auf einmal!');
+    expect(translate('en', 'oneEggAtATime')).toBe('One egg at a time!');
+    expect(translate('de', 'promptVisitWardrobe')).toBe('Besuche den Kleiderschrank!');
+    expect(translate('en', 'promptVisitWardrobe')).toBe('Visit the wardrobe!');
+    expect(getItemName('de', 'wardrobe')).toBe('Kleiderschrank');
+    expect(getItemName('en', 'wardrobe')).toBe('Wardrobe');
+    expect(getPetEggName('de', 'Capybara')).toBe('Capybara-Ei');
+    expect(getPetEggName('en', 'Capybara')).toBe('Capybara egg');
   });
 
   it('formats the closet heading naturally in both languages', () => {

@@ -232,7 +232,7 @@ async function main(): Promise<void> {
           render();
         },
         (id) => {
-          removeRoomItem(state, id);
+          removeRoomItem(state, config, id);
           save();
           render();
         },
@@ -583,9 +583,27 @@ async function main(): Promise<void> {
         motion.wanderTarget = petWanderTarget();
         motion.autonomousTarget = null;
       }
-    } else if (petDrag.draggedPet() === pet) {
+      return;
+    }
+    if (petDrag.draggedPet() === pet) {
       motion.autonomousTarget = null;
-    } else if (motion.autonomousTarget) {
+      return;
+    }
+
+    if (!motion.autonomousTarget) {
+      const target = motion.wanderTarget;
+      if (!target || Math.hypot(target.x - pet.position.x, target.y - pet.position.y) < 1) {
+        const picked = pickAutonomousInteraction(state, pet, config);
+        if (picked) {
+          motion.autonomousTarget = picked;
+          motion.wanderTarget = null;
+        } else {
+          motion.wanderTarget = petWanderTarget();
+        }
+      }
+    }
+
+    if (motion.autonomousTarget) {
       const approachable =
         state.placedFurniture.includes(motion.autonomousTarget) &&
         !isItemInUseByOtherPet(state, pet, motion.autonomousTarget);
@@ -600,23 +618,8 @@ async function main(): Promise<void> {
           motion.wanderTarget = null;
         }
       }
-    } else {
-      const target = motion.wanderTarget;
-      if (!target || Math.hypot(target.x - pet.position.x, target.y - pet.position.y) < 1) {
-        const picked = pickAutonomousInteraction(state, pet, config);
-        if (picked) {
-          motion.autonomousTarget = picked;
-          motion.wanderTarget = null;
-        } else {
-          motion.wanderTarget = petWanderTarget();
-        }
-      }
-      if (motion.autonomousTarget) {
-        const spot = interactionApproachSpot(config, motion.autonomousTarget);
-        if (spot) movePetToward(pet, spot, delta, config.pet.wanderSpeed);
-      } else if (motion.wanderTarget) {
-        movePetToward(pet, motion.wanderTarget, delta, config.pet.wanderSpeed);
-      }
+    } else if (motion.wanderTarget) {
+      movePetToward(pet, motion.wanderTarget, delta, config.pet.wanderSpeed);
     }
   }
 

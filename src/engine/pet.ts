@@ -1,7 +1,7 @@
 import type { Config, EngineState, PetDefinition, PetState } from './types';
 
-// Walkable floor bounds derived from public/assets/room.svg (viewBox 0 0 400 600).
-// The floor rect runs y=374–600 px → 62.33–100% room Y, full width x=0–400 px → 0–100%.
+// Walkable floor bounds derived from public/assets/room.svg (viewBox 0 0 1200 600).
+// The floor rect runs y=374–600 px → 62.33–100% room Y, full width x=0–1200 px → 0–100%.
 // The bounds are for the pet sprite's CENTER (the wrapper is anchored with
 // translate(-50%, -50%) and is 22% of the room wide), so they are inset by the
 // sprite's half-extent: the pet stays fully on the floor artwork and on-screen.
