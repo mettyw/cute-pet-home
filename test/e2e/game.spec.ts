@@ -175,6 +175,21 @@ function captureNextPrompt(
   return captured;
 }
 
+/** Feeds the Hatchling its bottle to completion; the prompt stays due between feeds. */
+async function feedHatchling(page: Page, times = 2): Promise<void> {
+  await expect(page.getByTestId('bottle-prompt')).toBeVisible();
+  for (let feed = 0; feed < times; feed++) {
+    await page.getByTestId('bottle').click();
+    const remaining = times - feed - 1;
+    if (remaining > 0) {
+      await expect(page.getByTestId('bottle-prompt')).toBeVisible();
+      await expect(page.getByTestId('hatchling')).toBeVisible();
+    }
+  }
+  await expect(page.getByTestId('bottle-prompt')).toBeHidden();
+  await expect(page.getByTestId('hatchling')).toBeHidden();
+}
+
 /** Switches the game language through the settings dialog overlay. */
 async function switchLanguage(page: Page, language: 'de' | 'en'): Promise<void> {
   await page.getByTestId('open-settings').click();
@@ -331,6 +346,36 @@ test('fresh save shows the room with the starter egg', async ({ page }) => {
   await expect(page.locator('.furniture')).toHaveCount(2);
 });
 
+test('each counted egg tap reveals one more crack stage', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { tapCountRange: [3, 3] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startFresh(page);
+  const egg = page.getByTestId('egg');
+  await expect(egg.locator('.cracks-1')).toHaveCSS('display', 'none');
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '1');
+  await expect(egg.locator('.cracks-1')).toHaveCSS('display', 'block');
+  await expect(egg.locator('.cracks-2')).toHaveCSS('display', 'none');
+
+  await page.waitForTimeout(1100);
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '2');
+  await expect(egg.locator('.cracks-1')).toHaveCSS('display', 'none');
+  await expect(egg.locator('.cracks-2')).toHaveCSS('display', 'block');
+
+  await page.waitForTimeout(1100);
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.dismiss();
+  });
+  await egg.click();
+  expect(prompt.defaultValue).not.toBe('');
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+});
+
 test('the language selector in settings shows flag icons and switches language', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('language-selector')).toHaveCount(0);
@@ -450,16 +495,16 @@ test('a fresh save plays through from egg to grown kitten', async ({ page }) => 
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
-  // Shorten the stage timers so the whole story plays in seconds; the
-  // engine suite covers the shipped ranges.
+  // Shorten the ranges so the whole story plays in a few taps; the engine
+  // suite covers the shipped ranges.
   config.egg = { tapCountRange: [2, 2] };
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startFresh(page);
   const egg = page.getByTestId('egg');
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   const prompt = captureNextPrompt(page, (dialog) => {
     void dialog.dismiss();
@@ -469,11 +514,7 @@ test('a fresh save plays through from egg to grown kitten', async ({ page }) => 
   await expect(page.getByTestId('egg-hint')).toBeHidden();
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
 
-  for (let feed = 0; feed < 2; feed++) {
-    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
-    await page.getByTestId('bottle').click();
-    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
-  }
+  await feedHatchling(page);
 
   const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
@@ -487,13 +528,13 @@ test('a kitten that grows up mid-session gets a default name immediately', async
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
   config.egg = { tapCountRange: [2, 2] };
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startFresh(page);
   const egg = page.getByTestId('egg');
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   const prompt = captureNextPrompt(page, (dialog) => {
     void dialog.dismiss();
@@ -502,11 +543,7 @@ test('a kitten that grows up mid-session gets a default name immediately', async
   expect(prompt.defaultValue).not.toBe('');
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
 
-  for (let feed = 0; feed < 2; feed++) {
-    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
-    await page.getByTestId('bottle').click();
-    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
-  }
+  await feedHatchling(page);
 
   await expect(page.getByTestId('pet')).toBeVisible();
 
@@ -526,7 +563,7 @@ test('the egg never hatches on a timer, only after its taps', async ({ page }) =
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
   config.egg = { tapCountRange: [2, 2] };
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   // Simulate a hidden tab: rAF callbacks receive a timestamp with a
@@ -554,7 +591,7 @@ test('the egg never hatches on a timer, only after its taps', async ({ page }) =
     window.__rafOffsetMs = 0;
   });
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100);
   const prompt = captureNextPrompt(page, (dialog) => {
     void dialog.dismiss();
@@ -575,7 +612,7 @@ test('hatching the egg opens the naming dialog with a default name and saves a c
   await startFresh(page);
   const egg = page.getByTestId('egg');
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
 
   const prompt = captureNextPrompt(page, (dialog) => {
@@ -640,7 +677,7 @@ test('cancelling the naming dialog keeps the suggested default name', async ({ p
   await switchLanguage(page, 'en');
   const egg = page.getByTestId('egg');
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100);
 
   const prompt = captureNextPrompt(page, (dialog) => {
@@ -686,7 +723,7 @@ test('an older hatchling save without a name gets a default name at grow-up with
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
   const kittenNames: string[] = config.pets.list[0].defaultNames;
   const dialogs: string[] = [];
@@ -699,8 +736,6 @@ test('an older hatchling save without a name gets a default name at grow-up with
     const pet = startingPet(save);
     pet.stage = 'hatchling';
     pet.name = '';
-    pet.babyElapsedSeconds = 0;
-    pet.babyDurationSeconds = 4;
     pet.babyFeedTarget = 2;
     pet.babyFeedsDone = 0;
     pet.babyPromptDue = false;
@@ -709,11 +744,7 @@ test('an older hatchling save without a name gets a default name at grow-up with
   await page.waitForTimeout(300);
   expect(dialogs).toEqual([]);
 
-  for (let feed = 0; feed < 2; feed++) {
-    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
-    await page.getByTestId('bottle').click();
-    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
-  }
+  await feedHatchling(page);
 
   const name = page.getByTestId('pet-name');
   await expect(name).toBeVisible({ timeout: 8000 });
@@ -1375,7 +1406,7 @@ test('a grown pet player can buy the capybara egg for 5 coins', async ({ page })
   await page.getByTestId('leave-catalog').click();
 
   const egg = page.getByTestId('egg');
-  await expect(egg).toHaveAttribute('src', 'assets/capybara-egg.svg');
+  await expect(egg.locator('#cy-shell')).toHaveCount(1);
 });
 
 test('an egg cannot be bought without enough coins', async ({ page }) => {
@@ -1399,7 +1430,7 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
   config.egg = { tapCountRange: [2, 2] };
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
@@ -1413,12 +1444,12 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   await page.getByTestId('leave-catalog').click();
 
   const egg = page.getByTestId('egg');
-  await expect(egg).toHaveAttribute('src', 'assets/capybara-egg.svg');
+  await expect(egg.locator('#cy-shell')).toHaveCount(1);
   // The kitten stays grown and keeps wandering beside the new egg.
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
 
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   const capybaraNames: string[] = config.pets.list.find(
     (pet: { id: string }) => pet.id === 'capybara',
@@ -1433,11 +1464,7 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
   expect(capybaraNames).toContain(prompt.defaultValue);
   await expect.poll(() => savedPetName(page, 'capybara')).toBe(prompt.defaultValue);
-  for (let feed = 0; feed < 2; feed++) {
-    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
-    await page.getByTestId('bottle').click();
-    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
-  }
+  await feedHatchling(page);
 
   const capybara = page.locator('[data-testid="pet"][data-pet="capybara"]');
   await expect(capybara).toBeVisible({ timeout: 8000 });
@@ -1469,7 +1496,7 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
   config.egg = { tapCountRange: [2, 2] };
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   // Keep the Pets still so the reload check can compare the exact saved position.
   config.pet.wanderSpeed = 0;
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
@@ -1511,12 +1538,12 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await page.getByTestId('leave-catalog').click();
 
   const egg = page.getByTestId('egg');
-  await expect(egg).toHaveAttribute('src', reindeerDefinition.assets.egg);
+  await expect(egg.locator('#rd-egg-shell')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
 
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   const reindeerChosenName = 'Rudolph';
   const prompt = captureNextPrompt(page, (dialog) => {
@@ -1529,11 +1556,7 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
 
   const hatchling = page.getByTestId('hatchling');
   await expect(hatchling).toHaveAttribute('src', reindeerDefinition.assets.hatchling);
-  for (let feed = 0; feed < 2; feed++) {
-    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
-    await page.getByTestId('bottle').click();
-    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
-  }
+  await feedHatchling(page);
 
   const reindeer = page.locator('[data-testid="pet"][data-pet="reindeer"]');
   await expect(reindeer).toBeVisible({ timeout: 8000 });
@@ -3061,7 +3084,7 @@ test('a fresh save draws its starting pet from all configured pets and shows its
   expect(save.version).toBe(4);
   expect(save.pets).toHaveLength(1);
   expect((save.pets as { id: string }[])[0].id).toBe('capybara');
-  await expect(page.getByTestId('egg')).toHaveAttribute('src', 'assets/capybara-egg.svg');
+  await expect(page.getByTestId('egg').locator('#cy-shell')).toHaveCount(1);
 
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-category-eggs').click();
@@ -3100,9 +3123,15 @@ test('the Starter Egg and Hatchling use the active pet assets from config', asyn
   config.pets.list[0].assets.egg = 'assets/custom-egg.svg';
   config.pets.list[0].assets.hatchling = 'assets/custom-hatchling.svg';
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  await page.route('**/assets/custom-egg.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><g class="egg-body"><g class="custom-egg-marker"></g></g></svg>',
+    }),
+  );
 
   await startFresh(page);
-  await expect(page.getByTestId('egg')).toHaveAttribute('src', 'assets/custom-egg.svg');
+  await expect(page.getByTestId('egg').locator('.custom-egg-marker')).toHaveCount(1);
 
   await page.goto('/?debug');
   page.once('dialog', (dialog) => {
@@ -3992,8 +4021,6 @@ test('the Hatchling and its bottle prompt paint above overlapping interactable o
       const pet = startingPet(save);
       pet.stage = 'hatchling';
       pet.name = 'Mimi';
-      pet.babyElapsedSeconds = 0;
-      pet.babyDurationSeconds = 100;
       pet.babyFeedTarget = 2;
       pet.babyFeedsDone = 0;
       pet.babyPromptDue = true;
@@ -4046,8 +4073,6 @@ test('a dragged Pet paints above the growth layer', async ({ page }) => {
       stage: 'hatchling',
       name: 'Mocha',
       position: { x: 50, y: 52 },
-      babyElapsedSeconds: 0,
-      babyDurationSeconds: 100,
       babyFeedTarget: 2,
       babyFeedsDone: 0,
       babyPromptDue: true,
