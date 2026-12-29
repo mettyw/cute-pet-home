@@ -1,3 +1,10 @@
+import {
+  GROWTH_LAYER_SELECTOR,
+  INTERACTABLE_ITEM_SELECTOR,
+  PET_WRAP_SELECTOR,
+  ROOM_LAYER_SELECTOR,
+} from './room-contract';
+
 /**
  * Floor-depth ordering for the Room.
  *
@@ -34,7 +41,7 @@ function groundContactZ(el: HTMLElement, roomHeight: number): number {
  * is the Pet currently picked up and dragged by the player, if any.
  */
 export function updateRoomDepth(roomRoot: HTMLElement, draggedPetId: string | null): void {
-  const room = roomRoot.querySelector<HTMLElement>('.room');
+  const room = roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
   if (!room || room.clientHeight === 0) return;
   const roomHeight = room.clientHeight;
 
@@ -42,7 +49,7 @@ export function updateRoomDepth(roomRoot: HTMLElement, draggedPetId: string | nu
   const objectZ = new Map<string, number>();
   // Interactable participation is set from the catalog `interaction` field in
   // renderRoom; non-interactable decorations keep their default low stacking.
-  for (const el of room.querySelectorAll<HTMLElement>('.furniture[data-interactable]')) {
+  for (const el of room.querySelectorAll<HTMLElement>(INTERACTABLE_ITEM_SELECTOR)) {
     const z = groundContactZ(el, roomHeight);
     if (el.style.zIndex !== String(z)) el.style.zIndex = String(z);
     const itemId = el.dataset.itemId;
@@ -50,7 +57,7 @@ export function updateRoomDepth(roomRoot: HTMLElement, draggedPetId: string | nu
     if (z > maxZ) maxZ = z;
   }
 
-  const pets = [...room.querySelectorAll<HTMLElement>('.pet-wrap')];
+  const pets = [...room.querySelectorAll<HTMLElement>(PET_WRAP_SELECTOR)];
   const petZ = new Map<HTMLElement, number>();
   for (const el of pets) {
     let z = groundContactZ(el, roomHeight);
@@ -65,9 +72,7 @@ export function updateRoomDepth(roomRoot: HTMLElement, draggedPetId: string | nu
 
   // Growth-stage elements share one layer and keep their relative DOM order.
   const growthZ = String(maxZ + GROWTH_LAYER_OFFSET);
-  for (const el of room.querySelectorAll<HTMLElement>(
-    ':scope > .egg, :scope > .hatchling, :scope > .prompt-bubble',
-  )) {
+  for (const el of room.querySelectorAll<HTMLElement>(GROWTH_LAYER_SELECTOR)) {
     if (el.style.zIndex !== growthZ) el.style.zIndex = growthZ;
   }
 
