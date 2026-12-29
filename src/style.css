@@ -47,7 +47,7 @@ textarea {
 
 #hud {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 1rem;
   padding: 0.75rem 1rem;
@@ -55,17 +55,24 @@ textarea {
   font-weight: 700;
 }
 
-#hud .coins {
+#hud .hud-counters {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
   justify-self: start;
+  min-width: 0;
 }
 
-/* One name chip per Grown Pet; long names shrink with an ellipsis instead of
-   pushing the coins or the settings button out of the row. */
+/* One name chip per Grown Pet; long names shrink with an ellipsis into the
+   centered middle column instead of overlapping the coin/cookie counters or
+   pushing the settings button out of the row. */
 #hud .pet-names {
   justify-self: center;
   display: flex;
   gap: 0.4rem;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 #hud .pet-name,
@@ -81,7 +88,8 @@ textarea {
   justify-self: end;
 }
 
-.coins {
+.coins,
+.cookies {
   white-space: nowrap;
   text-shadow: 0 1px 2px rgba(107, 58, 78, 0.25);
 }
