@@ -33,7 +33,7 @@ The config-driven content entry for a **Pet** in the `pets` section of `public/c
 _Avoid_: Pet type, species config
 
 **Room**:
-The pet's home space that the player decorates with **Cosmetics**.
+The pet's home space that the player decorates with **Cosmetics**. Its canvas is dynamic and anchored at the hatch center: it is one viewport wide with the starter furniture and grows left and right as **Room Items** are placed, with no two placed objects overlapping.
 _Avoid_: House (when referring to the customizable play space)
 
 **Minigame**:
@@ -57,7 +57,7 @@ The always-present room object (**Wardrobe**) that opens a **Pet**'s **Closet** 
 _Avoid_: Closet button
 
 **Room Item**:
-A room **Cosmetic** that appears at its predefined center-relative position when purchased. An interactable Room Item (one with a pet interaction, such as the sofa, trampoline, or swing) stays in the Room permanently and cannot be removed or re-placed once bought; a non-interactable Room Item can be removed back to owned inventory without cost. Interactable Room Items may trigger a short pet animation.
+A room **Cosmetic** that appears at its defined center-relative placement when purchased: `x` is a signed cqw horizontal offset from the hatch center and `y` is a Room-height percent. An interactable Room Item (one with a pet interaction, such as the sofa, trampoline, or swing) stays in the Room permanently and cannot be removed or re-placed once bought; a non-interactable Room Item can be removed back to owned inventory without cost. Placed objects never overlap; the Room canvas grows to fit them. Interactable Room Items may trigger a short pet animation.
 _Avoid_: Furniture (when referring to every kind of room cosmetic)
 
 **Room Prompt**:

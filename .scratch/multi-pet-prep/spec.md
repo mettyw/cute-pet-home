@@ -174,6 +174,6 @@ the same constraints automatically.
 
 ## Further Notes
 
-- This work respects ADR-0002 (config-driven content), ADR-0003 (layered SVG assets), ADR-0004 (room-percentage coordinates), ADR-0006 (versioned save migration), ADR-0007 (i18n key table), and ADR-0009 (touch-drag panning).
-- The layout scheme documents the shared sprite width as 27.5% of the room width on mobile and 22% at desktop widths (`min-width: 720px`), matching `.pet-wrap` in `src/style.css`; the walkable bounds are inset for the desktop width.
+- This work respects ADR-0002 (config-driven content), ADR-0003 (layered SVG assets), ADR-0014 (dynamic center-relative Room layout and coordinates; supersedes ADR-0004's fixed-canvas horizontal scheme), ADR-0006 (versioned save migration), ADR-0007 (i18n key table), and ADR-0009 (touch-drag panning).
+- The layout scheme documents the shared sprite width as 27.5% of the viewport width on mobile (`27.5cqw`) and 22% at desktop widths (`22cqw`, `min-width: 720px`), matching `.pet-wrap` in `src/style.css`; the walkable bounds are inset for the desktop width.
 - The glossary defines **Grown Pet** species-neutrally and includes **Pet Definition** for the config-driven pet content.
