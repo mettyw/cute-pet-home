@@ -46,6 +46,8 @@ import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom, type PetView, type PetViews } from './ui/room';
+import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
+import { updateRoomDepth } from './ui/room-depth';
 import { createPetDragController, petElement } from './ui/pet-drag';
 import { showCelebration, showMinigameReward } from './ui/reward';
 import {
@@ -271,10 +273,16 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(roomRoot, state, config, petViews, snackBoxSvg, language, showPrompts);
+      renderRoom(roomRoot, state, config, petViews, {
+        language,
+        snackBoxSvg,
+        showPrompts,
+        onRoomGeometryChange: refreshRoomDepth,
+      });
       // renderRoom recreates the .room pan layer, so re-apply the current pan
       // after every render to keep the viewport position stable.
       applyPan();
+      refreshRoomDepth();
     }
     renderHud(hudRoot, state, promptPetName, (selectedLanguage) => {
       language = selectedLanguage;
@@ -410,7 +418,7 @@ async function main(): Promise<void> {
     const allowed =
       target.dataset?.testid === 'bottle' ||
       target.dataset?.testid === 'snack-box' ||
-      Boolean(target.closest?.('[data-testid="pet"]'));
+      Boolean(target.closest?.(PET_SELECTOR));
     if (!allowed) event.preventDefault();
   });
 
@@ -441,7 +449,7 @@ async function main(): Promise<void> {
       render();
     }
     // The Snack goes to the Pet it was dropped on.
-    const petWrap = target.closest<HTMLElement>('[data-testid="pet"]');
+    const petWrap = target.closest<HTMLElement>(PET_SELECTOR);
     const fedPet = petWrap ? petById(state, petWrap.dataset.pet ?? '') : undefined;
     if (draggingSnack && fedPet) {
       event.preventDefault();
@@ -467,7 +475,7 @@ async function main(): Promise<void> {
         render();
       }
     }
-    const petWrap = target.closest<HTMLElement>('[data-testid="pet"]');
+    const petWrap = target.closest<HTMLElement>(PET_SELECTOR);
     const tappedPet = petWrap ? petById(state, petWrap.dataset.pet ?? '') : undefined;
     if (tappedPet) {
       petReaction(tappedPet, config, elapsed);
@@ -510,7 +518,13 @@ async function main(): Promise<void> {
       checkAndCelebrate();
       return true;
     },
+    onDragStateChange: () => refreshRoomDepth(),
   });
+
+  /** Re-applies floor-depth order, including the current drag exception. */
+  function refreshRoomDepth(): void {
+    updateRoomDepth(roomRoot, petDrag.draggedPet()?.id ?? null);
+  }
 
   // Horizontal pan state: touch drag on the room background only. The .room
   // layer is 3× the viewport wide and is translated within #room (which clips
@@ -521,7 +535,7 @@ async function main(): Promise<void> {
   let panStartPanX = 0;
 
   function roomLayer(): HTMLElement | null {
-    return roomRoot.querySelector<HTMLElement>('.room');
+    return roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
   }
 
   function maxPan(): number {
@@ -568,12 +582,12 @@ async function main(): Promise<void> {
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     const interactive =
-      target.closest('[data-testid="pet"]') ||
+      target.closest(PET_SELECTOR) ||
       target.closest('[data-testid="bottle"]') ||
       target.closest('[data-testid="snack-box"]') ||
       target.closest('[data-testid="egg"]') ||
       target.closest('[data-testid="hatchling"]') ||
-      target.closest('[data-testid^="placed-"]') ||
+      target.closest(PLACED_ITEM_SELECTOR) ||
       target.closest('.minigame-button') ||
       target.closest('.tasks-button') ||
       target.closest('.prompt-card') ||
@@ -588,6 +602,11 @@ async function main(): Promise<void> {
 
   window.addEventListener('pointerup', endPan);
   window.addEventListener('pointercancel', endPan);
+
+  // Depth lines depend on rendered layout geometry, so re-apply them when the
+  // Room container's layout size changes. The observer also covers viewport
+  // resizes and orientation changes, so no separate window listeners are needed.
+  new ResizeObserver(() => refreshRoomDepth()).observe(roomRoot);
 
   // Last known pointer positions, used to slow a Pet while the mouse or a
   // finger is over it. A mouse or pen stays tracked while it hovers; a touch
@@ -618,12 +637,21 @@ async function main(): Promise<void> {
     for (const pointer of pointers.values()) {
       const target = document.elementFromPoint(pointer.x, pointer.y);
       const wrap = target instanceof Element
-        ? target.closest<HTMLElement>('[data-testid="pet"]')
+        ? target.closest<HTMLElement>(PET_SELECTOR)
         : null;
       if (wrap?.dataset.pet) over.add(wrap.dataset.pet);
     }
     return over;
   }
+
+  // Follow the Pet wrapper's left/top transition from the stylesheet so the
+  // depth refresh covers the full ease instead of mirroring its duration.
+  const petPositionTransitionSeconds =
+    Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--pet-position-transition'),
+    ) || 0.2;
+  const DEPTH_SETTLE_SECONDS = petPositionTransitionSeconds + 0.1;
+  let lastDepthMotionAt = -Infinity;
 
   /** Advances one Grown Pet's wandering, moods and play for a time step. */
   function stepGrownPet(
@@ -701,8 +729,6 @@ async function main(): Promise<void> {
       else delete el.dataset.walking;
       if (isPetReacting(pet, elapsed)) el.dataset.reacting = 'true';
       else delete el.dataset.reacting;
-      // The Pet lower on the screen stands in front of the other.
-      el.style.zIndex = String(Math.round(pet.position.y * 10));
     }
     return moved > 0.5;
   }
@@ -731,6 +757,7 @@ async function main(): Promise<void> {
     // appear immediately; wandering is saved periodically.
     let mustRender = false;
     let mustSave = false;
+    let anyPetMoved = false;
     if (growing && growingBefore) {
       if (growing.stage !== growingBefore.stage || growing.babyPromptDue !== growingBefore.prompt) {
         mustRender = true;
@@ -750,6 +777,9 @@ async function main(): Promise<void> {
         const heartsBefore = pet.hearts;
         const interactionBefore = pet.interaction;
         stepGrownPet(pet, motion, delta, overPetIds.has(pet.id));
+        if (pet.position.x !== xBefore || pet.position.y !== yBefore) {
+          anyPetMoved = true;
+        }
         const moved = syncPetElement(pet, motion, xBefore, yBefore);
         if (
           pet.desire !== desireBefore ||
@@ -761,6 +791,14 @@ async function main(): Promise<void> {
         } else if (moved && elapsed - lastWanderSaveAt >= 2) {
           mustSave = true;
         }
+      }
+      // While dragging, the pointer can move the Pet outside this loop; while
+      // walking, the Pet's CSS left/top transition keeps easing for a moment
+      // after its state position stops changing. Skip refreshes when nothing
+      // moved to avoid recomputing rendered geometry every idle frame.
+      if (petDrag.isDragging() || anyPetMoved || elapsed - lastDepthMotionAt < DEPTH_SETTLE_SECONDS) {
+        if (anyPetMoved) lastDepthMotionAt = elapsed;
+        refreshRoomDepth();
       }
     }
 

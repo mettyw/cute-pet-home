@@ -7,6 +7,7 @@ import {
 } from '../engine/pet';
 import { recordInteraction } from '../engine/prompts';
 import type { Config, EngineState, PetState } from '../engine/types';
+import { ITEM_ID_ATTR, PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './room-contract';
 
 export interface PetDragHandlers {
   getElapsed: () => number;
@@ -19,6 +20,8 @@ export interface PetDragHandlers {
    * Wardrobe). Returns whether the drop was handled.
    */
   onDropOnObject?: (pet: PetState, itemId: string) => boolean;
+  /** The Pet being dragged changed (drag started or ended). */
+  onDragStateChange?: () => void;
 }
 
 export interface PetDragController {
@@ -29,7 +32,7 @@ export interface PetDragController {
 
 /** Finds the Room element that renders a given Pet. */
 export function petElement(roomRoot: HTMLElement, pet: PetState): HTMLElement | null {
-  for (const el of roomRoot.querySelectorAll<HTMLElement>('[data-testid="pet"]')) {
+  for (const el of roomRoot.querySelectorAll<HTMLElement>(PET_SELECTOR)) {
     if (el.dataset.pet === pet.id) return el;
   }
   return null;
@@ -45,6 +48,8 @@ export function createPetDragController(
 ): PetDragController {
   let draggingPet: PetState | null = null;
   let highlightedItem: string | null = null;
+  let html5DragSource: Element | null = null;
+  let html5DraggedPet: PetState | null = null;
 
   function isInteractableItem(itemId: string): boolean {
     const item = config.catalog.find((entry) => entry.id === itemId);
@@ -52,7 +57,7 @@ export function createPetDragController(
   }
 
   function clearDragOverHighlights(): void {
-    for (const el of roomRoot.querySelectorAll<HTMLElement>('[data-testid^="placed-"]')) {
+    for (const el of roomRoot.querySelectorAll<HTMLElement>(PLACED_ITEM_SELECTOR)) {
       el.classList.remove('drag-over');
     }
     highlightedItem = null;
@@ -62,7 +67,7 @@ export function createPetDragController(
     if (itemId === highlightedItem) return;
     clearDragOverHighlights();
     if (!itemId || !isInteractableItem(itemId)) return;
-    const el = roomRoot.querySelector<HTMLElement>(`[data-testid="placed-${itemId}"]`);
+    const el = roomRoot.querySelector<HTMLElement>(`[${ITEM_ID_ATTR}="${itemId}"]`);
     if (el) {
       el.classList.add('drag-over');
       highlightedItem = itemId;
@@ -70,7 +75,7 @@ export function createPetDragController(
   }
 
   function petPositionAtPoint(clientX: number, clientY: number): { x: number; y: number } {
-    const room = roomRoot.querySelector<HTMLElement>('.room');
+    const room = roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
     if (!room) return { x: 50, y: 84 };
     const bounds = room.getBoundingClientRect();
     return {
@@ -80,10 +85,10 @@ export function createPetDragController(
   }
 
   function placedItemAtPoint(target: EventTarget | null, clientX: number, clientY: number): string | null {
-    const targetItem = target instanceof Element ? target.closest<HTMLElement>('[data-testid^="placed-"]') : null;
-    if (targetItem) return targetItem.dataset.testid?.replace('placed-', '') ?? null;
+    const targetItem = target instanceof Element ? target.closest<HTMLElement>(PLACED_ITEM_SELECTOR) : null;
+    if (targetItem) return targetItem.dataset.itemId ?? null;
 
-    for (const item of roomRoot.querySelectorAll<HTMLElement>('[data-testid^="placed-"]')) {
+    for (const item of roomRoot.querySelectorAll<HTMLElement>(PLACED_ITEM_SELECTOR)) {
       const bounds = item.getBoundingClientRect();
       if (
         clientX >= bounds.left &&
@@ -91,19 +96,48 @@ export function createPetDragController(
         clientY >= bounds.top &&
         clientY <= bounds.bottom
       ) {
-        return item.dataset.testid?.replace('placed-', '') ?? null;
+        return item.dataset.itemId ?? null;
       }
     }
 
-    const hit = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('[data-testid^="placed-"]');
-    return hit?.dataset.testid?.replace('placed-', '') ?? null;
+    const hit = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>(PLACED_ITEM_SELECTOR);
+    return hit?.dataset.itemId ?? null;
   }
 
   function startDrag(event: PointerEvent, wrap: HTMLElement): void {
     const pet = petById(state, wrap.dataset.pet ?? '');
     if (!pet || pet.stage !== 'grown') return;
+    detachHtml5DragEnd();
     draggingPet = pet;
     event.preventDefault();
+    handlers.onDragStateChange?.();
+  }
+
+  function detachHtml5DragEnd(): void {
+    if (html5DragSource) {
+      html5DragSource.removeEventListener('dragend', handleHtml5DragEnd);
+      html5DragSource = null;
+    }
+    html5DraggedPet = null;
+  }
+
+  function clearDragState(pet: PetState): void {
+    draggingPet = null;
+    detachHtml5DragEnd();
+    handlers.onAutonomousTarget(pet, null);
+    clearDragOverHighlights();
+    handlers.onDragStateChange?.();
+  }
+
+  function handleHtml5DragEnd(): void {
+    const pet = draggingPet;
+    // Ignore a stale dragend from an earlier HTML5 drag if another Pet is now
+    // being dragged, e.g. by pointer.
+    if (!pet || pet !== html5DraggedPet) {
+      detachHtml5DragEnd();
+      return;
+    }
+    clearDragState(pet);
   }
 
   function finishPetDrag(target: EventTarget | null, clientX: number, clientY: number): void {
@@ -113,9 +147,7 @@ export function createPetDragController(
     const dropPosition = petPositionAtPoint(clientX, clientY);
     dragPetTo(pet, dropPosition.x, dropPosition.y);
 
-    draggingPet = null;
-    handlers.onAutonomousTarget(pet, null);
-    clearDragOverHighlights();
+    clearDragState(pet);
 
     const handledAsObject = placedId
       ? (handlers.onDropOnObject?.(pet, placedId) ?? false)
@@ -136,7 +168,7 @@ export function createPetDragController(
 
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
-    const wrap = target.closest<HTMLElement>('[data-testid="pet"]');
+    const wrap = target.closest<HTMLElement>(PET_SELECTOR);
     if (wrap) startDrag(event, wrap);
   });
 
@@ -171,13 +203,20 @@ export function createPetDragController(
 
   roomRoot.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
-    const wrap = target.closest<HTMLElement>('[data-testid="pet"]');
-    if (wrap) {
-      const pet = petById(state, wrap.dataset.pet ?? '');
-      if (!pet || pet.stage !== 'grown') return;
-      draggingPet = pet;
-      event.dataTransfer?.setData('text/plain', 'pet');
-    }
+    const wrap = target.closest<HTMLElement>(PET_SELECTOR);
+    if (!wrap) return;
+    const pet = petById(state, wrap.dataset.pet ?? '');
+    if (!pet || pet.stage !== 'grown') return;
+    detachHtml5DragEnd();
+    // Native dragend fires on the drag source even after a Room re-render has
+    // detached it, so listen on the source itself instead of relying on the
+    // event bubbling to roomRoot.
+    html5DragSource = event.target instanceof Element ? event.target : wrap;
+    html5DraggedPet = pet;
+    html5DragSource.addEventListener('dragend', handleHtml5DragEnd);
+    draggingPet = pet;
+    event.dataTransfer?.setData('text/plain', 'pet');
+    handlers.onDragStateChange?.();
   });
   roomRoot.addEventListener('dragover', (event) => {
     if (draggingPet) event.preventDefault();
