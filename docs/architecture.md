@@ -50,6 +50,8 @@ src/
     room.ts        Room rendering, pet views, layout application
     room-depth.ts  Floor-depth paint ordering for pets and interactable objects
     pet-drag.ts    Pet drag controller with edge autoscroll
+    edge-autoscroll.ts Shared edge zone, speed ramp, and RAF autoscroll runner
+    pointer-capture.ts Shared trusted pointer capture helpers
     pet-coat.ts    Palette loading, coat resolution, CSS custom property application
     closet.ts      Closet close-up view
     catalog.ts     Shop and closet catalog rendering
@@ -96,14 +98,15 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0006 | Versioned local save with migration |
 | 0007 | i18n key table with German default |
 | 0008 | Debug menu behind a GET parameter |
-| 0009 | Pointer-drag horizontal room panning (amended by 0014) |
+| 0009 | Pointer-drag horizontal room panning (amended by 0014 and 0017) |
 | 0010 | Purchasable pet eggs, one of each pet |
 | 0011 | Wardrobe opens a Pet's Closet; outfits bought per Pet |
 | 0012 | Room items sized from the Pet with a 120 cm child reference |
 | 0013 | Random starting Pet and every Pet purchasable |
-| 0014 | Pet drag edge autoscroll (amends 0009) |
+| 0014 | Pet drag edge autoscroll (amends 0009, amended by 0017) |
 | 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
 | 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open) |
+| 0017 | Room edge tap-and-hold autoscroll and shared 8% edge zone (amends 0009 and 0014) |
 
 ## 4. Data model
 
@@ -204,6 +207,17 @@ Room Items are placed. Every placed object has a center-relative placement:
 `position.x` is a signed cqw offset from the Hatch Center, `position.y` is top-down
 Room-height percent. Collision resolution shifts intersecting footprints outward until
 all boxes are disjoint. The canvas fits the resolved boxes plus margin.
+
+### Room panning and edge autoscroll (ADR-0009, 0014, 0017)
+
+The Room pans horizontally by dragging the background within the dynamic pan bounds, with
+`touch-action: none` on `#room` while the `.room` layer is rendered. The edge zone is the
+last 8% of the Room viewport width on each side (or beyond): holding a dragged Pet there,
+or tapping and holding the room background there, autoscrolls at up to 600px/s with a
+0.25s frame cap. Interactive elements never start panning or edge autoscroll; leaving the
+zone stops autoscroll and continues as a direct 1:1 pan; release, cancel, blur, and a
+hidden page stop both. The shared zone, ramp, and `requestAnimationFrame` runner live in
+`ui/edge-autoscroll.ts`, with trusted pointer capture helpers in `ui/pointer-capture.ts`.
 
 ### Wardrobe name labels
 

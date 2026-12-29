@@ -8,6 +8,14 @@ import {
 import { recordInteraction } from '../engine/prompts';
 import { roomXAtClientX, roomXToPercent, type RoomLayout } from '../engine/room-layout';
 import type { Config, EngineState, PetState } from '../engine/types';
+import {
+  createEdgeAutoscrollRunner,
+  edgeAutoscrollVelocity,
+} from './edge-autoscroll';
+import {
+  captureTrustedPointer,
+  releasePointerCaptureIfHeld,
+} from './pointer-capture';
 import { ITEM_ID_ATTR, PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './room-contract';
 
 export interface PetDragHandlers {
@@ -27,27 +35,6 @@ export interface PetDragHandlers {
   onDropOnObject?: (pet: PetState, itemId: string) => boolean;
   /** The Pet being dragged changed (drag started or ended). */
   onDragStateChange?: () => void;
-}
-
-// Holding a dragged Pet within this distance of either edge of the room
-// viewport scrolls the room at up to this speed (pixels per second).
-const EDGE_AUTOSCROLL_ZONE_PX = 48;
-const EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND = 600;
-const EDGE_AUTOSCROLL_MAX_FRAME_SECONDS = 0.25;
-
-function edgeAutoscrollVelocity(clientX: number, viewport: DOMRect): number {
-  const zone = Math.min(EDGE_AUTOSCROLL_ZONE_PX, viewport.width / 2);
-  const leftDistance = clientX - viewport.left;
-  const rightDistance = viewport.right - clientX;
-  if (leftDistance < zone) {
-    const intensity = Math.min(Math.max(1 - leftDistance / zone, 0), 1);
-    return -EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND * intensity;
-  }
-  if (rightDistance < zone) {
-    const intensity = Math.min(Math.max(1 - rightDistance / zone, 0), 1);
-    return EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND * intensity;
-  }
-  return 0;
 }
 
 export interface PetDragController {
@@ -77,8 +64,6 @@ export function createPetDragController(
   let highlightedItem: string | null = null;
   let dragClientX = 0;
   let dragClientY = 0;
-  let autoScrollFrame: number | null = null;
-  let autoScrollLastTime: number | null = null;
   let html5DragSource: Element | null = null;
   let html5DraggedPet: PetState | null = null;
 
@@ -158,13 +143,7 @@ export function createPetDragController(
     activePointerId = event.pointerId;
     dragClientX = event.clientX;
     dragClientY = event.clientY;
-    if (event.isTrusted) {
-      try {
-        roomRoot.setPointerCapture(event.pointerId);
-      } catch {
-        // Synthetic events and pointers that are no longer active cannot be captured.
-      }
-    }
+    captureTrustedPointer(roomRoot, event);
     event.preventDefault();
     handlers.onDragStateChange?.();
     startEdgeAutoscrollIfNeeded();
@@ -185,44 +164,19 @@ export function createPetDragController(
     setDragOverHighlight(hovered);
   }
 
-  function stopEdgeAutoscroll(): void {
-    if (autoScrollFrame !== null) {
-      cancelAnimationFrame(autoScrollFrame);
-      autoScrollFrame = null;
-    }
-    autoScrollLastTime = null;
-  }
-
-  function stepEdgeAutoscroll(timestamp: number): void {
-    autoScrollFrame = null;
-    if (!draggingPet) {
-      autoScrollLastTime = null;
-      return;
-    }
-    const velocity = edgeAutoscrollVelocity(dragClientX, roomRoot.getBoundingClientRect());
-    if (velocity === 0) {
-      autoScrollLastTime = null;
-      return;
-    }
-    const elapsedSeconds = autoScrollLastTime === null
-      ? 0
-      : Math.min(
-          Math.max((timestamp - autoScrollLastTime) / 1000, 0),
-          EDGE_AUTOSCROLL_MAX_FRAME_SECONDS,
-        );
-    autoScrollLastTime = timestamp;
-    if (elapsedSeconds > 0) {
-      handlers.panRoomBy(velocity * elapsedSeconds);
+  const edgeAutoscroll = createEdgeAutoscrollRunner({
+    velocity: () =>
+      draggingPet ? edgeAutoscrollVelocity(dragClientX, roomRoot.getBoundingClientRect()) : 0,
+    onPan: (deltaX) => {
+      handlers.panRoomBy(deltaX);
       updateDraggedPet(null);
-    }
-    autoScrollFrame = requestAnimationFrame(stepEdgeAutoscroll);
-  }
+    },
+  });
 
   function startEdgeAutoscrollIfNeeded(): void {
-    if (autoScrollFrame !== null || !draggingPet) return;
+    if (!draggingPet) return;
     if (edgeAutoscrollVelocity(dragClientX, roomRoot.getBoundingClientRect()) === 0) return;
-    autoScrollLastTime = null;
-    autoScrollFrame = requestAnimationFrame(stepEdgeAutoscroll);
+    edgeAutoscroll.start();
   }
 
   function detachHtml5DragEnd(): void {
@@ -236,19 +190,11 @@ export function createPetDragController(
   function releaseActivePointer(): void {
     const pointerId = activePointerId;
     activePointerId = null;
-    if (pointerId !== null) {
-      try {
-        if (roomRoot.hasPointerCapture(pointerId)) {
-          roomRoot.releasePointerCapture(pointerId);
-        }
-      } catch {
-        // The pointer may already be gone (e.g. blur or pointercancel).
-      }
-    }
+    if (pointerId !== null) releasePointerCaptureIfHeld(roomRoot, pointerId);
   }
 
   function clearDragState(pet: PetState): void {
-    stopEdgeAutoscroll();
+    edgeAutoscroll.stop();
     releaseActivePointer();
     const draggedEl = petElement(roomRoot, pet);
     if (draggedEl) delete draggedEl.dataset.dragging;

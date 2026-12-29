@@ -86,6 +86,14 @@ import {
 } from './ui/exchange';
 import { updateRoomDepth } from './ui/room-depth';
 import { createPetDragController, petElement } from './ui/pet-drag';
+import {
+  createEdgeAutoscrollRunner,
+  edgeAutoscrollVelocity,
+} from './ui/edge-autoscroll';
+import {
+  captureTrustedPointer,
+  releasePointerCaptureIfHeld,
+} from './ui/pointer-capture';
 import { showCelebration, showMinigameReward } from './ui/reward';
 import {
   getStoredLanguage,
@@ -833,14 +841,19 @@ async function main(): Promise<void> {
     updateRoomDepth(roomRoot, petDrag.draggedPet()?.id ?? null);
   }
 
-  // Horizontal pan state: touch drag on the room background only. The .room
+  // Horizontal pan state: drag or tap-hold on the room background. The .room
   // layer is as wide as the placed objects require (at least the viewport) and
   // is translated within #room (which clips it and stays fixed, so HUD/buttons
-  // never scroll).
+  // never scroll). Tapping and holding the last 8% of either side edge
+  // autoscrolls the room continuously; drags that start outside the edge zones
+  // stay a direct 1:1 pan.
   let panX = 0;
-  let isPanning = false;
+  let panPointerId: number | null = null;
   let panStartClientX = 0;
   let panStartPanX = 0;
+  let panStartedInEdge = false;
+  let panInEdgeMode = false;
+  let edgePointerClientX = 0;
 
   function roomLayer(): HTMLElement | null {
     return roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
@@ -902,25 +915,81 @@ async function main(): Promise<void> {
     applyPan();
   }
 
-  function startPan(clientX: number): void {
-    isPanning = true;
-    panStartClientX = clientX;
-    panStartPanX = panX;
+  function edgePanVelocityAt(clientX: number): number {
+    return edgeAutoscrollVelocity(clientX, roomRoot.getBoundingClientRect());
   }
 
-  function movePan(clientX: number): void {
-    if (!isPanning || petDrag.isDragging() || draggingBottle || draggingSnack) return;
+  const edgePanAutoscroll = createEdgeAutoscrollRunner({
+    velocity: () =>
+      panPointerId !== null && panInEdgeMode ? edgePanVelocityAt(edgePointerClientX) : 0,
+    onPan: (deltaX) => panBy(deltaX),
+    isPaused: () => petDrag.isDragging() || draggingBottle || draggingSnack,
+  });
+
+  function startPan(event: PointerEvent): void {
+    if (panPointerId !== null || !roomLayer()) return;
+    if (petDrag.isDragging() || draggingBottle || draggingSnack) return;
+    panPointerId = event.pointerId;
+    panStartClientX = event.clientX;
+    panStartPanX = panX;
+    panStartedInEdge = event.button === 0 && edgePanVelocityAt(event.clientX) !== 0;
+    if (panStartedInEdge) {
+      panInEdgeMode = true;
+      edgePointerClientX = event.clientX;
+      edgePanAutoscroll.start();
+    } else {
+      panInEdgeMode = false;
+    }
+    captureTrustedPointer(roomRoot, event);
+  }
+
+  function movePan(event: PointerEvent): void {
+    if (panPointerId !== event.pointerId) return;
+    const clientX = event.clientX;
+    const blocked = petDrag.isDragging() || draggingBottle || draggingSnack;
+    if (panStartedInEdge) {
+      if (edgePanVelocityAt(clientX) !== 0) {
+        edgePointerClientX = clientX;
+        panInEdgeMode = true;
+        edgePanAutoscroll.start();
+        return;
+      }
+      if (panInEdgeMode) {
+        edgePanAutoscroll.stop();
+        panInEdgeMode = false;
+        panStartClientX = clientX;
+        panStartPanX = panX;
+        return;
+      }
+    }
+    if (blocked) {
+      // Rebase so a later move continues from the current pointer/pan.
+      panStartClientX = clientX;
+      panStartPanX = panX;
+      return;
+    }
     panX = panStartPanX + (clientX - panStartClientX);
     applyPan();
   }
 
-  function endPan(): void {
-    isPanning = false;
+  function clearPan(): void {
+    if (panPointerId === null) return;
+    const pointerId = panPointerId;
+    panPointerId = null;
+    panStartedInEdge = false;
+    panInEdgeMode = false;
+    edgePanAutoscroll.stop();
+    releasePointerCaptureIfHeld(roomRoot, pointerId);
   }
 
-  // Touch-drag panning of the room background. Interactive elements (buttons,
-  // pets, bottle, snack-box, egg, prompt cards, hatchling, wardrobe name
-  // labels) never start a pan.
+  function handlePanEnd(event: PointerEvent): void {
+    if (panPointerId !== event.pointerId) return;
+    clearPan();
+  }
+
+  // Drag or tap-hold panning of the room background. Interactive elements
+  // (buttons, pets, bottle, snack-box, egg, prompt cards, hatchling, wardrobe
+  // name labels) never start a pan or edge autoscroll.
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     const interactive =
@@ -936,15 +1005,16 @@ async function main(): Promise<void> {
       target.closest('.prompt-card') ||
       target.closest('.prompt-bubble');
     if (interactive) return;
-    startPan(event.clientX);
+    startPan(event);
   });
 
-  window.addEventListener('pointermove', (event) => {
-    movePan(event.clientX);
+  window.addEventListener('pointermove', movePan);
+  window.addEventListener('pointerup', handlePanEnd);
+  window.addEventListener('pointercancel', handlePanEnd);
+  window.addEventListener('blur', clearPan);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearPan();
   });
-
-  window.addEventListener('pointerup', endPan);
-  window.addEventListener('pointercancel', endPan);
 
   // The Room container's size drives both the dynamic layout (pet-size
   // breakpoint, canvas width) and rendered floor-depth geometry. The observer

@@ -43,7 +43,7 @@ in `issues/`.
 | Document | Domain |
 |----------|--------|
 | `docs/architecture.md` | Unified architecture (this index's companion) |
-| `docs/adr/` | 16 accepted architectural decision records |
+| `docs/adr/` | 17 accepted architectural decision records |
 | `GLOSSARY.md` | Domain vocabulary |
 | `docs/layout-scheme.md` | Room layout, depth layering, coordinate scheme |
 | `docs/pet-assets.md` | Pet SVG asset contract |

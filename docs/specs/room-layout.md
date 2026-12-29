@@ -5,8 +5,8 @@
 > Consolidates the Room layout, depth layering, placements, and panning rules from the
 > living game spec and the pet-depth-layering feature spec. Implements ADR-0015
 > (dynamic center-relative Room layout), ADR-0009 (pointer-drag room panning, amended by
-> 0014), ADR-0012 (room item scale reference), and ADR-0004 (room percentage coordinates,
-> superseded by 0015).
+> 0014 and 0017), ADR-0012 (room item scale reference), and ADR-0004 (room percentage
+> coordinates, superseded by 0015).
 
 ## Dynamic center-relative layout (ADR-0015)
 
@@ -53,11 +53,17 @@ re-renders. The room view sets `touch-action: none` on `#room` so the browser do
 claim the touch gesture for native scrolling.
 
 Dragging a Pet to the left or right edge of the room viewport autoscrolls the room in that
-direction while the Pet stays under the pointer: the edge zone is within 48px inside
-either edge plus everything at or beyond the edge, panning ramps from 0 at the zone's
-inner boundary to 600px/s at and beyond the edge, autoscroll also starts on pointerdown
-when the drag begins inside the zone, and it stops when the pointer moves back out of the
-edge zone or the drag ends.
+direction while the Pet stays under the pointer: the edge zone is the last 8% of the
+room viewport width on either side plus everything at or beyond the edge, panning ramps
+from 0 at the zone's inner boundary to 600px/s at and beyond the edge, autoscroll also
+starts on pointerdown when the drag begins inside the zone, and it stops when the pointer
+moves back out of the edge zone or the drag ends. Tapping and holding the room background
+in the same 8% edge zone autoscrolls the room left or right with the same ramp: it starts
+on pointerdown inside the zone (primary button, room view only), stops on release,
+pointercancel, window blur, hidden page, or when the pointer leaves the zone (continuing
+as a direct drag pan), and never starts on interactive elements (buttons, pets, room
+items, bottle, snack box, egg, hatchling, prompt cards, bubbles, wardrobe name labels).
+Background drags that start outside the edge zones stay a direct 1:1 pan.
 
 Loading the game and buying an egg recenter the view on the Hatch Center. The HUD, action
 buttons, prompt cards, cookie jar, and bottle stay fixed and do not scroll with the room
