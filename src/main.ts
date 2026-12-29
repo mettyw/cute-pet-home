@@ -1,5 +1,6 @@
 import { createEngine, giveBottle, resetGame, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
+  displayPetName,
   effectiveWanderSpeed,
   endPetInteractionIfDue,
   endPetEatingIfDue,
@@ -461,7 +462,7 @@ async function main(): Promise<void> {
   }
 
   function promptPetName(pet: PetState): void {
-    const name = window.prompt(translate(language, 'renamePrompt'), pet.name);
+    const name = window.prompt(translate(language, 'renamePrompt'), displayPetName(pet.name));
     if (name !== null) setPetName(pet, name);
     save();
     render();

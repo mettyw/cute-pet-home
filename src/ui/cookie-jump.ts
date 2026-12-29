@@ -1,4 +1,5 @@
 import { PET_SCREEN_Y, jumpCookie, tickCookieJump } from '../engine/minigame';
+import { displayPetName } from '../engine/pet';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { translate, type Language } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
@@ -62,7 +63,7 @@ export function renderCookieJumpGame(
   pet.setAttribute('role', 'img');
   pet.setAttribute(
     'aria-label',
-    activePet.name || petView.displayName[language] || translate(language, 'pet'),
+    displayPetName(activePet.name) || petView.displayName[language] || translate(language, 'pet'),
   );
   applyPetCoat(pet, activePet.coat, petView);
   pet.innerHTML = petView.spriteSvg;

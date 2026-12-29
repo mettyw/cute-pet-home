@@ -1,8 +1,8 @@
-import { drawCoat, fallbackPet, resolvePet } from './pet';
+import { drawCoat, fallbackPet, resolvePet, resolvePetName } from './pet';
 import type { Config, SaveState } from './types';
 
 export const STORAGE_KEY = 'kitten-game-save';
-export const CURRENT_SAVE_VERSION = 6;
+export const CURRENT_SAVE_VERSION = 7;
 
 type UnknownSave = Record<string, unknown>;
 
@@ -42,8 +42,29 @@ function migrateSave(raw: UnknownSave, config: Config): SaveState | null {
     save = { ...centerRelativePetPositions(save), version: 6 };
   }
 
+  if (save.version === 6) {
+    // v7 normalises Pet names to lowercase a–z (umlauts spelled out), falling
+    // back to the definition's first default name when nothing remains.
+    save = { ...namePets(save, config), version: 7 };
+  }
+
   if (save.version !== CURRENT_SAVE_VERSION) return null;
   return save as unknown as SaveState;
+}
+
+// v7 normalises non-empty Pet names; unnamed eggs and Hatchlings keep an
+// empty name.
+function namePets(save: UnknownSave, config: Config): UnknownSave {
+  const pets = Array.isArray(save.pets) ? save.pets : [];
+  return {
+    ...save,
+    pets: pets.map((entry) => {
+      if (typeof entry !== 'object' || entry === null) return entry;
+      const pet = entry as UnknownSave;
+      const petId = typeof pet.id === 'string' ? pet.id : '';
+      return { ...pet, name: resolvePetName(config, petId, pet.name) };
+    }),
+  };
 }
 
 // v5 gives every saved Pet its own Coat, drawn once from the definition its

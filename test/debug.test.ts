@@ -127,7 +127,9 @@ describe('debug actions', () => {
     growUp(state, config);
     expect(pet(state).stage).toBe('grown');
     expect(pet(state).name).not.toBe('');
-    expect(config.pets.list[0].defaultNames).toContain(pet(state).name);
+    expect(config.pets.list[0].defaultNames.map((name) => name.toLowerCase())).toContain(
+      pet(state).name,
+    );
     expect(pet(state).babyPromptDue).toBe(false);
   });
 

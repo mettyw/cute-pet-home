@@ -812,7 +812,7 @@ test('hatching the egg opens the naming dialog with a default name and saves a c
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
   expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
   expect(kittenNames).toContain(prompt.defaultValue);
-  await expect.poll(() => savedPetName(page)).toBe('Snowball');
+  await expect.poll(() => savedPetName(page)).toBe('snowball');
 
   // The chosen name survives reload, and the naming dialog does not re-open.
   const reopened: string[] = [];
@@ -824,7 +824,7 @@ test('hatching the egg opens the naming dialog with a default name and saves a c
   await expect(page.getByTestId('hatchling')).toBeVisible();
   await page.waitForTimeout(300);
   expect(reopened).toEqual([]);
-  expect(await savedPetName(page)).toBe('Snowball');
+  expect(await savedPetName(page)).toBe('snowball');
 
   // The saved name flows into the Grown Pet's name label.
   await page.keyboard.press('d');
@@ -851,7 +851,7 @@ test('accepting the suggested default name in the naming dialog keeps it', async
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
   expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
   expect(kittenNames).toContain(prompt.defaultValue);
-  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue.toLowerCase());
 });
 
 test('cancelling the naming dialog keeps the suggested default name', async ({ page }) => {
@@ -877,7 +877,7 @@ test('cancelling the naming dialog keeps the suggested default name', async ({ p
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
   expect(prompt.message).toBe('What is your pet called?');
   expect(kittenNames).toContain(prompt.defaultValue);
-  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue.toLowerCase());
 });
 
 test('an egg that hatches on a tick opens the naming dialog once', async ({ page }) => {
@@ -901,7 +901,7 @@ test('an egg that hatches on a tick opens the naming dialog once', async ({ page
   });
 
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
-  await expect.poll(() => savedPetName(page)).toBe('Tickly');
+  await expect.poll(() => savedPetName(page)).toBe('tickly');
   await page.waitForTimeout(300);
   expect(prompts).toHaveLength(1);
   expect(prompts[0].message).toBe('Wie soll dein Haustier heißen?');
@@ -1142,7 +1142,7 @@ test('the debug menu appears only with the debug parameter and its actions work'
   await page.getByTestId('debug-instant-hatch').click();
   await expect(page.getByTestId('hatchling')).toBeVisible();
   expect(kittenNames).toContain(prompt.defaultValue);
-  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue.toLowerCase());
 
   await page.getByTestId('debug-grow-up').click();
   await expect(page.getByTestId('pet')).toBeVisible();
@@ -1790,7 +1790,7 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   await expect(hatchling.locator('svg #capybara-hatch-shell')).toHaveCount(1);
   expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
   expect(capybaraNames).toContain(prompt.defaultValue);
-  await expect.poll(() => savedPetName(page, 'capybara')).toBe(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page, 'capybara')).toBe(prompt.defaultValue.toLowerCase());
   await feedHatchling(page);
 
   const capybara = page.locator('[data-testid="pet"][data-pet="capybara"]');
@@ -1880,7 +1880,7 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await egg.click();
   expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
   expect(reindeerDefinition.defaultNames).toContain(prompt.defaultValue);
-  await expect.poll(() => savedPetName(page, 'reindeer')).toBe(reindeerChosenName);
+  await expect.poll(() => savedPetName(page, 'reindeer')).toBe('rudolph');
 
   const hatchling = page.getByTestId('hatchling');
   await expect(hatchling).toHaveAttribute('data-pet', 'reindeer');
@@ -1945,7 +1945,7 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect(page.locator('[data-testid="pet-name"][data-pet="reindeer"]')).toHaveText(
     reindeerChosenName,
   );
-  await expect.poll(() => savedPetName(page, 'reindeer')).toBe(reindeerChosenName);
+  await expect.poll(() => savedPetName(page, 'reindeer')).toBe('rudolph');
   await expect(page.locator('.coins')).toHaveText('🪙 1');
   const positionAfterReload = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
@@ -2030,7 +2030,7 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   await egg.click();
   expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
   expect(zebraDefinition.defaultNames).toContain(prompt.defaultValue);
-  await expect.poll(() => savedPetName(page, 'zebra')).toBe(zebraChosenName);
+  await expect.poll(() => savedPetName(page, 'zebra')).toBe('zebedee');
 
   const hatchling = page.getByTestId('hatchling');
   await expect(hatchling).toHaveAttribute('data-pet', 'zebra');
@@ -2103,7 +2103,7 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   await expect(page.locator('[data-testid="pet-name"][data-pet="zebra"]')).toHaveText(
     zebraChosenName,
   );
-  await expect.poll(() => savedPetName(page, 'zebra')).toBe(zebraChosenName);
+  await expect.poll(() => savedPetName(page, 'zebra')).toBe('zebedee');
   await expect(page.locator('.coins')).toHaveText('🪙 1');
   const positionAfterReload = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
@@ -3549,7 +3549,7 @@ test('a fresh save draws its starting pet from all configured pets and shows its
   await startFresh(page, { starterRandom: 0.4 });
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
   const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
-  expect(save.version).toBe(6);
+  expect(save.version).toBe(7);
   expect(save.pets).toHaveLength(1);
   expect((save.pets as { id: string }[])[0].id).toBe('capybara');
   await expect(page.getByTestId('egg').locator('#cy-shell')).toHaveCount(1);
@@ -6506,7 +6506,7 @@ test('a v4 save migrates Pet positions to center-relative v6 coordinates in the 
     .poll(async () =>
       page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').version, SAVE_KEY),
     )
-    .toBe(6);
+    .toBe(7);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
   expect(saved.pets).toHaveLength(2);
   expect(saved.pets[0].position.x).toBeCloseTo(-30, 5);
@@ -6547,7 +6547,7 @@ test('a v5 Coat save keeps its coat and migrates Pet positions to center-relativ
     .poll(async () =>
       page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').version, SAVE_KEY),
     )
-    .toBe(6);
+    .toBe(7);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
   expect(saved.pets[0].position.x).toBeCloseTo(-30, 5);
   expect(saved.pets[0].position.y).toBe(80);
@@ -6572,7 +6572,7 @@ test('a restored out-of-bounds Pet is clamped into the dynamic Room walkable bou
     const farRight = {
       ...template,
       id: defs[0].id,
-      name: 'Right',
+      name: 'right',
       stage: 'grown',
       position: { x: 500, y: 100 },
       ownedOutfits: [],
@@ -6581,7 +6581,7 @@ test('a restored out-of-bounds Pet is clamped into the dynamic Room walkable bou
     const farLeft = {
       ...template,
       id: defs[1].id,
-      name: 'Left',
+      name: 'left',
       stage: 'grown',
       position: { x: -500, y: 100 },
       ownedOutfits: [],
@@ -6612,8 +6612,8 @@ test('a restored out-of-bounds Pet is clamped into the dynamic Room walkable bou
   expect(expectedMaxX).toBeGreaterThan(50);
 
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
-  const right = saved.pets.find((pet: SavedPet) => pet.name === 'Right') as SavedPet;
-  const left = saved.pets.find((pet: SavedPet) => pet.name === 'Left') as SavedPet;
+  const right = saved.pets.find((pet: SavedPet) => pet.name === 'right') as SavedPet;
+  const left = saved.pets.find((pet: SavedPet) => pet.name === 'left') as SavedPet;
   expect(right.position.x).toBeCloseTo(expectedMaxX, 1);
   expect(right.position.y).toBe(92);
   expect(left.position.x).toBeCloseTo(expectedMinX, 1);
