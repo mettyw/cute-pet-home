@@ -196,9 +196,11 @@ all boxes are disjoint. The canvas fits the resolved boxes plus margin.
 Grown Pets and interactable placed objects share one vertical floor-depth order based on
 each element's rendered ground-contact line (bottom of the center-anchored layout box).
 Elements lower on screen paint in front; Pets win ties. Non-interactable decorations
-(rug, window) stay beneath Pets. Dragged Pets and interacting Pets are bounded exceptions
-that paint above their context. Depth is refreshed on movement, renders, drag state
-changes, and viewport resize/orientation.
+(rug, window) stay beneath Pets. A wandering Pet cannot vertically cross an interactable
+object's bottom border while its ground-contact point is over the object's horizontal
+footprint; it routes around a reachable side (or stops at the border). Dragged Pets and
+interacting Pets are bounded exceptions that paint above their context. Depth is
+refreshed on movement, renders, drag state changes, and viewport resize/orientation.
 
 ### Room edge indicators
 

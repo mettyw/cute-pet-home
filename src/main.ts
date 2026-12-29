@@ -1006,7 +1006,7 @@ async function main(): Promise<void> {
       if (!spot) {
         motion.autonomousTarget = null;
       } else {
-        movePetToward(pet, spot, delta, speed, bounds);
+        const moved = movePetToward(pet, spot, delta, speed, bounds, layout);
         if (Math.hypot(spot.x - pet.position.x, spot.y - pet.position.y) < 1) {
           startPetInteraction(
             state,
@@ -1019,10 +1019,16 @@ async function main(): Promise<void> {
           );
           motion.autonomousTarget = null;
           motion.wanderTarget = null;
+        } else if (!moved && speed * delta > 0) {
+          motion.autonomousTarget = null;
+          motion.wanderTarget = petWanderTarget(bounds);
         }
       }
     } else if (motion.wanderTarget) {
-      movePetToward(pet, motion.wanderTarget, delta, speed, bounds);
+      const moved = movePetToward(pet, motion.wanderTarget, delta, speed, bounds, layout);
+      if (!moved && speed * delta > 0) {
+        motion.wanderTarget = petWanderTarget(bounds);
+      }
     }
   }
 

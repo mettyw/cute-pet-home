@@ -4408,6 +4408,108 @@ test('on a short landscape viewport a Pet can pass behind the sofa', async ({ pa
   expect(behind.topPet).toBeNull();
 });
 
+test('a Pet does not cross an interactable item bottom border when no side route is reachable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await startFrozenRoom(
+    page,
+    PHONE_VIEWPORT,
+    (save) => {
+      growPet(save, { position: { x: 0, y: 86 } });
+      save.ownedItems = ['trampoline'];
+      save.placedFurniture = ['trampoline'];
+    },
+    (config) => {
+      config.starterFurniture = [];
+      config.catalog = config.catalog.filter((entry) => entry.id === 'trampoline');
+      const trampoline = config.catalog[0];
+      trampoline.position = { x: 0, y: 78 };
+      trampoline.width = 3;
+      config.pet.wanderSpeed = 4;
+    },
+  );
+
+  const kitten = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(kitten).toBeVisible();
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+  await waitForRoomImages(page);
+
+  // The trampoline is wider than the walkable floor, so its bottom border
+  // spans every reachable x position and the Pet cannot route around it.
+  const startPosition = await page.evaluate(() => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    return helpers.petRoomPosition('kitten');
+  });
+  await page.waitForTimeout(2500);
+
+  const geometry = await page.evaluate(() => {
+    const pet = document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!;
+    const item = document.querySelector<HTMLElement>('[data-testid="placed-trampoline"]')!;
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    return {
+      petBottom: pet.getBoundingClientRect().bottom,
+      itemBottom: item.getBoundingClientRect().bottom,
+      position: helpers.petRoomPosition('kitten'),
+    };
+  });
+  expect(geometry.position.xCqw).toBeLessThan(startPosition.xCqw - 5);
+  expect(geometry.petBottom).toBeGreaterThanOrEqual(geometry.itemBottom - 1);
+
+  const hit = await hitAtOverlap(page, 'kitten', 'trampoline');
+  expect(hit.overlap).toBe(true);
+  expect(hit.topPet).toBe('kitten');
+  expect(hit.topPlaced).toBeNull();
+});
+
+test('a Pet blocked at an unreachable item bottom border picks a new wander target', async ({ page }) => {
+  await page.addInitScript(() => {
+    // 0.99 declines autonomous play, then x/y pick target behind the border,
+    // and the follow-up x/y pick a new target in front after the stall.
+    const sequence = [0.99, 0.5, 0, 0.5, 1];
+    let call = 0;
+    Math.random = () => {
+      const value = sequence[Math.min(call, sequence.length - 1)];
+      call += 1;
+      return value;
+    };
+  });
+  await startFrozenRoom(
+    page,
+    PHONE_VIEWPORT,
+    (save) => {
+      growPet(save, { position: { x: 0, y: 86 } });
+      save.ownedItems = ['trampoline'];
+      save.placedFurniture = ['trampoline'];
+    },
+    (config) => {
+      config.starterFurniture = [];
+      config.catalog = config.catalog.filter((entry) => entry.id === 'trampoline');
+      const trampoline = config.catalog[0];
+      trampoline.position = { x: 0, y: 78 };
+      trampoline.width = 3;
+      config.pet.wanderSpeed = 4;
+    },
+  );
+
+  const petY = async (): Promise<number> => {
+    const position = await page.evaluate(() => {
+      const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+      return helpers.petRoomPosition('kitten');
+    });
+    return position.yPercent;
+  };
+
+  await expect(page.getByTestId('pet')).toBeVisible();
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+  await waitForRoomImages(page);
+
+  // The first queued target is behind the trampoline's bottom border; the Pet
+  // stops at the border, then the second queued target (in front) is chosen.
+  await expect.poll(petY, { timeout: 5000 }).toBeLessThan(85);
+  await expect.poll(petY, { timeout: 5000 }).toBeGreaterThan(86);
+});
+
 test('walking a Pet across an object ground line flips its paint order', async ({ page }) => {
   // A constant Math.random() = 0 targets the left/top of the current walkable
   // bounds: directly above the trampoline on this phone layout.
@@ -4424,7 +4526,7 @@ test('walking a Pet across an object ground line flips its paint order', async (
       save.placedFurniture = ['rug', 'wardrobe', 'trampoline'];
     },
     (config) => {
-      config.pet.wanderSpeed = 4;
+      config.pet.wanderSpeed = 8;
     },
   );
 

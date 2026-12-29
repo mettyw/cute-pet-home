@@ -44,6 +44,15 @@ the configured `pet.wanderSpeed` (6.8 units/second). It moves 60% slower
 cycle and faces its direction of travel; equipped accessories follow the walk cycle,
 bobbing and waddling with it, mirroring horizontally when it faces left.
 
+Wandering cannot carry a Pet vertically across the bottom border (ground-contact line) of
+a placed interactable object while its ground-contact point is horizontally over the
+object's rendered footprint. When its destination is on the other side, the Pet walks
+around a reachable left or right edge of the object instead; if neither edge is
+reachable, it stops at the border on its current side and picks a new target (or abandons
+an unreachable autonomous approach) rather than stalling. Non-interactable decorations
+(rug, window) do not block walking, dragging or interaction snapping remains
+unrestricted, and the Pet resumes barrier-aware wandering afterwards.
+
 ## Expressions
 
 The Pet shows facial expressions (neutral, happy, very happy, super happy) with a cooldown
@@ -73,5 +82,7 @@ Grown Pets and interactable placed objects share one vertical floor-depth order 
 each element's rendered ground-contact line. Elements lower on screen paint in front;
 Pets win ties. Non-interactable decorations (rug, window) stay beneath Pets. Dragged Pets
 paint above every interactable object and every other Pet. Interacting Pets paint above
-the object they are interacting with. Depth is refreshed on movement, renders, drag state
-changes, and viewport resize/orientation.
+the object they are interacting with. A wandering Pet cannot cross an object's ground
+line while over its footprint, so it changes sides by walking around the object's edge
+(or via drag or interaction snapping). Depth is refreshed on movement, renders, drag
+state changes, and viewport resize/orientation.

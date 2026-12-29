@@ -80,7 +80,7 @@ ordering and fixed UI stacking are unchanged.
 - **Whole Pet wrapper shares one depth.** The sprite, equipped Accessory overlays, and attached visuals (desire bubble, hearts, munching cookie and crumbs) are all part of the same Pet element, so they are covered together when the Pet is behind an object and stay together when the Pet is in front.
 - **Extend the existing stacking mechanism.** Use the Room layer's existing position-based stacking to add interactable objects to the depth order; do not restructure the Room's DOM layers, roles, labels, or introduce a stacking context that changes fixed UI layering. All Room depth values stay inside the panning room layer, which remains below the fixed viewport UI (HUD, action buttons, prompt cards, snack box, bottle).
 - **Update lifecycle.** Depth order is updated as Pets move (including during drags and interactions), when the Room re-renders after placement/removal, and when the viewport resizes or the layout otherwise changes, so ordering never lags behind position and survives orientation changes.
-- **No game-state changes.** The engine, save format, config shape, i18n, interaction spots, animation timings, drag-over highlight styling, collision/walk bounds, and drag/drop logic are untouched. Pets still pass freely through and behind objects; there is no collision or pathfinding.
+- **No game-state changes (original scope; amended by ticket 03).** The engine, save format, config shape, i18n, interaction spots, animation timings, drag-over highlight styling, collision/walk bounds, and drag/drop logic are untouched. Pets pass freely through and behind objects except for ticket 03's walking bottom-border barrier (see Further Notes); there is no other collision or pathfinding.
 - **Docs and spec delta.** Update the main game spec's **Room**, **Pet behavior**, and **Graphics and animation** sections, and add a "Depth layering" section to the layout and constraint scheme documenting the ground-contact lines, object participation rule, Pet interaction and drag exceptions, and non-interactable exclusions. Each behaviour-changing ticket names and updates the affected spec sections in the same commit.
 
 ## Testing Decisions
@@ -102,7 +102,7 @@ ordering and fixed UI stacking are unchanged.
 ## Out of Scope
 
 - Changing the positions, sizes, aspect ratios, or artwork of Pets, Room Items, the Wardrobe, or decorations.
-- Collision detection, pathfinding, or preventing Pets from walking through or behind objects.
+- Collision detection, pathfinding, or preventing Pets from walking through or behind objects (superseded for walking across an interactable object's bottom border within its horizontal footprint by ticket 03; the Pet routes around a reachable side instead).
 - Depth ordering for the egg, Hatchling, non-interactable decorations (rug, window), minigame scenes, the Closet stage, or viewport-fixed UI elements.
 - Changing interaction spots, interaction animations, drag-over highlight behavior, drop targets, tap reactions, or movement speed.
 - Engine rules, save format, config shape, localization, or debug menu behavior.
@@ -116,3 +116,4 @@ ordering and fixed UI stacking are unchanged.
 - The Room canvas can be wider than the viewport (dynamic width, ADR-0015) and is panned by translation; depth ordering must remain unaffected by the pan offset and must stay inside the room layer's stacking context.
 - Viewport coverage follows rendered geometry, not hardcoded per-item cases: on tall phone and desktop viewports every interactable except the sofa can be both behind and in front of a Pet; the sofa's behind case is only reachable on a short/landscape viewport because its ground line sits behind the walkable floor band. Tests cover phone and desktop for all reachable behind/front states and a short landscape viewport for the sofa-behind state, while the ground-line rule itself stays generic across objects and viewports.
 - Growth-stage elements (egg, Hatchling, and their in-room prompt bubbles) are not depth-ordered; they paint in a uniform growth layer above all floor-depth participants so interactable objects cannot hide them, and a dragged Pet is lifted above that layer.
+- Follow-up ticket 03: wandering Pets no longer vertically cross an interactable object's bottom border while over its rendered footprint; they route around a reachable edge and stop on their current side otherwise. See `docs/specs/room-layout.md` **Item bottom-border barriers**.

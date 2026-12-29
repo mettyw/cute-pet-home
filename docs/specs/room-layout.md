@@ -126,6 +126,27 @@ canvas left/right edges inset by the Grown Pet's half-width
 (`minX = left + petSize/2`, `maxX = right - petSize/2`), vertically the existing floor
 region (Room-height 70–92%).
 
+## Item bottom-border barriers
+
+A placed catalog object with a non-null `interaction` — the same Wardrobe fixture and
+interactable Room Items that participate in floor-depth layering — also blocks a wandering
+Pet from passing vertically across its bottom border. The barrier is the object's
+ground-contact line (the bottom of its rendered footprint) across its rendered horizontal
+span; while the Pet's ground-contact point lies within that span, it cannot cross to the
+other side.
+
+When the Pet's destination is on the other side, `movePetToward` routes around a reachable
+left or right edge of the object within the walkable floor bounds (choosing a shortest
+detour) instead of walking through it. If neither side is reachable, the Pet stops at the
+border on its current side and the wander loop picks a fresh target (or abandons an
+unreachable autonomous approach) instead of stalling against the border. Barriers use the
+resolved layout geometry — item footprint and the Pet's ground-contact offset — hold a
+small clearance from the border so stopped Pets do not jitter, apply symmetrically in both
+vertical directions, and include future interactable catalog objects automatically.
+Non-interactable decorations (rug, window) never block walking. Drag-and-drop placement and
+snapping into an interaction spot remain unrestricted; after either, the Pet resumes
+barrier-aware wandering from wherever it is.
+
 ## Depth layering
 
 Grown Pets and interactable placed objects share one vertical floor-depth order inside the
