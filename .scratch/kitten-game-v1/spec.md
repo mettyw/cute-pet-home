@@ -5,6 +5,12 @@
 > This is the living spec for the game. Every ticket that changes behaviour must name the
 > spec section it changes and ship the spec update in the same commit (see
 > `docs/agents/issue-tracker.md`).
+>
+> The domain design is consolidated in `docs/specs/` (game overview, pet lifecycle, room
+> layout, economy/catalog, minigames, closet/outfits, persistence/save, localization,
+> debug menu, pet coats) and the unified architecture is in `docs/architecture.md`. This
+> living spec remains the authoritative source for user stories and implementation
+> decisions that have not yet been migrated to the domain specs.
 
 ## Problem Statement
 

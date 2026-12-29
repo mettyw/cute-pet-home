@@ -1,0 +1,134 @@
+# Spec: Room layout
+
+**Status:** current
+
+> Consolidates the Room layout, depth layering, placements, and panning rules from the
+> living game spec and the pet-depth-layering feature spec. Implements ADR-0015
+> (dynamic center-relative Room layout), ADR-0009 (pointer-drag room panning, amended by
+> 0014), ADR-0012 (room item scale reference), and ADR-0004 (room percentage coordinates,
+> superseded by 0015).
+
+## Dynamic center-relative layout (ADR-0015)
+
+The Room canvas is anchored at the **Hatch Center** (horizontal origin 0 at the
+egg/Hatchling center). Its width is derived from placed objects' resolved footprints plus
+a 2 cqw edge margin, never narrower than one viewport width, and grows left and/or right
+as Room Items are placed (shrinking back when a removable non-interactable Room Item is
+removed or purchases reset).
+
+Every placed object — the starter rug, the Wardrobe fixture, every Room Item, and the
+fallback window/rug decorations — has a defined center-relative placement:
+
+- For catalog entries: `position.x` is a signed horizontal offset from the Hatch Center
+  in cqw (1% of the Room viewport width; negative left, positive right), and
+  `position.y` is top-down Room-height percent.
+- For fallback decorations: the same center-relative scheme in code
+  (`DECORATION_PLACEMENTS` in `src/engine/room-layout.ts`).
+
+Buying an item never moves an existing object unless collision resolution must shift a
+colliding footprint at the current viewport, and the Hatch Center never moves.
+
+The shared layout computes each placed object's 2D rendered footprint (width, SVG-aspect
+height, and Room-height percent mapped through the current Room height in cqw) and
+resolves intersecting footprints deterministically by shifting the right-side item
+outward right, or the later item outward away from the Hatch Center, with a small gap
+until all boxes are disjoint. Already-disjoint items are never shifted, and the canvas
+then fits the resolved boxes plus margin.
+
+No two placed objects may have intersecting rendered footprints for any subset of placed
+objects at phone/desktop sizes, shorter portrait and landscape aspects, or after
+resize/orientation.
+
+The Room background (`public/assets/room.svg`) is a horizontally seamless 1200×600 tile
+repeated horizontally at full Room height across the dynamic canvas width so the wall,
+baseboard strip, and floor artwork cover the expanded Room without blank gaps or repeat
+seams while keeping their vertical region percentages unchanged.
+
+## Panning
+
+The dynamic Room pans horizontally by dragging the room background (mouse, touch, or pen)
+within the canvas bounds (canvas width minus viewport width; no pan when the canvas fits
+the viewport) — no mouse wheel, no scrollbar. Pan is preserved and clamped across
+re-renders. The room view sets `touch-action: none` on `#room` so the browser does not
+claim the touch gesture for native scrolling.
+
+Dragging a Pet to the left or right edge of the room viewport autoscrolls the room in that
+direction while the Pet stays under the pointer: the edge zone is within 48px inside
+either edge plus everything at or beyond the edge, panning ramps from 0 at the zone's
+inner boundary to 600px/s at and beyond the edge, autoscroll also starts on pointerdown
+when the drag begins inside the zone, and it stops when the pointer moves back out of the
+edge zone or the drag ends.
+
+Loading the game and buying an egg recenter the view on the Hatch Center. The HUD, action
+buttons, prompt cards, cookie jar, and bottle stay fixed and do not scroll with the room
+content.
+
+## Starter furniture
+
+Starter furniture is the rug and the Wardrobe (the window was removed from starter
+furniture by ticket 39). The Wardrobe is a fixture: a catalog entry with
+`kind: "fixture"`, `interaction: "closet"`, and its center-relative placement and width
+in config. Fixtures are listed in `starterFurniture`, always placed even in saves made
+before they existed, never listed in the shop, and can never be bought.
+
+## Room Items
+
+Room items auto-place at their defined center-relative placements on purchase; placed
+objects never overlap. Interactable Room Items (catalog Room Items with a non-null
+`interaction`: sofa, trampoline, swing) are permanent once bought: the engine refuses to
+remove them, they stay placed across reloads, and an older save that owned one without
+listing it as placed gets it placed on load. Non-interactable Room Items keep free removal
+and re-placement.
+
+The shop shows an owned interactable Room Item as already in the Room with a disabled
+localized label (`Im Zimmer` / `In the room`) and no remove or place action.
+
+## Interactable object scale (ADR-0012)
+
+Interactable room objects (sofa, trampoline, swing, wardrobe) are sized as a multiple of
+the Grown Pet's sprite width (`--pet-size`, `27.5cqw` mobile / `22cqw` desktop) via
+`width × pet size`. Non-interactable fallbacks (rug, window) keep their fixed sizes.
+
+Catalog `width` for room items and fixtures is a multiple of the Grown Pet's sprite
+width; horizontal offsets are viewport cqw. Current catalog placements are wardrobe
+`18.4375, 62` (width `2.15`), sofa `86.04, 66` (`2.33`), trampoline `-83.63, 78` (`2.3`),
+and swing `-151, 74` (`2.4`), with a 2 cqw edge margin and a minimum canvas width of one
+viewport.
+
+## Walkable floor bounds
+
+The walkable floor bounds derive from the current dynamic Room canvas: horizontally the
+canvas left/right edges inset by the Grown Pet's half-width
+(`minX = left + petSize/2`, `maxX = right - petSize/2`), vertically the existing floor
+region (Room-height 70–92%).
+
+## Depth layering
+
+Grown Pets and interactable placed objects share one vertical floor-depth order inside the
+panning Room layer. Each element's depth line is its rendered ground-contact line: the
+bottom of its center-anchored rendered box. Elements lower on screen paint in front of
+elements farther back; on an exact tie, the Pet paints in front.
+
+Every placed catalog object with a non-null `interaction` participates automatically — the
+Wardrobe fixture and every interactable Room Item (sofa, trampoline, swing, and any future
+one) — with no hardcoded ids and no new config fields. Non-interactable decorations (rug,
+window) stay beneath Pets, and existing Pet-versus-Pet ordering is unchanged.
+
+Depth order is refreshed as Pets move, after every Room render, and on Room container
+layout changes (viewport resize or orientation); horizontal panning and fixed viewport UI
+stacking are unaffected.
+
+The egg, Hatchling, and their in-room prompt bubbles are not depth-sorted: they paint in a
+uniform growth layer above all floor-depth participants, and a dragged Pet is lifted above
+that layer.
+
+### Drag and interaction exceptions
+
+- **Dragged Pet:** while a Pet is picked up and dragged, it paints above every interactable
+  object and every other Pet. On drop, normal depth ordering resumes.
+- **Interacting Pet:** while a Pet is playing with an object (nap on the sofa, bounce on
+  the trampoline, ride on the swing), it paints above that object regardless of its ground
+  line. Other Pets and objects still sort by depth relative to both.
+
+Both exceptions are re-derived from live drag/interaction state after every Room re-render
+and never leave stale state once the drop, drag cancel, or interaction ends.
