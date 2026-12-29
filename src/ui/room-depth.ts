@@ -23,21 +23,55 @@ function groundContactZ(el: HTMLElement, roomHeight: number): number {
   return Math.round(groundPercent * DEPTH_SCALE);
 }
 
+export interface RoomDepthOptions {
+  /** Id of the Pet currently picked up and dragged by the player, if any. */
+  draggedPetId?: string | null;
+}
+
+// Image-load refreshes have no drag context, so each Room root remembers the
+// latest dragged Pet reported by its owner.
+const draggedPetByRoot = new WeakMap<HTMLElement, string | null>();
+
 /**
  * Applies the shared floor-depth order to the current Room DOM. Called after
  * renders, while Pets move, and when the viewport or layout size changes.
  */
-export function updateRoomDepth(roomRoot: HTMLElement): void {
+export function updateRoomDepth(roomRoot: HTMLElement, options?: RoomDepthOptions): void {
+  if (options && 'draggedPetId' in options) {
+    draggedPetByRoot.set(roomRoot, options.draggedPetId ?? null);
+  }
+  const draggedPetId = draggedPetByRoot.get(roomRoot) ?? null;
+
   const room = roomRoot.querySelector<HTMLElement>('.room');
   if (!room || room.clientHeight === 0) return;
   const roomHeight = room.clientHeight;
 
+  let maxZ = 0;
+  const objectZ = new Map<string, number>();
   // Interactable participation is set from the catalog `interaction` field in
   // renderRoom; non-interactable decorations keep their default low stacking.
   for (const el of room.querySelectorAll<HTMLElement>('.furniture[data-interactable]')) {
-    el.style.zIndex = String(groundContactZ(el, roomHeight));
+    const z = groundContactZ(el, roomHeight);
+    el.style.zIndex = String(z);
+    const itemId = el.dataset.testid?.replace('placed-', '');
+    if (itemId) objectZ.set(itemId, z);
+    if (z > maxZ) maxZ = z;
   }
-  for (const el of room.querySelectorAll<HTMLElement>('.pet-wrap')) {
-    el.style.zIndex = String(groundContactZ(el, roomHeight));
+
+  const pets = [...room.querySelectorAll<HTMLElement>('.pet-wrap')];
+  const petZ = new Map<HTMLElement, number>();
+  for (const el of pets) {
+    let z = groundContactZ(el, roomHeight);
+    // A Pet playing with an object stays above that object but still sorts at
+    // its floor depth relative to other Pets and objects.
+    const interactingWith = el.dataset.interaction;
+    const playingWithZ = interactingWith ? objectZ.get(interactingWith) : undefined;
+    if (playingWithZ !== undefined) z = Math.max(z, playingWithZ);
+    petZ.set(el, z);
+    if (z > maxZ) maxZ = z;
+  }
+  for (const el of pets) {
+    const z = el.dataset.pet === draggedPetId ? maxZ + 1 : petZ.get(el)!;
+    el.style.zIndex = String(z);
   }
 }
