@@ -2023,7 +2023,7 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   await egg.click();
   await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
-  const zebraChosenName = 'Ziggy';
+  const zebraChosenName = 'Zebedee';
   const prompt = captureNextPrompt(page, (dialog) => {
     void dialog.accept(zebraChosenName);
   });
