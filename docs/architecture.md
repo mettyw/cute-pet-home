@@ -51,7 +51,7 @@ src/
     pet-coat.ts    Palette loading, coat resolution, CSS custom property application
     closet.ts      Closet close-up view
     catalog.ts     Shop and closet catalog rendering
-    hud.ts         HUD (coin and cookie counters, name chips, settings button)
+    hud.ts         HUD (coin and cookie counters, settings button)
     settings.ts    Settings dialog (language, pet exchange entry, reset)
     exchange.ts    Pet Exchange dialog screens (menu, send, receive, redeem)
     qr-code.ts     QR code SVG rendering (uqr adapter)
@@ -190,6 +190,13 @@ Room Items are placed. Every placed object has a center-relative placement:
 `position.x` is a signed cqw offset from the Hatch Center, `position.y` is top-down
 Room-height percent. Collision resolution shifts intersecting footprints outward until
 all boxes are disjoint. The canvas fits the resolved boxes plus margin.
+
+### Wardrobe name labels
+
+The Wardrobe also anchors one name label per Grown Pet above its resolved footprint inside
+the panning `.room` layer (`ui/room.ts`). The labels wrap without overlapping, stay clear
+of the Wardrobe's center drop target, pan with it, and truncate long names with an ellipsis.
+Tapping a label opens that Pet's rename prompt; the HUD shows no Pet names.
 
 ### Floor-depth ordering
 

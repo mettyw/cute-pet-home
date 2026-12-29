@@ -63,6 +63,14 @@ Loading the game and buying an egg recenter the view on the Hatch Center. The HU
 buttons, prompt cards, cookie jar, and bottle stay fixed and do not scroll with the room
 content.
 
+## Wardrobe name labels
+
+One name label per Grown Pet is anchored above the Wardrobe inside the `.room` pan layer,
+tied to the Wardrobe's resolved layout box. The labels wrap without overlapping, truncate
+long names with an ellipsis, pan with the Wardrobe, and stay clear of the center drop
+target so dropping a Grown Pet on the Wardrobe still opens its Closet. Tapping a label
+opens the rename prompt for that Pet. The HUD no longer shows Pet names.
+
 ## Room edge indicators
 
 A subtle decorative vertical trim marks the left and right borders of the `.room` pan

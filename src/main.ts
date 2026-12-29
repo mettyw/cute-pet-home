@@ -68,7 +68,12 @@ import {
   type PetViews,
 } from './ui/room';
 import { sanitizePetPalettes, type PetPalettes } from './ui/pet-coat';
-import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
+import {
+  PET_SELECTOR,
+  PLACED_ITEM_SELECTOR,
+  ROOM_LAYER_SELECTOR,
+  WARDROBE_NAMES_SELECTOR,
+} from './ui/room-contract';
 import { clearSettings, renderSettings } from './ui/settings';
 import { renderExchange, type ExchangeHandlers, type ExchangeView } from './ui/exchange';
 import { updateRoomDepth } from './ui/room-depth';
@@ -336,6 +341,7 @@ async function main(): Promise<void> {
         showPrompts,
         layout,
         onRoomGeometryChange: refreshRoomDepth,
+        onRenamePet: promptPetName,
       });
       // renderRoom recreates the .room pan layer, so synchronize the pan to
       // the new layout (preserving the hatch center's place in the view) after
@@ -343,7 +349,7 @@ async function main(): Promise<void> {
       syncPanToLayout(previous, previousViewportWidth, layout);
       refreshRoomDepth();
     }
-    renderHud(hudRoot, state, promptPetName, openSettings, language);
+    renderHud(hudRoot, state, openSettings, language);
     if (debugVisible) {
       renderDebugMenu(
         debugRoot,
@@ -871,7 +877,8 @@ async function main(): Promise<void> {
   }
 
   // Touch-drag panning of the room background. Interactive elements (buttons,
-  // pets, bottle, snack-box, egg, prompt cards, hatchling) never start a pan.
+  // pets, bottle, snack-box, egg, prompt cards, hatchling, wardrobe name
+  // labels) never start a pan.
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     const interactive =
@@ -881,6 +888,7 @@ async function main(): Promise<void> {
       target.closest('[data-testid="egg"]') ||
       target.closest('[data-testid="hatchling"]') ||
       target.closest(PLACED_ITEM_SELECTOR) ||
+      target.closest(WARDROBE_NAMES_SELECTOR) ||
       target.closest('.minigame-button') ||
       target.closest('.tasks-button') ||
       target.closest('.prompt-card') ||

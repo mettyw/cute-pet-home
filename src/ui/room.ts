@@ -19,9 +19,12 @@ import {
   PLACED_ITEM_CLASS,
   ROOM_LAYER_CLASS,
   ROOM_LAYER_SELECTOR,
+  WARDROBE_NAMES_CLASS,
 } from './room-contract';
 
 const EGG_CRACK_STAGES = 6;
+const WARDROBE_ANCHOR_ATTR = 'data-wardrobe-anchor';
+const WARDROBE_ANCHOR_SELECTOR = `[${WARDROBE_ANCHOR_ATTR}]`;
 
 /** Reads the current Grown Pet sprite width (`--pet-size`) in cqw units. */
 export function readPetSizeCqw(): number {
@@ -43,6 +46,11 @@ function applyItemGeometry(el: HTMLElement, item: ResolvedRoomItem): void {
   el.style.width = `${item.widthCqw}cqw`;
 }
 
+function applyWardrobeAnchorGeometry(el: HTMLElement, item: ResolvedRoomItem): void {
+  applyItemGeometry(el, item);
+  el.style.height = `${item.heightCqw}cqw`;
+}
+
 /** Applies a resolved dynamic layout to an already-rendered Room layer. */
 export function applyRoomLayout(roomRoot: HTMLElement, state: EngineState, layout: RoomLayout): void {
   const room = roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
@@ -55,6 +63,11 @@ export function applyRoomLayout(roomRoot: HTMLElement, state: EngineState, layou
     const id = el.getAttribute(LAYOUT_ITEM_ATTR);
     const item = id ? itemsById.get(id) : undefined;
     if (item) applyItemGeometry(el, item);
+  }
+  for (const el of room.querySelectorAll<HTMLElement>(WARDROBE_ANCHOR_SELECTOR)) {
+    const id = el.getAttribute(WARDROBE_ANCHOR_ATTR);
+    const item = id ? itemsById.get(id) : undefined;
+    if (item) applyWardrobeAnchorGeometry(el, item);
   }
   for (const el of room.querySelectorAll<HTMLElement>(PET_WRAP_SELECTOR)) {
     const pet = state.pets.find((entry) => entry.id === el.dataset.pet);
@@ -189,6 +202,43 @@ export interface RenderRoomOptions {
   layout: RoomLayout;
   /** Called when placed item art has loaded and its rendered geometry is known. */
   onRoomGeometryChange: () => void;
+  /** Opens the rename prompt for the Pet whose name label was tapped. */
+  onRenamePet: (pet: PetState) => void;
+}
+
+function renderWardrobeNames(
+  state: EngineState,
+  language: Language,
+  onRenamePet: (pet: PetState) => void,
+): HTMLElement | null {
+  const pets = grownPets(state);
+  if (pets.length === 0) return null;
+  const names = document.createElement('div');
+  names.className = WARDROBE_NAMES_CLASS;
+  names.dataset.testid = 'wardrobe-names';
+  for (const pet of pets) {
+    if (pet.name) {
+      const nameLabel = document.createElement('button');
+      nameLabel.type = 'button';
+      nameLabel.className = 'pet-name';
+      nameLabel.dataset.testid = 'pet-name';
+      nameLabel.dataset.pet = pet.id;
+      nameLabel.title = translate(language, 'renamePet');
+      nameLabel.addEventListener('click', () => onRenamePet(pet));
+      nameLabel.textContent = displayPetName(pet.name);
+      names.appendChild(nameLabel);
+    } else {
+      const nameButton = document.createElement('button');
+      nameButton.type = 'button';
+      nameButton.className = 'name-button';
+      nameButton.textContent = translate(language, 'namePet');
+      nameButton.dataset.testid = 'name-pet';
+      nameButton.dataset.pet = pet.id;
+      nameButton.addEventListener('click', () => onRenamePet(pet));
+      names.appendChild(nameButton);
+    }
+  }
+  return names;
 }
 
 export function renderRoom(
@@ -198,8 +248,12 @@ export function renderRoom(
   petViews: PetViews,
   options: RenderRoomOptions,
 ): void {
-  const { language, snackBoxSvg, showPrompts, layout, onRoomGeometryChange } = options;
+  const { language, snackBoxSvg, showPrompts, layout, onRoomGeometryChange, onRenamePet } =
+    options;
   root.innerHTML = '';
+  const wardrobeFixture = config.catalog.find(
+    (entry) => entry.kind === 'fixture' && entry.interaction === 'closet',
+  );
 
   const room = document.createElement('div');
   room.className = ROOM_LAYER_CLASS;
@@ -252,6 +306,18 @@ export function renderRoom(
       }
     }
     room.appendChild(el);
+
+    if (wardrobeFixture && item === wardrobeFixture.id) {
+      const names = renderWardrobeNames(state, language, onRenamePet);
+      if (names) {
+        const anchor = document.createElement('div');
+        anchor.className = 'wardrobe-names-anchor';
+        anchor.setAttribute(WARDROBE_ANCHOR_ATTR, item);
+        applyWardrobeAnchorGeometry(anchor, placement);
+        anchor.appendChild(names);
+        room.appendChild(anchor);
+      }
+    }
   }
 
   const growing = growingPet(state);

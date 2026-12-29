@@ -61,7 +61,7 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
    purchasable when it was not drawn. Buying an egg follows ADR-0010: each pet exists at
    most once, and only one pet at a time may be in the egg or Baby Stage. Every
    configured pet's sprite is loaded at startup in `src/main.ts` (`loadPetViews` →
-   `PetView`) and rendered by id in the Room, Closet, and HUD.
+   `PetView`) and rendered by id in the Room and Closet.
    - Done when the pet appears in the Eggs category and is covered by a test.
 
 6. **Update tests that pin the pet list.** Tests that pin the configured pet list, the
