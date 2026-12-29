@@ -121,7 +121,7 @@ the same constraints automatically.
 79. As a developer, I want the **Pet**'s **Accessory Category** rules to remain species-agnostic, so that all **Pets** follow the same outfit rules.
 80. As a developer, I want the **Pet**'s **Room Item** interactions to remain species-agnostic, so that all **Pets** can play with **Room Items**.
 81. As a developer, I want the **Pet**'s **Room Prompt** cards to remain species-agnostic, so that all **Pets** see the same prompts.
-82. As a developer, I want the **Pet**'s **HUD** name display to remain species-agnostic, so that all **Pets** can be named and renamed.
+82. As a developer, I want the **Pet**'s **Wardrobe** name labels to remain species-agnostic, so that all **Pets** can be named and renamed.
 83. As a developer, I want the **Pet**'s language switching to remain species-agnostic, so that all **Pets**' names translate.
 84. As a developer, I want the **Pet**'s save/restore to remain species-agnostic, so that all **Pets** persist correctly.
 85. As a developer, I want the **Pet**'s pause behaviour to remain species-agnostic, so that all **Pets** pause when the page is hidden.

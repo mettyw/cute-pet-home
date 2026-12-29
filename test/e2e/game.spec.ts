@@ -750,7 +750,7 @@ test('the HUD shows a small cookie indicator to the right of the coin indicator'
   expect(hudBox.x + hudBox.width - (settingsBox.x + settingsBox.width)).toBeLessThan(30);
 });
 
-test('the cookie indicator leaves room for a long Pet Name and large counts on phones', async ({ page }) => {
+test('the cookie indicator and settings icon leave room for large counts on phones', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
@@ -760,24 +760,29 @@ test('the cookie indicator leaves room for a long Pet Name and large counts on p
   });
 
   const hud = page.locator('#hud');
-  const name = hud.getByTestId('pet-name');
+  const name = page.getByTestId('pet-name');
   for (const width of [320, 360, 375, 390]) {
     await page.setViewportSize({ width, height: 640 });
+    await waitForLayoutFrames(page);
     const hudBox = (await hud.boundingBox())!;
+    const coinsBox = (await hud.locator('.coins').boundingBox())!;
     const cookiesBox = (await hud.getByTestId('cookie-indicator').boundingBox())!;
-    const nameBox = (await name.boundingBox())!;
     const settingsBox = (await hud.getByTestId('open-settings').boundingBox())!;
 
+    expect(cookiesBox.x).toBeGreaterThanOrEqual(coinsBox.x + coinsBox.width);
     expect(
       cookiesBox.x + cookiesBox.width,
-      `cookie indicator overlaps the name at ${width}px`,
-    ).toBeLessThanOrEqual(nameBox.x);
-    expect(
-      nameBox.x + nameBox.width,
-      `name overlaps the settings button at ${width}px`,
+      `cookie indicator overlaps the settings button at ${width}px`,
     ).toBeLessThanOrEqual(settingsBox.x);
     expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(hudBox.x + hudBox.width);
-    // The long name shrinks inside the middle column with an ellipsis.
+
+    // The long name stays at the Wardrobe, truncating inside the label.
+    const labelBox = (await name.boundingBox())!;
+    const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
+    expect(labelBox.x).toBeGreaterThanOrEqual(wardrobeBox.x - 1);
+    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(
+      wardrobeBox.x + wardrobeBox.width + 1,
+    );
     expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   }
 });
@@ -1906,7 +1911,7 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   // Each Pet renders its own sprite, not the other's.
   await expect(capybara.locator('.pet svg #cy-iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet svg #iris')).toHaveCount(1);
-  // Both pets have their own name chip in the HUD; the capybara keeps its default.
+  // Both pets have their own name label at the Wardrobe; the capybara keeps its default.
   await expect(page.getByTestId('pet-name')).toHaveCount(2);
   await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText(
     prompt.defaultValue,
@@ -2002,7 +2007,7 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect(reindeer.locator('.pet svg #rd-iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet svg #iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet svg #cy-iris')).toHaveCount(1);
-  // Every grown Pet has its own name chip in the HUD; the reindeer keeps the name chosen at hatch.
+  // Every grown Pet has its own name label at the Wardrobe; the reindeer keeps the name chosen at hatch.
   await expect(page.getByTestId('pet-name')).toHaveCount(3);
   const reindeerName = page.locator('[data-testid="pet-name"][data-pet="reindeer"]');
   await expect(reindeerName).toBeVisible();
@@ -2157,7 +2162,7 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   // The zebra's coat is drawn from its own definition's palettes and patterns.
   expect(zebraDefinition.palettes).toContain(await zebra.getAttribute('data-palette'));
   expect(zebraDefinition.patterns).toContain(await zebra.getAttribute('data-pattern'));
-  // Every grown Pet has its own name chip in the HUD; the zebra keeps the name chosen at hatch.
+  // Every grown Pet has its own name label at the Wardrobe; the zebra keeps the name chosen at hatch.
   await expect(page.getByTestId('pet-name')).toHaveCount(4);
   const zebraName = page.locator('[data-testid="pet-name"][data-pet="zebra"]');
   await expect(zebraName).toBeVisible();
@@ -2351,14 +2356,242 @@ test("the pet's name can be changed by tapping it", async ({ page }) => {
   // the fix the name button was gone and the name could never be edited.
   const label = page.getByTestId('pet-name');
   await expect(label).toBeVisible();
+  await expect(page.locator('#room').getByTestId('pet-name')).toBeVisible();
   await expect(page.getByTestId('name-pet')).toBeHidden();
 
   page.once('dialog', (dialog) => dialog.accept('Snowball'));
   await label.click();
   await expect(label).toHaveText('Snowball');
+  await expect.poll(() => savedPetName(page)).toBe('snowball');
+
+  // The renamed Pet opens its Closet with the new name in the title.
+  await openCloset(page);
+  await expect(page.locator('.dialog-title')).toHaveText('Snowballs Schrank');
+  await page.getByTestId('leave-closet').click();
 
   await page.reload();
   await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
+});
+
+test('an unnamed grown Pet keeps the name-pet fallback at the Wardrobe', async ({ page }) => {
+  // Default names that normalise to nothing leave the Grown Pet unnamed, so
+  // the fallback button renders at the Wardrobe until the player names it.
+  await routeConfig(page, (config) => {
+    const kitten = config.pets.list.find((pet) => pet.id === 'kitten');
+    if (kitten) kitten.defaultNames = ['!!!'];
+  });
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    startingPet(save).name = '';
+  });
+
+  const fallback = page.locator('#room [data-testid="name-pet"]');
+  await expect(fallback).toHaveCount(1);
+  await expect(fallback).toBeVisible();
+  await expect(fallback).toHaveAttribute('data-pet', 'kitten');
+  await expect(fallback).toHaveText('Nenne dein Haustier');
+  await expect(page.locator('#hud').getByTestId('name-pet')).toHaveCount(0);
+  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+
+  // The fallback sits above the Wardrobe like the normal rename label.
+  const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
+  const fallbackBox = (await fallback.boundingBox())!;
+  expect(
+    Math.abs(fallbackBox.x + fallbackBox.width / 2 - (wardrobeBox.x + wardrobeBox.width / 2)),
+  ).toBeLessThan(6);
+  expect(fallbackBox.y + fallbackBox.height).toBeLessThanOrEqual(wardrobeBox.y + 1);
+
+  // Tapping it opens the rename prompt and swaps to the named label.
+  page.once('dialog', (dialog) => dialog.accept('Snowball'));
+  await fallback.click();
+  await expect(fallback).toHaveCount(0);
+  const label = page.locator('#room [data-testid="pet-name"][data-pet="kitten"]');
+  await expect(label).toHaveText('Snowball');
+  await expect.poll(() => savedPetName(page)).toBe('snowball');
+});
+
+test('Pet name labels sit at the Wardrobe at phone and desktop sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    startingPet(save).name = 'Mimi';
+  });
+
+  const label = page.getByTestId('pet-name');
+  const wardrobe = page.getByTestId('placed-wardrobe');
+  await expect(label).toBeVisible();
+  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.locator('#hud').getByTestId('name-pet')).toHaveCount(0);
+  await expect(page.locator('#room').getByTestId('pet-name')).toHaveCount(1);
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await waitForRoomImages(page);
+    await waitForLayoutFrames(page);
+
+    const wardrobeBox = (await wardrobe.boundingBox())!;
+    const labelBox = (await label.boundingBox())!;
+    const roomBox = (await page.locator('#room').boundingBox())!;
+
+    // The label is centered above the Wardrobe with a small gap, not covering
+    // the Wardrobe's center drop target.
+    expect(
+      Math.abs(labelBox.x + labelBox.width / 2 - (wardrobeBox.x + wardrobeBox.width / 2)),
+      `label center over Wardrobe at ${viewport.width}px`,
+    ).toBeLessThan(6);
+    expect(labelBox.y + labelBox.height, `label above Wardrobe at ${viewport.width}px`).toBeLessThanOrEqual(
+      wardrobeBox.y + 1,
+    );
+    expect(wardrobeBox.y - (labelBox.y + labelBox.height)).toBeLessThan(20);
+    expect(labelBox.x).toBeGreaterThanOrEqual(roomBox.x);
+    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(roomBox.x + roomBox.width);
+  }
+});
+
+test('multiple grown pets show separate name labels at the Wardrobe', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startWithSave(page, (save) => {
+    const pets = save.pets as SavedPet[];
+    pets[0].stage = 'grown';
+    pets[0].name = 'Mimi';
+    for (const [id, name] of [
+      ['capybara', 'Mocha'],
+      ['reindeer', 'Maple'],
+      ['zebra', 'Zebra'],
+    ] as const) {
+      pets.push({
+        ...pets[0],
+        id,
+        name,
+        position: { x: -20, y: 82 },
+        ownedOutfits: [],
+        equippedOutfits: [],
+      });
+    }
+  });
+
+  const labels = page.getByTestId('pet-name');
+  await expect(labels).toHaveCount(4);
+  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
+  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText('Mocha');
+  await expect(page.locator('[data-testid="pet-name"][data-pet="reindeer"]')).toHaveText('Maple');
+  await expect(page.locator('[data-testid="pet-name"][data-pet="zebra"]')).toHaveText('Zebra');
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 720 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await waitForRoomImages(page);
+    await waitForLayoutFrames(page);
+    const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
+    const boxes = await labels.evaluateAll((elements) =>
+      elements.map((element) => {
+        const box = element.getBoundingClientRect();
+        return {
+          x: box.x,
+          y: box.y,
+          right: box.right,
+          bottom: box.bottom,
+        };
+      }),
+    );
+    for (let i = 0; i < boxes.length; i++) {
+      expect(boxes[i].bottom, `label ${i} above Wardrobe`).toBeLessThanOrEqual(wardrobeBox.y + 1);
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        const overlaps =
+          Math.max(a.x, b.x) < Math.min(a.right, b.right) &&
+          Math.max(a.y, b.y) < Math.min(a.bottom, b.bottom);
+        expect(overlaps, `labels ${i} and ${j} overlap at ${viewport.width}px`).toBe(false);
+      }
+    }
+    const wardrobeCenter = {
+      x: wardrobeBox.x + wardrobeBox.width / 2,
+      y: wardrobeBox.y + wardrobeBox.height / 2,
+    };
+    const centerHitsWardrobe = await page.evaluate(({ x, y }) => {
+      const hit = document.elementFromPoint(x, y);
+      return hit?.closest('[data-testid="placed-wardrobe"]') !== null;
+    }, wardrobeCenter);
+    expect(centerHitsWardrobe, `Wardrobe center drop target clear at ${viewport.width}px`).toBe(
+      true,
+    );
+  }
+
+  // Dropping a Pet on the Wardrobe still opens its Closet.
+  await openCloset(page, 'kitten');
+  await expect(page.getByTestId('closet-stage')).toBeVisible();
+});
+
+test('Wardrobe name labels pan with the Wardrobe and label gestures do not pan the room', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.ownedItems = ['sofa', 'swing'];
+    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'swing'];
+  });
+  await waitForRoomImages(page);
+
+  const label = page.getByTestId('pet-name');
+  const wardrobe = page.getByTestId('placed-wardrobe');
+  await expect(label).toBeVisible();
+  const labelBefore = (await label.boundingBox())!;
+  const wardrobeBefore = (await wardrobe.boundingBox())!;
+
+  const pan = await panRoomWithMouse(page, 100);
+  const delta = translateX(pan.after) - translateX(pan.before);
+  expect(delta).not.toBe(0);
+  const labelAfter = (await label.boundingBox())!;
+  const wardrobeAfter = (await wardrobe.boundingBox())!;
+  expect(labelAfter.x - labelBefore.x).toBeCloseTo(delta, 0);
+  expect(wardrobeAfter.x - wardrobeBefore.x).toBeCloseTo(delta, 0);
+
+  const layer = page.locator('[data-testid="room-canvas"]');
+  const transformBefore = await layer.evaluate((el) => getComputedStyle(el).transform);
+  const labelBox = (await label.boundingBox())!;
+  await page.evaluate(
+    ({ x, y }) => {
+      const nameLabel = document.querySelector<HTMLElement>('[data-testid="pet-name"]')!;
+      nameLabel.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 77,
+          pointerType: 'touch',
+          clientX: x,
+          clientY: y,
+          bubbles: true,
+        }),
+      );
+      window.dispatchEvent(
+        new PointerEvent('pointermove', {
+          pointerId: 77,
+          pointerType: 'touch',
+          clientX: x + 80,
+          clientY: y,
+          bubbles: true,
+        }),
+      );
+      window.dispatchEvent(
+        new PointerEvent('pointerup', {
+          pointerId: 77,
+          pointerType: 'touch',
+          clientX: x + 80,
+          clientY: y,
+          bubbles: true,
+        }),
+      );
+    },
+    { x: labelBox.x + labelBox.width / 2, y: labelBox.y + labelBox.height / 2 },
+  );
+  expect(await layer.evaluate((el) => getComputedStyle(el).transform)).toBe(transformBefore);
 });
 
 test('two grown pets have their own name, reaction, and drag', async ({ page }) => {
@@ -3579,34 +3812,32 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('controls sit in the upper area; the name label joins the coin row', async ({ page }) => {
+test('controls sit in the upper area; the HUD shows only counters and settings', async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
     save.coins = 5;
   });
 
-  // The name label lives in the HUD row next to the coins, not inside the room.
+  // Name labels moved to the Wardrobe in the Room; the HUD has none.
   const hud = page.locator('#hud');
-  await expect(hud.getByTestId('pet-name')).toBeVisible();
-  await expect(page.locator('#room').getByTestId('pet-name')).toHaveCount(0);
+  await expect(hud.getByTestId('pet-name')).toHaveCount(0);
+  await expect(hud.getByTestId('name-pet')).toHaveCount(0);
+  await expect(page.locator('#room').getByTestId('pet-name')).toBeVisible();
 
   // The settings hamburger sits at the HUD right; language moved into its dialog.
   await expect(hud.getByTestId('open-settings')).toBeVisible();
   await expect(hud.getByTestId('language-selector')).toHaveCount(0);
   await expect(page.locator('#room').getByTestId('settings-overlay')).toHaveCount(0);
 
-  // HUD layout: coins and cookies left, name centered, settings right.
+  // HUD layout: coins and cookies left, settings right.
   const hudBox = (await hud.boundingBox())!;
-  const nameBox = (await hud.getByTestId('pet-name').boundingBox())!;
   const settingsBox = (await hud.getByTestId('open-settings').boundingBox())!;
   const coinsBox = (await hud.locator('.coins').boundingBox())!;
   const cookiesBox = (await hud.getByTestId('cookie-indicator').boundingBox())!;
-  const nameCenter = nameBox.x + nameBox.width / 2;
-  expect(Math.abs(nameCenter - (hudBox.x + hudBox.width / 2))).toBeLessThan(30);
-  expect(settingsBox.x).toBeGreaterThan(nameBox.x + nameBox.width);
-  expect(coinsBox.x).toBeLessThan(nameBox.x);
+  expect(coinsBox.x - hudBox.x).toBeLessThan(30);
   expect(cookiesBox.x).toBeGreaterThanOrEqual(coinsBox.x + coinsBox.width);
-  expect(cookiesBox.x + cookiesBox.width).toBeLessThanOrEqual(nameBox.x);
+  expect(cookiesBox.x + cookiesBox.width).toBeLessThan(settingsBox.x);
+  expect(hudBox.x + hudBox.width - (settingsBox.x + settingsBox.width)).toBeLessThan(30);
 
   // Every action button sits in the upper half of the room.
   const roomBox = await page.locator('#room').boundingBox();
@@ -3623,11 +3854,6 @@ test('controls sit in the upper area; the name label joins the coin row', async 
   const card = await page.getByTestId('prompt-card-try-trampoline').boundingBox();
   expect(card, 'prompt card').not.toBeNull();
   expect(card!.y + card!.height).toBeLessThan(roomBox!.y + roomBox!.height / 2);
-
-  // The rename flow still works from the HUD row.
-  page.once('dialog', (dialog) => dialog.accept('Snowball'));
-  await hud.getByTestId('pet-name').click();
-  await expect(hud.getByTestId('pet-name')).toHaveText('Snowball');
 
   // The window is no longer pre-placed, so no window element should be in the room.
   await expect(page.locator('img[src$="window.svg"]')).toHaveCount(0);

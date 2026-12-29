@@ -29,7 +29,9 @@ Dropping a Pet on the Wardrobe completes the optional 'visit the wardrobe' Room 
 The Wardrobe is an always-present room object, configured as a catalog fixture
 (`kind: "fixture"`, `interaction: "closet"`). It is listed in `starterFurniture`, always
 placed (including in older saves), never listed in the shop, and never sold. Dropping a
-Grown Pet on it opens that Pet's Closet and records the room interaction.
+Grown Pet on it opens that Pet's Closet and records the room interaction. It also anchors
+one name label per Grown Pet above it in the Room; tapping a label opens that Pet's rename
+prompt.
 
 ## Outfits
 

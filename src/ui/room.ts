@@ -1,3 +1,4 @@
+import { isClosetFixture } from '../engine/catalog';
 import { displayPetName, growingPet, grownPets } from '../engine/pet';
 import {
   DEFAULT_PET_SIZE_CQW,
@@ -19,9 +20,12 @@ import {
   PLACED_ITEM_CLASS,
   ROOM_LAYER_CLASS,
   ROOM_LAYER_SELECTOR,
+  WARDROBE_NAMES_CLASS,
 } from './room-contract';
 
 const EGG_CRACK_STAGES = 6;
+const WARDROBE_ANCHOR_ATTR = 'data-wardrobe-anchor';
+const WARDROBE_ANCHOR_SELECTOR = `[${WARDROBE_ANCHOR_ATTR}]`;
 
 /** Reads the current Grown Pet sprite width (`--pet-size`) in cqw units. */
 export function readPetSizeCqw(): number {
@@ -51,10 +55,14 @@ export function applyRoomLayout(roomRoot: HTMLElement, state: EngineState, layou
   room.style.setProperty('--hatch-x', `${layout.centerPercent}%`);
 
   const itemsById = new Map(layout.items.map((item) => [item.id, item]));
-  for (const el of room.querySelectorAll<HTMLElement>(LAYOUT_ITEM_SELECTOR)) {
-    const id = el.getAttribute(LAYOUT_ITEM_ATTR);
+  for (const el of room.querySelectorAll<HTMLElement>(
+    `${LAYOUT_ITEM_SELECTOR}, ${WARDROBE_ANCHOR_SELECTOR}`,
+  )) {
+    const id = el.getAttribute(LAYOUT_ITEM_ATTR) ?? el.getAttribute(WARDROBE_ANCHOR_ATTR);
     const item = id ? itemsById.get(id) : undefined;
-    if (item) applyItemGeometry(el, item);
+    if (!item) continue;
+    applyItemGeometry(el, item);
+    if (el.hasAttribute(WARDROBE_ANCHOR_ATTR)) el.style.height = `${item.heightCqw}cqw`;
   }
   for (const el of room.querySelectorAll<HTMLElement>(PET_WRAP_SELECTOR)) {
     const pet = state.pets.find((entry) => entry.id === el.dataset.pet);
@@ -189,6 +197,38 @@ export interface RenderRoomOptions {
   layout: RoomLayout;
   /** Called when placed item art has loaded and its rendered geometry is known. */
   onRoomGeometryChange: () => void;
+  /** Opens the rename prompt for the Pet whose name label was tapped. */
+  onRenamePet: (pet: PetState) => void;
+}
+
+function renderWardrobeNames(
+  state: EngineState,
+  language: Language,
+  onRenamePet: (pet: PetState) => void,
+): HTMLElement | null {
+  const pets = grownPets(state);
+  if (pets.length === 0) return null;
+  const names = document.createElement('div');
+  names.className = WARDROBE_NAMES_CLASS;
+  names.dataset.testid = 'wardrobe-names';
+  for (const pet of pets) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.pet = pet.id;
+    button.addEventListener('click', () => onRenamePet(pet));
+    if (pet.name) {
+      button.className = 'pet-name';
+      button.dataset.testid = 'pet-name';
+      button.title = translate(language, 'renamePet');
+      button.textContent = displayPetName(pet.name);
+    } else {
+      button.className = 'name-button';
+      button.dataset.testid = 'name-pet';
+      button.textContent = translate(language, 'namePet');
+    }
+    names.appendChild(button);
+  }
+  return names;
 }
 
 export function renderRoom(
@@ -198,8 +238,10 @@ export function renderRoom(
   petViews: PetViews,
   options: RenderRoomOptions,
 ): void {
-  const { language, snackBoxSvg, showPrompts, layout, onRoomGeometryChange } = options;
+  const { language, snackBoxSvg, showPrompts, layout, onRoomGeometryChange, onRenamePet } =
+    options;
   root.innerHTML = '';
+  const wardrobeFixture = config.catalog.find((entry) => isClosetFixture(entry));
 
   const room = document.createElement('div');
   room.className = ROOM_LAYER_CLASS;
@@ -252,6 +294,19 @@ export function renderRoom(
       }
     }
     room.appendChild(el);
+
+    if (wardrobeFixture && item === wardrobeFixture.id) {
+      const names = renderWardrobeNames(state, language, onRenamePet);
+      if (names) {
+        const anchor = document.createElement('div');
+        anchor.className = 'wardrobe-names-anchor';
+        anchor.setAttribute(WARDROBE_ANCHOR_ATTR, item);
+        applyItemGeometry(anchor, placement);
+        anchor.style.height = `${placement.heightCqw}cqw`;
+        anchor.appendChild(names);
+        room.appendChild(anchor);
+      }
+    }
   }
 
   const growing = growingPet(state);
