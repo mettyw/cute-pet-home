@@ -153,6 +153,8 @@ interface CodeEntryFormOptions {
 function codeEntryForm(options: CodeEntryFormOptions): HTMLFormElement {
   const form = document.createElement('form');
   form.className = 'exchange-form';
+  // Manual code entry stays available in the DOM but is not offered in the UI yet.
+  form.hidden = true;
 
   const input = document.createElement('input');
   input.type = 'text';

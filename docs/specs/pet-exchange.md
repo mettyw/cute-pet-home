@@ -11,7 +11,7 @@
 
 A **Pet Exchange** moves one **Grown Pet** directly between two devices. It needs no
 server, account, link, or network connection: the sending device shows an **Exchange
-Code**, the receiving device reads it (typed or scanned), and the sending device
+Code**, the receiving device scans it with the camera, and the sending device
 redeems the **Thank-you Code** the receiver displays. Only **Grown Pets** travel;
 eggs and **Hatchlings** stay home, and the last remaining **Pet** can never be sent.
 
@@ -32,7 +32,7 @@ zero-padded and displayed as five groups of five separated by hyphens
 Decoding rejects, with no state change: wrong length or characters, bad checksum,
 unsupported version, non-zero reserved digits, an unknown **Pet Definition**, a palette
 or pattern index outside the definition's lists, and an empty or mis-padded name.
-Typed input ignores case, whitespace, and hyphen separators. The canonical code is also
+Code input ignores case, whitespace, and hyphen separators. The canonical code is also
 what the QR code encodes.
 
 Config capacity limits keep the format stable: at most 100 **Pet Definitions**, and at
@@ -47,7 +47,7 @@ fits the name field without conversion.
   one **Pet** remains it says at least one must stay, and when no **Pet** is grown it says
   only grown pets can travel. Choosing a **Pet** shows its **Exchange Code** as a QR code and as
   text. Showing the code changes nothing.
-- **Receive** takes a typed code or scans the **Exchange Code** QR with the camera.
+- **Receive** scans the **Exchange Code** QR with the camera (the code entry form stays in the DOM but hidden).
   Rejections
   distinguish an invalid code, an unsupported version, a **Pet Definition** unknown to
   this game version, and a **Pet Definition** the device already owns in any stage. On
@@ -66,11 +66,12 @@ fits the name field without conversion.
 The Settings dialog gains a **Pet Exchange** entry that opens the exchange dialog using
 the shared dialog layout (top-left back button with the `leave-exchange` id). The menu
 offers **Send a Pet** and **Receive a Pet**. Send shows the eligible **Grown Pets**, then
-the **Exchange Code** QR code and text plus a **Thank-you Code** input; a successful
-redeem returns to the eligible list with a notice of the moved **Pet** and the added
-**Coins**. Receive shows the typed-code input with per-reason errors; on success it
-reports the arriving **Pet** and shows the **Thank-you Code** QR code and text with a
-Done action. All text is localised in German and English. QR codes are rendered as SVG
+the **Exchange Code** QR code and text plus a scan action for the **Thank-you Code**;
+the **Thank-you Code** code entry form stays in the DOM but hidden. A successful redeem
+returns to the eligible list with a notice of the moved **Pet** and the added
+**Coins**. Receive offers a scan action (its code entry form stays in the DOM but
+hidden) with per-reason errors; on success it reports the arriving **Pet** and shows
+the **Thank-you Code** QR code and text with a Done action. All text is localised in German and English. QR codes are rendered as SVG
 by the bundled `uqr` encoder in a UI adapter; the engine stays dependency-free.
 
 ## Camera scanning
@@ -80,15 +81,15 @@ Both the Receive screen (scanning an **Exchange Code**) and the Send screen (sca
 `getUserMedia`, preferring the rear camera (`facingMode` ideal `environment`), and reads
 frames from a `<video>` element. Where `BarcodeDetector` supports `qr_code` it is the
 fast path; otherwise the bundled `jsqr` decoder reads frames from a canvas. The first
-decoded raw string feeds the same normalised decode path as the typed field, so scanned
-and typed codes produce identical results and rejections.
+decoded raw string feeds the same normalised decode path as the hidden code-entry fields,
+so scanned and entered codes produce identical results and rejections.
 
 The camera starts only on the explicit scan action and stops — releasing every media
 track, its frame loop, and the video source, and resetting the scan controls — when a
 code is detected, the stop action is used, the dialog closes, Settings opens, or the
 exchange flow completes. When camera APIs are missing, permission is denied, no camera
-is found, or the camera cannot be started, the scanner shows a localised explanation
-while the typed code field stays fully usable.
+is found, or the camera cannot be started, the scanner shows a localised explanation;
+the hidden code entry form stays functional but is not offered to players.
 
 ## Out of scope
 
@@ -99,4 +100,5 @@ while the typed code field stays fully usable.
 - A URL/QR that opens the game directly (the code is a raw code, not a link).
 - The future fixed-choice colour picker itself; the code only reserves its colour
   digits and config caps.
-- Reading codes from static images or OCR of typed text.
+- Visible manual code entry fields (the code input path stays hidden in the DOM for now)
+  and reading codes from static images or OCR of text codes.

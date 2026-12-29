@@ -1140,7 +1140,7 @@ async function main(): Promise<void> {
 
     if (mustRender) {
       save();
-      // The exchange dialog hides the Room; keep typed codes and focus intact.
+      // The exchange dialog hides the Room; keep code entry and focus intact.
       if (!showExchange) render();
     } else if (mustSave) {
       lastWanderSaveAt = elapsed;

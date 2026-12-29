@@ -2052,6 +2052,10 @@ textarea {
   width: 100%;
 }
 
+.exchange-form[hidden] {
+  display: none;
+}
+
 .exchange-input {
   width: 100%;
   padding: 0.55rem 0.7rem;
