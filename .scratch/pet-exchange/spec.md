@@ -113,7 +113,7 @@ save version 7 to enforce that rule.
 
 - **Name shape.** A **Pet Name** is 1–16 letters from `a–z` (no spaces, digits, umlauts, or punctuation). It is stored lowercase and rendered with only its first letter capitalised (`mimi` → "Mimi") everywhere a name is shown (Wardrobe name label, **Closet** title, prompts, exchange screens).
 - **Assignment and rename.** Input is normalised on entry: lowercase; `ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`; drop every remaining character not in `a–z`; truncate to 16. If the normalised result is non-empty it becomes the name; if it is empty, an existing name stays unchanged and a nameless **Pet** gets its default name. Cancelling the rename prompt changes nothing.
-- **Default names.** Configured `defaultNames` stay human-readable display strings; when a default name is assigned to a **Pet**, it is stored in the same normalised lowercase form.
+- **Default names.** Configured `defaultNames` stay human-readable display strings and must each normalise to a non-empty **Pet Name** (the config shape test enforces this); when a default name is assigned to a **Pet**, it is stored in the same normalised lowercase form.
 - **Unnamed progress stages.** Eggs and **Hatchlings** may keep an empty name until they are named as **Grown Pets**, as today.
 - **Migration to version 7.** The save version becomes 7. A v6 save migrates once: each saved **Pet** with a non-empty name is normalised with the rule above; if normalisation leaves nothing, it receives the **Pet Definition**'s first default name (lowercase). A saved **Pet** with an empty name stays empty. All other fields are untouched. The v1→v2→…→v6 chain continues to v7; unknown future versions are still rejected and corrupt saves still return null.
 - **Round-trip.** Every stored name of a **Grown Pet** fits the name field of the **Exchange Code** with no further conversion.
@@ -143,7 +143,7 @@ save version 7 to enforce that rule.
 
 The engine owns the codec and all exchange state changes; the UI only renders and calls engine functions.
 
-- **Send eligibility.** Only a **Grown Pet** can be sent, and only when at least one other **Pet** remains in the save (the last **Pet** can never be sent). Eggs and **Hatchlings** are not eligible.
+- **Send eligibility.** Only an encodable **Grown Pet** can be sent, and only when at least one other **Pet** remains in the save (the last **Pet** can never be sent). Eggs and **Hatchlings** are not eligible.
 - **Showing the code.** Opening the send screen computes the **Exchange Code** from the chosen **Pet**'s **Pet Definition** id, **Coat**, and name, and holds it fixed while that screen is open. Showing the code changes no state.
 - **Receiving.** Decoding the code yields the **Pet Definition**, **Coat** (palette + pattern resolved through the device's own config), and name. Receiving is rejected when the device has no such **Pet Definition** or already owns a **Pet** of that **Pet Definition** in any stage (egg, **Hatchling**, or **Grown Pet**). On success it creates one **Grown Pet** with:
   - the decoded **Pet Definition** id, name, and **Coat**;

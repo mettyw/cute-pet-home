@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { normalizePetName } from '../src/engine/pet';
 import type { Config } from '../src/engine/types';
 
 const config = JSON.parse(
@@ -67,6 +68,7 @@ describe('game config shape', () => {
       expect(pet.defaultNames.length).toBeGreaterThan(0);
       for (const name of pet.defaultNames) {
         expect(name).toBeTruthy();
+        expect(normalizePetName(name), `${pet.id} default name ${name}`).not.toBe('');
       }
       expect(pet.assets.sprite).toBeTruthy();
       expect(pet.assets.hatchling).toBeTruthy();

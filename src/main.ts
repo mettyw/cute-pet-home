@@ -434,7 +434,7 @@ async function main(): Promise<void> {
       },
       onChoosePet: (petId) => {
         const pet = state.pets.find((entry) => entry.id === petId);
-        if (!pet || !canSendPet(state, petId)) return;
+        if (!pet || !canSendPet(state, config, petId)) return;
         exchangeView = {
           screen: 'send-code',
           petId,

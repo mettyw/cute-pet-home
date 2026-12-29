@@ -195,14 +195,23 @@ export function decodeExchangeCode(config: Config, input: string): DecodeExchang
   };
 }
 
-/** Every Pet that can be sent now: Grown Pets with another Pet left behind. */
-export function sendablePets(state: EngineState): PetState[] {
-  if (state.pets.length <= 1) return [];
-  return grownPets(state);
+function isEncodable(config: Config, pet: PetState): boolean {
+  try {
+    encodeExchangeCode(config, pet);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function canSendPet(state: EngineState, petId: string): boolean {
-  return sendablePets(state).some((pet) => pet.id === petId);
+/** Every Pet that can be sent now: encodable Grown Pets with another Pet left behind. */
+export function sendablePets(state: EngineState, config: Config): PetState[] {
+  if (state.pets.length <= 1) return [];
+  return grownPets(state).filter((pet) => isEncodable(config, pet));
+}
+
+export function canSendPet(state: EngineState, config: Config, petId: string): boolean {
+  return sendablePets(state, config).some((pet) => pet.id === petId);
 }
 
 export type ReceivePetResult =
