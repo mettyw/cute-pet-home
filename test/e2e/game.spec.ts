@@ -360,6 +360,28 @@ test('hatching the egg opens the naming dialog with a default name and saves a c
   await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
 });
 
+test('accepting the suggested default name in the naming dialog keeps it', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { tapCountRange: [2, 2] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  const kittenNames: string[] = config.pets.list[0].defaultNames;
+
+  await startWithSave(page, (save) => {
+    startingPet(save).eggTapsDone = 1;
+  });
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.accept(dialog.defaultValue());
+  });
+  await page.getByTestId('egg').click();
+
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+  expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
+  expect(kittenNames).toContain(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue);
+});
+
 test('cancelling the naming dialog keeps the suggested default name', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
@@ -394,8 +416,11 @@ test('an egg that hatches on a tick opens the naming dialog once', async ({ page
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
   const kittenNames: string[] = config.pets.list[0].defaultNames;
 
-  const prompt = captureNextPrompt(page, (dialog) => {
-    void dialog.accept('Tickly');
+  const prompts: { message: string; defaultValue: string }[] = [];
+  page.on('dialog', (dialog) => {
+    prompts.push({ message: dialog.message(), defaultValue: dialog.defaultValue() });
+    if (prompts.length === 1) void dialog.accept('Tickly');
+    else void dialog.dismiss();
   });
   await startWithSave(page, (save) => {
     const pet = startingPet(save);
@@ -404,9 +429,11 @@ test('an egg that hatches on a tick opens the naming dialog once', async ({ page
   });
 
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
-  expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
-  expect(kittenNames).toContain(prompt.defaultValue);
   await expect.poll(() => savedPetName(page)).toBe('Tickly');
+  await page.waitForTimeout(300);
+  expect(prompts).toHaveLength(1);
+  expect(prompts[0].message).toBe('Wie soll dein Haustier heißen?');
+  expect(kittenNames).toContain(prompts[0].defaultValue);
 });
 
 test('an older hatchling save without a name gets a default name at grow-up without a prompt', async ({ page }) => {
