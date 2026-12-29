@@ -48,7 +48,7 @@ The wider room widens the walkable box horizontally (X 5–95 vs the old X 12–
 ## How positioned elements relate to the scheme
 
 - **Room coordinates**: furniture positions (`config.catalog[].position`, `state.pets[].position`) are room percentages (0–100 of the wide room), rendered as `left: x%`, `top: y%` inside the `.room` pan layer. Positions are unaffected by the pan transform.
-- **Sprite/furniture sizes**: sized relative to the **viewport**, not the 3× room. `.pet-wrap`, `.egg`, `.hatchling`, `.bottle`, `.snack-box`, furniture widths, prompt bubbles, etc. use `cqw` (container query width units, `#room` has `container-type: size`). A catalog `width` of `40` renders as `40cqw` (40% of the viewport), keeping the item's visual size constant when the room triples. The munching cookie (`.pet-cookie`) is sized in percent relative to `.pet-wrap`, not the viewport.
+- **Sprite/furniture sizes**: sized relative to the **viewport**, not the 3× room. `.pet-wrap`, `.egg`, `.hatchling`, `.bottle`, `.snack-box`, prompt bubbles, etc. use `cqw` (container query width units, `#room` has `container-type: size`), keeping the item's visual size constant when the room triples. Interactable room objects are sized in multiples of the Grown Pet's sprite width (`--pet-size`) — see **Interactable object scale** below. The munching cookie (`.pet-cookie`) is sized in percent relative to `.pet-wrap`, not the viewport.
 - **Pet**: `state.pets[].position` (room percent x/y), rendered as `left: x%`, `top: y%` on the pet wrapper inside the pan layer. The **Grown Pet** wanders only within the floor bounds above. `petWanderTarget` picks targets inside the floor box; `movePetToward` clamps the resulting position to the floor box, so the pet never walks onto the wall — including when recovering from a stale save with an out-of-bounds position.
 - **Prompt cards**: sit along the room edge (wall area), outside the walkable floor bounds, so they never overlap the pet's walking area. They are fixed to the viewport (not panned) so they stay accessible.
 - **Fixed UI**: action row (`.room-actions`), tasks button (`.tasks-button`), prompt cards (`.prompt-cards`), and the cookie jar (`.snack-box`) are direct children of `#room` and stay fixed to the viewport; they do not pan with the room content.
@@ -59,57 +59,9 @@ The wider room widens the walkable box horizontally (X 5–95 vs the old X 12–
 - Every pet sprite is center-anchored and shares the same width: 27.5% of the viewport width (`27.5cqw`) on mobile, 22% of the viewport width (`22cqw`) at desktop widths (`min-width: 720px`). The walkable bounds (X 5–95, Y 70–92) keep the pet on the floor and on-screen. Floor details the pet should visually reach (e.g. a rug's center) belong inside that box.
 - Wall-mounted items (window, pictures) belong in y% 0–57; floor items (rug, sofa, trampoline) belong in y% 62–100.
 
-## Pet sprite constraints (for gfx artists)
+## Pet and outfit asset constraints
 
-These constraints are shared by every configured **Pet**. Each **Pet Definition** in `public/config/game.json` (`pets.list[]`) references its **Grown Pet** sprite via `assets.sprite`; the asset contract test (`test/pet-asset.test.ts`) iterates over every configured pet and validates its sprite against the constraints below, so adding a pet automatically adds its asset validation. The kitten (`public/assets/kitten.svg`) is the reference example.
-
-Every pet sprite uses `viewBox="0 0 120 120"`. The sprite is center-anchored (`translate(-50%, -50%)`), so the sprite's center (60, 60 in SVG units) sits on `state.pets[].position`. To convert SVG units to room percentages: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the room).
-
-The following anchors are fixed by the game code (animations, expressions and outfit overlays depend on them). New pet art must keep these parts inside the given boxes so expressions, walking and outfits keep matching:
-
-| Part | SVG box (x, y, w, h) | Size / notes |
-|------|----------------------|--------------|
-| Left eye | 39.5, 44.5, 13, 15 | center (46, 52); neutral eye ellipse rx 6.5, ry 7.5 |
-| Right eye | 67.5, 44.5, 13, 15 | center (74, 52); mirrored from the left eye |
-| Eye line (happy / very happy / super-happy) | 38–82, y 40–56 | closed-eye arcs sit on the same centers as the neutral eyes |
-| Left paw / foot | 37.5, 106, 17, 12 | center (46, 112); ellipse rx 8.5, ry 6 |
-| Right paw / foot | 65.5, 106, 17, 12 | center (74, 112); mirrored from the left paw |
-| Tail | 84–118, 52–98 | base at (84, 98), tip near (100, 52); rotates around the base; stays on the right side |
-| Head | 24–96, 14–86 | circle center (60, 50), r 36 |
-| Body | 32–88, 83–117 | ellipse center (60, 100), rx 28, ry 17 |
-| Left ear | 20–47, 8–36 | ear twitch origin at (32, 30) |
-| Right ear | 73–100, 8–36 | ear twitch origin at (88, 30) |
-| Super-happy blush | left 22–42, right 78–98, y 57–69 | `.blush.blush-l` / `.blush.blush-r` |
-
-Required SVG structure (class names are used by CSS animations and expressions):
-
-- `.tail` — the tail group; rotates around its base for the idle sway and the faster walk wag.
-- `.paw-l` and `.paw-r` — the two front paws; lift alternately during the walk cycle.
-- `.ear-l` and `.ear-r` — the ears; twitch on idle.
-- `.face.face-neutral`, `.face.face-happy`, `.face.face-very-happy`, `.face.face-super-happy` — the four expression groups; only the one matching `data-expression` is shown. Each neutral eye must be wrapped in `.eye` for the blink animation.
-- The super-happy face keeps 5–6 `.sparkle.sparkle-N` elements, `.blush.blush-l` and `.blush.blush-r` cheeks with a stronger inner blush layer (`fill="#ff8fb3" opacity="0.28"`) and blush lines (`stroke="#ff8fb3"`).
-- The sprite faces right by default; the game mirrors the shared `.pet-layer` (sprite plus accessory overlays) with `scale: -1 1` when walking left, so keep the tail on the right side and the face symmetric.
-
-Outfit overlays are positioned relative to the sprite box and assume the anchors above:
-
-| Outfit | Sprite box (x%, y%, w%) | Anchor it must cover |
-|--------|-------------------------|----------------------|
-| Sunglasses (cool) | left 31%, top 35%, width 38% | both eyes (eye centers at 38.3% / 61.7% x, 43.3% y) |
-| Sunglasses (cute) | left 27.5%, top 33.5%, width 45% | both eyes |
-| Hat | left 29%, top 8.6%, width 42% | top band of the head between the ears (head top at y 11.7%) |
-| Scarf | left 27.5%, top 65.5%, width 45% | neck above the body (body top at y 69.2%) |
-| Shoes | left 30%, bottom -1%, width 40% | both paws (paw centers at 38.3% / 61.7% x, 93.3% y) |
-
-Overlays may overhang the sprite box by up to 2% (e.g. shoes `bottom: -1%`). The asset contract test (`test/pet-asset.test.ts`) reads each overlay box from the stylesheet and the outfit SVG's aspect ratio, derives the anchor box from the pet sprite, and asserts the overlay covers the anchor center and stays within the 2% overhang. A new pet that keeps the anchors above therefore fits every existing outfit.
-
-In the closet the pet is shown larger (80% of the closet stage); the same anchors apply, with the closet overlay positions scaled to match.
-
-## Hatchling and Starter Egg constraints
-
-Each **Pet Definition** also references its **Hatchling** (`assets.hatchling`) and **Starter Egg** (`assets.egg`). The asset contract test validates both for every configured pet:
-
-- **Starter Egg**: `viewBox="0 0 100 120"`, a `.egg-body` group, and six `.cracks.cracks-1` … `.cracks-6` groups (the game reveals them progressively).
-- **Hatchling**: `viewBox="0 0 120 120"`, a `.hatch` group for the bob animation, and `.eye` groups for the blink animation.
+Pet sprite anchors, required SVG structure, outfit overlay positions, and Hatchling/Starter Egg constraints live in `docs/pet-assets.md`. The asset contract test (`test/pet-asset.test.ts`) validates every configured pet against them.
 
 ## Interactable object scale
 

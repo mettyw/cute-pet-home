@@ -29,7 +29,8 @@ purchase applies to, and each **Pet** should need its own copy of an outfit.
 ## Consequences
 
 - The save stores `ownedOutfits` and `equippedOutfits` on each **Pet** rather than in a
-  shared list; the version 3 migration moves existing outfits to the first **Pet**.
+  shared list; the version 4 migration (from version 3) moves existing outfits to the
+  first **Pet**.
 - Room items and snacks stay shared across **Pets**; outfits do not.
 - A fixture is not a **Room Item**: it is always placed, not owned, not in the shop, and
   cannot be removed or desired or played with autonomously.

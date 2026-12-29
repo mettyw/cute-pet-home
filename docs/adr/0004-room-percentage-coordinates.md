@@ -12,7 +12,7 @@ desktop viewports and across a room that is wider than the viewport.
 ## Decision
 
 All room positions are percentages of the room canvas (0–100 on both axes), matching
-`public/assets/room.svg` (`viewBox="0 0 400 600"`). The pet's walkable floor bounds are
+`public/assets/room.svg` (`viewBox="0 0 1200 600"`, a room three times the viewport width). The pet's walkable floor bounds are
 engine constants (`ROOM_MIN_X`/`ROOM_MAX_X`/`ROOM_MIN_Y`/`ROOM_MAX_Y` in
 `src/engine/pet.ts`) derived from the floor artwork and the sprite's half-extent.
 `docs/layout-scheme.md` is the source of truth for the regions and bounds.
@@ -21,5 +21,5 @@ engine constants (`ROOM_MIN_X`/`ROOM_MAX_X`/`ROOM_MIN_Y`/`ROOM_MAX_Y` in
 
 - Positions are resolution-independent; the same config works on every viewport.
 - Changing the room art or sprite size requires updating the bounds and the layout doc.
-- The room can be widened (ticket 25) by changing the canvas and bounds without
-  rewriting item positions.
+- The room was widened (ticket 25) by changing the canvas and bounds without rewriting
+  item positions.
