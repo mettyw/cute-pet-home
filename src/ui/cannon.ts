@@ -1,6 +1,7 @@
 import { cannonTrajectory, fireCannon, setCannonAim } from '../engine/minigame';
 import type { Config, EngineState } from '../engine/types';
 import { translate, type Language } from '../i18n';
+import { renderDialogLayout } from './dialog-layout';
 
 export function renderCannonGame(
   root: HTMLElement,
@@ -15,14 +16,12 @@ export function renderCannonGame(
   if (!current || current.kind !== 'cannon') return;
   const round = current;
 
-  root.innerHTML = '';
-
-  const wrap = document.createElement('div');
-  wrap.className = 'minigame';
-
-  const title = document.createElement('h2');
-  title.textContent = translate(language, 'cannonTitle');
-  wrap.appendChild(title);
+  const { content } = renderDialogLayout(root, {
+    language,
+    title: translate(language, 'cannonTitle'),
+    leaveTestId: 'leave-minigame',
+    onLeave,
+  });
 
   const scene = document.createElement('div');
   scene.className = 'cannon-scene';
@@ -70,7 +69,7 @@ export function renderCannonGame(
   }
   scene.appendChild(svg);
 
-  wrap.appendChild(scene);
+  content.appendChild(scene);
 
   const controls = document.createElement('div');
   controls.className = 'cannon-controls';
@@ -97,7 +96,7 @@ export function renderCannonGame(
   powerLabel.appendChild(powerInput);
   controls.appendChild(powerLabel);
 
-  wrap.appendChild(controls);
+  content.appendChild(controls);
 
   const fire = document.createElement('button');
   fire.className = 'cannon-fire';
@@ -108,16 +107,7 @@ export function renderCannonGame(
     fireCannon(state, config);
     onFire();
   });
-  wrap.appendChild(fire);
-
-  const leave = document.createElement('button');
-  leave.className = 'leave-button';
-  leave.textContent = translate(language, 'backToRoom');
-  leave.dataset.testid = 'leave-minigame';
-  leave.addEventListener('click', onLeave);
-  wrap.appendChild(leave);
-
-  root.appendChild(wrap);
+  content.appendChild(fire);
 
   function updatePreview(): void {
     const { path } = cannonTrajectory(config, round.angle, round.power);
