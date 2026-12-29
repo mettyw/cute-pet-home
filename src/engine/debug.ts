@@ -22,6 +22,7 @@ export function instantHatch(state: EngineState): void {
     if (pet.stage !== 'egg') continue;
     pet.eggTapsDone = pet.eggTapTarget;
     pet.stage = 'hatchling';
+    pet.babyPromptDue = pet.babyFeedsDone < pet.babyFeedTarget;
   }
 }
 
@@ -30,7 +31,6 @@ export function growUp(state: EngineState, config: Config): void {
     if (pet.stage === 'grown') continue;
     pet.stage = 'grown';
     pet.babyPromptDue = false;
-    pet.babyElapsedSeconds = pet.babyDurationSeconds;
     pet.babyFeedsDone = pet.babyFeedTarget;
     if (!pet.name) {
       pet.name = pickDefaultName(config, pet);

@@ -18,11 +18,10 @@ const config: Config = {
   startingCoins: 1,
   starterFurniture: ['rug'],
   egg: {
-    tapCountRange: [6, 12],
+    tapCountRange: [3, 6],
   },
   baby: {
-    durationRangeSeconds: [90, 120],
-    feedCountRange: [2, 5],
+    feedCountRange: [2, 4],
   },
   memory: {
     toyIds: ['ball', 'fish', 'star', 'heart'],
@@ -183,8 +182,8 @@ describe('fresh save', () => {
   it('draws the tap target within the configured range', () => {
     for (let i = 0; i < 50; i++) {
       const state = createEngine(config, null);
-      expect(pet(state).eggTapTarget).toBeGreaterThanOrEqual(6);
-      expect(pet(state).eggTapTarget).toBeLessThanOrEqual(12);
+      expect(pet(state).eggTapTarget).toBeGreaterThanOrEqual(3);
+      expect(pet(state).eggTapTarget).toBeLessThanOrEqual(6);
     }
   });
 });
@@ -430,94 +429,112 @@ describe('baby stage', () => {
     return state;
   }
 
-  it('draws baby duration and feed count within configured ranges', () => {
+  it('draws the feed target within the configured range', () => {
     for (let i = 0; i < 50; i++) {
       const state = createEngine(config, null);
-      expect(pet(state).babyDurationSeconds).toBeGreaterThanOrEqual(90);
-      expect(pet(state).babyDurationSeconds).toBeLessThanOrEqual(120);
       expect(pet(state).babyFeedTarget).toBeGreaterThanOrEqual(2);
-      expect(pet(state).babyFeedTarget).toBeLessThanOrEqual(5);
+      expect(pet(state).babyFeedTarget).toBeLessThanOrEqual(4);
     }
   });
 
-  it('shows a bottle prompt partway through the stage', () => {
+  it('shows the bottle prompt as soon as the egg hatches', () => {
     const state = hatchedState();
-    pet(state).babyDurationSeconds = 100;
-    pet(state).babyFeedTarget = 2;
-    tick(state, 34);
-    expect(pet(state).babyPromptDue).toBe(true);
-  });
-
-  it('pauses growth while a prompt is pending', () => {
-    const state = hatchedState();
-    pet(state).babyDurationSeconds = 100;
-    pet(state).babyFeedTarget = 2;
-    tick(state, 34);
-    expect(pet(state).babyPromptDue).toBe(true);
-    const elapsedAtPause = pet(state).babyElapsedSeconds;
-    tick(state, 50);
-    expect(pet(state).babyElapsedSeconds).toBe(elapsedAtPause);
     expect(pet(state).stage).toBe('hatchling');
-  });
-
-  it('resumes growth after feeding and never resets progress', () => {
-    const state = hatchedState();
-    pet(state).babyDurationSeconds = 100;
-    pet(state).babyFeedTarget = 2;
-    tick(state, 34);
-    giveBottle(pet(state));
-    expect(pet(state).babyPromptDue).toBe(false);
-    expect(pet(state).babyFeedsDone).toBe(1);
-    tick(state, 20);
-    expect(pet(state).babyElapsedSeconds).toBeGreaterThan(34);
-  });
-
-  it('grows up only after both time and all feeds are complete', () => {
-    const state = hatchedState();
-    pet(state).babyDurationSeconds = 100;
-    pet(state).babyFeedTarget = 2;
-    tick(state, 100);
-    // First prompt appears; feed it.
     expect(pet(state).babyPromptDue).toBe(true);
-    giveBottle(pet(state));
-    // Second prompt appears at the next due point; feed it.
-    tick(state, 0);
-    expect(pet(state).babyPromptDue).toBe(true);
-    giveBottle(pet(state));
-    expect(pet(state).stage).toBe('grown');
   });
 
-  it('does not grow up on time alone when feeds are missing', () => {
+  it('grows up after the drawn number of feeds without any wait', () => {
     const state = hatchedState();
-    pet(state).babyDurationSeconds = 100;
+    pet(state).babyFeedTarget = 3;
+    giveBottle(pet(state));
+    expect(pet(state)).toMatchObject({
+      stage: 'hatchling',
+      babyFeedsDone: 1,
+      babyPromptDue: true,
+    });
+    giveBottle(pet(state));
+    expect(pet(state)).toMatchObject({
+      stage: 'hatchling',
+      babyFeedsDone: 2,
+      babyPromptDue: true,
+    });
+    giveBottle(pet(state));
+    expect(pet(state)).toMatchObject({
+      stage: 'grown',
+      babyFeedsDone: 3,
+      babyPromptDue: false,
+    });
+  });
+
+  it('does not grow up on time alone', () => {
+    const state = hatchedState();
     pet(state).babyFeedTarget = 2;
-    tick(state, 100);
+    tick(state, 1000);
     expect(pet(state).stage).toBe('hatchling');
+    expect(pet(state).babyFeedsDone).toBe(0);
   });
 
   it('ignores the bottle outside the hatchling stage or without a prompt', () => {
     const state = hatchedState();
+    pet(state).babyPromptDue = false;
+    giveBottle(pet(state));
+    expect(pet(state).babyFeedsDone).toBe(0);
+    pet(state).stage = 'grown';
+    pet(state).babyPromptDue = true;
     giveBottle(pet(state));
     expect(pet(state).babyFeedsDone).toBe(0);
   });
 
-  it('pauses baby timers while the page is hidden', () => {
+  it('round-trips baby progress through a save without a duration', () => {
     const state = hatchedState();
-    setPaused(state, true);
-    tick(state, 500);
-    expect(pet(state).babyElapsedSeconds).toBe(0);
+    pet(state).babyFeedTarget = 3;
+    giveBottle(pet(state));
+    const save = toSave(state);
+    expect(save.pets[0]).not.toHaveProperty('babyDurationSeconds');
+    expect(save.pets[0]).not.toHaveProperty('babyElapsedSeconds');
+    const restored = createEngine(config, save);
+    expect(pet(restored)).toMatchObject({
+      stage: 'hatchling',
+      babyFeedsDone: 1,
+      babyFeedTarget: 3,
+      babyPromptDue: true,
+    });
   });
 
-  it('round-trips baby progress through a save', () => {
+  it('normalizes an old hatchling save that still carried a baby timer', () => {
     const state = hatchedState();
-    pet(state).babyDurationSeconds = 100;
-    pet(state).babyFeedTarget = 3;
-    tick(state, 30);
-    giveBottle(pet(state));
-    const restored = createEngine(config, toSave(state));
-    expect(pet(restored).babyFeedsDone).toBe(1);
-    expect(pet(restored).babyElapsedSeconds).toBe(pet(state).babyElapsedSeconds);
-    expect(pet(restored).babyFeedTarget).toBe(3);
+    pet(state).babyFeedTarget = 2;
+    const save = toSave(state);
+    Object.assign(save.pets[0], {
+      babyElapsedSeconds: 92,
+      babyDurationSeconds: 100,
+      babyFeedsDone: 1,
+      babyPromptDue: false,
+    });
+    const restored = createEngine(config, save);
+    expect(pet(restored)).toMatchObject({
+      stage: 'hatchling',
+      babyFeedTarget: 2,
+      babyFeedsDone: 1,
+      babyPromptDue: true,
+    });
+    expect(pet(restored)).not.toHaveProperty('babyDurationSeconds');
+    expect(pet(restored)).not.toHaveProperty('babyElapsedSeconds');
+  });
+
+  it('grows up an old hatchling save whose feeds were already complete', () => {
+    const state = hatchedState();
+    pet(state).babyFeedTarget = 2;
+    const save = toSave(state);
+    Object.assign(save.pets[0], {
+      babyElapsedSeconds: 20,
+      babyDurationSeconds: 100,
+      babyFeedsDone: 2,
+      babyPromptDue: false,
+    });
+    const restored = createEngine(config, save);
+    expect(pet(restored).stage).toBe('grown');
+    expect(pet(restored).babyPromptDue).toBe(false);
   });
 });
 
@@ -558,13 +575,14 @@ describe('pets in the save', () => {
       name: 'Luna',
       stage: 'hatchling',
       position: { x: 40, y: 80 },
-      babyElapsedSeconds: 30,
-      babyDurationSeconds: 100,
       babyFeedTarget: 3,
       babyFeedsDone: 1,
+      babyPromptDue: true,
       ownedOutfits: ['sunglasses', 'shoes'],
       equippedOutfits: ['sunglasses'],
     });
+    expect(pet(restored)).not.toHaveProperty('babyElapsedSeconds');
+    expect(pet(restored)).not.toHaveProperty('babyDurationSeconds');
     // Room items stay shared; only the outfits move to the pet.
     expect(restored.ownedItems).toEqual(['sofa']);
     expect(restored.placedFurniture).toEqual(['rug', 'sofa']);

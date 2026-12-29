@@ -50,8 +50,6 @@ function onePetToPets(save: UnknownSave, config: Config): UnknownSave {
         position: save.petPosition,
         eggTapsDone: save.eggTapsDone,
         eggTapTarget: save.eggTapTarget,
-        babyElapsedSeconds: save.babyElapsedSeconds,
-        babyDurationSeconds: save.babyDurationSeconds,
         babyFeedTarget: save.babyFeedTarget,
         babyFeedsDone: save.babyFeedsDone,
         babyPromptDue: save.babyPromptDue,

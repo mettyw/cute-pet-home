@@ -93,7 +93,6 @@ export interface Config {
     tapCountRange: [number, number];
   };
   baby: {
-    durationRangeSeconds: [number, number];
     feedCountRange: [number, number];
   };
   memory: {
@@ -162,8 +161,6 @@ export interface PetState {
   /** Session time of the last deliberate tap; rapid tapping does not count. */
   lastTapAtSeconds: number;
   // Baby stage
-  babyElapsedSeconds: number;
-  babyDurationSeconds: number;
   babyFeedTarget: number;
   babyFeedsDone: number;
   babyPromptDue: boolean;

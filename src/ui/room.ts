@@ -196,10 +196,8 @@ export function renderRoom(
       : getPetEggName(language, growingView.displayName[language]);
     egg.className = 'egg';
     egg.dataset.testid = 'egg';
-    const crackStage = Math.min(
-      Math.floor((growing.eggTapsDone / growing.eggTapTarget) * EGG_CRACK_STAGES),
-      EGG_CRACK_STAGES,
-    );
+    // One additional crack layer per counted tap.
+    const crackStage = Math.min(growing.eggTapsDone, EGG_CRACK_STAGES);
     if (crackStage > 0) egg.dataset.cracks = String(crackStage);
     room.appendChild(egg);
 

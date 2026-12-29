@@ -27,8 +27,8 @@ describe('game config shape', () => {
 
   it('has the required nested sections', () => {
     expect(config.egg).toHaveProperty('tapCountRange');
-    expect(config.baby).toHaveProperty('durationRangeSeconds');
     expect(config.baby).toHaveProperty('feedCountRange');
+    expect(config.baby).not.toHaveProperty('durationRangeSeconds');
     expect(config.memory).toHaveProperty('toyIds');
     expect(config.cookies).toHaveProperty('price');
     expect(config.cookies).toHaveProperty('bundleSize');
@@ -39,6 +39,11 @@ describe('game config shape', () => {
     expect(config.pet).toHaveProperty('itemDesireChance');
     expect(config.cannon).toHaveProperty('gravity');
     expect(config.cannon).toHaveProperty('launchSpeed');
+  });
+
+  it('uses the shipped egg tap and baby feed ranges without a baby duration', () => {
+    expect(config.egg.tapCountRange).toEqual([3, 6]);
+    expect(config.baby.feedCountRange).toEqual([2, 4]);
   });
 
   it('tunes pet wandering 15% slower than 8 and 60% slower under a pointer', () => {

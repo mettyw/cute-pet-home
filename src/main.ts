@@ -375,6 +375,13 @@ async function main(): Promise<void> {
     }
   }
 
+  function feedHatchling(pet: PetState): void {
+    giveBottle(pet);
+    if (pet.stage === 'grown' && !pet.name) {
+      pet.name = pickDefaultName(config, pet);
+    }
+  }
+
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     if (target.dataset.testid === 'egg') {
@@ -443,7 +450,7 @@ async function main(): Promise<void> {
     if (draggingBottle && target.dataset.testid === 'hatchling') {
       event.preventDefault();
       const growing = growingPet(state);
-      if (growing) giveBottle(growing);
+      if (growing) feedHatchling(growing);
       draggingBottle = false;
       save();
       render();
@@ -465,7 +472,7 @@ async function main(): Promise<void> {
     // Touch fallback: tapping the bottle feeds the hatchling directly.
     const growing = growingPet(state);
     if (target.dataset.testid === 'bottle' && growing?.babyPromptDue) {
-      giveBottle(growing);
+      feedHatchling(growing);
       save();
       render();
     }

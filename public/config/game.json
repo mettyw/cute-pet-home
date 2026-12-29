@@ -2,11 +2,10 @@
   "startingCoins": 1,
   "starterFurniture": ["rug", "wardrobe"],
   "egg": {
-    "tapCountRange": [6, 12]
+    "tapCountRange": [3, 6]
   },
   "baby": {
-    "durationRangeSeconds": [90, 120],
-    "feedCountRange": [2, 5]
+    "feedCountRange": [2, 4]
   },
   "memory": {
     "toyIds": ["ball", "fish", "star", "heart"]
