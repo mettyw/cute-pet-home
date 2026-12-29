@@ -1209,7 +1209,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   });
 
   expect(itemResult.interaction).toBe('trampoline');
-  expect(itemResult.style).toMatch(/left: 32%;/);
+  expect(itemResult.style).toMatch(/left: 12.5%;/);
   expect(itemResult.style).toMatch(/top: 70%;/);
 });
 
@@ -1354,14 +1354,14 @@ test('the kitten can be dragged onto the sofa above the walkable floor bounds an
   const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
 
-  // The sofa renders larger than the default 30% item width (configured 40%).
+  // The sofa renders at 2.33 × pet size (~51% of the viewport on desktop, ~64% on mobile).
   // Measure against the viewport width (#room), not the 3× .room pan layer.
   const sofaWidth = await page.evaluate(() => {
     const viewport = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
     const sofa = document.querySelector<HTMLElement>('[data-testid="placed-sofa"]')!.getBoundingClientRect();
     return (sofa.width / viewport.width) * 100;
   });
-  expect(sofaWidth).toBeGreaterThan(35);
+  expect(sofaWidth).toBeGreaterThan(50);
 
   // Drag the kitten onto the sofa, which sits above the walkable floor bounds (y=66 < 70).
   const dropResult = await page.evaluate(() => {
@@ -1404,7 +1404,7 @@ test('the kitten can be dragged onto the sofa above the walkable floor bounds an
 
   // The nap starts at the sofa's spot, above the walkable floor bounds.
   expect(dropResult.interaction).toBe('sofa');
-  expect(dropResult.style).toMatch(/left: 74%;/);
+  expect(dropResult.style).toMatch(/left: 63.7%;/);
   expect(dropResult.style).toMatch(/top: 58%;/);
 
   // Once the nap ends, wandering resumes inside the floor bounds (y >= 70).
@@ -2226,4 +2226,78 @@ test('the Starter Egg and Hatchling use the active pet assets from config', asyn
   await page.goto('/?debug');
   await page.getByTestId('debug-instant-hatch').click();
   await expect(page.getByTestId('hatchling')).toHaveAttribute('src', 'assets/custom-hatchling.svg');
+});
+
+test('each interactable is at least ~2× pet sprite width, stays in room, and does not overlap', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
+  });
+
+  const interactables = ['wardrobe', 'sofa', 'trampoline', 'swing'];
+
+  await expect(page.getByTestId('pet')).toBeVisible();
+  for (const id of interactables) {
+    await expect(page.getByTestId(`placed-${id}`)).toBeVisible();
+  }
+
+  const result = await page.evaluate((ids) => {
+    const viewport = document.querySelector<HTMLElement>('#room')!;
+    const viewportBox = viewport.getBoundingClientRect();
+    const pet = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    const petBox = pet.getBoundingClientRect();
+    const petWidth = petBox.width;
+
+    // The room canvas is 300% wide and maps to 100% of the viewport width, so
+    // 1 room-% = 3% of the viewport width = 3cqw. A furniture width in cqw is
+    // its screen width as a percent of the viewport width.
+    const boxes: Record<string, { left: number; right: number; top: number; bottom: number; width: number; roomX: number; roomWidth: number }> = {};
+    for (const id of ids) {
+      const el = document.querySelector<HTMLElement>(`[data-testid="placed-${id}"]`);
+      if (!el) continue;
+      const b = el.getBoundingClientRect();
+      const roomX = Number((el.style.left ?? '0').replace('%', ''));
+      // Width in cqw = screen width as % of viewport width; room-% = cqw / 3.
+      const roomWidth = ((b.width / viewportBox.width) * 100) / 3;
+      boxes[id] = {
+        left: b.left,
+        right: b.right,
+        top: b.top,
+        bottom: b.bottom,
+        width: b.width,
+        roomX,
+        roomWidth,
+      };
+    }
+
+    // Each interactable must be at least ~2× the pet sprite width.
+    const minWidth = petWidth * 2;
+    const tooNarrow: string[] = [];
+    for (const [id, box] of Object.entries(boxes)) {
+      if (box.width < minWidth) tooNarrow.push(id);
+    }
+
+    // Each interactable's room position must stay within the room canvas (0–100%).
+    const outOfRoom: string[] = [];
+    for (const [id, box] of Object.entries(boxes)) {
+      const half = box.roomWidth / 2;
+      if (box.roomX - half < 0 || box.roomX + half > 100) outOfRoom.push(id);
+    }
+
+    // No two interactables may horizontally overlap (in room coordinates).
+    const overlapping: string[] = [];
+    const sorted = Object.entries(boxes).sort((a, b) => a[1].roomX - b[1].roomX);
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const [idA, boxA] = sorted[i];
+      const [idB, boxB] = sorted[i + 1];
+      if (boxA.roomX + boxA.roomWidth / 2 > boxB.roomX - boxB.roomWidth / 2) overlapping.push(`${idA}-${idB}`);
+    }
+
+    return { tooNarrow, outOfRoom, overlapping, boxes };
+  }, interactables);
+
+  expect(result.tooNarrow).toEqual([]);
+  expect(result.outOfRoom).toEqual([]);
+  expect(result.overlapping).toEqual([]);
 });

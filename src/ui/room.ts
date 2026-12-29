@@ -141,7 +141,7 @@ export function renderRoom(
       ? {
           x: `${catalogEntry.position.x}%`,
           y: `${catalogEntry.position.y}%`,
-          width: `${catalogEntry.width ?? 30}cqw`,
+          width: `calc(${catalogEntry.width ?? 1} * var(--pet-size))`,
         }
       : FURNITURE_POSITIONS[item];
     if (!position) continue;

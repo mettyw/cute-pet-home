@@ -104,4 +104,12 @@ describe('game config shape', () => {
       expect(Array.isArray(prompt.requiresOwned)).toBe(true);
     }
   });
+
+  it('sizes every interactable catalog item as a positive multiple of pet size', () => {
+    for (const item of config.catalog) {
+      if (item.kind !== 'room' && item.kind !== 'fixture') continue;
+      if (!item.interaction) continue;
+      expect(item.width).toBeGreaterThan(0);
+    }
+  });
 });

@@ -1,0 +1,41 @@
+# ADR-0012: Room items sized from the Pet with a 120 cm child reference
+
+## Status
+
+Accepted
+
+## Context
+
+Room furniture (sofa, trampoline, swing, wardrobe) was previously sized in fixed `cqw` viewport percents
+(sofa `40cqw`, trampoline `37.5cqw`, swing `30cqw`, wardrobe `22cqw`). This made furniture size independent of
+the pet, so items could look too large or too small relative to the pet depending on the viewport. The pet
+itself is sized with `--pet-size` (`27.5cqw` mobile / `22cqw` desktop), but furniture ignored that unit.
+
+Ticket 52 sizes interactable room objects from the pet, using a 120 cm child reference: the Grown Pet's
+sprite width is the single reference unit, and each interactable's catalog `width` is a multiple of it.
+
+## Decision
+
+- Introduce a single CSS custom property `--pet-size` on `:root` (`27.5cqw` mobile, `22cqw` desktop at
+  `min-width: 720px`), used by `.pet-wrap` in `src/style.css`.
+- Catalog `width` for room items and fixtures becomes a multiple of the Grown Pet's sprite width
+  (`--pet-size`), rendered in `src/ui/room.ts` as `calc(<width> * var(--pet-size))`.
+- Catalog `width` values: sofa `2.33`, trampoline `2.3`, swing `2.4`, wardrobe `2.15`.
+- Non-interactable fallbacks (rug, window) keep their fixed sizes in `FURNITURE_POSITIONS` in
+  `src/ui/room.ts`.
+- `CatalogItem.width` in `src/engine/types.ts` is documented as "a multiple of the Grown Pet's sprite width
+  (`--pet-size`); defaults to 1× pet size".
+
+## Consequences
+
+- Furniture now scales with the pet: on mobile, sofa ≈ 64% of viewport width, trampoline ≈ 63%, swing ≈ 66%,
+  wardrobe ≈ 59%.
+- Fixed positions re-spaced for the larger items: trampoline `x≈12.5, y=78`; swing `x≈38, y=74`; sofa
+  `x≈63.7, y=66`; wardrobe `x≈88, y≈68`.
+- Existing interactions still line up: pet naps on sofa, bounces on trampoline, rides swing, dropping on
+  Wardrobe opens Closet (interaction spot is `position.x, position.y − 8`).
+- Tests updated: position/spot assertions, new config test for positive pet-relative widths, new e2e check
+  that each interactable is at least ~2× pet sprite width, stays within the room, and has no horizontal
+  overlap.
+- Docs updated: spec.md (Room, Configuration, Graphics and animation), docs/layout-scheme.md
+  ("Interactable object scale" section), docs/art-style-guide.md, this ADR.
