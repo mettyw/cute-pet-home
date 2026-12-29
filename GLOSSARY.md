@@ -9,7 +9,7 @@ The player's cute animal companion that wanders around the **Room** after growin
 _Avoid_: Avatar
 
 **Starter Egg**:
-The free egg a new save receives to hatch its first **Pet**.
+The free egg a new save receives to hatch its first **Pet**, which is chosen at random from all configured **Pet Definitions**.
 _Avoid_: Paid egg
 
 **Hatchling**:
@@ -29,7 +29,7 @@ A **Pet**'s permanent fully grown form, which wanders around the **Room** and ha
 _Avoid_: Adult stage (when referring to an ongoing lifecycle)
 
 **Pet Definition**:
-The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, and `assets` references for its **Grown Pet** sprite, **Hatchling**, and egg. A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop; the starting **Pet** has no price. Adding a **Pet** is one **Pet Definition** plus its SVG assets.
+The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, and `assets` references for its **Grown Pet** sprite, **Hatchling**, and egg. A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop once that **Pet** is not owned; a fresh save's randomly chosen starting **Pet** hatches from the free **Starter Egg** and is not sold. Adding a **Pet** is one **Pet Definition** plus its SVG assets.
 _Avoid_: Pet type, species config
 
 **Room**:
