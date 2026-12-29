@@ -171,6 +171,11 @@ export function toSave(state: EngineState): SaveState {
   };
 }
 
+/** Resets the game to a fresh save with a newly drawn starting Pet. */
+export function resetGame(state: EngineState, config: Config): void {
+  Object.assign(state, createEngine(config, null));
+}
+
 export function setPaused(state: EngineState, paused: boolean): void {
   state.paused = paused;
 }

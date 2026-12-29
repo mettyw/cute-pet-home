@@ -1,4 +1,4 @@
-import { createEngine, startHatchling } from './engine';
+import { startHatchling } from './engine';
 import { ensureDefaultName } from './pet';
 import type { Config, EngineState } from './types';
 
@@ -42,8 +42,4 @@ export function resetPurchases(state: EngineState, config: Config): void {
     pet.ownedOutfits = [];
     pet.equippedOutfits = [];
   }
-}
-
-export function resetGame(state: EngineState, config: Config): void {
-  Object.assign(state, createEngine(config, null));
 }
