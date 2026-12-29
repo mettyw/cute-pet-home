@@ -1,6 +1,6 @@
 # Spec: Reindeer pet
 
-**Status:** ready-for-agent
+**Status:** implemented
 
 > This spec adds a third **Pet** (the reindeer) as a purchasable egg. It follows
 > ADR-0002 (config-driven content), ADR-0003 (layered SVG assets), ADR-0006 (no save
