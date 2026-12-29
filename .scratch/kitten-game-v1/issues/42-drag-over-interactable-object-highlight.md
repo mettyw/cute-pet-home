@@ -16,3 +16,5 @@
 ## Comments
 
 Implemented drag-over highlight: during kitten drag, `handleKittenPointerMove` computes the hovered placed item via `placedItemAtPoint` and applies a `drag-over` class to interactable items (catalog `interaction` field set — sofa, trampoline). `clearDragOverHighlights` removes it on drop/cancel and when the kitten leaves. CSS adds a soft plum/rgba shadow plus a subtle `drag-wiggle` keyframe rotation. E2E test added covering highlight appear/disappear and drop still starting the interaction. Spec updated under pet behavior / room interaction.
+
+Follow-up (2026-12-29): removed the pink all-around ring from the drag-over highlight. The hovered object keeps the `drag-wiggle` animation and the soft plum drop shadow (`0 6px 14px rgba(107, 58, 78, 0.18)`); the e2e test now asserts the highlighted shadow keeps the plum shadow and contains no `rgba(255, 92, 138, …)` ring. The spec wording was updated to match `docs/specs/pet-lifecycle.md`.
