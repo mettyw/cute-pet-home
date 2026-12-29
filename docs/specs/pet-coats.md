@@ -64,8 +64,24 @@ palette/pattern values fall back to the species default palette and `plain`.
 
 ## Persistence
 
-The save version is 6. Each saved Pet carries its coat. v4 → v5 migration draws one random
-coat per saved Pet; v5 → v6 converts positions. Reloads never redraw the coat.
+The save version is 7. Each saved Pet carries its coat. v4 → v5 migration draws one random
+coat per saved Pet; v5 → v6 converts positions; v6 → v7 normalises Pet names. Reloads
+never redraw the coat.
+
+## Capacity limits
+
+The **Exchange Code** format carries a Coat as palette and pattern indices within five
+base-8 colour digits (palette, pattern, and three reserved slots for a later fixed-choice
+colour picker). The config shape test therefore caps `pets.list` at 100 **Pet
+Definitions** and each definition at 8 palettes and 8 patterns; the shipped animals stay
+well inside those limits.
+
+## Cross-device coats
+
+A **Coat** crosses devices only through a **Pet Exchange**: the **Exchange Code** carries
+the palette and pattern indices of the sent **Grown Pet**, and the receiving device
+resolves them against its own **Pet Definition**. There is no cloud sync, account, or
+general save export/import.
 
 ## Out of scope
 
@@ -75,4 +91,4 @@ coat per saved Pet; v5 → v6 converts positions. Reloads never redraw the coat.
 - Heredity, breeding, or passing coats from parents to offspring.
 - Seasonal, event, purchasable, unlockable, or achievement-based palettes/patterns.
 - New Pets, new species-specific gameplay, or species-specific coat rules.
-- Cloud sync, accounts, cross-device Coat identity, or save export/import.
+- Cloud sync, accounts, or general save export/import; a **Coat** moves between devices only as part of a **Pet Exchange**.

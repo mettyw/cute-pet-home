@@ -9,7 +9,7 @@
 ## Save format
 
 Saves live in browser `localStorage` under `kitten-game-save`. Automatic save on every
-state change; restore on load. No accounts, no server, no export/import.
+state change; restore on load. No accounts, no server, no general export/import; the one cross-device transfer is a **Pet Exchange**, which changes only `pets` and `coins` through the normal save path.
 
 `SaveState` (version 7):
 

@@ -48,14 +48,15 @@ species-standard shell. A debug menu is available only with the `?debug` GET par
 - **Config-driven content:** all gameplay numbers and content live in
   `public/config/game.json`, loaded at startup and not editable in-game.
 - **Local-first persistence:** saves live in browser `localStorage`; no server, no
-  accounts, no export/import.
+  accounts, no general export/import. One **Grown Pet** can move between two devices
+  through a **Pet Exchange** using a self-contained **Exchange Code** (ADR-0016).
 
 ## Out of scope
 
 - Breeding or more pet types beyond the kitten, capybara, and reindeer.
 - Additional rooms and room-unlock milestones.
-- Save export/import (QR code, file, or text).
-- Accounts, cloud sync, chat, or any user-to-user features.
+- General save export/import (QR code, file, or text) — the only cross-device transfer is the one-way **Pet Exchange** carrying a single **Grown Pet** via an **Exchange Code**.
+- Accounts, cloud sync, chat, or other user-to-user features — the **Pet Exchange** is the single, deliberate device-to-device transfer and needs no server; two-way swaps are out of scope.
 - Ads, in-app purchases, subscriptions, paid currency, or any monetization.
 - Analytics, telemetry, or personal data collection.
 - Daily caps, login streaks, timed offers, loot boxes, or any time-limited content.

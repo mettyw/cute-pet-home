@@ -12,7 +12,7 @@ import type {
 export const MIN_TAP_INTERVAL_SECONDS = 1;
 
 /** Where a Pet sits in the Room until it starts wandering (center-relative cqw x). */
-const START_POSITION = { x: 0, y: 60 };
+export const START_POSITION = { x: 0, y: 60 };
 
 export function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
@@ -24,7 +24,7 @@ export function randomIntBetween(min: number, max: number): number {
 
 // Moods, reactions and the tap clock belong to a single session and start
 // fresh every time the game loads.
-function freshPetSession(config: Config): Pick<PetState, PetSessionFields> {
+export function freshPetSession(config: Config): Pick<PetState, PetSessionFields> {
   return {
     lastTapAtSeconds: -MIN_TAP_INTERVAL_SECONDS,
     reactionUntil: 0,

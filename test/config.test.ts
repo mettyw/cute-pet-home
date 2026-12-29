@@ -16,6 +16,7 @@ describe('game config shape', () => {
       'memory',
       'cannon',
       'cookies',
+      'exchange',
       'pets',
       'pet',
       'catalog',
@@ -96,6 +97,16 @@ describe('game config shape', () => {
       expect(pet.patterns).toContain('plain');
       // The first palette is the species default; the default pattern is listed first too.
       expect(pet.patterns[0], `${pet.id}.patterns default`).toBe('plain');
+    }
+  });
+
+  it('sets the thank-you coin bonus and keeps pets and coat options inside Exchange Code capacity', () => {
+    expect(Number.isInteger(config.exchange.thankYouCoins)).toBe(true);
+    expect(config.exchange.thankYouCoins).toBe(3);
+    expect(config.pets.list.length).toBeLessThanOrEqual(100);
+    for (const pet of config.pets.list) {
+      expect(pet.palettes.length, `${pet.id}.palettes`).toBeLessThanOrEqual(8);
+      expect(pet.patterns.length, `${pet.id}.patterns`).toBeLessThanOrEqual(8);
     }
   });
 

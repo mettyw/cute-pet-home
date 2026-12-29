@@ -24,7 +24,8 @@ time-limited content.
 - **Config-driven content:** all gameplay numbers and content live in
   `public/config/game.json`, loaded at startup and not editable in-game.
 - **Local-first persistence:** saves live in browser `localStorage`; no server, no
-  accounts, no export/import.
+  accounts, no general export/import. A **Pet Exchange** moves one **Grown Pet** directly
+  between two devices through a self-contained **Exchange Code** (ADR-0016).
 
 ## 2. Module structure
 
@@ -34,6 +35,7 @@ src/
     engine.ts      Engine state, createEngine, tick, resetGame, save/load
     pet.ts         Pet stage machine, coat, wander, interaction, desire, expression
     shop.ts        Purchases: room items, pet eggs, outfits, cookies
+    exchange.ts    Exchange Code codec and Pet Exchange rules (send, receive, redeem)
     minigame.ts    Memory, cannon, cookie-jump round state
     prompts.ts     Room prompt completion
     debug.ts       Debug menu actions
@@ -126,9 +128,14 @@ eating, hearts), and `ownedOutfits` / `equippedOutfits`. Session-only fields
 ### Config (`Config`)
 
 One JSON file (`public/config/game.json`) holds: `startingCoins`, `starterFurniture`,
-`egg`, `baby`, `memory`, `cookieJump`, `cannon`, `cookies`, `pets` (list of
-`PetDefinition`), `pet` (movement/desire/expression tuning), `catalog` (room items,
-outfits, fixtures), `roomPrompts`, `cookieJump`.
+`egg`, `baby`, `memory`, `cookieJump`, `cannon`, `cookies`, `exchange` (`thankYouCoins`
+bonus for redeeming a **Thank-you Code**), `pets` (list of `PetDefinition`), `pet`
+(movement/desire/expression tuning), `catalog` (room items, outfits, fixtures),
+`roomPrompts`, `cookieJump`.
+
+The **Exchange Code** format caps the config: at most 100 **Pet Definitions**, and at
+most 8 palettes and 8 patterns per definition.
+
 
 ### Pet Definition
 
@@ -149,6 +156,21 @@ interface PetDefinition {
 A `Coat` is `{ palette: string; pattern: string }`, drawn independently and uniformly
 from the Pet Definition's allowed lists at Pet creation, stored with the Pet, and
 immutable for the life of the save.
+
+### Pet Exchange
+
+A one-way move of one **Grown Pet** between two devices (ADR-0016). The **Exchange Code**
+is a self-contained, versioned string: 25 base-36 characters (`0-9 A-Z`) in five groups
+of five separated by hyphens, packing the version, the zero-based **Pet Definition**
+index, five base-8 colour digits (palette index, pattern index, three reserved), a
+16-letter **Pet Name**, and a 3-character checksum. The sending device shows the code;
+the receiving device decodes it against its own config and adds the **Grown Pet** at the
+Hatch Center start spot with the decoded name and **Coat**, no outfits, fresh session
+fields, and zeroed progress, rejecting an unknown or already-owned **Pet Definition**.
+The receiver then displays the same code as the **Thank-you Code**; redeeming it on the
+sending device removes the sent **Pet** and adds `exchange.thankYouCoins` **Coins**
+atomically while another **Pet** remains. The codec and exchange rules live in the pure
+engine; QR rendering and camera scanning belong to the UI layer.
 
 ## 5. Room layout and depth
 
