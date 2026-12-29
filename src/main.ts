@@ -70,7 +70,12 @@ import {
 import { sanitizePetPalettes, type PetPalettes } from './ui/pet-coat';
 import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
 import { clearSettings, renderSettings } from './ui/settings';
-import { renderExchange, type ExchangeHandlers, type ExchangeView } from './ui/exchange';
+import {
+  renderExchange,
+  stopExchangeScanner,
+  type ExchangeHandlers,
+  type ExchangeView,
+} from './ui/exchange';
 import { updateRoomDepth } from './ui/room-depth';
 import { createPetDragController, petElement } from './ui/pet-drag';
 import { showCelebration, showMinigameReward } from './ui/reward';
@@ -391,6 +396,7 @@ async function main(): Promise<void> {
   }
 
   function openSettings(): void {
+    stopExchangeScanner();
     showSettings = true;
     mountSettings();
     setBackgroundInert(true);
@@ -479,6 +485,7 @@ async function main(): Promise<void> {
   }
 
   function closeExchange(): void {
+    stopExchangeScanner();
     showExchange = false;
     exchangeView = { screen: 'menu' };
     render();
@@ -495,6 +502,7 @@ async function main(): Promise<void> {
   }
 
   function resetGameToFreshState(): void {
+    stopExchangeScanner();
     const settingsWasOpen = showSettings;
     resetGame(state, config);
     motions.clear();

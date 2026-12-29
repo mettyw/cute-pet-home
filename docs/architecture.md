@@ -55,6 +55,7 @@ src/
     settings.ts    Settings dialog (language, pet exchange entry, reset)
     exchange.ts    Pet Exchange dialog screens (menu, send, receive, redeem)
     qr-code.ts     QR code SVG rendering (uqr adapter)
+    qr-scanner.ts  Camera QR scanning (BarcodeDetector fast path, jsqr fallback)
     debug.ts       Debug menu UI
     dialog-layout.ts Shared dialog header/layout
     cannon.ts      Cannon minigame UI
@@ -176,8 +177,12 @@ engine. The Settings dialog opens the exchange dialog (shared dialog layout): a 
 Send a Pet and Receive a Pet, a send picker showing the chosen **Pet**'s code as a QR
 code and text with a **Thank-you Code** input, and a receive screen with a typed code
 input that shows the arriving **Pet**'s **Thank-you Code**. QR codes are rendered as SVG
-by the bundled `uqr` encoder in `ui/qr-code.ts`; the engine stays dependency-free.
-Camera scanning belongs to a follow-up.
+by the bundled `uqr` encoder in `ui/qr-code.ts`, and the Send and Receive screens can
+scan codes with the camera through `ui/qr-scanner.ts` (`getUserMedia`, `BarcodeDetector`
+for `qr_code` where available, bundled `jsqr` decoder fallback). Scanned strings use the
+same normalised decode path as typed input, and the camera stream stops on detection,
+stop action, dialog close, or flow completion. Both dependencies live in UI adapters;
+the engine stays dependency-free.
 
 ## 5. Room layout and depth
 

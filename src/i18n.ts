@@ -98,6 +98,15 @@ const translations = {
     exchangeErrorMismatch: 'Dieser Dankeschön-Code passt nicht.',
     exchangeErrorPetMissing: 'Dieses Haustier ist nicht mehr auf diesem Gerät.',
     exchangeErrorLastPet: 'Mindestens ein Haustier muss bei dir bleiben.',
+    exchangeScan: 'Scannen',
+    exchangeStopScan: 'Stoppen',
+    exchangeScannerHint: 'Richte die Kamera auf den QR-Code.',
+    exchangeScannerVideoLabel: 'Kamerabild',
+    exchangeScannerUnavailable: 'Auf diesem Gerät gibt es keine Kamera.',
+    exchangeScannerDenied: 'Die Kamera ist nicht erlaubt. Du kannst den Code auch eintippen.',
+    exchangeScannerNoCamera: 'Keine Kamera gefunden. Du kannst den Code auch eintippen.',
+    exchangeScannerFailed:
+      'Die Kamera konnte nicht gestartet werden. Du kannst den Code auch eintippen.',
   },
   en: {
     shop: 'Shop',
@@ -189,6 +198,14 @@ const translations = {
     exchangeErrorMismatch: 'That thank-you code does not match.',
     exchangeErrorPetMissing: 'That pet is no longer on this device.',
     exchangeErrorLastPet: 'At least one pet must stay with you.',
+    exchangeScan: 'Scan',
+    exchangeStopScan: 'Stop',
+    exchangeScannerHint: 'Point the camera at the QR code.',
+    exchangeScannerVideoLabel: 'Camera preview',
+    exchangeScannerUnavailable: 'There is no camera on this device.',
+    exchangeScannerDenied: 'Camera access is not allowed. You can type the code instead.',
+    exchangeScannerNoCamera: 'No camera found. You can type the code instead.',
+    exchangeScannerFailed: 'The camera could not be started. You can type the code instead.',
   },
 } as const;
 

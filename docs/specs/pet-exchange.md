@@ -46,7 +46,8 @@ Pet** fits the name field without conversion.
   one **Pet** remains it says at least one must stay, and when no **Pet** is grown it says
   only grown pets can travel. Choosing a **Pet** shows its **Exchange Code** as a QR code and as
   text. Showing the code changes nothing.
-- **Receive** takes a typed code (camera scanning is not implemented yet). Rejections
+- **Receive** takes a typed code or scans the **Exchange Code** QR with the camera.
+  Rejections
   distinguish an invalid code, an unsupported version, a **Pet Definition** unknown to
   this game version, and a **Pet Definition** the device already owns in any stage. On
   success the **Grown Pet** joins at the **Hatch Center** start spot (`x` 0, `y` 60)
@@ -71,6 +72,22 @@ reports the arriving **Pet** and shows the **Thank-you Code** QR code and text w
 Done action. All text is localised in German and English. QR codes are rendered as SVG
 by the bundled `uqr` encoder in a UI adapter; the engine stays dependency-free.
 
+## Camera scanning
+
+Both the Receive screen (scanning an **Exchange Code**) and the Send screen (scanning a
+**Thank-you Code**) offer a scan action. Activating scan opens the camera with
+`getUserMedia`, preferring the rear camera (`facingMode` ideal `environment`), and reads
+frames from a `<video>` element. Where `BarcodeDetector` supports `qr_code` it is the
+fast path; otherwise the bundled `jsqr` decoder reads frames from a canvas. The first
+decoded raw string feeds the same normalised decode path as the typed field, so scanned
+and typed codes produce identical results and rejections.
+
+The camera starts only on the explicit scan action and stops — releasing every media
+track, its frame loop, and the video source — when a code is detected, the stop action
+is used, the dialog closes, or the exchange flow completes. When camera APIs are missing,
+permission is denied, no camera is found, or the camera cannot be started, the scanner
+shows a localised explanation while the typed code field stays fully usable.
+
 ## Out of scope
 
 - Two-way swaps, multi-**Pet** exchanges, and transferring outfits, **Coins**, cookies,
@@ -80,4 +97,4 @@ by the bundled `uqr` encoder in a UI adapter; the engine stays dependency-free.
 - A URL/QR that opens the game directly (the code is a raw code, not a link).
 - The future fixed-choice colour picker itself; the code only reserves its colour
   digits and config caps.
-- Camera QR scanning (planned follow-up) and text-code OCR.
+- Reading codes from static images or OCR of typed text.

@@ -2070,3 +2070,33 @@ textarea {
   border-radius: 0.9rem;
   text-align: center;
 }
+
+.exchange-scan-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.exchange-scanner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.6rem;
+  background: #fff;
+  border: 3px solid #ffb3c6;
+  border-radius: 1rem;
+  box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18);
+}
+
+.exchange-scanner-video {
+  width: 100%;
+  max-height: 12rem;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #2b2b2b;
+  border-radius: 0.75rem;
+}

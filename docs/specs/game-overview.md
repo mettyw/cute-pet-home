@@ -35,7 +35,7 @@ developer-maintained JSON config loaded at startup. Every Pet also has a random,
 device-local Coat — an animal-appropriate Palette plus a Pattern — drawn when the Pet is
 created and stored in the save; the Coat shows on its Hatchling, its Grown Pet in the
 Room, its Closet close-up, and the Cookie Jump Minigame, while eggs keep their
-species-standard shell. The Settings dialog also hosts a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as a QR code or typed text, and redeeming the **Thank-you Code** shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. A debug menu is available only with the `?debug` GET parameter.
+species-standard shell. The Settings dialog also hosts a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as a QR code or typed text (and scanned by the other device's camera), and redeeming the **Thank-you Code** shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. A debug menu is available only with the `?debug` GET parameter.
 
 ## Core principles
 

@@ -118,4 +118,25 @@ describe('language selection', () => {
     expect(getExchangeArrivedNotice('de', 'Mimi')).toBe('Mimi ist angekommen!');
     expect(getExchangeArrivedNotice('en', 'Mimi')).toBe('Mimi arrived!');
   });
+
+  it('provides camera scanner labels and fallback messages in both languages', () => {
+    expect(translate('de', 'exchangeScan')).toBe('Scannen');
+    expect(translate('en', 'exchangeScan')).toBe('Scan');
+    expect(translate('de', 'exchangeStopScan')).toBe('Stoppen');
+    expect(translate('en', 'exchangeStopScan')).toBe('Stop');
+    expect(translate('de', 'exchangeScannerHint')).toBe('Richte die Kamera auf den QR-Code.');
+    expect(translate('en', 'exchangeScannerHint')).toBe('Point the camera at the QR code.');
+    expect(translate('de', 'exchangeScannerUnavailable')).toBe(
+      'Auf diesem Gerät gibt es keine Kamera.',
+    );
+    expect(translate('en', 'exchangeScannerUnavailable')).toBe(
+      'There is no camera on this device.',
+    );
+    expect(translate('de', 'exchangeScannerDenied')).toContain('nicht erlaubt');
+    expect(translate('en', 'exchangeScannerDenied')).toContain('not allowed');
+    expect(translate('de', 'exchangeScannerNoCamera')).toContain('Keine Kamera gefunden');
+    expect(translate('en', 'exchangeScannerNoCamera')).toContain('No camera found');
+    expect(translate('de', 'exchangeScannerFailed')).toContain('nicht gestartet');
+    expect(translate('en', 'exchangeScannerFailed')).toContain('could not be started');
+  });
 });
