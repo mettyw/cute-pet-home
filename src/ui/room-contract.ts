@@ -5,6 +5,7 @@
 export const ROOM_LAYER_CLASS = 'room';
 export const PLACED_ITEM_CLASS = 'furniture';
 export const PET_WRAP_CLASS = 'pet-wrap';
+export const EGG_WRAP_CLASS = 'egg-wrap';
 export const WARDROBE_NAMES_CLASS = 'wardrobe-names';
 
 export const ITEM_ID_ATTR = 'data-item-id';
@@ -18,5 +19,5 @@ export const PET_WRAP_SELECTOR = `.${PET_WRAP_CLASS}`;
 export const PLACED_ITEM_SELECTOR = `[${ITEM_ID_ATTR}]`;
 export const LAYOUT_ITEM_SELECTOR = `[${LAYOUT_ITEM_ATTR}]`;
 export const INTERACTABLE_ITEM_SELECTOR = `.${PLACED_ITEM_CLASS}[${INTERACTABLE_ATTR}]`;
-export const GROWTH_LAYER_SELECTOR = ':scope > .egg, :scope > .hatchling, :scope > .prompt-bubble';
+export const GROWTH_LAYER_SELECTOR = `:scope > .${EGG_WRAP_CLASS}, :scope > .hatchling, :scope > .prompt-bubble`;
 export const WARDROBE_NAMES_SELECTOR = `.${WARDROBE_NAMES_CLASS}`;

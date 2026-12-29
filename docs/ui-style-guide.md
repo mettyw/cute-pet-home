@@ -13,7 +13,7 @@ Every interactive button and label must stand out from the room background with 
 - **Buttons and pill labels** (action buttons, pet name, language selector, prompt cards): a 2–3px solid bottom edge in the border color plus a soft drop shadow, e.g. `box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18)`.
 - **Pressed state**: the solid edge shrinks to 1px and the element moves down 2px.
 - **Text on the background** (coins): a subtle `text-shadow: 0 1px 2px rgba(107, 58, 78, 0.25)`.
-- **Bubbles** (prompt, desire, egg hint): a soft drop shadow `0 3px 8px rgba(107, 58, 78, 0.18)`.
+- **Bubbles** (prompt, desire, egg hint): a soft drop shadow `0 3px 8px rgba(107, 58, 78, 0.18)`. The egg hint is anchored inside the egg wrapper at the egg's top-right, above the shell, so it pans with the egg and stays fully inside the viewport.
 - Shadow color is always a translucent plum (`rgba(107, 58, 78, …)`), never black.
 
 ## Highlight color (unread / attention)
