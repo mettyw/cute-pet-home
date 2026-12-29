@@ -568,6 +568,7 @@ test('each counted egg tap reveals one more crack stage', async ({ page }) => {
 test('the language selector in settings shows flag icons and switches language', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('language-selector')).toHaveCount(0);
+  await expect(page.getByTestId('cookie-indicator')).toHaveAttribute('aria-label', 'Kekse: 3');
 
   // With no grown Pet name in the middle row, the settings icon still anchors right.
   const hudBox = (await page.locator('#hud').boundingBox())!;
@@ -593,6 +594,7 @@ test('the language selector in settings shows flag icons and switches language',
 
   await english.click();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tap the egg!');
+  await expect(page.getByTestId('cookie-indicator')).toHaveAttribute('aria-label', 'Cookies: 3');
   await expect(overlay.getByTestId('language-en')).toHaveAttribute('aria-pressed', 'true');
   await expect(overlay.getByTestId('language-de')).toHaveAttribute('aria-pressed', 'false');
   await expect(overlay.getByTestId('language-en')).toHaveAttribute('aria-label', 'English');
@@ -678,6 +680,69 @@ test('the settings icon sits at the right of the HUD and opens a dialog overlay 
   await page.reload();
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 1');
+});
+
+test('the HUD shows a small cookie indicator to the right of the coin indicator', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startFresh(page);
+
+  const hud = page.locator('#hud');
+  const coins = hud.locator('.coins');
+  const cookies = hud.getByTestId('cookie-indicator');
+  await expect(coins).toHaveText('🪙 1');
+  await expect(cookies).toBeVisible();
+  await expect(cookies).toHaveText('🍪 3');
+
+  const hudBox = (await hud.boundingBox())!;
+  const coinsBox = (await coins.boundingBox())!;
+  const cookiesBox = (await cookies.boundingBox())!;
+  const settingsBox = (await hud.getByTestId('open-settings').boundingBox())!;
+
+  // The cookie indicator sits directly right of the coins on the same row.
+  expect(cookiesBox.x).toBeGreaterThanOrEqual(coinsBox.x + coinsBox.width);
+  expect(cookiesBox.x + cookiesBox.width).toBeLessThan(settingsBox.x);
+  expect(
+    Math.abs(
+      cookiesBox.y + cookiesBox.height / 2 - (coinsBox.y + coinsBox.height / 2),
+    ),
+  ).toBeLessThan(4);
+
+  // It stays inside the HUD row and does not push the settings icon out.
+  expect(cookiesBox.y).toBeGreaterThanOrEqual(hudBox.y);
+  expect(cookiesBox.y + cookiesBox.height).toBeLessThanOrEqual(hudBox.y + hudBox.height);
+  expect(hudBox.x + hudBox.width - (settingsBox.x + settingsBox.width)).toBeLessThan(30);
+});
+
+test('the cookie indicator leaves room for a long Pet Name and large counts on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    startingPet(save).name = 'wwwwwwwwwwwwwwww';
+    save.coins = 123;
+    save.cookies = 456;
+  });
+
+  const hud = page.locator('#hud');
+  const name = hud.getByTestId('pet-name');
+  for (const width of [320, 360, 375, 390]) {
+    await page.setViewportSize({ width, height: 640 });
+    const hudBox = (await hud.boundingBox())!;
+    const cookiesBox = (await hud.getByTestId('cookie-indicator').boundingBox())!;
+    const nameBox = (await name.boundingBox())!;
+    const settingsBox = (await hud.getByTestId('open-settings').boundingBox())!;
+
+    expect(
+      cookiesBox.x + cookiesBox.width,
+      `cookie indicator overlaps the name at ${width}px`,
+    ).toBeLessThanOrEqual(nameBox.x);
+    expect(
+      nameBox.x + nameBox.width,
+      `name overlaps the settings button at ${width}px`,
+    ).toBeLessThanOrEqual(settingsBox.x);
+    expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(hudBox.x + hudBox.width);
+    // The long name shrinks inside the middle column with an ellipsis.
+    expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  }
 });
 
 test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
@@ -1132,6 +1197,8 @@ test('the debug menu appears only with the debug parameter and its actions work'
   await expect(page.locator('.coins')).toHaveText('🪙 6');
 
   await page.getByTestId('debug-add-cookies').click();
+  // The HUD shows the true count even when the jar's visual cap is 3.
+  await expect(page.getByTestId('cookie-indicator')).toHaveText('🍪 6');
 
   const kittenNames: string[] = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
@@ -1153,10 +1220,12 @@ test('the debug menu appears only with the debug parameter and its actions work'
   await page.reload();
   await expect(page.getByTestId('pet')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 6');
+  await expect(page.getByTestId('cookie-indicator')).toHaveText('🍪 6');
 
   await page.getByTestId('debug-reset-game').click();
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 1');
+  await expect(page.getByTestId('cookie-indicator')).toHaveText('🍪 3');
 });
 
 test('the debug menu can be hidden for the rest of the session', async ({ page }) => {
@@ -3253,11 +3322,14 @@ test('cookies deplete, the jar empties and cookies can be bought in the shop', a
   });
 
   const jar = page.getByTestId('snack-box');
+  const indicator = page.getByTestId('cookie-indicator');
   await expect(jar).toHaveAttribute('data-cookies', '3');
+  await expect(indicator).toHaveText('🍪 3');
 
-  // Eat all three cookies: the jar empties and feeding stops working.
+  // Eat all three cookies: the jar empties, the count drops, and feeding stops working.
   for (let i = 0; i < 3; i++) {
     await jar.click();
+    await expect(indicator).toHaveText(`🍪 ${2 - i}`);
   }
   await expect(jar).toHaveAttribute('data-cookies', '0');
   await jar.click();
@@ -3269,9 +3341,11 @@ test('cookies deplete, the jar empties and cookies can be bought in the shop', a
   await expect(page.getByTestId('catalog-cookies-count')).toContainText('0');
   await page.getByTestId('catalog-action-cookies').click();
   await expect(page.getByTestId('catalog-cookies-count')).toContainText('3');
+  await expect(indicator).toHaveText('🍪 3');
   await page.getByTestId('leave-catalog').click();
   await expect(jar).toHaveAttribute('data-cookies', '3');
   await expect(page.locator('.coins')).toHaveText('🪙 1');
+  await expect(indicator).toHaveText('🍪 3');
 });
 
 test('the kitten desires a placed item and becomes super happy after playing with it', async ({ page }) => {
@@ -3479,15 +3553,18 @@ test('controls sit in the upper area; the name label joins the coin row', async 
   await expect(hud.getByTestId('language-selector')).toHaveCount(0);
   await expect(page.locator('#room').getByTestId('settings-overlay')).toHaveCount(0);
 
-  // HUD layout: coins left, name centered, settings right.
+  // HUD layout: coins and cookies left, name centered, settings right.
   const hudBox = (await hud.boundingBox())!;
   const nameBox = (await hud.getByTestId('pet-name').boundingBox())!;
   const settingsBox = (await hud.getByTestId('open-settings').boundingBox())!;
   const coinsBox = (await hud.locator('.coins').boundingBox())!;
+  const cookiesBox = (await hud.getByTestId('cookie-indicator').boundingBox())!;
   const nameCenter = nameBox.x + nameBox.width / 2;
   expect(Math.abs(nameCenter - (hudBox.x + hudBox.width / 2))).toBeLessThan(30);
   expect(settingsBox.x).toBeGreaterThan(nameBox.x + nameBox.width);
   expect(coinsBox.x).toBeLessThan(nameBox.x);
+  expect(cookiesBox.x).toBeGreaterThanOrEqual(coinsBox.x + coinsBox.width);
+  expect(cookiesBox.x + cookiesBox.width).toBeLessThanOrEqual(nameBox.x);
 
   // Every action button sits in the upper half of the room.
   const roomBox = await page.locator('#room').boundingBox();

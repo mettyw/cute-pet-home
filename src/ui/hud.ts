@@ -11,10 +11,23 @@ export function renderHud(
 ): void {
   root.innerHTML = '';
 
+  // Coins and cookies sit together at the left of the HUD row.
+  const counters = document.createElement('div');
+  counters.className = 'hud-counters';
+  root.appendChild(counters);
+
   const coins = document.createElement('div');
   coins.className = 'coins';
   coins.textContent = `🪙 ${state.coins}`;
-  root.appendChild(coins);
+  counters.appendChild(coins);
+
+  const cookies = document.createElement('div');
+  cookies.className = 'cookies';
+  cookies.dataset.testid = 'cookie-indicator';
+  cookies.setAttribute('role', 'img');
+  cookies.textContent = `🍪 ${state.cookies}`;
+  cookies.setAttribute('aria-label', `${translate(language, 'cookies')}: ${state.cookies}`);
+  counters.appendChild(cookies);
 
   // Every Grown Pet's name sits centered in the HUD row, keeping the room's
   // lower area free for play. Tapping a name renames that Pet.
