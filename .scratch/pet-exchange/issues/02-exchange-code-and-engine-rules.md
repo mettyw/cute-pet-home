@@ -1,0 +1,24 @@
+# 02: Exchange Code codec, capacity limits, and Pet Exchange engine rules
+
+**What to build:** The pure-engine half of **Pet Exchange**. A versioned, fixed-length **Exchange Code** encoder/decoder over the `0-9 A-Z` alphabet with `-` group separators (25 base-36 characters in five groups of five, 29 characters total, within the 240-bit budget), packing a version, **Pet Definition** index, five base-8 colour digits (palette index, pattern index, three reserved `0` digits), a 16-slot name field, and a 3-character checksum. Typed input is case/whitespace/separator tolerant and every malformed or unsupported code is rejected before any state change. The engine also gets the exchange rules: send eligibility (**Grown Pet**, never the last **Pet**); receiving a **Grown Pet** at the **Hatch Center** with the decoded name and **Coat**, no outfits, fresh session state (rejecting an unknown **Pet Definition** or a **Pet Definition** already owned in any stage); and redeeming the **Thank-you Code** while the matching send screen is open, removing the **Pet** and adding `exchange.thankYouCoins` **Coins** atomically. Config gains the thank-you bonus, and the coat capacity limits (≤ 100 **Pet Definitions**, ≤ 8 palettes and ≤ 8 patterns per definition) are enforced by the config shape test and documented.
+
+**Spec:** `.scratch/pet-exchange/spec.md` — **Implementation Decisions** (*Exchange Code format*, *Engine rules*, *Persistence and migration*, *Impact analysis*), **Testing Decisions** (Seams 1 and 2). Spec delta in `.scratch/kitten-game-v1/spec.md`: **Implementation Decisions — Persistence**, **Implementation Decisions — Configuration**, **Testing Decisions**, **Out of Scope**.
+
+**Blocked by:** 01: Pet name rule and save v7 migration.
+
+**Status:** ready-for-agent
+
+- [ ] The canonical **Exchange Code** is 25 zero-padded base-36 characters (`0-9 A-Z`) displayed as `XXXXX-XXXXX-XXXXX-XXXXX-XXXXX` (29 characters with four `-` separators); the packed payload fits within the 240-bit ceiling.
+- [ ] The version 1 payload encodes version (= 1), zero-based **Pet Definition** index, five base-8 colour digits (palette index, pattern index, three reserved digits that must be `000`), a 1–16 letter name with unambiguous padding, and a 3-character checksum computed deterministically over the data fields.
+- [ ] Decoding rejects, with no state change: wrong length or characters, bad checksum, unsupported version, non-zero reserved digits, **Pet Definition** index outside the device's `pets.list`, palette index ≥ the definition's palette count, pattern index ≥ its pattern count, and empty or mis-padded names. Encoding/decoding round-trips for all shipped **Pets** and at the field boundaries.
+- [ ] Typed input is normalised (trim, uppercase, ignore whitespace, remove `-` separators) and must leave exactly 25 characters; QR scans and typed input share the same decode path.
+- [ ] `Config` and the shipped config gain `exchange: { thankYouCoins: 3 }`; the config shape test enforces at most 100 **Pet Definitions** and at most 8 palettes / 8 patterns per definition (alongside the existing rules), and every hand-written config fixture is updated.
+- [ ] `docs/specs/pet-coats.md` and `docs/agents/adding-a-pet.md` state the capacity limits, and the coat docs note that a **Coat** crosses devices only through a **Pet Exchange**.
+- [ ] Receiving a valid code adds one **Grown Pet** with the decoded **Pet Definition**, name, and **Coat**, at the **Hatch Center** start spot (x = 0, y = 60), fresh session fields, zeroed egg/baby progress, and empty outfits, changing nothing else in the save; receiving is rejected (no change) when the **Pet Definition** is unknown or already owned in any stage (egg, **Hatchling**, **Grown Pet**); a receiver that is raising an egg/**Hatchling** can still receive a **Grown Pet**.
+- [ ] Send eligibility allows only **Grown Pets** and refuses the last remaining **Pet**; showing an **Exchange Code** changes no state.
+- [ ] Redeeming accepts only a normalised code equal to the **Exchange Code** held for the open send screen while that **Pet** still exists and at least one other **Pet** remains; on success it removes the **Pet** (outfits vanish with it) and adds `thankYouCoins` **Coins** atomically, persisted once; mismatch, stale/missing **Pet**, or reuse leave state unchanged.
+- [ ] Unit tests cover codec round-trips and boundaries, canonical length/alphabet, all rejection cases, typed-input tolerance, receive happy path and rejections, send eligibility, redeem success/atomicity/mismatch/reuse, config-driven bonus, and save round-trip after receive and redeem.
+- [ ] The main game spec sections listed under **Spec delta** are updated in the same commit.
+- [ ] The ticket file's `Status:` flips to `done` with an implementation note under `## Comments` in the same commit, and `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass.
+
+## Comments

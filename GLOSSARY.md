@@ -32,6 +32,10 @@ _Avoid_: Adult stage (when referring to an ongoing lifecycle)
 The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, allowed **Palette** and **Pattern** ID lists, and `assets` references for its **Grown Pet** sprite, **Hatchling**, egg, and **Palette** definition asset (`assets.palettes`). A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop once that **Pet** is not owned; a fresh save's randomly chosen starting **Pet** hatches from the free **Starter Egg** and is not sold. Adding a **Pet** is one **Pet Definition** plus its SVG assets and palette definition asset.
 _Avoid_: Pet type, species config
 
+**Pet Name**:
+A **Pet**'s name: 1–16 letters `a–z`, stored lowercase and rendered with its first letter capitalised. Every **Grown Pet** has one, so every **Grown Pet** fits an **Exchange Code**.
+_Avoid_: Nickname, label
+
 **Hatch Center**:
 The horizontal origin of the dynamic **Room** layout: the x position where the egg and **Hatchling** appear (center-relative cqw coordinate 0, positive right). Placements are defined relative to it, collision resolution shifts colliding objects away from it, and the initial view keeps it centered in the viewport.
 _Avoid_: Room center, spawn point
@@ -47,6 +51,18 @@ _Avoid_: Skin color, color set
 **Pattern**:
 The named set of markings on a **Pet**'s base art, including `plain` for no markings, declared as a lowercase kebab-case ID and paired independently with a **Palette** to form a **Coat**. `plain` is the deterministic fallback default.
 _Avoid_: Marking, variant
+
+**Pet Exchange**:
+The one-way move of one **Grown Pet** from one device's save to another's. The sending device shows the **Exchange Code**, the receiving device reads it and receives the **Pet** at the center of its **Room**, and the sending device redeems the **Thank-you Code** to let the **Pet** leave and collect the coin bonus. Outfits stay on the sending device.
+_Avoid_: Sharing (when it implies a copy), swap, trade
+
+**Exchange Code**:
+The self-contained code for a **Pet Exchange**, shown as a QR code and readable as text. It carries the **Pet Definition**, **Coat**, and name of the **Pet** being sent; it is not a link and involves no server.
+_Avoid_: Share link, pet link
+
+**Thank-you Code**:
+The code the receiving device shows after receiving a **Pet** in a **Pet Exchange**. When the sending device redeems it while the **Exchange Code** for that **Pet** is open, the **Pet** leaves the sending device and its **Coins** are topped up by the thank-you bonus.
+_Avoid_: Payment, tip
 
 **Room**:
 The pet's home space that the player decorates with **Cosmetics**. Its canvas is dynamic and anchored at the **Hatch Center**: it is one viewport wide with the starter furniture on the reference portrait phone and grows left and right as **Room Items** are placed, with no two placed objects overlapping.

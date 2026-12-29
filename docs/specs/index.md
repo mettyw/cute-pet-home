@@ -34,13 +34,14 @@ in `issues/`.
 | Accessories walk animation | `.scratch/accessories-walk-animation/spec.md` | Implemented | 0003 |
 | Dev container | `.scratch/devcontainer/spec.md` | Implemented | — |
 | Zebra pet | `.worktrees/zebra-pet/.scratch/zebra-pet/spec.md` | Implemented (worktree branch) | 0002, 0003, 0006, 0007, 0010, 0011, 0013 |
+| Pet exchange | `.scratch/pet-exchange/spec.md` | Ready for agent | 0002, 0006, 0007, 0010, 0011, 0013, 0016 |
 
 ## Architecture
 
 | Document | Domain |
 |----------|--------|
 | `docs/architecture.md` | Unified architecture (this index's companion) |
-| `docs/adr/` | 15 accepted architectural decision records |
+| `docs/adr/` | 16 accepted architectural decision records |
 | `GLOSSARY.md` | Domain vocabulary |
 | `docs/layout-scheme.md` | Room layout, depth layering, coordinate scheme |
 | `docs/pet-assets.md` | Pet SVG asset contract |
