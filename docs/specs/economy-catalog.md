@@ -48,7 +48,8 @@ category. Buying an egg adds that Pet in the egg stage. Rules:
 
 Cookies are a depletable consumable. The player starts with a configured number, buys a
 bundle for a configured price in the shop, and feeding consumes one cookie. Feeding is
-refused when the jar is empty.
+refused when the jar is empty. The HUD shows the current cookie count in a small cookie
+indicator to the right of the coin indicator.
 
 ## Purchases are permanent
 

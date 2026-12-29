@@ -51,7 +51,7 @@ src/
     pet-coat.ts    Palette loading, coat resolution, CSS custom property application
     closet.ts      Closet close-up view
     catalog.ts     Shop and closet catalog rendering
-    hud.ts         HUD (coins, name chips, action buttons)
+    hud.ts         HUD (coin and cookie counters, name chips, settings button)
     settings.ts    Settings dialog (language, reset)
     debug.ts       Debug menu UI
     dialog-layout.ts Shared dialog header/layout
