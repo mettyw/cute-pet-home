@@ -6622,3 +6622,103 @@ test('a restored out-of-bounds Pet is clamped into the dynamic Room walkable bou
   expect(left.position.x).toBeCloseTo(expectedMinX, 1);
   expect(left.position.y).toBe(92);
 });
+
+test('the Room shows decorative edge indicators at its left and right canvas borders', async ({ page }) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await startFresh(page);
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await waitForRoomImages(page);
+
+  const canvas = page.getByTestId('room-canvas');
+  const left = canvas.getByTestId('room-edge-left');
+  const right = canvas.getByTestId('room-edge-right');
+  await expect(left).toBeVisible();
+  await expect(right).toBeVisible();
+
+  const canvasBox = (await canvas.boundingBox())!;
+  const leftBox = (await left.boundingBox())!;
+  const rightBox = (await right.boundingBox())!;
+
+  // Each indicator hugs its border of the canvas across the full Room height.
+  expect(leftBox.x).toBeCloseTo(canvasBox.x, 0);
+  expect(rightBox.x + rightBox.width).toBeCloseTo(canvasBox.x + canvasBox.width, 0);
+  expect(leftBox.y).toBeCloseTo(canvasBox.y, 0);
+  expect(leftBox.y + leftBox.height).toBeCloseTo(canvasBox.y + canvasBox.height, 0);
+  expect(rightBox.y).toBeCloseTo(canvasBox.y, 0);
+  expect(rightBox.y + rightBox.height).toBeCloseTo(canvasBox.y + canvasBox.height, 0);
+  expect(leftBox.width).toBeGreaterThan(0);
+  expect(leftBox.height).toBeGreaterThan(0);
+  expect(rightBox.width).toBeGreaterThan(0);
+  expect(rightBox.height).toBeGreaterThan(0);
+
+  // Decorative markers: inert to pointer input and hidden from assistive tech.
+  for (const indicator of [left, right]) {
+    await expect(indicator).toHaveAttribute('aria-hidden', 'true');
+    expect(await indicator.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none');
+  }
+});
+
+test('the Room edge indicators pan with the Room and mark the visible canvas end', async ({ page }) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await startWithSave(page, (save) => {
+    save.ownedItems = ['sofa', 'trampoline'];
+    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'trampoline'];
+  });
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await waitForRoomImages(page);
+
+  const viewport = (await page.locator('#room').boundingBox())!;
+  const canvas = page.getByTestId('room-canvas');
+  const left = canvas.getByTestId('room-edge-left');
+  const right = canvas.getByTestId('room-edge-right');
+  const boxes = async () => ({
+    canvas: (await canvas.boundingBox())!,
+    left: (await left.boundingBox())!,
+    right: (await right.boundingBox())!,
+  });
+  const expectOnCanvasBorders = (b: Awaited<ReturnType<typeof boxes>>) => {
+    expect(b.left.x).toBeCloseTo(b.canvas.x, 0);
+    expect(b.right.x + b.right.width).toBeCloseTo(b.canvas.x + b.canvas.width, 0);
+  };
+
+  // The placed items make the Room wider than the viewport. The opening view is
+  // centered on the Hatch Center, so both border indicators sit off-screen.
+  const start = await boxes();
+  expect(start.canvas.width).toBeGreaterThan(viewport.width + 50);
+  expect(start.canvas.x).toBeLessThan(viewport.x);
+  expect(start.canvas.x + start.canvas.width).toBeGreaterThan(viewport.x + viewport.width);
+  expect(start.left.x + start.left.width).toBeLessThan(viewport.x);
+  expect(start.right.x).toBeGreaterThan(viewport.x + viewport.width);
+  expectOnCanvasBorders(start);
+
+  // Panning to the left end brings the left border indicator into view at the
+  // viewport's left edge, while the right indicator stays off-screen.
+  await dragRoomBackground(page, -3000);
+  const leftEnd = await boxes();
+  expect(leftEnd.canvas.x).toBeCloseTo(viewport.x, 0);
+  expect(leftEnd.left.x).toBeCloseTo(viewport.x, 0);
+  expect(leftEnd.right.x).toBeGreaterThan(viewport.x + viewport.width);
+  expectOnCanvasBorders(leftEnd);
+
+  // Panning to the right end brings the right border indicator into view at the
+  // viewport's right edge, while the left indicator moves off-screen with the canvas.
+  await dragRoomBackground(page, 3000);
+  const rightEnd = await boxes();
+  expect(rightEnd.canvas.x).toBeLessThan(leftEnd.canvas.x - 20);
+  expect(rightEnd.right.x + rightEnd.right.width).toBeCloseTo(viewport.x + viewport.width, 0);
+  expect(rightEnd.left.x + rightEnd.left.width).toBeLessThan(viewport.x);
+  expectOnCanvasBorders(rightEnd);
+
+  // Both indicators shift by the same offset as the canvas (they pan with the
+  // Room rather than staying fixed to the viewport).
+  expect(rightEnd.left.x - leftEnd.left.x).toBeCloseTo(rightEnd.canvas.x - leftEnd.canvas.x, 0);
+  expect(rightEnd.right.x - leftEnd.right.x).toBeCloseTo(rightEnd.canvas.x - leftEnd.canvas.x, 0);
+
+  // Panning back to the left end restores the left indicator at the viewport edge.
+  await dragRoomBackground(page, -3000);
+  const back = await boxes();
+  expect(back.canvas.x).toBeCloseTo(leftEnd.canvas.x, 0);
+  expect(back.left.x).toBeCloseTo(viewport.x, 0);
+  expect(back.right.x).toBeGreaterThan(viewport.x + viewport.width);
+  expectOnCanvasBorders(back);
+});

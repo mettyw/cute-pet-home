@@ -153,6 +153,43 @@ textarea {
   pointer-events: none;
 }
 
+/* Decorative vertical trims at the left and right borders of the Room canvas
+   mark where the pannable Room ends. The pastel stripes and inner line use the
+   room palette, while the soft inner shadow uses the translucent plum UI
+   shadow tone, so the edges read as a calm wall end rather than an attention
+   marker. */
+.room-edge-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    #ffb3c6 0 4px,
+    #ffd6e0 4px 8px,
+    #ffb3c6 8px 12px,
+    #fff5f7 12px 16px
+  );
+}
+
+.room-edge-indicator[data-side='left'] {
+  left: 0;
+  box-shadow: inset -2px 0 0 #f06e93, 5px 0 10px -2px rgba(107, 58, 78, 0.16);
+}
+
+.room-edge-indicator[data-side='right'] {
+  right: 0;
+  background: repeating-linear-gradient(
+    270deg,
+    #ffb3c6 0 4px,
+    #ffd6e0 4px 8px,
+    #ffb3c6 8px 12px,
+    #fff5f7 12px 16px
+  );
+  box-shadow: inset 2px 0 0 #f06e93, -5px 0 10px -2px rgba(107, 58, 78, 0.16);
+}
+
 .furniture {
   position: absolute;
   transform: translate(-50%, -50%);

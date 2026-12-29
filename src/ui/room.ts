@@ -213,6 +213,19 @@ export function renderRoom(
   // top of the room background.
   root.appendChild(room);
 
+  // Decorative trims at the left and right canvas borders mark where the
+  // pannable Room ends. They live inside the panning layer so they move with
+  // the Room and always sit on the true canvas edges, and they are appended
+  // before items and Pets so room content paints above them.
+  for (const side of ['left', 'right'] as const) {
+    const indicator = document.createElement('div');
+    indicator.className = 'room-edge-indicator';
+    indicator.dataset.side = side;
+    indicator.dataset.testid = `room-edge-${side}`;
+    indicator.setAttribute('aria-hidden', 'true');
+    room.appendChild(indicator);
+  }
+
   const layoutItems = new Map(layout.items.map((item) => [item.id, item]));
   for (const item of state.placedFurniture) {
     const catalogEntry = config.catalog.find((entry) => entry.id === item);

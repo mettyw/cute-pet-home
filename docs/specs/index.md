@@ -33,6 +33,7 @@ in `issues/`.
 | Pet depth layering | `.scratch/pet-depth-layering/spec.md` | Implemented | 0012, 0014 |
 | Accessories walk animation | `.scratch/accessories-walk-animation/spec.md` | Implemented | 0003 |
 | Dev container | `.scratch/devcontainer/spec.md` | Implemented | — |
+| Room edge indicators | `.scratch/room-edge-indicator/spec.md` | Implemented | — |
 | Zebra pet | `.worktrees/zebra-pet/.scratch/zebra-pet/spec.md` | Implemented (worktree branch) | 0002, 0003, 0006, 0007, 0010, 0011, 0013 |
 | Pet exchange | `.scratch/pet-exchange/spec.md` | Ready for agent | 0002, 0006, 0007, 0010, 0011, 0013, 0016 |
 

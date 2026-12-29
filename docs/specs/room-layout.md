@@ -63,6 +63,30 @@ Loading the game and buying an egg recenter the view on the Hatch Center. The HU
 buttons, prompt cards, cookie jar, and bottle stay fixed and do not scroll with the room
 content.
 
+## Room edge indicators
+
+A subtle decorative vertical trim marks the left and right borders of the `.room` pan
+layer so the player can see where the Room canvas ends. `renderRoom` in `src/ui/room.ts`
+appends two `div.room-edge-indicator` elements inside `.room` immediately after the pan
+layer is added to the root and before placed items and Pets. Each carries
+`data-side="left"|"right"`, `data-testid="room-edge-left"|"room-edge-right"`, and
+`aria-hidden="true"`. Because they live inside the panning `.room` layer they translate
+with the Room and always mark the true canvas edges rather than fixed screen positions:
+when the canvas fits one viewport both are visible at the room view's edges, and when
+the canvas is wider they sit at the far ends and come into view as the player pans to
+that end.
+
+The indicators are decorative and non-interactive (`pointer-events: none`). They are
+appended before room content with no `z-index`, so they paint above the room background
+and beneath placed items, Pets, the growth layer, and a dragged Pet. Styling lives in
+`src/style.css` under `.room-edge-indicator` and its `[data-side]` rules: full canvas
+height, 16px wide, a 4px-band repeating vertical stripe in room palette colors
+(`#ffb3c6`, `#ffd6e0`, `#ffb3c6`, `#fff5f7`), a 2px inner edge line in `#f06e93`, and a
+soft inward plum shadow (`rgba(107, 58, 78, 0.16)`). The right edge mirrors the stripe
+direction and shadow so both ends match. The trims are CSS overlays, not part of
+`public/assets/room.svg`, so the background tile stays horizontally seamless. No
+config, engine, or save changes are needed; this is purely a visual UI addition.
+
 ## Starter furniture
 
 Starter furniture is the rug and the Wardrobe (the window was removed from starter
