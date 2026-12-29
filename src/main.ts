@@ -665,6 +665,19 @@ async function main(): Promise<void> {
       showPrompts = !showPrompts;
       render();
     }
+    if (target.dataset.testid === 'leave-closet') {
+      showCloset = false;
+      closetPetId = null;
+      save();
+      render();
+    }
+  });
+
+  // Screen-opening buttons activate on click, after the tap has finished:
+  // re-rendering the Room on pointerdown lets the tap's trailing click land
+  // on the new dialog's back button and dismiss it immediately.
+  roomRoot.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
     if (target.dataset.testid === 'open-minigame') {
       startRandomMinigame(state, config);
       save();
@@ -672,12 +685,6 @@ async function main(): Promise<void> {
     }
     if (target.dataset.testid === 'open-catalog') {
       showCatalog = true;
-      render();
-    }
-    if (target.dataset.testid === 'leave-closet') {
-      showCloset = false;
-      closetPetId = null;
-      save();
       render();
     }
   });

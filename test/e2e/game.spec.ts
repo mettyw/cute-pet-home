@@ -1070,6 +1070,39 @@ test('an older hatchling save without a name gets a default name at grow-up with
   expect(dialogs).toEqual([]);
 });
 
+test('touch taps open the minigame and shop dialogs without a ghost tap closing them', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await startFresh(page);
+
+  async function touchTap(testId: string): Promise<void> {
+    const box = (await page.getByTestId(testId).boundingBox())!;
+    const client = await context.newCDPSession(page);
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await page.waitForTimeout(40);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await client.detach();
+  }
+
+  await touchTap('open-minigame');
+  await page.waitForTimeout(150);
+  await expect(page.getByTestId('memory-grid')).toBeVisible();
+  await expect(page.getByTestId('leave-minigame')).toBeVisible();
+
+  await page.getByTestId('leave-minigame').click();
+  await expect(page.getByTestId('open-minigame')).toBeVisible();
+
+  await touchTap('open-catalog');
+  await page.waitForTimeout(150);
+  await expect(page.getByTestId('leave-catalog')).toBeVisible();
+});
+
 test('completing the memory minigame awards one coin', async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0;
