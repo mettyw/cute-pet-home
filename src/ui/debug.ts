@@ -1,4 +1,4 @@
-import { addDebugCoins, addDebugCookies, growUp, instantHatch, resetGame, resetPurchases } from '../engine/debug';
+import { addDebugCoins, addDebugCookies, growUp, instantHatch, resetPurchases } from '../engine/debug';
 import type { Config, EngineState } from '../engine/types';
 import { translate, type Language, type TranslationKey } from '../i18n';
 
@@ -46,10 +46,7 @@ export function renderDebugMenu(
       resetPurchases(state, config);
       handlers.onChange();
     }],
-    ['debug-reset-game', 'debugResetGame', () => {
-      resetGame(state, config);
-      handlers.onResetGame();
-    }],
+    ['debug-reset-game', 'debugResetGame', handlers.onResetGame],
   ];
 
   for (const [testid, key, action] of actions) {

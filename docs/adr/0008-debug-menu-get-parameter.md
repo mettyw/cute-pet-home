@@ -14,9 +14,10 @@ appear in normal play or affect the save unless used.
 
 `isDebugEnabled(window.location.search)` checks for the `debug` query parameter. When
 present, `src/ui/debug.ts` renders a panel into `#debug` with actions from
-`src/engine/debug.ts` (add coins, add cookies, instant hatch, grow up, reset purchases,
-reset game). When absent, the `#debug` container is removed from the DOM. Debug actions
-go through the normal save path.
+`src/engine/debug.ts` (add coins, add cookies, instant hatch, grow up, reset purchases)
+and the shared `resetGame` action from `src/engine/engine.ts` (ticket 62). When absent,
+the `#debug` container is removed from the DOM. Debug actions go through the normal save
+path.
 
 ## Consequences
 

@@ -79,6 +79,15 @@ describe('language selection', () => {
     expect(getPetEggName('en', 'Capybara')).toBe('Capybara egg');
   });
 
+  it('provides settings and reset game strings in both languages', () => {
+    expect(translate('de', 'settings')).toBe('Einstellungen');
+    expect(translate('en', 'settings')).toBe('Settings');
+    expect(translate('de', 'resetGame')).toBe('Spiel zurücksetzen');
+    expect(translate('en', 'resetGame')).toBe('Reset game');
+    expect(translate('de', 'resetGameConfirm')).toContain('wirklich zurücksetzen');
+    expect(translate('en', 'resetGameConfirm')).toContain('really want to reset');
+  });
+
   it('formats the closet heading naturally in both languages', () => {
     expect(getClosetTitle('de', 'Luna')).toBe('Lunas Schrank');
     expect(getClosetTitle('en', 'Luna')).toBe("Luna's closet");

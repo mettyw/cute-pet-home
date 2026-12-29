@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="hamburger-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd6e4"/>
+      <stop offset="1" stop-color="#ff9fb8"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="57" rx="19" ry="3.2" fill="#e8a8c0" opacity="0.3"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M18 20 H46 M18 32 H46 M18 44 H46" stroke="#e0526f" stroke-width="12"/>
+    <path d="M18 20 H46 M18 32 H46 M18 44 H46" stroke="url(#hamburger-fill)" stroke-width="7"/>
+  </g>
+  <path d="M23 17.5 Q32 16.5 41 17.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.75"/>
+  <path d="M55 9 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d"/>
+</svg>
