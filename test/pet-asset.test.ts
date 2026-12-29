@@ -519,9 +519,12 @@ describe('munching cookie size', () => {
     expect(desktop).not.toMatch(/cqw/);
     expect(widthPct(desktop)).toBeCloseTo(26);
 
-    // .pet-wrap itself stays viewport-relative (cqw), so the cookie's percent
+    // .pet-wrap is sized through the viewport-relative --pet-size custom
+    // property (27.5cqw mobile / 22cqw desktop), so the cookie's percent
     // resolves against the wrapper and scales proportionally with it.
     const wrap = cssRule('.pet-wrap');
-    expect(wrap).toMatch(/cqw/);
+    expect(wrap).toMatch(/width:\s*var\(--pet-size\)/);
+    expect(cssRule(':root')).toMatch(/--pet-size:\s*27\.5cqw/);
+    expect(mediaRule('(min-width: 720px)', ':root')).toMatch(/--pet-size:\s*22cqw/);
   });
 });

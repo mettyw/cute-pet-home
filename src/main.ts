@@ -46,6 +46,7 @@ import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom, type PetView, type PetViews } from './ui/room';
+import { updateRoomDepth } from './ui/room-depth';
 import { createPetDragController, petElement } from './ui/pet-drag';
 import { showCelebration, showMinigameReward } from './ui/reward';
 import {
@@ -271,6 +272,7 @@ async function main(): Promise<void> {
       // renderRoom recreates the .room pan layer, so re-apply the current pan
       // after every render to keep the viewport position stable.
       applyPan();
+      updateRoomDepth(roomRoot);
     }
     renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
       language = selectedLanguage;
@@ -572,6 +574,12 @@ async function main(): Promise<void> {
   window.addEventListener('pointerup', endPan);
   window.addEventListener('pointercancel', endPan);
 
+  // Depth lines depend on rendered layout geometry, so re-apply them when the
+  // viewport, orientation, or Room container size changes.
+  window.addEventListener('resize', () => updateRoomDepth(roomRoot));
+  window.addEventListener('orientationchange', () => updateRoomDepth(roomRoot));
+  new ResizeObserver(() => updateRoomDepth(roomRoot)).observe(roomRoot);
+
   // Last known pointer positions, used to slow a Pet while the mouse or a
   // finger is over it. A mouse or pen stays tracked while it hovers; a touch
   // is tracked only while the finger is down.
@@ -684,8 +692,6 @@ async function main(): Promise<void> {
       else delete el.dataset.walking;
       if (isPetReacting(pet, elapsed)) el.dataset.reacting = 'true';
       else delete el.dataset.reacting;
-      // The Pet lower on the screen stands in front of the other.
-      el.style.zIndex = String(Math.round(pet.position.y * 10));
     }
     return moved > 0.5;
   }
@@ -745,6 +751,7 @@ async function main(): Promise<void> {
           mustSave = true;
         }
       }
+      updateRoomDepth(roomRoot);
     }
 
     if (mustRender) {
