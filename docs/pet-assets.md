@@ -35,7 +35,7 @@ Required SVG structure (class names drive CSS animations and expressions):
 - `.face.face-neutral`, `.face.face-happy`, `.face.face-very-happy`, `.face.face-super-happy` — the four expression groups; only the one matching `data-expression` shows. Each neutral eye is wrapped in `.eye` for the blink animation.
 - The super-happy face keeps 5–6 `.sparkle.sparkle-N` elements, `.blush.blush-l` / `.blush.blush-r` cheeks with an inner blush layer (`fill="#ff8fb3" opacity="0.28"`), and blush lines (`stroke="#ff8fb3"`).
 - The sprite faces right by default; the game mirrors the shared `.pet-layer` (sprite plus overlays) with `scale: -1 1` when walking left, so keep the tail on the right and the face symmetric.
-- SVG `id`s (gradients and other defs) must be unique across configured **Pets** because all pet sprites are inlined into the same document; prefix them per pet (the asset contract test enforces it).
+- SVG `id`s (gradients, `clipPath`s, pattern layers, and other defs) must be unique across every configured **Pet**'s **Grown Pet** sprite, **Hatchling**, and egg because all of them are inlined into the same document; prefix new ids per pet (the asset contract test enforces it). Existing gradient ids referenced by tests (`iris`, `cy-iris`, `rd-iris`, and the fur/belly gradients) are preserved; Hatchling gradients are prefixed per species/hatch (for example `kitten-hatch-fur`, `capybara-hatch-fur`, `rd-hatch-fur`).
 
 Outfit overlays sit relative to the sprite box and assume the anchors above:
 
@@ -49,9 +49,62 @@ Outfit overlays sit relative to the sprite box and assume the anchors above:
 
 Overlays may overhang the sprite box by up to 2% (e.g. shoes `bottom: -1%`). Keeping the anchors above fits every existing outfit; the asset contract test derives each overlay box from CSS and the outfit SVG's aspect ratio and asserts it covers the anchor center. In the closet the pet is shown larger (80% of the closet stage); the same anchors apply with the closet overlay positions scaled to match.
 
+## Coat art contract
+
+Every configured **Pet**'s **Grown Pet** sprite and **Hatchling** share one palette-role system and one pattern-layer structure, so a single sprite per species serves every **Coat**.
+
+### Palette roles and CSS custom properties
+
+| Role | JSON key | CSS custom property | Paints |
+|------|----------|---------------------|--------|
+| Fur light | `furLight` | `--pet-fur-light` | Fur gradient highlight stop |
+| Fur mid | `furMid` | `--pet-fur-mid` | Fur gradient mid stop, tail fur |
+| Fur dark | `furDark` | `--pet-fur-dark` | Fur gradient shade stop, tail fur |
+| Belly light | `bellyLight` | `--pet-belly-light` | Belly/cream gradient highlight, muzzle, ear highlight, tail highlight |
+| Belly dark | `bellyDark` | `--pet-belly-dark` | Belly/cream gradient shade, tail tip |
+| Marking | `marking` | `--pet-marking` | Pattern marking layers |
+| Outline | `outline` | `--pet-outline` | Fur strokes: forehead/cheek stripes, belly lines, whiskers, paw contours |
+
+Each species' **Grown Pet** and **Hatchling** reference the roles as CSS custom properties with the species default palette color as the fallback value, for example `stop-color="var(--pet-fur-light, #fff4e0)"`, `stroke="var(--pet-outline, #e29a5f)"`, or `fill="var(--pet-marking, #d98f52)"`. The renderer applies the active palette's roles as `--pet-*` custom properties on the rendered **Pet** root, and the inlined SVG inherits them; when an SVG is rendered standalone (for example as an image), the fallback values draw the species default palette.
+
+Structural colors stay fixed and never use palette variables: eye iris and highlights, brow/mouth line color, blush pink (including the exact super-happy `fill="#ff8fb3" opacity="0.28"` and `stroke="#ff8fb3"` markup), mouth and tongue, sparkles, nose, ear interior, paw pads, ground shadow, and the Hatchling/egg shell.
+
+### Palette definition asset
+
+Each species has one palette definition asset named `public/assets/<petId>-palettes.json` (matching the **Pet Definition** `id`, for example `kitten-palettes.json`, `capybara-palettes.json`, `reindeer-palettes.json`). It maps every configured palette ID for that animal to all seven roles:
+
+```json
+{
+  "cream": {
+    "furLight": "#fff4e0",
+    "furMid": "#ffdcae",
+    "furDark": "#f2b57e",
+    "bellyLight": "#fffef8",
+    "bellyDark": "#fff3da",
+    "marking": "#d98f52",
+    "outline": "#e29a5f"
+  }
+}
+```
+
+- Keys are exactly the **Pet Definition**'s configured palette IDs (no missing and no extra IDs); every role value is a valid 6-digit hex color.
+- The first configured palette is the species default: every fallback in that species' **Grown Pet** and **Hatchling** matches its role colors, so standalone rendering produces the plain default look.
+- Palette authoring constraints (per-animal hues, contrast, darker-shade outlines, "no blue cat") live in `docs/art-style-guide.md`.
+
+### Pattern marking layers
+
+Every configured non-plain pattern ID has named, clipped marking layer groups in both the **Grown Pet** sprite and the **Hatchling**; `plain` has no layer at all.
+
+- **Naming.** A Grown Pet layer is `<g id="<petId>-pattern-<patternId>-<part>" class="coat-pattern coat-pattern-<patternId>" clip-path="url(#<petId>-clip-<part>)" display="none">`. A Hatchling layer uses the same classes with a hatch-prefixed id and clip: `id="<petId>-hatch-pattern-<patternId>-<part>"` and `clip-path="url(#<petId>-hatch-clip-<part>)"`. Parts used by the shipped art are `head`, `body`, `tail`, `paw-l`, `paw-r`, and `ear-l`/`ear-r`.
+- **Clipping.** Each `clipPath` in `<defs>` (`<petId>-clip-<part>` for the Grown Pet, `<petId>-hatch-clip-<part>` for the Hatchling) repeats the matching coat silhouette shape (`circle` for the head, `ellipse` for body/paws, ear or tail outline `path`), so markings stay inside the coat and never leak outside the animal.
+- **Color.** Marking layer shapes use only `var(--pet-marking, <default marking>)` for fill/stroke, so every palette works with every pattern.
+- **Layering and motion.** Head layers sit inside `.head` beneath blush, nose, whisker lines, and the four `.face.face-*` expression groups; ear layers sit inside `.ear-l`/`.ear-r` beneath the ear interior; tail layers sit inside `.tail` beneath the white tip highlight; paw layers sit inside `.paw-l`/`.paw-r` beneath the paw pads. Body layers sit at the sprite root after the belly/cream fill (the body does not animate separately; the whole `.pet-layer` carries walk/facing). Pattern layers never appear inside an expression group, and outfit overlays (positioned above the sprite) always paint over them.
+- **Hidden by default.** Every pattern layer carries `display="none"` so a standalone SVG image shows the plain default animal, and `src/style.css` hides `.coat-pattern` with `display: none`. The renderer reveals only the active pattern's `.coat-pattern-<patternId>` layer (for example `[data-pattern='<patternId>'] .coat-pattern-<patternId> { display: inline; }`); `plain` reveals none.
+- **Unique IDs.** Every pattern layer `id`, clip `id`, and gradient/shell `id` is globally unique across all configured pets' **Grown Pet**, **Hatchling**, and egg assets and is prefixed with the pet `id` (existing species gradient ids such as `iris`, `cy-iris`, and `rd-iris` stay as-is and remain unique). `test/pet-asset.test.ts` enforces uniqueness and the palette/pattern/art alignment.
+
 ## Hatchling and egg constraints
 
 `assets.hatchling` and `assets.egg` are validated for every configured pet:
 
 - **Egg** (Starter Egg for the starting Pet, bought egg for later Pets): `viewBox="0 0 100 120"`, a `.egg-body` group, and six `.cracks.cracks-1` … `.cracks-6` groups (one additional group revealed per counted tap).
-- **Hatchling**: `viewBox="0 0 120 120"`, a `.hatch` group for the bob animation, and `.eye` groups for the blink animation.
+- **Hatchling**: `viewBox="0 0 120 120"`, a `.hatch` group for the bob animation, `.eye` groups for the blink animation, and the same coat art contract as the **Grown Pet** (palette-role variables with the species default fallbacks, plus clipped hidden marking layers inside `.hatch` beneath the eyes for every configured non-plain pattern). The broken shell keeps its fixed species-standard colors; the egg itself is untouched by coats.

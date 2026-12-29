@@ -507,6 +507,11 @@ textarea {
   height: auto;
 }
 
+/* Coat pattern layers stay hidden until the Pet's active pattern is applied. */
+.coat-pattern {
+  display: none;
+}
+
 .pet svg .tail,
 .closet-pet svg .tail {
   transform-origin: 86px 98px;

@@ -1,0 +1,38 @@
+{
+  "chestnut": {
+    "furLight": "#f2cba4",
+    "furMid": "#d49460",
+    "furDark": "#ab6a3f",
+    "bellyLight": "#fff6ea",
+    "bellyDark": "#f1dcc0",
+    "marking": "#7d4a2c",
+    "outline": "#8e5635"
+  },
+  "fawn": {
+    "furLight": "#fbe8cd",
+    "furMid": "#ecc89b",
+    "furDark": "#c99462",
+    "bellyLight": "#fffaf0",
+    "bellyDark": "#f1dcba",
+    "marking": "#a06a41",
+    "outline": "#b57c4a"
+  },
+  "pale": {
+    "furLight": "#fffaf2",
+    "furMid": "#f6e8d5",
+    "furDark": "#dfc7a5",
+    "bellyLight": "#fffefb",
+    "bellyDark": "#f8eddc",
+    "marking": "#a4865d",
+    "outline": "#b89b74"
+  },
+  "walnut": {
+    "furLight": "#c39a75",
+    "furMid": "#916344",
+    "furDark": "#68442b",
+    "bellyLight": "#f3e2cd",
+    "bellyDark": "#d8b792",
+    "marking": "#4f321f",
+    "outline": "#5a3a24"
+  }
+}
