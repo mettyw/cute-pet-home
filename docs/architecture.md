@@ -1,0 +1,212 @@
+# Architecture — cute-pet-home
+
+This document is the single source of truth for the game's architecture. It consolidates
+the ADRs in `docs/adr/`, the design decisions in `.scratch/*/spec.md`, and the domain
+vocabulary in `GLOSSARY.md`. When an ADR or spec changes, this document must be updated
+in the same commit.
+
+## 1. System overview
+
+**cute-pet-home** is a solo, kawaii 2D browser game for children. The player hatches a
+pet from a free starter egg, cares for it through a hatchling stage, then keeps a
+permanently grown pet that wanders a cozy, customizable room. The player earns coins by
+playing short minigames and spends them on cosmetics (pet outfits, room items, pet eggs,
+cookies). There is no monetization, no accounts, no chat, no analytics, and no
+time-limited content.
+
+### Core principles
+
+- **No monetization pressure:** no decay, streaks, scarcity, caps, ads, or paid currency.
+- **Active-play time only:** timers advance only while the page is visible; closing the
+  game loses nothing.
+- **Species-agnostic engine:** game rules never branch on pet species. New pets are pure
+  content (a Pet Definition plus SVG assets).
+- **Config-driven content:** all gameplay numbers and content live in
+  `public/config/game.json`, loaded at startup and not editable in-game.
+- **Local-first persistence:** saves live in browser `localStorage`; no server, no
+  accounts, no export/import.
+
+## 2. Module structure
+
+```
+src/
+  engine/          Headless, pure game rules (testable without a browser)
+    engine.ts      Engine state, createEngine, tick, resetGame, save/load
+    pet.ts         Pet stage machine, coat, wander, interaction, desire, expression
+    shop.ts        Purchases: room items, pet eggs, outfits, cookies
+    minigame.ts    Memory, cannon, cookie-jump round state
+    prompts.ts     Room prompt completion
+    debug.ts       Debug menu actions
+    storage.ts     Save versioning and migration chain
+    catalog.ts     Catalog lookup helpers
+    room-layout.ts Dynamic Room layout, center-relative placement, collision resolution
+    types.ts       Config, SaveState, PetState, Coat, CatalogItem, etc.
+  ui/              Thin DOM adapter over the engine
+    main.ts        Host: loads assets, renders, drives the frame loop
+    room.ts        Room rendering, pet views, layout application
+    room-depth.ts  Floor-depth paint ordering for pets and interactable objects
+    pet-drag.ts    Pet drag controller with edge autoscroll
+    pet-coat.ts    Palette loading, coat resolution, CSS custom property application
+    closet.ts      Closet close-up view
+    catalog.ts     Shop and closet catalog rendering
+    hud.ts         HUD (coins, name chips, action buttons)
+    settings.ts    Settings dialog (language, reset)
+    debug.ts       Debug menu UI
+    dialog-layout.ts Shared dialog header/layout
+    cannon.ts      Cannon minigame UI
+    memory.ts      Memory minigame UI
+    cookie-jump.ts Cookie Jump minigame UI
+    reward.ts      Minigame reward animation
+  i18n.ts          German/English translation table
+  style.css        Shared styles, palette custom properties, pattern reveal rules
+```
+
+### Responsibility boundaries
+
+| Layer | Responsibility | Knows about |
+|-------|---------------|-------------|
+| `engine/` | All game rules, state transitions, randomization | `Config`, `SaveState`, `PetState`; never the DOM |
+| `ui/` | DOM rendering, input handling, asset loading | Engine state, `Config`, palette assets |
+| `i18n.ts` | Translation strings | Nothing (pure table) |
+| `style.css` | Visual styling, layout, animations | DOM classes and data attributes |
+
+The engine is **headless and pure with respect to time**: it advances only when the host
+calls `tick(state, seconds)`. The host pauses clock-driven behaviour when the page is
+hidden. Randomness is drawn inside the engine via `Math.random()` and recorded in the
+save where it must survive a reload (tap target, feed target, starting pet, coat).
+
+## 3. Key architectural decisions (ADRs)
+
+All ADRs in `docs/adr/` are **Accepted**. Summary:
+
+| ADR | Decision |
+|-----|----------|
+| 0001 | Pure headless engine with a host-injected clock |
+| 0002 | Config-driven content and balance |
+| 0003 | Layered SVG assets with CSS-driven animation |
+| 0004 | Room percentage coordinates (superseded by 0015) |
+| 0005 | Minigame starter registry |
+| 0006 | Versioned local save with migration |
+| 0007 | i18n key table with German default |
+| 0008 | Debug menu behind a GET parameter |
+| 0009 | Pointer-drag horizontal room panning (amended by 0014) |
+| 0010 | Purchasable pet eggs, one of each pet |
+| 0011 | Wardrobe opens a Pet's Closet; outfits bought per Pet |
+| 0012 | Room items sized from the Pet with a 120 cm child reference |
+| 0013 | Random starting Pet and every Pet purchasable |
+| 0014 | Pet drag edge autoscroll (amends 0009) |
+| 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
+
+## 4. Data model
+
+### Save state (`SaveState`, version 6)
+
+```ts
+interface SaveState {
+  version: 6;
+  pets: SavedPet[];        // one entry per Pet, each with its own Coat
+  coins: number;
+  cookies: number;
+  ownedItems: string[];    // room items only; outfits are per-Pet
+  placedFurniture: string[];
+  completedPrompts: string[];
+  interactedItems: string[];
+}
+```
+
+### Pet state (`PetState`)
+
+Each `PetState` carries: `id`, `name`, `coat` (palette + pattern), `stage`
+(`egg` \| `hatchling` \| `grown`), `position` (center-relative cqw x + Room-height
+percent y), egg/baby progress, grown moods (expression, reaction, desire, interaction,
+eating, hearts), and `ownedOutfits` / `equippedOutfits`. Session-only fields
+(`lastTapAtSeconds`, moods, tap clock) start fresh on every load.
+
+### Config (`Config`)
+
+One JSON file (`public/config/game.json`) holds: `startingCoins`, `starterFurniture`,
+`egg`, `baby`, `memory`, `cookieJump`, `cannon`, `cookies`, `pets` (list of
+`PetDefinition`), `pet` (movement/desire/expression tuning), `catalog` (room items,
+outfits, fixtures), `roomPrompts`, `cookieJump`.
+
+### Pet Definition
+
+```ts
+interface PetDefinition {
+  id: string;
+  displayName: { de: string; en: string };
+  defaultNames: string[];
+  palettes: string[];   // allowed Coat palette IDs (first = default)
+  patterns: string[];   // allowed Coat pattern IDs (plain first = default)
+  assets: PetAssets;    // sprite, hatchling, egg, palettes
+  eggPrice?: number;    // price in Coins; absent = not for sale
+}
+```
+
+### Coat
+
+A `Coat` is `{ palette: string; pattern: string }`, drawn independently and uniformly
+from the Pet Definition's allowed lists at Pet creation, stored with the Pet, and
+immutable for the life of the save.
+
+## 5. Room layout and depth
+
+### Dynamic center-relative layout (ADR-0015)
+
+The Room canvas is anchored at the **Hatch Center** (horizontal origin 0 at the
+egg/Hatchling center). Its width is derived from placed objects' resolved footprints
+plus a 2 cqw edge margin, never narrower than one viewport, and grows left/right as
+Room Items are placed. Every placed object has a center-relative placement:
+`position.x` is a signed cqw offset from the Hatch Center, `position.y` is top-down
+Room-height percent. Collision resolution shifts intersecting footprints outward until
+all boxes are disjoint. The canvas fits the resolved boxes plus margin.
+
+### Floor-depth ordering
+
+Grown Pets and interactable placed objects share one vertical floor-depth order based on
+each element's rendered ground-contact line (bottom of the center-anchored layout box).
+Elements lower on screen paint in front; Pets win ties. Non-interactable decorations
+(rug, window) stay beneath Pets. Dragged Pets and interacting Pets are bounded exceptions
+that paint above their context. Depth is refreshed on movement, renders, drag state
+changes, and viewport resize/orientation.
+
+## 6. Pet lifecycle
+
+1. **Egg stage:** random deliberate taps (3–6), each revealing a crack; rapid tapping
+   does not accelerate; hatches only when the drawn tap count is reached.
+2. **Baby stage:** random bottle feeds (2–4); a prompt stays due until fed; grows up
+   after the last feed.
+3. **Grown stage:** permanent; wanders autonomously, shows expressions, develops Desires,
+   reacts to taps, plays with Room Items, eats Snacks.
+
+## 7. Persistence and migration
+
+Save version 6. Migration chain: v1→v2 (cookies) →v3 (active pet id) →v4 (per-Pet
+state) →v5 (one random Coat per saved Pet) →v6 (center-relative cqw positions). Unknown
+future versions are rejected; corrupt saves start fresh. A restored Pet keeps its saved
+Coat and never redraws it; invalid palette/pattern halves fall back to species defaults.
+
+## 8. Adding a new Pet
+
+A new Pet is pure content: a Pet Definition in `public/config/game.json` plus SVG assets
+(sprite, hatchling, egg, palette definition). No engine changes. See
+`docs/agents/adding-a-pet.md` for the checklist.
+
+## 9. Testing strategy
+
+- **Engine unit tests** (vitest): headless, pure, inject clock ticks, assert observable
+  outcomes.
+- **Config shape test**: validates `public/config/game.json` against the `Config` type.
+- **Pet asset contract test**: validates every configured pet's SVG against
+  `docs/pet-assets.md`.
+- **Browser e2e tests** (Playwright): observable DOM behavior through visible state and
+  test ids.
+
+Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any change.
+
+## 10. Domain vocabulary
+
+Uses the glossary terms in `GLOSSARY.md`: Pet, Pet Definition, Starter Egg, Hatchling,
+Baby Stage, Bottle Prompt, Grown Pet, Room, Minigame, Coin, Cosmetic, Closet, Wardrobe,
+Room Item, Room Prompt, Snack, Desire, Super-happy, Accessory Category, Coat, Palette,
+Pattern.
