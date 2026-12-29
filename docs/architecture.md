@@ -52,7 +52,9 @@ src/
     closet.ts      Closet close-up view
     catalog.ts     Shop and closet catalog rendering
     hud.ts         HUD (coin and cookie counters, name chips, settings button)
-    settings.ts    Settings dialog (language, reset)
+    settings.ts    Settings dialog (language, pet exchange entry, reset)
+    exchange.ts    Pet Exchange dialog screens (menu, send, receive, redeem)
+    qr-code.ts     QR code SVG rendering (uqr adapter)
     debug.ts       Debug menu UI
     dialog-layout.ts Shared dialog header/layout
     cannon.ts      Cannon minigame UI
@@ -170,7 +172,12 @@ fields, and zeroed progress, rejecting an unknown or already-owned **Pet Definit
 The receiver then displays the same code as the **Thank-you Code**; redeeming it on the
 sending device removes the sent **Pet** and adds `exchange.thankYouCoins` **Coins**
 atomically while another **Pet** remains. The codec and exchange rules live in the pure
-engine; QR rendering and camera scanning belong to the UI layer.
+engine. The Settings dialog opens the exchange dialog (shared dialog layout): a menu with
+Send a Pet and Receive a Pet, a send picker showing the chosen **Pet**'s code as a QR
+code and text with a **Thank-you Code** input, and a receive screen with a typed code
+input that shows the arriving **Pet**'s **Thank-you Code**. QR codes are rendered as SVG
+by the bundled `uqr` encoder in `ui/qr-code.ts`; the engine stays dependency-free.
+Camera scanning belongs to a follow-up.
 
 ## 5. Room layout and depth
 

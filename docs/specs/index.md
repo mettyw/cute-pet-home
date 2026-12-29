@@ -17,6 +17,7 @@ location. It is the entry point for understanding the game's design.
 | `docs/specs/localization.md` | German/English i18n, language selection | Current |
 | `docs/specs/debug-menu.md` | Debug menu behind `?debug` | Current |
 | `docs/specs/pet-coats.md` | Coats, palettes, patterns, per-pet random look | Current |
+| `docs/specs/pet-exchange.md` | Pet Exchange, Exchange Code, Thank-you Code, QR display | Current |
 
 ## Feature specs (in `.scratch/`)
 
@@ -35,7 +36,7 @@ in `issues/`.
 | Dev container | `.scratch/devcontainer/spec.md` | Implemented | — |
 | Room edge indicators | `.scratch/room-edge-indicator/spec.md` | Implemented | — |
 | Zebra pet | `.worktrees/zebra-pet/.scratch/zebra-pet/spec.md` | Implemented (worktree branch) | 0002, 0003, 0006, 0007, 0010, 0011, 0013 |
-| Pet exchange | `.scratch/pet-exchange/spec.md` | Ready for agent | 0002, 0006, 0007, 0010, 0011, 0013, 0016 |
+| Pet exchange | `.scratch/pet-exchange/spec.md` | In progress | 0002, 0006, 0007, 0010, 0011, 0013, 0016 |
 
 ## Architecture
 
