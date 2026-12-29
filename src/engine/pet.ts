@@ -61,11 +61,16 @@ export function setPetPosition(pet: PetState, x: number, y: number): void {
   };
 }
 
-// Dragging is a direct player action: the pet goes exactly where it is dropped,
-// even outside the walkable floor (e.g. onto the sofa). The floor bounds apply
-// again as soon as the pet starts wandering (movePetToward clamps).
+// Dragging is a direct player action: the pet goes where it is dropped, even
+// outside the walkable floor (e.g. onto the sofa), but is clamped to room
+// bounds [0, 100] so dropping the pointer outside the viewport cannot store an
+// off-room position. The floor bounds apply again as soon as the pet starts
+// wandering (movePetToward clamps).
 export function dragPetTo(pet: PetState, x: number, y: number): void {
-  pet.position = { x, y };
+  pet.position = {
+    x: Math.min(Math.max(x, 0), 100),
+    y: Math.min(Math.max(y, 0), 100),
+  };
 }
 
 export function petWanderTarget(): { x: number; y: number } {
