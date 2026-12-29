@@ -85,7 +85,7 @@ layer so the Room's extent is visible:
 
 ## Spec delta rule
 
-This feature adds the **Room edge indicators** section to `docs/specs/room-layout.md`
-and `docs/layout-scheme.md`, adds a **Room edge indicators** bullet to the Room section
-of `.scratch/kitten-game-v1/spec.md`, and lists this feature in `docs/specs/index.md`,
-all shipped in the same commit as the implementation.
+This feature adds the **Room edge indicators** section to `docs/specs/room-layout.md`,
+`docs/layout-scheme.md`, and `docs/architecture.md`, adds a **Room edge indicators**
+bullet to the Room section of `.scratch/kitten-game-v1/spec.md`, and lists this feature
+in `docs/specs/index.md`, all shipped in the same commit as the implementation.

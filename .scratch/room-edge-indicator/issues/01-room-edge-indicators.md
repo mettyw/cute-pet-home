@@ -33,5 +33,9 @@ Added `.room-edge-indicator` elements (left/right) inside the `.room` pan layer 
 for border placement/accessibility on the starter Room and one for panning to both ends
 of a wider Room. Updated `docs/specs/room-layout.md`, `docs/layout-scheme.md`,
 `.scratch/kitten-game-v1/spec.md`, and `docs/specs/index.md`. Verified in the worktree:
-`npm run typecheck`, `npm test` (344 tests), `npm run build`, and `npm run test:e2e`
-(143 tests) all pass.
+`npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` all pass.
+
+Review follow-up: added the `docs/architecture.md` Room edge indicators note required
+when specs change, shared the stripe gradient direction via a `--stripe-direction` CSS
+custom property, and hoisted the shared edge-indicator geometry helpers into the e2e
+test file.
