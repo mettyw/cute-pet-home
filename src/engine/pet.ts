@@ -1,4 +1,4 @@
-import type { Config, EngineState, PetDefinition, PetState } from './types';
+import type { Coat, Config, EngineState, PetDefinition, PetState } from './types';
 
 // Walkable floor bounds derived from public/assets/room.svg (viewBox 0 0 1200 600).
 // The floor rect runs y=374–600 px → 62.33–100% room Y, full width x=0–1200 px → 0–100%.
@@ -27,6 +27,37 @@ export function resolvePet(config: Config, petId: string): PetDefinition {
 /** The Pet Definition a Pet belongs to. */
 export function petDefinition(config: Config, pet: PetState): PetDefinition {
   return resolvePet(config, pet.id);
+}
+
+const DEFAULT_PATTERN = 'plain';
+
+/** Draws a Coat uniformly and independently from the Pet Definition's allowed lists. */
+export function drawCoat(definition: PetDefinition): Coat {
+  return {
+    palette: definition.palettes[Math.floor(Math.random() * definition.palettes.length)],
+    pattern: definition.patterns[Math.floor(Math.random() * definition.patterns.length)],
+  };
+}
+
+/**
+ * Restores a saved Coat, replacing only a missing, malformed, or unknown half
+ * with the deterministic default (first palette; `plain`). Never draws randomly.
+ */
+export function resolveCoat(definition: PetDefinition, saved: unknown): Coat {
+  const coat = (typeof saved === 'object' && saved !== null ? saved : {}) as {
+    palette?: unknown;
+    pattern?: unknown;
+  };
+  return {
+    palette:
+      typeof coat.palette === 'string' && definition.palettes.includes(coat.palette)
+        ? coat.palette
+        : definition.palettes[0],
+    pattern:
+      typeof coat.pattern === 'string' && definition.patterns.includes(coat.pattern)
+        ? coat.pattern
+        : DEFAULT_PATTERN,
+  };
 }
 
 /** Every Grown Pet, in the order the Pets were acquired. */

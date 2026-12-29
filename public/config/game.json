@@ -33,6 +33,8 @@
         "id": "kitten",
         "displayName": { "de": "Kätzchen", "en": "Kitten" },
         "defaultNames": ["Mimi", "Luna", "Momo", "Pip", "Coco", "Nala"],
+        "palettes": ["cream", "ginger", "smoke", "tuxedo"],
+        "patterns": ["plain", "tabby", "socks", "calico"],
         "eggPrice": 5,
         "assets": {
           "sprite": "assets/kitten.svg",
@@ -44,6 +46,8 @@
         "id": "capybara",
         "displayName": { "de": "Capybara", "en": "Capybara" },
         "defaultNames": ["Mocha", "Nori", "Bruno", "Chilli", "Yuzu", "Poppy"],
+        "palettes": ["golden", "tawny", "cocoa", "ash"],
+        "patterns": ["plain", "mottled", "dark-legs"],
         "eggPrice": 5,
         "assets": {
           "sprite": "assets/capybara.svg",
@@ -55,6 +59,8 @@
         "id": "reindeer",
         "displayName": { "de": "Rentier", "en": "Reindeer" },
         "defaultNames": ["Maple", "Snowy", "Pine", "Clover", "Juniper", "Cocoa"],
+        "palettes": ["chestnut", "fawn", "pale", "walnut"],
+        "patterns": ["plain", "dappled", "saddle", "dark-legs"],
         "eggPrice": 5,
         "assets": {
           "sprite": "assets/reindeer.svg",

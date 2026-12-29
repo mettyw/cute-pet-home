@@ -80,6 +80,43 @@ describe('game config shape', () => {
     expect(config.pets.list.length).toBeGreaterThan(1);
   });
 
+  it('declares non-empty, duplicate-free palette and pattern ID lists with plain for every pet', () => {
+    for (const pet of config.pets.list) {
+      for (const key of ['palettes', 'patterns'] as const) {
+        const ids = pet[key];
+        expect(Array.isArray(ids), `${pet.id}.${key}`).toBe(true);
+        expect(ids.length, `${pet.id}.${key}`).toBeGreaterThan(1);
+        for (const id of ids) {
+          expect(typeof id, `${pet.id}.${key}`).toBe('string');
+          expect(id, `${pet.id}.${key}`).toMatch(/^[a-z][a-z0-9-]*$/);
+        }
+        expect(new Set(ids).size, `${pet.id}.${key}`).toBe(ids.length);
+      }
+      expect(pet.patterns).toContain('plain');
+    }
+  });
+
+  it('ships the species-appropriate palette and pattern IDs', () => {
+    const expected: Record<string, { palettes: string[]; patterns: string[] }> = {
+      kitten: {
+        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
+        patterns: ['plain', 'tabby', 'socks', 'calico'],
+      },
+      capybara: {
+        palettes: ['golden', 'tawny', 'cocoa', 'ash'],
+        patterns: ['plain', 'mottled', 'dark-legs'],
+      },
+      reindeer: {
+        palettes: ['chestnut', 'fawn', 'pale', 'walnut'],
+        patterns: ['plain', 'dappled', 'saddle', 'dark-legs'],
+      },
+    };
+    for (const [petId, lists] of Object.entries(expected)) {
+      const pet = config.pets.list.find((entry) => entry.id === petId);
+      expect(pet, petId).toMatchObject(lists);
+    }
+  });
+
   it('has valid catalog entries and room prompts', () => {
     expect(Array.isArray(config.catalog)).toBe(true);
     for (const item of config.catalog) {

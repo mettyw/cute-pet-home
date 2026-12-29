@@ -1,8 +1,8 @@
-import { fallbackPet } from './pet';
+import { drawCoat, fallbackPet, resolvePet } from './pet';
 import type { Config, SaveState } from './types';
 
 export const STORAGE_KEY = 'kitten-game-save';
-export const CURRENT_SAVE_VERSION = 4;
+export const CURRENT_SAVE_VERSION = 5;
 
 type UnknownSave = Record<string, unknown>;
 
@@ -32,8 +32,26 @@ function migrateSave(raw: UnknownSave, config: Config): SaveState | null {
     save = { ...onePetToPets(save, config), version: 4 };
   }
 
+  if (save.version === 4) {
+    save = { ...coatPets(save, config), version: 5 };
+  }
+
   if (save.version !== CURRENT_SAVE_VERSION) return null;
   return save as unknown as SaveState;
+}
+
+// v5 gives every saved Pet its own Coat, drawn once from the definition its
+// pet id resolves to.
+function coatPets(save: UnknownSave, config: Config): UnknownSave {
+  const pets = Array.isArray(save.pets) ? save.pets : [];
+  return {
+    ...save,
+    pets: pets.map((entry) => {
+      const pet = (typeof entry === 'object' && entry !== null ? entry : {}) as UnknownSave;
+      const petId = typeof pet.id === 'string' ? pet.id : '';
+      return { ...pet, coat: drawCoat(resolvePet(config, petId)) };
+    }),
+  };
 }
 
 // v4 keeps every Pet's own state. The single pet of a v3 save becomes the

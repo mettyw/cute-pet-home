@@ -1,4 +1,4 @@
-import { fallbackPet, pickStartingPet, resolvePet } from './pet';
+import { drawCoat, fallbackPet, pickStartingPet, resolveCoat, resolvePet } from './pet';
 import type {
   Config,
   EngineState,
@@ -44,14 +44,16 @@ function freshPetSession(config: Config): Pick<PetState, PetSessionFields> {
   };
 }
 
-/** A Pet in its egg, with freshly drawn tap and baby ranges. */
+/** A Pet in its egg, with a freshly drawn coat and tap and baby ranges. */
 export function createEgg(config: Config, petId: string): PetState {
   const [minTaps, maxTaps] = config.egg.tapCountRange;
   const [minFeeds, maxFeeds] = config.baby.feedCountRange;
+  const definition = resolvePet(config, petId);
 
   return {
-    id: resolvePet(config, petId).id,
+    id: definition.id,
     name: '',
+    coat: drawCoat(definition),
     stage: 'egg',
     position: { ...START_POSITION },
     eggTapsDone: 0,
@@ -66,9 +68,11 @@ export function createEgg(config: Config, petId: string): PetState {
 }
 
 function restorePet(config: Config, saved: SavedPet): PetState {
+  const definition = resolvePet(config, saved.id);
   const pet: PetState = {
-    id: resolvePet(config, saved.id).id,
+    id: definition.id,
     name: saved.name,
+    coat: resolveCoat(definition, saved.coat),
     stage: saved.stage,
     position: { ...saved.position },
     eggTapsDone: saved.eggTapsDone,
@@ -100,6 +104,7 @@ function petToSave(pet: PetState): SavedPet {
   return {
     id: pet.id,
     name: pet.name,
+    coat: { ...pet.coat },
     stage: pet.stage,
     position: { ...pet.position },
     eggTapsDone: pet.eggTapsDone,
@@ -160,7 +165,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
 
 export function toSave(state: EngineState): SaveState {
   return {
-    version: 4,
+    version: 5,
     pets: state.pets.map(petToSave),
     coins: state.coins,
     cookies: state.cookies,
