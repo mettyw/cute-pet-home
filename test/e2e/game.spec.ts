@@ -3081,7 +3081,7 @@ test('a fresh save draws its starting pet from all configured pets and shows its
   await startFresh(page, { starterRandom: 0.4 });
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
   const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
-  expect(save.version).toBe(4);
+  expect(save.version).toBe(5);
   expect(save.pets).toHaveLength(1);
   expect((save.pets as { id: string }[])[0].id).toBe('capybara');
   await expect(page.getByTestId('egg').locator('#cy-shell')).toHaveCount(1);

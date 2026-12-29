@@ -29,8 +29,20 @@ A **Pet**'s permanent fully grown form, which wanders around the **Room** and ha
 _Avoid_: Adult stage (when referring to an ongoing lifecycle)
 
 **Pet Definition**:
-The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, and `assets` references for its **Grown Pet** sprite, **Hatchling**, and egg. A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop once that **Pet** is not owned; a fresh save's randomly chosen starting **Pet** hatches from the free **Starter Egg** and is not sold. Adding a **Pet** is one **Pet Definition** plus its SVG assets.
+The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, allowed **Palette** and **Pattern** ID lists, and `assets` references for its **Grown Pet** sprite, **Hatchling**, and egg. A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop once that **Pet** is not owned; a fresh save's randomly chosen starting **Pet** hatches from the free **Starter Egg** and is not sold. Adding a **Pet** is one **Pet Definition** plus its SVG assets.
 _Avoid_: Pet type, species config
+
+**Coat**:
+An individual **Pet**'s look: a **Palette** plus a **Pattern**, drawn independently and uniformly from its **Pet Definition**'s allowed lists when the **Pet** is created, and stored with the **Pet** in the save for the life of the save. A **Coat** is immutable once drawn and purely cosmetic.
+_Avoid_: Skin, variant, skin color, color scheme
+
+**Palette**:
+The named, species-appropriate color theme of a **Coat**, declared as an ID in its **Pet Definition** and colored in the art layer. The first listed palette of a **Pet Definition** is its deterministic fallback default.
+_Avoid_: Skin color, color set
+
+**Pattern**:
+The named set of markings on a **Pet**'s base art, including `plain` for no markings, paired independently with a **Palette** to form a **Coat**. `plain` is the deterministic fallback default.
+_Avoid_: Marking, variant
 
 **Room**:
 The pet's home space that the player decorates with **Cosmetics**.
