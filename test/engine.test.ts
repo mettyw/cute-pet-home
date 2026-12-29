@@ -187,6 +187,33 @@ describe('fresh save', () => {
     expect(restored.placedFurniture).toEqual(['rug', 'wardrobe']);
   });
 
+  it('places owned interactable room items that a save did not list as placed', () => {
+    const state = createEngine(config, null);
+    const save = toSave(state);
+    save.ownedItems = ['sofa', 'trampoline'];
+    save.placedFurniture = ['rug'];
+    const restored = createEngine(config, save);
+    expect(restored.ownedItems).toEqual(['sofa', 'trampoline']);
+    expect(restored.placedFurniture).toEqual(['rug', 'sofa', 'trampoline']);
+  });
+
+  it('keeps owned non-interactable room items unplaced when a save had them removed', () => {
+    const withDecoration: Config = {
+      ...config,
+      catalog: [
+        ...config.catalog,
+        { id: 'lamp', kind: 'room', price: 1, position: { x: -30, y: 50 }, interaction: null },
+      ],
+    };
+    const state = createEngine(withDecoration, null);
+    const save = toSave(state);
+    save.ownedItems = ['sofa', 'lamp'];
+    save.placedFurniture = ['rug'];
+    const restored = createEngine(withDecoration, save);
+    expect(restored.ownedItems).toEqual(['sofa', 'lamp']);
+    expect(restored.placedFurniture).toEqual(['rug', 'sofa']);
+  });
+
   it('draws the tap target within the configured range', () => {
     for (let i = 0; i < 50; i++) {
       const state = createEngine(config, null);

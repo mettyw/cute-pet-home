@@ -810,29 +810,101 @@ test('the debug purchase reset clears owned items, placed furniture and outfits'
   await expect(page.locator('.coins')).toHaveText('🪙 6');
 });
 
-test('buying and removing a room item persists across reload', async ({ page }) => {
+test('buying an interactable room item places it permanently and persists across reload', async ({ page }) => {
   await startWithSave(page, (save) => {
-    save.coins = 5;
+    save.coins = 10;
   });
 
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-action-sofa').click();
+  await expect(page.getByTestId('catalog-action-sofa')).toBeDisabled();
+  await expect(page.getByTestId('catalog-action-sofa')).toHaveText('Im Zimmer');
+  await page.getByTestId('catalog-action-trampoline').click();
+  await expect(page.getByTestId('catalog-action-trampoline')).toBeDisabled();
+  await expect(page.getByTestId('catalog-action-trampoline')).toHaveText('Im Zimmer');
   await page.getByTestId('leave-catalog').click();
   await expect(page.getByTestId('placed-sofa')).toBeVisible();
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 5');
 
   // Clicking a placed item in the room does not remove it.
   await page.getByTestId('placed-sofa').click();
   await expect(page.getByTestId('placed-sofa')).toBeVisible();
 
-  // Removing happens from the shop instead.
+  // The owned card has no remove or place action; clicking it does nothing.
   await page.getByTestId('open-catalog').click();
-  await page.getByTestId('catalog-action-sofa').click();
+  await expect(page.getByTestId('catalog-action-sofa')).toBeDisabled();
+  await expect(page.getByTestId('catalog-action-sofa')).toHaveText('Im Zimmer');
+  await page.getByTestId('catalog-action-sofa').click({ force: true });
   await page.getByTestId('leave-catalog').click();
-  await expect(page.getByTestId('placed-sofa')).toBeHidden();
+  await expect(page.getByTestId('placed-sofa')).toBeVisible();
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
 
+  // Permanence and the in-room shop state survive reload, localized in English too.
   await page.reload();
+  await expect(page.getByTestId('placed-sofa')).toBeVisible();
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+  await page.getByTestId('language-en').click();
   await page.getByTestId('open-catalog').click();
-  await expect(page.getByTestId('catalog-action-sofa')).toHaveText('Platzieren');
+  await expect(page.getByTestId('catalog-action-sofa')).toBeDisabled();
+  await expect(page.getByTestId('catalog-action-sofa')).toHaveText('In the room');
+  await expect(page.getByTestId('catalog-action-trampoline')).toBeDisabled();
+  await expect(page.getByTestId('catalog-action-trampoline')).toHaveText('In the room');
+});
+
+test('non-interactable room items keep their place and remove actions', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.catalog.push({
+    id: 'window',
+    kind: 'room',
+    price: 1,
+    position: { x: 60, y: 12 },
+    width: 0.65,
+    interaction: null,
+  });
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  await startWithSave(page, (save) => {
+    save.coins = 2;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  const action = page.getByTestId('catalog-action-window');
+  await action.click();
+  await expect(action).toHaveText('Entfernen');
+  await action.click();
+  await expect(action).toHaveText('Platzieren');
+  await action.click();
+  await expect(action).toHaveText('Entfernen');
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('placed-window')).toBeVisible();
+});
+
+test('an older save owning interactable room items without them placed loads with them in the Room', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.placedFurniture = ['rug', 'wardrobe'];
+  });
+
+  await expect(page.getByTestId('placed-sofa')).toBeVisible();
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+  await expect(page.getByTestId('placed-swing')).toBeVisible();
+
+  await page.getByTestId('open-catalog').click();
+  for (const id of ['sofa', 'trampoline', 'swing']) {
+    const action = page.getByTestId(`catalog-action-${id}`);
+    await expect(action).toBeDisabled();
+    await expect(action).toHaveText('Im Zimmer');
+  }
+  await page.getByTestId('leave-catalog').click();
+
+  // The repaired placement is saved and restored on the next reload.
+  await page.reload();
+  await expect(page.getByTestId('placed-sofa')).toBeVisible();
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+  await expect(page.getByTestId('placed-swing')).toBeVisible();
 });
 
 test('shop lists room items only; outfits are absent', async ({ page }) => {
@@ -926,6 +998,40 @@ test('outfits are bought and worn per pet through the wardrobe', async ({ page }
   await page.reload();
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet-overlay-sunglasses-cool')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet-overlay-sunglasses-cool')).toBeVisible();
+});
+
+test('taking off a wearable in the Closet unequips it while keeping it owned and re-wearable', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 5;
+  });
+
+  await openCloset(page);
+  const action = page.getByTestId('closet-action-sunglasses-cool');
+  await action.click(); // buy
+  await expect(action).toHaveText('Anziehen');
+  await action.click(); // wear
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toBeVisible();
+  await expect(action).toHaveText('Ablegen');
+  await expect(page.locator('.coins')).toHaveText('🪙 3');
+
+  // Taking off removes it from the Pet only and leaves it owned.
+  await action.click();
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toHaveCount(0);
+  await expect(action).toHaveText('Anziehen');
+  await expect(page.locator('.coins')).toHaveText('🪙 3');
+
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('.pet-overlay-sunglasses-cool')).toHaveCount(0);
+
+  // Reload keeps the outfit owned and re-wearable for free.
+  await page.reload();
+  await openCloset(page);
+  const reloadedAction = page.getByTestId('closet-action-sunglasses-cool');
+  await expect(reloadedAction).toHaveText('Anziehen');
+  await reloadedAction.click();
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 3');
 });
 
 test('closet offers the cool and cute sunglasses at their prices', async ({ page }) => {

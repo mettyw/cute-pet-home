@@ -103,6 +103,10 @@ export function renderCatalog(
       action.textContent = translate(language, 'buy');
       action.disabled = state.coins < item.price;
       action.addEventListener('click', () => onBuy(item.id));
+    } else if (item.kind === 'room' && item.interaction !== null) {
+      // Interactable Room Items are permanent once bought: no remove or place action.
+      action.textContent = translate(language, 'inRoom');
+      action.disabled = true;
     } else if (placed) {
       action.textContent = translate(language, 'remove');
       action.addEventListener('click', () => onRemove(item.id));

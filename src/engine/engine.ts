@@ -97,12 +97,20 @@ function petToSave(pet: PetState): SavedPet {
   };
 }
 
-/** Fixtures (the Wardrobe) are always in the Room, even in saves made before they existed. */
-function withFixtures(config: Config, placed: string[]): string[] {
-  const fixtures = config.catalog
-    .filter((item) => item.kind === 'fixture')
+/**
+ * Fixtures (the Wardrobe) are always in the Room, even in saves made before
+ * they existed, and owned interactable Room Items are permanent, so older saves
+ * that owned one without listing it as placed get it placed again.
+ */
+function withRequiredRoomItems(config: Config, placed: string[], owned: string[]): string[] {
+  const required = config.catalog
+    .filter(
+      (item) =>
+        item.kind === 'fixture' ||
+        (item.kind === 'room' && item.interaction !== null && owned.includes(item.id)),
+    )
     .map((item) => item.id);
-  return [...placed, ...fixtures.filter((id) => !placed.includes(id))];
+  return [...placed, ...required.filter((id) => !placed.includes(id))];
 }
 
 export function createEngine(config: Config, save: SaveState | null): EngineState {
@@ -122,7 +130,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       coins: save.coins,
       cookies: save.cookies,
       ownedItems: [...save.ownedItems],
-      placedFurniture: withFixtures(config, [...save.placedFurniture]),
+      placedFurniture: withRequiredRoomItems(config, [...save.placedFurniture], save.ownedItems),
       completedPrompts: [...save.completedPrompts],
       interactedItems: [...save.interactedItems],
       paused: false,
@@ -135,7 +143,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     coins: config.startingCoins,
     cookies: config.cookies.startingCookies,
     ownedItems: [],
-    placedFurniture: withFixtures(config, [...config.starterFurniture]),
+    placedFurniture: withRequiredRoomItems(config, [...config.starterFurniture], []),
     completedPrompts: [],
     interactedItems: [],
     paused: false,

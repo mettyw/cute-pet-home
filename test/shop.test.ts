@@ -147,23 +147,45 @@ describe('buying room items', () => {
   });
 });
 
+const decorConfig: Config = {
+  ...config,
+  catalog: [
+    ...config.catalog,
+    { id: 'lamp', kind: 'room', price: 1, position: { x: -30, y: 60 }, interaction: null },
+  ],
+};
+
 describe('removing and re-placing', () => {
-  it('removes a placed item back to owned inventory for free', () => {
+  it('refuses to remove an interactable room item once bought', () => {
     const state = stateWithCoins(10);
-    buyRoomItem(state, config, 'sofa');
+    for (const id of ['sofa', 'trampoline', 'swing']) {
+      expect(buyRoomItem(state, config, id)).toBe(true);
+    }
     const coinsBefore = state.coins;
-    expect(removeRoomItem(state, config, 'sofa')).toBe(true);
-    expect(state.placedFurniture).not.toContain('sofa');
-    expect(state.ownedItems).toContain('sofa');
+    for (const id of ['sofa', 'trampoline', 'swing']) {
+      expect(removeRoomItem(state, config, id)).toBe(false);
+      expect(state.placedFurniture).toContain(id);
+      expect(state.ownedItems).toContain(id);
+    }
     expect(state.coins).toBe(coinsBefore);
   });
 
-  it('re-places an owned item for free', () => {
+  it('removes a placed non-interactable room item back to owned inventory for free', () => {
     const state = stateWithCoins(10);
-    buyRoomItem(state, config, 'sofa');
-    removeRoomItem(state, config, 'sofa');
-    expect(placeRoomItem(state, 'sofa')).toBe(true);
-    expect(state.placedFurniture).toContain('sofa');
+    expect(buyRoomItem(state, decorConfig, 'lamp')).toBe(true);
+    const coinsBefore = state.coins;
+    expect(removeRoomItem(state, decorConfig, 'lamp')).toBe(true);
+    expect(state.placedFurniture).not.toContain('lamp');
+    expect(state.ownedItems).toContain('lamp');
+    expect(state.coins).toBe(coinsBefore);
+  });
+
+  it('re-places an owned non-interactable room item for free', () => {
+    const state = stateWithCoins(10);
+    buyRoomItem(state, decorConfig, 'lamp');
+    removeRoomItem(state, decorConfig, 'lamp');
+    expect(placeRoomItem(state, 'lamp')).toBe(true);
+    expect(state.placedFurniture).toContain('lamp');
   });
 
   it('cannot place an unowned item', () => {
@@ -173,8 +195,8 @@ describe('removing and re-placing', () => {
 
   it('cannot remove starter furniture', () => {
     const state = stateWithCoins(10);
-    expect(removeRoomItem(state, config, 'rug')).toBe(true);
-    expect(state.placedFurniture).not.toContain('rug');
+    expect(removeRoomItem(state, config, 'rug')).toBe(false);
+    expect(state.placedFurniture).toContain('rug');
   });
 
   it('never removes a fixture such as the Wardrobe', () => {
@@ -213,10 +235,9 @@ describe('persistence', () => {
   it('owned and placed items survive a save round-trip', () => {
     const state = stateWithCoins(5);
     buyRoomItem(state, config, 'sofa');
-    removeRoomItem(state, config, 'sofa');
     const restored = createEngine(config, toSave(state));
     expect(restored.ownedItems).toEqual(['sofa']);
-    expect(restored.placedFurniture).not.toContain('sofa');
+    expect(restored.placedFurniture).toContain('sofa');
   });
 });
 
@@ -237,6 +258,12 @@ describe('outfits', () => {
     expect(pet(state).equippedOutfits).toEqual(['sunglasses']);
     expect(equipOutfit(pet(state), config, 'sunglasses')).toBe(true);
     expect(pet(state).equippedOutfits).toEqual([]);
+    expect(pet(state).ownedOutfits).toEqual(['sunglasses']);
+    expect(state.coins).toBe(coinsBefore);
+    // A taken-off outfit stays owned and can be worn again for free.
+    expect(equipOutfit(pet(state), config, 'sunglasses')).toBe(true);
+    expect(pet(state).equippedOutfits).toEqual(['sunglasses']);
+    expect(pet(state).ownedOutfits).toEqual(['sunglasses']);
     expect(state.coins).toBe(coinsBefore);
   });
 
