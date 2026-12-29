@@ -356,7 +356,7 @@ textarea {
   position: absolute;
   left: 50%;
   top: 58%;
-  width: 32.5cqw;
+  width: 32.5%;
   transform: translate(-50%, -50%);
   animation: cookie-munch 0.4s ease-in-out infinite;
   pointer-events: none;
@@ -1627,6 +1627,6 @@ textarea {
   }
 
   .pet-cookie {
-    width: 26cqw;
+    width: 26%;
   }
 }
