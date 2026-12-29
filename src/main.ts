@@ -90,6 +90,7 @@ async function main(): Promise<void> {
     if (!pet.name) pet.name = pickDefaultName(config, pet);
   }
 
+  let knownStages = new Map(state.pets.map((pet) => [pet.id, pet.stage]));
   const motions = new Map<string, PetMotion>();
 
   function motionFor(pet: PetState): PetMotion {
@@ -305,6 +306,24 @@ async function main(): Promise<void> {
       );
     } else {
       debugRoot.innerHTML = '';
+    }
+    announceHatchedPets();
+  }
+
+  // Every egg → Hatchling transition (egg tap, tick, or debug instant hatch)
+  // re-renders, so comparing against the last rendered stages catches them all.
+  function announceHatchedPets(): void {
+    const hatched = state.pets.filter(
+      (pet) => knownStages.get(pet.id) === 'egg' && pet.stage === 'hatchling',
+    );
+    // Refresh before prompting so the render after answering never re-prompts.
+    knownStages = new Map(state.pets.map((pet) => [pet.id, pet.stage]));
+    for (const pet of hatched) {
+      if (!pet.name) pet.name = pickDefaultName(config, pet);
+      const name = window.prompt(translate(language, 'renamePrompt'), pet.name);
+      if (name !== null) setPetName(pet, name);
+      save();
+      render();
     }
   }
 
