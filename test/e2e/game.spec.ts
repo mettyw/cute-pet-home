@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Dialog, type Page } from '@playwright/test';
 import { STORAGE_KEY } from '../../src/engine/storage';
 import type { PetDefinition, SavedPet } from '../../src/engine/types';
 
@@ -119,6 +119,33 @@ async function dragPetToRoomPosition(
   );
 }
 
+/** A Pet's saved name, read back from localStorage. */
+async function savedPetName(page: Page, petId = 'kitten'): Promise<string> {
+  return page.evaluate(
+    ({ key, id }) => {
+      const raw = localStorage.getItem(key);
+      const save = raw ? JSON.parse(raw) : null;
+      const pet = save?.pets?.find((entry: { id: string }) => entry.id === id);
+      return pet?.name ?? '';
+    },
+    { key: SAVE_KEY, id: petId },
+  );
+}
+
+/** Captures the next native prompt dialog's message/default and answers it. */
+function captureNextPrompt(
+  page: Page,
+  respond: (dialog: Dialog) => void,
+): { message: string; defaultValue: string } {
+  const captured = { message: '', defaultValue: '' };
+  page.once('dialog', (dialog) => {
+    captured.message = dialog.message();
+    captured.defaultValue = dialog.defaultValue();
+    respond(dialog);
+  });
+  return captured;
+}
+
 // Drag the room background with the mouse (upper wall area, clear of UI) to
 // pan the room horizontally. Returns the room layer's transform before/after.
 async function panRoomWithMouse(page: Page, dx = 100): Promise<{ before: string; after: string }> {
@@ -223,7 +250,11 @@ test('a fresh save plays through from egg to grown kitten', async ({ page }) => 
   await egg.click();
   await expect(egg).toHaveAttribute('data-cracks', '3');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.dismiss();
+  });
   await egg.click();
+  expect(prompt.defaultValue).not.toBe('');
   await expect(page.getByTestId('egg-hint')).toBeHidden();
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
 
@@ -253,7 +284,11 @@ test('a kitten that grows up mid-session gets a default name immediately', async
   await egg.click();
   await expect(egg).toHaveAttribute('data-cracks', '3');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.dismiss();
+  });
   await egg.click();
+  expect(prompt.defaultValue).not.toBe('');
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
 
   for (let feed = 0; feed < 2; feed++) {
@@ -267,12 +302,12 @@ test('a kitten that grows up mid-session gets a default name immediately', async
   // The kitten must show a default name the moment it grows up, without a reload.
   const name = page.getByTestId('pet-name');
   await expect(name).toBeVisible({ timeout: 8000 });
-  await expect(name).not.toHaveText('');
+  await expect(name).toHaveText(prompt.defaultValue);
 
   // The name round-trips through a reload.
   await page.reload();
   await expect(name).toBeVisible();
-  await expect(name).not.toHaveText('');
+  await expect(name).toHaveText(prompt.defaultValue);
 });
 
 test('the egg never hatches on a timer, only after its taps', async ({ page }) => {
@@ -310,8 +345,169 @@ test('the egg never hatches on a timer, only after its taps', async ({ page }) =
   await egg.click();
   await expect(egg).toHaveAttribute('data-cracks', '3');
   await page.waitForTimeout(1100);
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.dismiss();
+  });
   await egg.click();
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 5000 });
+  expect(prompt.defaultValue).not.toBe('');
+});
+
+test('hatching the egg opens the naming dialog with a default name and saves a chosen name', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { tapCountRange: [2, 2] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  const kittenNames: string[] = config.pets.list[0].defaultNames;
+
+  await startFresh(page);
+  const egg = page.getByTestId('egg');
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await page.waitForTimeout(1100); // taps less than a second apart are ignored
+
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.accept('  Snowball  ');
+  });
+  await egg.click();
+
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+  expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
+  expect(kittenNames).toContain(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page)).toBe('Snowball');
+
+  // The chosen name survives reload, and the naming dialog does not re-open.
+  const reopened: string[] = [];
+  page.on('dialog', (dialog) => {
+    reopened.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await page.reload();
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(reopened).toEqual([]);
+  expect(await savedPetName(page)).toBe('Snowball');
+
+  // The saved name flows into the Grown Pet's name label.
+  await page.keyboard.press('d');
+  await page.getByTestId('debug-grow-up').click();
+  await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
+});
+
+test('accepting the suggested default name in the naming dialog keeps it', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { tapCountRange: [2, 2] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  const kittenNames: string[] = config.pets.list[0].defaultNames;
+
+  await startWithSave(page, (save) => {
+    startingPet(save).eggTapsDone = 1;
+  });
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.accept(dialog.defaultValue());
+  });
+  await page.getByTestId('egg').click();
+
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+  expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
+  expect(kittenNames).toContain(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue);
+});
+
+test('cancelling the naming dialog keeps the suggested default name', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { tapCountRange: [2, 2] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  const kittenNames: string[] = config.pets.list[0].defaultNames;
+
+  await startFresh(page);
+  await page.getByTestId('language-en').click();
+  const egg = page.getByTestId('egg');
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await page.waitForTimeout(1100);
+
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.dismiss();
+  });
+  await egg.click();
+
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+  expect(prompt.message).toBe('What is your pet called?');
+  expect(kittenNames).toContain(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue);
+});
+
+test('an egg that hatches on a tick opens the naming dialog once', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { tapCountRange: [2, 2] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  const kittenNames: string[] = config.pets.list[0].defaultNames;
+
+  const prompts: { message: string; defaultValue: string }[] = [];
+  page.on('dialog', (dialog) => {
+    prompts.push({ message: dialog.message(), defaultValue: dialog.defaultValue() });
+    if (prompts.length === 1) void dialog.accept('Tickly');
+    else void dialog.dismiss();
+  });
+  await startWithSave(page, (save) => {
+    const pet = startingPet(save);
+    pet.stage = 'egg';
+    pet.eggTapsDone = pet.eggTapTarget;
+  });
+
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => savedPetName(page)).toBe('Tickly');
+  await page.waitForTimeout(300);
+  expect(prompts).toHaveLength(1);
+  expect(prompts[0].message).toBe('Wie soll dein Haustier heißen?');
+  expect(kittenNames).toContain(prompts[0].defaultValue);
+});
+
+test('an older hatchling save without a name gets a default name at grow-up without a prompt', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  const kittenNames: string[] = config.pets.list[0].defaultNames;
+  const dialogs: string[] = [];
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.dismiss();
+  });
+
+  await startWithSave(page, (save) => {
+    const pet = startingPet(save);
+    pet.stage = 'hatchling';
+    pet.name = '';
+    pet.babyElapsedSeconds = 0;
+    pet.babyDurationSeconds = 4;
+    pet.babyFeedTarget = 2;
+    pet.babyFeedsDone = 0;
+    pet.babyPromptDue = false;
+  });
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(dialogs).toEqual([]);
+
+  for (let feed = 0; feed < 2; feed++) {
+    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
+    await page.getByTestId('bottle').click();
+    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
+  }
+
+  const name = page.getByTestId('pet-name');
+  await expect(name).toBeVisible({ timeout: 8000 });
+  expect(kittenNames).toContain((await name.textContent()) ?? '');
+  expect(dialogs).toEqual([]);
 });
 
 test('completing the memory minigame awards one coin', async ({ page }) => {
@@ -496,12 +692,20 @@ test('the debug menu appears only with the debug parameter and its actions work'
 
   await page.getByTestId('debug-add-cookies').click();
 
+  const kittenNames: string[] = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  ).pets.list[0].defaultNames;
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.dismiss();
+  });
   await page.getByTestId('debug-instant-hatch').click();
   await expect(page.getByTestId('hatchling')).toBeVisible();
+  expect(kittenNames).toContain(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue);
 
   await page.getByTestId('debug-grow-up').click();
   await expect(page.getByTestId('pet')).toBeVisible();
-  await expect(page.getByTestId('pet-name')).not.toHaveText('');
+  await expect(page.getByTestId('pet-name')).toHaveText(prompt.defaultValue);
   // 3 starting cookies + 3 from the debug action = 6, capped display at 3.
   await expect(page.getByTestId('snack-box')).toHaveAttribute('data-cookies', '3');
 
@@ -1005,10 +1209,19 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   await egg.click();
   await expect(egg).toHaveAttribute('data-cracks', '3');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
+  const capybaraNames: string[] = config.pets.list.find(
+    (pet: { id: string }) => pet.id === 'capybara',
+  ).defaultNames;
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.accept('   '); // blank keeps the suggested default
+  });
   await egg.click();
 
   const hatchling = page.getByTestId('hatchling');
   await expect(hatchling).toHaveAttribute('src', 'assets/capybara-hatchling.svg');
+  expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
+  expect(capybaraNames).toContain(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page, 'capybara')).toBe(prompt.defaultValue);
   for (let feed = 0; feed < 2; feed++) {
     await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
     await page.getByTestId('bottle').click();
@@ -1022,16 +1235,22 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   // Each Pet renders its own sprite, not the other's.
   await expect(capybara.locator('.pet svg #cy-iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet svg #iris')).toHaveCount(1);
-  // Both pets have their own name chip in the HUD.
+  // Both pets have their own name chip in the HUD; the capybara keeps its default.
   await expect(page.getByTestId('pet-name')).toHaveCount(2);
+  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText(
+    prompt.defaultValue,
+  );
   expect(await page.getByTestId('pet-name').allTextContents()).toEqual([
     expect.any(String),
-    expect.any(String),
+    prompt.defaultValue,
   ]);
 
   await page.reload();
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText(
+    prompt.defaultValue,
+  );
 });
 
 test('a bought reindeer egg hatches, grows up, and gets its own outfit beside the kitten and capybara', async ({ page }) => {
@@ -2452,6 +2671,9 @@ test('the Starter Egg and Hatchling use the active pet assets from config', asyn
   await expect(page.getByTestId('egg')).toHaveAttribute('src', 'assets/custom-egg.svg');
 
   await page.goto('/?debug');
+  page.once('dialog', (dialog) => {
+    void dialog.dismiss();
+  });
   await page.getByTestId('debug-instant-hatch').click();
   await expect(page.getByTestId('hatchling')).toHaveAttribute('src', 'assets/custom-hatchling.svg');
 });
