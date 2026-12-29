@@ -1,0 +1,627 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { createEgg, createEngine, toSave } from '../src/engine/engine';
+import {
+  canSendPet,
+  decodeExchangeCode,
+  encodeExchangeCode,
+  receivePet,
+  redeemThankYouCode,
+  sendablePets,
+} from '../src/engine/exchange';
+import { pet } from './helpers';
+import type { Config, EngineState } from '../src/engine/types';
+
+const config: Config = {
+  startingCoins: 1,
+  starterFurniture: ['rug'],
+  egg: { tapCountRange: [3, 6] },
+  baby: { feedCountRange: [2, 4] },
+  memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
+  cookieJump: {
+    scrollSpeed: 12,
+    targetCookies: 5,
+    jumpWindowSeconds: 0.6,
+    jumpArcSeconds: 0.5,
+    cookieSpacingY: 22,
+    cookieXRange: [30, 70],
+  },
+  cannon: {
+    gravity: 80,
+    launchSpeed: 140,
+    minAngle: 20,
+    maxAngle: 80,
+    minPower: 20,
+    maxPower: 100,
+    cannonPosition: { x: 10, y: 85 },
+    targetXRange: [50, 85],
+    targetYRange: [25, 55],
+    targetRadius: 6,
+  },
+  cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  exchange: { thankYouCoins: 3 },
+  pets: {
+    list: [
+      {
+        id: 'kitten',
+        displayName: { de: 'Kätzchen', en: 'Kitten' },
+        defaultNames: ['Mimi', 'Luna', 'Momo'],
+        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
+        patterns: ['plain', 'tabby', 'socks', 'calico'],
+        assets: {
+          sprite: 'assets/kitten.svg',
+          hatchling: 'assets/hatchling.svg',
+          egg: 'assets/egg.svg',
+          palettes: 'assets/kitten-palettes.json',
+        },
+      },
+      {
+        id: 'puppy',
+        displayName: { de: 'Welpe', en: 'Puppy' },
+        defaultNames: ['Rex', 'Bello'],
+        palettes: ['tan', 'brown'],
+        patterns: ['plain', 'spots'],
+        eggPrice: 5,
+        assets: {
+          sprite: 'assets/puppy.svg',
+          hatchling: 'assets/puppy-hatchling.svg',
+          egg: 'assets/puppy-egg.svg',
+          palettes: 'assets/puppy-palettes.json',
+        },
+      },
+    ],
+  },
+  pet: {
+    wanderSpeed: 8,
+    pointerOverSpeedFactor: 0.4,
+    reactionSeconds: 1.5,
+    interactionSeconds: 2,
+    autonomousInteractionChance: 0.25,
+    expressionCooldownSeconds: 4,
+    happyChance: 0.35,
+    veryHappySeconds: 2.5,
+    superHappySeconds: 10,
+    snackCravingChance: 0.5,
+    snackCravingSeconds: 12,
+    snackCravingCooldownSeconds: 50,
+    itemDesireChance: 0.3,
+    itemDesireSeconds: 12,
+    itemDesireCooldownSeconds: 50,
+    eatingSeconds: 1.6,
+    heartsSeconds: 3,
+  },
+  catalog: [
+    { id: 'sofa', kind: 'room', price: 2, position: { x: 30, y: 66 }, interaction: 'nap' },
+    { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'sunglasses' },
+  ],
+  roomPrompts: [],
+};
+
+const shippedConfig = JSON.parse(
+  readFileSync(new URL('../public/config/game.json', import.meta.url), 'utf-8'),
+) as Config;
+
+const BASE36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const CHECKSUM_RADIX = 36n ** 3n;
+
+function withRandom<T>(value: number, run: () => T): T {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(value);
+  try {
+    return run();
+  } finally {
+    random.mockRestore();
+  }
+}
+
+/**
+ * Independent encoder for the published version 1 format, used to build codes
+ * with field values the normal encoder would never produce (bad version,
+ * reserved colour digits, out-of-range indices, malformed names).
+ */
+function craftCode(fields: {
+  version?: number;
+  petIndex?: number;
+  paletteIndex?: number;
+  patternIndex?: number;
+  reserved?: number;
+  name?: string;
+  nameDigits?: number[];
+}): string {
+  const {
+    version = 1,
+    petIndex = 0,
+    paletteIndex = 0,
+    patternIndex = 0,
+    reserved = 0,
+    name = 'mimi',
+    nameDigits,
+  } = fields;
+  const digits =
+    nameDigits ??
+    [...Array(16).keys()].map((index) =>
+      index < name.length ? name.charCodeAt(index) - 96 : 0,
+    );
+  let nameValue = 0n;
+  for (let index = 0; index < 16; index++) {
+    nameValue = nameValue * 27n + BigInt(digits[index] ?? 0);
+  }
+  const colours = BigInt(paletteIndex * 4096 + patternIndex * 512 + reserved);
+  const value =
+    ((BigInt(version) * 1296n + BigInt(petIndex)) * 32768n + colours) * 27n ** 16n + nameValue;
+  const data = value.toString(36).toUpperCase().padStart(22, '0');
+  let hash = 0n;
+  for (const ch of data) {
+    hash = (hash * 37n + BigInt(BASE36.indexOf(ch))) % CHECKSUM_RADIX;
+  }
+  const check = hash.toString(36).toUpperCase().padStart(3, '0');
+  return (data + check).replace(/(.{5})(?=.)/g, '$1-');
+}
+
+function twoPetState(): EngineState {
+  const state = withRandom(0, () => createEngine(config, null));
+  const kitten = pet(state);
+  kitten.stage = 'grown';
+  kitten.name = 'mimi';
+  return state;
+}
+
+function twoGrownPets(): EngineState {
+  const state = twoPetState();
+  state.pets.push(createEgg(config, 'puppy'));
+  const puppy = state.pets[1];
+  puppy.stage = 'grown';
+  puppy.name = 'rex';
+  return state;
+}
+
+describe('Exchange Code encoding and decoding', () => {
+  it('formats a canonical code as 25 base-36 characters in five hyphenated groups', () => {
+    const code = encodeExchangeCode(config, {
+      id: 'kitten',
+      coat: { palette: 'ginger', pattern: 'tabby' },
+      name: 'mimi',
+    });
+    expect(code).toMatch(/^[0-9A-Z]{5}(-[0-9A-Z]{5}){4}$/);
+    expect(code).toHaveLength(29);
+    expect(code.replace(/-/g, '')).toHaveLength(25);
+  });
+
+  it('round-trips every shipped Pet with every palette and pattern', () => {
+    for (const definition of shippedConfig.pets.list) {
+      for (const palette of definition.palettes) {
+        for (const pattern of definition.patterns) {
+          const code = encodeExchangeCode(shippedConfig, {
+            id: definition.id,
+            coat: { palette, pattern },
+            name: 'mimi',
+          });
+          expect(decodeExchangeCode(shippedConfig, code)).toEqual({
+            ok: true,
+            petId: definition.id,
+            coat: { palette, pattern },
+            name: 'mimi',
+          });
+        }
+      }
+    }
+  });
+
+  it('round-trips names at the 1- and 16-letter boundaries', () => {
+    for (const name of ['a', 'z', 'abcdefghijklmnop', 'zelda']) {
+      const code = encodeExchangeCode(config, {
+        id: 'puppy',
+        coat: { palette: 'tan', pattern: 'plain' },
+        name,
+      });
+      expect(decodeExchangeCode(config, code)).toMatchObject({ ok: true, name });
+    }
+  });
+
+  it('round-trips the last allowed Pet Definition index and the eighth palette and pattern slots', () => {
+    const manyPets: Config = {
+      ...config,
+      pets: {
+        list: Array.from({ length: 100 }, (_, index) => ({
+          id: `pet-${index}`,
+          displayName: { de: `Tier ${index}`, en: `Pet ${index}` },
+          defaultNames: ['Mimi'],
+          palettes: ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'],
+          patterns: ['plain', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7'],
+          assets: {
+            sprite: 'assets/kitten.svg',
+            hatchling: 'assets/hatchling.svg',
+            egg: 'assets/egg.svg',
+            palettes: 'assets/kitten-palettes.json',
+          },
+        })),
+      },
+    };
+    const code = encodeExchangeCode(manyPets, {
+      id: 'pet-99',
+      coat: { palette: 'p7', pattern: 'q7' },
+      name: 'abcdefghijklmnop',
+    });
+    expect(decodeExchangeCode(manyPets, code)).toEqual({
+      ok: true,
+      petId: 'pet-99',
+      coat: { palette: 'p7', pattern: 'q7' },
+      name: 'abcdefghijklmnop',
+    });
+  });
+
+  it('accepts typed input regardless of case, surrounding or inner whitespace, and hyphen separators', () => {
+    const code = encodeExchangeCode(config, {
+      id: 'kitten',
+      coat: { palette: 'smoke', pattern: 'socks' },
+      name: 'luna',
+    });
+    const typed = `  ${code.toLowerCase().replace(/-/g, ' ')}  `;
+    expect(decodeExchangeCode(config, typed)).toMatchObject({ ok: true, name: 'luna' });
+    expect(decodeExchangeCode(config, code.replace(/-/g, ''))).toMatchObject({ ok: true });
+    expect(decodeExchangeCode(config, code.toLowerCase())).toMatchObject({ ok: true });
+  });
+
+  it('refuses to encode a Pet with no definition, an unknown coat half, or a name outside the Pet Name rule', () => {
+    const valid = { id: 'kitten', coat: { palette: 'cream', pattern: 'plain' }, name: 'mimi' };
+    expect(() => encodeExchangeCode(config, { ...valid, id: 'dragon' })).toThrow();
+    expect(() => encodeExchangeCode(config, { ...valid, coat: { palette: 'blue', pattern: 'plain' } })).toThrow();
+    expect(() => encodeExchangeCode(config, { ...valid, coat: { palette: 'cream', pattern: 'zigzag' } })).toThrow();
+    expect(() => encodeExchangeCode(config, { ...valid, name: '' })).toThrow();
+    expect(() => encodeExchangeCode(config, { ...valid, name: 'Mimi' })).toThrow();
+    expect(() => encodeExchangeCode(config, { ...valid, name: 'a'.repeat(17) })).toThrow();
+    expect(() => encodeExchangeCode(config, { ...valid, name: 'mimi 2' })).toThrow();
+  });
+
+  it('rejects codes with the wrong length or characters', () => {
+    const code = encodeExchangeCode(config, {
+      id: 'kitten',
+      coat: { palette: 'cream', pattern: 'plain' },
+      name: 'mimi',
+    });
+    expect(decodeExchangeCode(config, '')).toEqual({ ok: false, reason: 'invalid-code' });
+    expect(decodeExchangeCode(config, code.slice(0, -1))).toEqual({ ok: false, reason: 'invalid-code' });
+    expect(decodeExchangeCode(config, `${code}A`)).toEqual({ ok: false, reason: 'invalid-code' });
+    expect(decodeExchangeCode(config, `${code.slice(0, -1)}!`)).toEqual({ ok: false, reason: 'invalid-code' });
+    expect(decodeExchangeCode(config, `${code.slice(0, -1)}ä`)).toEqual({ ok: false, reason: 'invalid-code' });
+  });
+
+  it('rejects a code with a bad checksum', () => {
+    const code = encodeExchangeCode(config, {
+      id: 'kitten',
+      coat: { palette: 'cream', pattern: 'plain' },
+      name: 'mimi',
+    });
+    const flipped = code[0] === '0' ? '1' : '0';
+    expect(decodeExchangeCode(config, flipped + code.slice(1))).toEqual({
+      ok: false,
+      reason: 'invalid-code',
+    });
+    const last = code.slice(-1) === '0' ? '1' : '0';
+    expect(decodeExchangeCode(config, code.slice(0, -1) + last)).toEqual({
+      ok: false,
+      reason: 'invalid-code',
+    });
+  });
+
+  it('rejects an unsupported version', () => {
+    expect(decodeExchangeCode(config, craftCode({ version: 2 }))).toEqual({
+      ok: false,
+      reason: 'unsupported-version',
+    });
+    expect(decodeExchangeCode(config, craftCode({ version: 0 }))).toEqual({
+      ok: false,
+      reason: 'unsupported-version',
+    });
+  });
+
+  it('rejects non-zero reserved colour digits', () => {
+    for (const reserved of [1, 7, 64, 511]) {
+      expect(decodeExchangeCode(config, craftCode({ reserved })), `reserved ${reserved}`).toEqual({
+        ok: false,
+        reason: 'invalid-code',
+      });
+    }
+  });
+
+  it('rejects a Pet Definition index outside the configured pets', () => {
+    expect(decodeExchangeCode(config, craftCode({ petIndex: 2 }))).toEqual({
+      ok: false,
+      reason: 'unknown-pet',
+    });
+    expect(decodeExchangeCode(config, craftCode({ petIndex: 99 }))).toEqual({
+      ok: false,
+      reason: 'unknown-pet',
+    });
+  });
+
+  it('rejects palette and pattern indices outside the definition lists', () => {
+    expect(decodeExchangeCode(config, craftCode({ petIndex: 1, paletteIndex: 2 }))).toEqual({
+      ok: false,
+      reason: 'invalid-coat',
+    });
+    expect(decodeExchangeCode(config, craftCode({ petIndex: 0, paletteIndex: 4 }))).toEqual({
+      ok: false,
+      reason: 'invalid-coat',
+    });
+    expect(decodeExchangeCode(config, craftCode({ petIndex: 1, patternIndex: 2 }))).toEqual({
+      ok: false,
+      reason: 'invalid-coat',
+    });
+    expect(decodeExchangeCode(config, craftCode({ petIndex: 0, patternIndex: 7 }))).toEqual({
+      ok: false,
+      reason: 'invalid-coat',
+    });
+  });
+
+  it('rejects empty and mis-padded name fields', () => {
+    expect(decodeExchangeCode(config, craftCode({ name: '' }))).toEqual({
+      ok: false,
+      reason: 'invalid-code',
+    });
+    expect(decodeExchangeCode(config, craftCode({ nameDigits: [1, 0, 2] }))).toEqual({
+      ok: false,
+      reason: 'invalid-code',
+    });
+    expect(decodeExchangeCode(config, craftCode({ nameDigits: [0, 1, 2] }))).toEqual({
+      ok: false,
+      reason: 'invalid-code',
+    });
+  });
+});
+
+describe('send eligibility', () => {
+  it('allows a Grown Pet only while another Pet remains in the save', () => {
+    const state = twoPetState();
+    state.pets.push(createEgg(config, 'puppy'));
+    expect(canSendPet(state, 'kitten')).toBe(true);
+    expect(canSendPet(state, 'puppy')).toBe(false);
+    expect(sendablePets(state).map((entry) => entry.id)).toEqual(['kitten']);
+  });
+
+  it('never allows the last Pet to be sent', () => {
+    const state = twoPetState();
+    expect(canSendPet(state, 'kitten')).toBe(false);
+    expect(canSendPet(state, 'puppy')).toBe(false);
+    expect(sendablePets(state)).toEqual([]);
+  });
+
+  it('does not list eggs or Hatchlings', () => {
+    const state = twoPetState();
+    state.pets.push(createEgg(config, 'puppy'));
+    state.pets.push({ ...createEgg(config, 'puppy'), id: 'hatchling-puppy', stage: 'hatchling' });
+    expect(sendablePets(state).map((entry) => entry.id)).toEqual(['kitten']);
+  });
+
+  it('leaves the save unchanged when the code is shown', () => {
+    const state = twoGrownPets();
+    const before = JSON.stringify(toSave(state));
+    encodeExchangeCode(config, state.pets[0]);
+    expect(JSON.stringify(toSave(state))).toBe(before);
+  });
+});
+
+describe('receiving a Pet', () => {
+  const puppyCode = (name = 'rex') =>
+    encodeExchangeCode(config, {
+      id: 'puppy',
+      coat: { palette: 'brown', pattern: 'spots' },
+      name,
+    });
+
+  it('adds the decoded Grown Pet at the Hatch Center with fresh session state and no outfits', () => {
+    const state = twoPetState();
+    state.coins = 11;
+    state.cookies = 4;
+    state.ownedItems = ['sofa'];
+    state.placedFurniture = ['rug', 'sofa'];
+
+    const result = receivePet(state, config, puppyCode());
+
+    expect(result.ok).toBe(true);
+    expect(state.pets.map((entry) => entry.id)).toEqual(['kitten', 'puppy']);
+    const received = state.pets[1];
+    expect(received).toMatchObject({
+      id: 'puppy',
+      name: 'rex',
+      coat: { palette: 'brown', pattern: 'spots' },
+      stage: 'grown',
+      position: { x: 0, y: 60 },
+      eggTapsDone: 0,
+      eggTapTarget: 0,
+      babyFeedTarget: 0,
+      babyFeedsDone: 0,
+      babyPromptDue: false,
+      ownedOutfits: [],
+      equippedOutfits: [],
+      lastTapAtSeconds: -1,
+      reactionUntil: 0,
+      expression: 'neutral',
+      interaction: null,
+      desire: null,
+      eating: false,
+      hearts: false,
+    });
+    expect(state.coins).toBe(11);
+    expect(state.cookies).toBe(4);
+    expect(state.ownedItems).toEqual(['sofa']);
+    expect(state.placedFurniture).toEqual(['rug', 'sofa']);
+  });
+
+  it('accepts a code typed in lowercase with spaces instead of hyphens', () => {
+    const state = twoPetState();
+    const typed = puppyCode().toLowerCase().replace(/-/g, ' ');
+    expect(receivePet(state, config, typed)).toMatchObject({ ok: true });
+    expect(state.pets.map((entry) => entry.id)).toEqual(['kitten', 'puppy']);
+  });
+
+  it('can receive a Grown Pet while the receiver is raising an egg or Hatchling of another Pet', () => {
+    for (const stage of ['egg', 'hatchling'] as const) {
+      const state = withRandom(0, () => createEngine(config, null));
+      state.pets[0].stage = stage;
+      expect(state.pets).toHaveLength(1);
+      expect(receivePet(state, config, puppyCode()).ok, stage).toBe(true);
+      expect(state.pets.map((entry) => [entry.id, entry.stage]), stage).toEqual([
+        ['kitten', stage],
+        ['puppy', 'grown'],
+      ]);
+    }
+  });
+
+  it('rejects a Pet the receiver already owns in any stage without changing state', () => {
+    for (const stage of ['egg', 'hatchling', 'grown'] as const) {
+      const state = withRandom(0, () => createEngine(config, null));
+      pet(state).stage = stage;
+      const before = JSON.stringify(toSave(state));
+      const code = encodeExchangeCode(config, {
+        id: 'kitten',
+        coat: { palette: 'cream', pattern: 'plain' },
+        name: 'mimi',
+      });
+      expect(receivePet(state, config, code), stage).toEqual({ ok: false, reason: 'already-owned' });
+      expect(JSON.stringify(toSave(state)), stage).toBe(before);
+    }
+  });
+
+  it('rejects an invalid code or unknown Pet Definition without changing state', () => {
+    const state = twoPetState();
+    const before = JSON.stringify(toSave(state));
+    expect(receivePet(state, config, 'not-a-code')).toEqual({ ok: false, reason: 'invalid-code' });
+    expect(receivePet(state, config, craftCode({ petIndex: 9 }))).toEqual({
+      ok: false,
+      reason: 'unknown-pet',
+    });
+    expect(receivePet(state, config, craftCode({ petIndex: 1, paletteIndex: 5 }))).toEqual({
+      ok: false,
+      reason: 'invalid-coat',
+    });
+    expect(JSON.stringify(toSave(state))).toBe(before);
+  });
+
+  it('survives a save round-trip after receiving', () => {
+    const state = twoPetState();
+    receivePet(state, config, puppyCode());
+    const restored = createEngine(config, toSave(state));
+    const received = restored.pets[1];
+    expect(received).toMatchObject({
+      id: 'puppy',
+      name: 'rex',
+      coat: { palette: 'brown', pattern: 'spots' },
+      stage: 'grown',
+      position: { x: 0, y: 60 },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
+  });
+});
+
+describe('redeeming the Thank-you Code', () => {
+  it('removes the sent Pet and adds the configured coins in one step', () => {
+    const state = twoGrownPets();
+    state.coins = 4;
+    state.pets[0].ownedOutfits = ['sunglasses'];
+    state.pets[0].equippedOutfits = ['sunglasses'];
+    const code = encodeExchangeCode(config, state.pets[0]);
+
+    const result = redeemThankYouCode(state, config, 'kitten', code);
+
+    expect(result).toEqual({ ok: true });
+    expect(state.pets.map((entry) => entry.id)).toEqual(['puppy']);
+    expect(state.pets[0].ownedOutfits).toEqual([]);
+    expect(state.coins).toBe(4 + config.exchange.thankYouCoins);
+  });
+
+  it('uses the configured thank-you bonus', () => {
+    const richConfig: Config = { ...config, exchange: { thankYouCoins: 10 } };
+    const state = twoGrownPets();
+    state.coins = 1;
+    const code = encodeExchangeCode(richConfig, state.pets[0]);
+    expect(redeemThankYouCode(state, richConfig, 'kitten', code)).toEqual({ ok: true });
+    expect(state.coins).toBe(11);
+  });
+
+  it('accepts the Thank-you Code typed in lowercase with spaces instead of hyphens', () => {
+    const state = twoGrownPets();
+    const code = encodeExchangeCode(config, state.pets[0]);
+    const typed = ` ${code.toLowerCase().replace(/-/g, ' ')} `;
+    expect(redeemThankYouCode(state, config, 'kitten', typed)).toEqual({ ok: true });
+    expect(state.pets.map((entry) => entry.id)).toEqual(['puppy']);
+  });
+
+  it('rejects a mismatched code without changing state', () => {
+    const state = twoGrownPets();
+    state.coins = 4;
+    const kittenCode = encodeExchangeCode(config, state.pets[0]);
+    const puppyCode = encodeExchangeCode(config, state.pets[1]);
+    const before = JSON.stringify(toSave(state));
+    expect(redeemThankYouCode(state, config, 'kitten', puppyCode)).toEqual({
+      ok: false,
+      reason: 'mismatch',
+    });
+    expect(redeemThankYouCode(state, config, 'kitten', 'nonsense')).toEqual({
+      ok: false,
+      reason: 'mismatch',
+    });
+    expect(redeemThankYouCode(state, config, 'kitten', kittenCode.replace(/-/g, '').slice(1))).toEqual({
+      ok: false,
+      reason: 'mismatch',
+    });
+    expect(JSON.stringify(toSave(state))).toBe(before);
+  });
+
+  it('rejects a missing or stale Pet and a reused code without changing state', () => {
+    const state = twoGrownPets();
+    state.coins = 4;
+    const code = encodeExchangeCode(config, state.pets[0]);
+    expect(redeemThankYouCode(state, config, 'kitten', code)).toEqual({ ok: true });
+    const afterFirst = JSON.stringify(toSave(state));
+    expect(redeemThankYouCode(state, config, 'kitten', code)).toEqual({
+      ok: false,
+      reason: 'pet-missing',
+    });
+    expect(JSON.stringify(toSave(state))).toBe(afterFirst);
+    expect(state.coins).toBe(4 + config.exchange.thankYouCoins);
+
+    const other = twoGrownPets();
+    const otherCode = encodeExchangeCode(config, other.pets[0]);
+    expect(redeemThankYouCode(other, config, 'dragon', otherCode)).toEqual({
+      ok: false,
+      reason: 'pet-missing',
+    });
+    expect(other.pets).toHaveLength(2);
+  });
+
+  it('refuses to remove the last remaining Pet', () => {
+    const state = twoGrownPets();
+    state.coins = 4;
+    const code = encodeExchangeCode(config, state.pets[0]);
+    state.pets.splice(1, 1);
+
+    expect(redeemThankYouCode(state, config, 'kitten', code)).toEqual({
+      ok: false,
+      reason: 'last-pet',
+    });
+    expect(state.pets.map((entry) => entry.id)).toEqual(['kitten']);
+    expect(state.coins).toBe(4);
+  });
+
+  it('rejects a non-Grown Pet being redeemed', () => {
+    const state = twoPetState();
+    state.pets.push(createEgg(config, 'puppy'));
+    state.pets[1].name = 'rex';
+    const puppyCode = encodeExchangeCode(config, state.pets[1]);
+    expect(redeemThankYouCode(state, config, 'puppy', puppyCode)).toEqual({
+      ok: false,
+      reason: 'pet-missing',
+    });
+    expect(state.pets).toHaveLength(2);
+  });
+
+  it('survives a save round-trip after redeeming', () => {
+    const state = twoGrownPets();
+    const code = encodeExchangeCode(config, state.pets[0]);
+    redeemThankYouCode(state, config, 'kitten', code);
+    const restored = createEngine(config, toSave(state));
+    expect(restored.pets.map((entry) => entry.id)).toEqual(['puppy']);
+    expect(restored.coins).toBe(config.startingCoins + config.exchange.thankYouCoins);
+  });
+});

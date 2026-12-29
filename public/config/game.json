@@ -27,6 +27,9 @@
     "bundleSize": 3,
     "startingCookies": 3
   },
+  "exchange": {
+    "thankYouCoins": 3
+  },
   "pets": {
     "list": [
       {

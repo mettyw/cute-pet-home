@@ -135,6 +135,10 @@ export interface Config {
     bundleSize: number;
     startingCookies: number;
   };
+  exchange: {
+    /** Coins added to the sending device when it redeems a Thank-you Code. */
+    thankYouCoins: number;
+  };
   pets: PetsConfig;
   pet: {
     wanderSpeed: number;
@@ -227,7 +231,7 @@ export interface SaveState {
 }
 
 export interface EngineState {
-  /** The starting Pet first, then every Pet bought as an egg, in purchase order. */
+  /** The starting Pet first, then every Pet bought as an egg or received in a Pet Exchange, in acquisition order. */
   pets: PetState[];
   coins: number;
   cookies: number;
