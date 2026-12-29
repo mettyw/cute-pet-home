@@ -193,6 +193,15 @@ Elements lower on screen paint in front; Pets win ties. Non-interactable decorat
 that paint above their context. Depth is refreshed on movement, renders, drag state
 changes, and viewport resize/orientation.
 
+### Room edge indicators
+
+Two decorative CSS trims (`.room-edge-indicator`) sit inside the panning `.room` layer
+at its left and right borders, spanning the full canvas height, so they pan with the
+Room and mark the true canvas edges. They are hidden from assistive tech, non-interactive,
+and paint beneath placed items, Pets, and the growth layer. No config, engine, or save
+state is involved, and the seamless background tile is unchanged. See
+`docs/specs/room-layout.md`.
+
 ## 6. Pet lifecycle
 
 1. **Egg stage:** random deliberate taps (3–6), each revealing a crack; rapid tapping
