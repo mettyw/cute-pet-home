@@ -1,3 +1,4 @@
+import { catalogItem, isClosetFixture } from './engine/catalog';
 import { createEngine, giveBottle, resetGame, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
   displayPetName,
@@ -775,8 +776,8 @@ async function main(): Promise<void> {
     panRoomBy: panBy,
     // The Wardrobe and any future fixture open a Pet's Closet on drop.
     onDropOnObject: (pet, itemId) => {
-      const item = config.catalog.find((entry) => entry.id === itemId);
-      if (!item || item.kind !== 'fixture' || item.interaction !== 'closet') return false;
+      const item = catalogItem(config, itemId);
+      if (!isClosetFixture(item)) return false;
       showCloset = true;
       closetPetId = pet.id;
       recordInteraction(state, itemId);

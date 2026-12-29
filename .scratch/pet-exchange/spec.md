@@ -111,7 +111,7 @@ save version 7 to enforce that rule.
 
 ### Pet Name rule and save v7
 
-- **Name shape.** A **Pet Name** is 1–16 letters from `a–z` (no spaces, digits, umlauts, or punctuation). It is stored lowercase and rendered with only its first letter capitalised (`mimi` → "Mimi") everywhere a name is shown (HUD, **Closet** title, prompts, exchange screens).
+- **Name shape.** A **Pet Name** is 1–16 letters from `a–z` (no spaces, digits, umlauts, or punctuation). It is stored lowercase and rendered with only its first letter capitalised (`mimi` → "Mimi") everywhere a name is shown (Wardrobe name label, **Closet** title, prompts, exchange screens).
 - **Assignment and rename.** Input is normalised on entry: lowercase; `ä→ae`, `ö→oe`, `ü→ue`, `ß→ss`; drop every remaining character not in `a–z`; truncate to 16. If the normalised result is non-empty it becomes the name; if it is empty, an existing name stays unchanged and a nameless **Pet** gets its default name. Cancelling the rename prompt changes nothing.
 - **Default names.** Configured `defaultNames` stay human-readable display strings; when a default name is assigned to a **Pet**, it is stored in the same normalised lowercase form.
 - **Unnamed progress stages.** Eggs and **Hatchlings** may keep an empty name until they are named as **Grown Pets**, as today.
