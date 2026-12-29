@@ -2,6 +2,7 @@ import { equipOutfit } from '../engine/shop';
 import type { Config, EngineState, PetState } from '../engine/types';
 import type { PetView } from './room';
 import { getClosetTitle, getItemName, translate, type Language } from '../i18n';
+import { createDialogBackButton } from './back-button';
 
 type ClosetCategory = 'sunglasses' | 'hats' | 'scarfs' | 'shoes';
 
@@ -46,15 +47,7 @@ export function renderCloset(
   const wrap = document.createElement('div');
   wrap.className = 'minigame closet';
 
-  const back = document.createElement('button');
-  back.type = 'button';
-  back.className = 'minigame-button dialog-back-button';
-  back.innerHTML = '<img src="assets/icons/arrow-left.svg" alt="" />';
-  back.title = translate(language, 'backToRoom');
-  back.setAttribute('aria-label', translate(language, 'backToRoom'));
-  back.dataset.testid = 'leave-closet';
-  back.addEventListener('click', onLeave);
-  wrap.appendChild(back);
+  wrap.appendChild(createDialogBackButton(language, 'leave-closet', onLeave));
 
   const title = document.createElement('h2');
   title.textContent = getClosetTitle(language, pet.name || translate(language, 'yourPet'));
