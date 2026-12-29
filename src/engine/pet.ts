@@ -246,6 +246,11 @@ export function updatePetExpression(pet: PetState, config: Config, nowSeconds: n
     pet.expressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
     return;
   }
+  if (pet.expression === 'happy' && pet.expressionUntil > 0) {
+    if (nowSeconds < pet.expressionUntil) return;
+    pet.expression = 'neutral';
+    pet.expressionUntil = 0;
+  }
   if (nowSeconds < pet.expressionNextChangeAt) return;
   if (pet.desire) {
     pet.expression = 'neutral';
