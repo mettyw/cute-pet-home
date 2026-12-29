@@ -11,15 +11,35 @@ const SEED_FLAG = 'kitten-game-e2e-seeded';
 // changes made from inside the live page are overwritten immediately. One-shot
 // init scripts run after the previous page's unload save but before the game
 // boots, which is the only reliable window to clear or seed the save.
-async function startFresh(page: Page): Promise<void> {
+interface StartFreshOptions {
+  /** Force the starting-pet draw to this Math.random() value. */
+  starterRandom?: number;
+}
+
+async function startFresh(page: Page, options: StartFreshOptions = {}): Promise<void> {
   await page.addInitScript(
-    ({ key, flag }) => {
+    ({ key, flag, starterRandom }) => {
       if (!localStorage.getItem(flag)) {
         localStorage.setItem(flag, '1');
         localStorage.removeItem(key);
       }
+      if (starterRandom !== undefined) {
+        Math.random = () => starterRandom;
+        return;
+      }
+      // Existing tests assume the first configured Pet (the kitten). Only the
+      // starting-pet draw is pinned; later randomness keeps any test override.
+      const random = Math.random.bind(Math);
+      let firstDraw = true;
+      Math.random = () => {
+        if (firstDraw && localStorage.getItem(key) === null) {
+          firstDraw = false;
+          return 0;
+        }
+        return random();
+      };
     },
-    { key: SAVE_KEY, flag: CLEAR_FLAG },
+    { key: SAVE_KEY, flag: CLEAR_FLAG, starterRandom: options.starterRandom },
   );
   await page.goto('/');
 }
@@ -28,6 +48,18 @@ async function startWithSave(
   page: Page,
   mutate: (save: Record<string, unknown>) => void,
 ): Promise<void> {
+  await page.addInitScript((key) => {
+    // Seed tests use the first configured Pet (the kitten) as their template.
+    const random = Math.random.bind(Math);
+    let firstDraw = true;
+    Math.random = () => {
+      if (firstDraw && localStorage.getItem(key) === null) {
+        firstDraw = false;
+        return 0;
+      }
+      return random();
+    };
+  }, SAVE_KEY);
   // Boot once so the game itself writes a save with the exact real shape,
   // then use that save as the template to mutate.
   await page.goto('/');
@@ -2669,19 +2701,30 @@ test('controls sit in the upper area; the name label joins the coin row', async 
   }
 });
 
-test('the default pet is still the kitten and a fresh save stores its id', async ({ page }) => {
+test('a fresh save draws its starting pet from all configured pets and shows its egg', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
-  expect(config.pets.startingPetId).toBe('kitten');
+  expect(config.pets.startingPetId).toBeUndefined();
   expect(config.pets.list.map((pet: { id: string }) => pet.id)).toEqual(['kitten', 'capybara', 'reindeer']);
+  expect(
+    config.pets.list.every((pet: { eggPrice?: number }) => (pet.eggPrice ?? 0) > 0),
+  ).toBe(true);
 
-  await startFresh(page);
+  // floor(0.4 * 3) = 1, so this fresh save starts with the capybara.
+  await startFresh(page, { starterRandom: 0.4 });
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
   const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
   expect(save.version).toBe(4);
   expect(save.pets).toHaveLength(1);
-  expect((save.pets as { id: string }[])[0].id).toBe('kitten');
+  expect((save.pets as { id: string }[])[0].id).toBe('capybara');
+  await expect(page.getByTestId('egg')).toHaveAttribute('src', 'assets/capybara-egg.svg');
+
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-category-eggs').click();
+  await expect(page.getByTestId('catalog-egg-capybara')).toHaveCount(0);
+  await expect(page.getByTestId('catalog-egg-kitten')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-reindeer')).toBeVisible();
 });
 
 test('the Room and Closet render the active pet sprite from config', async ({ page }) => {
