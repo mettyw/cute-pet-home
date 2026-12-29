@@ -3264,6 +3264,68 @@ test('the kitten walks with a walk cycle and faces its direction of travel', asy
   await expect(kitten).toHaveAttribute('data-facing', /left|right/);
 });
 
+/**
+ * Samples each Pet's inline left position on animation frames and returns the
+ * median leftward speed in Room percent (cqw) per second. Frame-aligned
+ * samples on consecutive frames avoid fixed-timer skew when frames stall.
+ */
+async function measurePetLeftSpeeds(
+  page: Page,
+  petIds: readonly string[],
+  durationMs = 600,
+): Promise<Record<string, number>> {
+  return page.evaluate(
+    async ({ petIds, durationMs }) => {
+      const readLeft = (petId: string) =>
+        parseFloat(
+          document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${petId}"]`)!.style
+            .left,
+        );
+      // Let pointer/state changes land before starting the sample window.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const speeds: Record<string, number[]> = Object.fromEntries(
+        petIds.map((petId): [string, number[]] => [petId, []]),
+      );
+      let previous: Record<string, { left: number; time: number }> | null = null;
+      const start = performance.now();
+      await new Promise<void>((resolve) => {
+        const sample = (time: number) => {
+          const current = Object.fromEntries(
+            petIds.map((petId): [string, { left: number; time: number }] => [
+              petId,
+              { left: readLeft(petId), time },
+            ]),
+          );
+          if (previous) {
+            for (const petId of petIds) {
+              const seconds = (time - previous[petId].time) / 1000;
+              if (seconds > 0) {
+                speeds[petId].push((previous[petId].left - current[petId].left) / seconds);
+              }
+            }
+          }
+          previous = current;
+          const elapsed = performance.now() - start;
+          const enoughFrames = petIds.every((petId) => speeds[petId].length >= 5);
+          if (elapsed < durationMs || (!enoughFrames && elapsed < 5000)) {
+            requestAnimationFrame(sample);
+          } else {
+            resolve();
+          }
+        };
+        requestAnimationFrame(sample);
+      });
+      return Object.fromEntries(
+        petIds.map((petId): [string, number] => {
+          const sorted = [...speeds[petId]].sort((a, b) => a - b);
+          return [petId, sorted[Math.floor(sorted.length / 2)] ?? 0];
+        }),
+      );
+    },
+    { petIds: [...petIds], durationMs },
+  );
+}
+
 test('pets move 60% slower while the mouse is over them', async ({ page }) => {
   await page.addInitScript(() => {
     // A fixed wander target far to the left so the pets walk at full speed
@@ -3276,7 +3338,9 @@ test('pets move 60% slower while the mouse is over them', async ({ page }) => {
     const kitten = pets[0];
     kitten.stage = 'grown';
     kitten.name = 'Mimi';
-    kitten.position = { x: -16, y: 70 };
+    // Keep the kitten in front of the Wardrobe so the pointer hovers the Pet
+    // (not the placed fixture painted behind it) while it has a long runway.
+    kitten.position = { x: 20, y: 86 };
     pets.push({
       ...kitten,
       id: 'capybara',
@@ -3294,37 +3358,19 @@ test('pets move 60% slower while the mouse is over them', async ({ page }) => {
   await expect(kitten).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
   await expect(capybara).toHaveAttribute('data-walking', 'true', { timeout: 5000 });
 
-  // Center-relative cqw per second along each pet's leftward walk.
-  const measureSpeeds = () =>
-    page.evaluate(async () => {
-      const readLeft = (petId: string) =>
-        parseFloat(
-          document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${petId}"]`)!.style
-            .left,
-        );
-      const before = { kitten: readLeft('kitten'), capybara: readLeft('capybara') };
-      const start = performance.now();
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      const after = { kitten: readLeft('kitten'), capybara: readLeft('capybara') };
-      const seconds = (performance.now() - start) / 1000;
-      return {
-        kitten: (before.kitten - after.kitten) / seconds,
-        capybara: (before.capybara - after.capybara) / seconds,
-      };
-    });
-
   await page.mouse.move(5, 5);
-  const free = await measureSpeeds();
+  const free = await measurePetLeftSpeeds(page, ['kitten', 'capybara']);
 
   const box = (await kitten.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  const hovered = await measureSpeeds();
+  const hovered = await measurePetLeftSpeeds(page, ['kitten', 'capybara']);
 
   await page.mouse.move(5, 5);
-  const freeAgain = await measureSpeeds();
+  const freeAgain = await measurePetLeftSpeeds(page, ['kitten', 'capybara']);
 
-  expect(free.kitten).toBeGreaterThan(5.8);
-  expect(free.kitten).toBeLessThan(7.3);
+  const wanderSpeed = gameConfig.pet.wanderSpeed;
+  expect(free.kitten).toBeGreaterThan(wanderSpeed * 0.9);
+  expect(free.kitten).toBeLessThan(wanderSpeed * 1.1);
   expect(hovered.kitten / free.kitten).toBeGreaterThan(0.25);
   expect(hovered.kitten / free.kitten).toBeLessThan(0.55);
   expect(hovered.capybara / free.capybara).toBeGreaterThan(0.85);
@@ -3549,6 +3595,12 @@ test('equipped accessories hop with the pet during the super-happy expression', 
   config.pet.snackCravingCooldownSeconds = 60;
   config.pet.itemDesireCooldownSeconds = 1;
   config.pet.snackCravingSeconds = 30;
+  // Keep the snack mood stable and the Pet in place across the sample window
+  // so the app neither re-renders the Pet nor mixes walk motion into the hop.
+  config.pet.eatingSeconds = 30;
+  config.pet.heartsSeconds = 30;
+  config.pet.superHappySeconds = 30;
+  config.pet.wanderSpeed = 0;
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
@@ -3577,15 +3629,17 @@ test('equipped accessories hop with the pet during the super-happy expression', 
 
   // Sample the hop: the shared layer moves while every accessory stays at a
   // fixed layout position inside that layer, so the accessories hop with the
-  // sprite instead of drifting away from it.
+  // sprite instead of drifting away from it. Re-query the DOM each frame so a
+  // re-render cannot leave the sampler holding detached nodes.
   const samples = await page.evaluate(async () => {
-    const wrap = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
-    const layer = wrap.querySelector<HTMLElement>('.pet-layer')!;
-    const overlays = [...wrap.querySelectorAll<HTMLElement>('.pet-overlay')];
     const out: { layerTop: number; offsets: number[][] }[] = [];
     const start = performance.now();
-    while (performance.now() - start < 800) {
+    while (performance.now() - start < 800 || (out.length < 5 && performance.now() - start < 4000)) {
       await new Promise((resolve) => requestAnimationFrame(resolve));
+      const wrap = document.querySelector<HTMLElement>('[data-testid="pet"]');
+      const layer = wrap?.querySelector<HTMLElement>('.pet-layer');
+      const overlays = wrap ? [...wrap.querySelectorAll<HTMLElement>('.pet-overlay')] : [];
+      if (!layer || layer.clientWidth <= 0 || overlays.length !== 4) continue;
       const width = layer.clientWidth;
       out.push({
         layerTop: layer.getBoundingClientRect().top,
@@ -3595,6 +3649,7 @@ test('equipped accessories hop with the pet during the super-happy expression', 
     return out;
   });
 
+  expect(samples.length).toBeGreaterThan(1);
   const layerTops = samples.map((s) => s.layerTop);
   expect(Math.max(...layerTops) - Math.min(...layerTops)).toBeGreaterThan(1);
   for (let i = 0; i < 4; i++) {
