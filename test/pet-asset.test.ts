@@ -524,7 +524,7 @@ describe('munching cookie size', () => {
     return Number(match[1]);
   }
 
-  it('sizes the munching cookie in percent relative to .pet-wrap, not viewport units', () => {
+  it('sizes the munching cookie in percent relative to .pet-wrap, not cqw', () => {
     // Mobile: .pet-cookie is 32.5% of .pet-wrap (percent resolves against the
     // absolutely positioned wrapper, not the viewport).
     const mobile = cssRule('.pet-cookie');

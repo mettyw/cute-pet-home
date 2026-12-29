@@ -78,7 +78,7 @@ the kitten and capybara.
   and egg. The starting pet stays the kitten. The `Config` type and save schema do not
   change.
 - **Grown Pet sprite.** A new layered SVG following `docs/art-style-guide.md` and the
-  shared constraints in `docs/layout-scheme.md`: `viewBox="0 0 120 120"`, the required
+  shared constraints in `docs/pet-assets.md`: `viewBox="0 0 120 120"`, the required
   groups and classes (`.tail`, `.paw-l`, `.paw-r`, `.ear-l`, `.ear-r`, `.eye`, and the
   four `.face.face-*` expressions), the shared eye, paw, tail, head, body, ear, and
   super-happy blush/sparkle anchors, and a tail on the right side. Art direction:
@@ -133,9 +133,14 @@ the kitten and capybara.
   reindeer egg from the *Eggs* category, verify the 5-**Coin** price and that the egg
   renders the reindeer egg asset, play through tapping, hatching, **Bottle Prompts**,
   and growth, and assert the grown `data-pet="reindeer"` **Pet** appears with its own
-  sprite and name chip beside the other **Pets**, then survives a reload. Follow the
-  existing capybara hatch-and-grow test's pattern of shortening the egg and baby
-  config through route interception.
+  sprite and name chip beside the other **Pets**. The test captures the hatch naming
+  prompt, checks its message and that its default name is one of the reindeer's
+  `defaultNames`, and accepts a chosen name that the HUD name chip and saved pet record
+  reflect. It then buys and equips an outfit in the reindeer's own **Closet** (asserting
+  the outfit stays on the reindeer only), parks the reindeer at a known floor position
+  and checks the save records it, and reloads to assert the chosen name, outfit, and
+  saved position survive. Follow the existing capybara hatch-and-grow test's pattern of
+  shortening the egg and baby config through route interception.
 - **Existing e2e tests to update.** Update the test that pins the configured pet list
   to include the reindeer; update the eggs-shop tests that assume the capybara is the
   only purchasable egg or that buying the capybara empties the category, so they cover

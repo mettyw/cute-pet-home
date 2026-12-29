@@ -1307,7 +1307,14 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await egg.click();
   await expect(egg).toHaveAttribute('data-cracks', '3');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
+  const reindeerChosenName = 'Rudolph';
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.accept(reindeerChosenName);
+  });
   await egg.click();
+  expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
+  expect(reindeerDefinition.defaultNames).toContain(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page, 'reindeer')).toBe(reindeerChosenName);
 
   const hatchling = page.getByTestId('hatchling');
   await expect(hatchling).toHaveAttribute('src', reindeerDefinition.assets.hatchling);
@@ -1326,12 +1333,11 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect(reindeer.locator('.pet svg #rd-iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet svg #iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet svg #cy-iris')).toHaveCount(1);
-  // Every grown Pet has its own name chip in the HUD; the reindeer gets one of its default names.
+  // Every grown Pet has its own name chip in the HUD; the reindeer keeps the name chosen at hatch.
   await expect(page.getByTestId('pet-name')).toHaveCount(3);
   const reindeerName = page.locator('[data-testid="pet-name"][data-pet="reindeer"]');
   await expect(reindeerName).toBeVisible();
-  const reindeerNameText = (await reindeerName.textContent())!;
-  expect(reindeerDefinition.defaultNames).toContain(reindeerNameText);
+  await expect(reindeerName).toHaveText(reindeerChosenName);
   await expect(page.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
   await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText('Mocha');
 
@@ -1376,8 +1382,9 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect(reloadedReindeer.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
   await expect(page.getByTestId('pet-name')).toHaveCount(3);
   await expect(page.locator('[data-testid="pet-name"][data-pet="reindeer"]')).toHaveText(
-    reindeerNameText,
+    reindeerChosenName,
   );
+  await expect.poll(() => savedPetName(page, 'reindeer')).toBe(reindeerChosenName);
   await expect(page.locator('.coins')).toHaveText('🪙 1');
   const positionAfterReload = await reloadedReindeer.evaluate((el) => ({
     x: Number.parseFloat((el as HTMLElement).style.left),
