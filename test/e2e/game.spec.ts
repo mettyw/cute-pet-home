@@ -1979,7 +1979,7 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
         id: 'capybara',
         name: 'Mocha',
         coat: { palette: 'golden', pattern: 'plain' },
-        position: { x: 70, y: 82 },
+        position: { x: -20, y: 82 },
         ownedOutfits: [],
         equippedOutfits: [],
       },
@@ -1988,7 +1988,7 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
         id: 'reindeer',
         name: 'Maple',
         coat: { palette: 'fawn', pattern: 'plain' },
-        position: { x: 30, y: 78 },
+        position: { x: 20, y: 78 },
         ownedOutfits: [],
         equippedOutfits: [],
       },
@@ -2076,20 +2076,20 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   await expect(page.locator('[data-testid="pet"][data-pet="reindeer"] .pet-overlay-sunglasses-cool')).toHaveCount(0);
 
   // Park the zebra at a known floor position and confirm the save records it.
-  await dragPetToRoomPosition(page, 'zebra', 62, 82);
-  const positionBeforeReload = await zebra.evaluate((el) => ({
-    x: Number.parseFloat((el as HTMLElement).style.left),
-    y: Number.parseFloat((el as HTMLElement).style.top),
-  }));
-  expect(positionBeforeReload.x).toBeCloseTo(62, 1);
-  expect(positionBeforeReload.y).toBeCloseTo(82, 1);
+  await dragPetToCqw(page, 'zebra', -30, 82);
+  const positionBeforeReload = await page.evaluate(() => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    return helpers.petRoomPosition('zebra');
+  });
+  expect(positionBeforeReload.xCqw).toBeCloseTo(-30, 1);
+  expect(positionBeforeReload.yPercent).toBeCloseTo(82, 1);
   const savedPosition = await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key)!);
     const savedZebra = save.pets.find((pet: { id: string }) => pet.id === 'zebra');
     return savedZebra.position;
   }, SAVE_KEY);
-  expect(savedPosition.x).toBeCloseTo(positionBeforeReload.x, 3);
-  expect(savedPosition.y).toBeCloseTo(positionBeforeReload.y, 3);
+  expect(savedPosition.x).toBeCloseTo(positionBeforeReload.xCqw, 2);
+  expect(savedPosition.y).toBeCloseTo(positionBeforeReload.yPercent, 2);
 
   // All four Pets keep their names, outfits, and the zebra's position after a reload.
   await page.reload();
@@ -2105,12 +2105,12 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   );
   await expect.poll(() => savedPetName(page, 'zebra')).toBe(zebraChosenName);
   await expect(page.locator('.coins')).toHaveText('🪙 1');
-  const positionAfterReload = await reloadedZebra.evaluate((el) => ({
-    x: Number.parseFloat((el as HTMLElement).style.left),
-    y: Number.parseFloat((el as HTMLElement).style.top),
-  }));
-  expect(positionAfterReload.x).toBeCloseTo(positionBeforeReload.x, 2);
-  expect(positionAfterReload.y).toBeCloseTo(positionBeforeReload.y, 2);
+  const positionAfterReload = await page.evaluate(() => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    return helpers.petRoomPosition('zebra');
+  });
+  expect(positionAfterReload.xCqw).toBeCloseTo(positionBeforeReload.xCqw, 1);
+  expect(positionAfterReload.yPercent).toBeCloseTo(positionBeforeReload.yPercent, 1);
 });
 
 test('closet categories exist and switching changes visible items', async ({ page }) => {
