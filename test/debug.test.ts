@@ -5,10 +5,9 @@ import {
   growUp,
   instantHatch,
   isDebugEnabled,
-  resetGame,
   resetPurchases,
 } from '../src/engine/debug';
-import { createEngine, tick } from '../src/engine/engine';
+import { createEngine, resetGame, tick } from '../src/engine/engine';
 import { buyOutfit, buyRoomItem } from '../src/engine/shop';
 import type { Config } from '../src/engine/types';
 import { pet } from './helpers';

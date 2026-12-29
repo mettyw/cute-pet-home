@@ -1,4 +1,5 @@
-import { addDebugCoins, addDebugCookies, growUp, instantHatch, resetGame, resetPurchases } from '../engine/debug';
+import { addDebugCoins, addDebugCookies, growUp, instantHatch, resetPurchases } from '../engine/debug';
+import { resetGame } from '../engine/engine';
 import type { Config, EngineState } from '../engine/types';
 import { translate, type Language, type TranslationKey } from '../i18n';
 
