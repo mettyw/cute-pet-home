@@ -82,4 +82,4 @@ The single highlight color for attention markers (e.g. the unread dot on the tod
 - [ ] Outlines are darker shades of the fill, not black
 - [ ] One soft ground shadow, top-left highlights
 - [ ] Required class names and anchors preserved
-- [ ] Renders cleanly at its in-game size (room items ~18–40% of room width, toys ~2.5rem, pet sprites 27.5% of room width on mobile and 22% at desktop widths)
+- [ ] Renders cleanly at its in-game size (room items sized as `catalog.width × --pet-size`, e.g. sofa `2.33 × pet size` ≈ 64% of viewport on mobile; toys ~2.5rem, pet sprites `var(--pet-size)` = 27.5% of viewport width on mobile and 22% at desktop widths)

@@ -52,7 +52,7 @@ export interface CatalogItem {
   /** Fixtures are never for sale and cost 0. */
   price: number;
   position: { x: number; y: number };
-  /** Optional rendered width in room percent; defaults to 30% when omitted. */
+  /** Rendered width as a multiple of the Grown Pet's sprite width (`--pet-size`); defaults to 1× pet size. */
   width?: number;
   interaction: string | null;
   /** Outfit slot (e.g. 'sunglasses', 'hat', 'scarf', 'shoes'); one per slot. */

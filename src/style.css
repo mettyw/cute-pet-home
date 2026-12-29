@@ -5,6 +5,7 @@
   --z-fixed-ui: 4;
   --z-prompt-cards: 5;
   --z-action-buttons: 6;
+  --pet-size: 27.5cqw;
 }
 
 * {
@@ -1114,7 +1115,7 @@ textarea {
 
 .pet-wrap {
   position: absolute;
-  width: 27.5cqw;
+  width: var(--pet-size);
   transform: translate(-50%, -50%);
   cursor: pointer;
   touch-action: none;
@@ -1598,6 +1599,10 @@ textarea {
 @media (min-width: 720px) {
   #room {
     margin: 0 1rem;
+  }
+
+  :root {
+    --pet-size: 22cqw;
   }
 
   .minigame-button {
