@@ -38,6 +38,16 @@ export function renderCatalog(
   const wrap = document.createElement('div');
   wrap.className = 'minigame';
 
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'minigame-button dialog-back-button';
+  back.innerHTML = '<img src="assets/icons/arrow-left.svg" alt="" />';
+  back.title = translate(language, 'backToRoom');
+  back.setAttribute('aria-label', translate(language, 'backToRoom'));
+  back.dataset.testid = 'leave-catalog';
+  back.addEventListener('click', onLeave);
+  wrap.appendChild(back);
+
   const title = document.createElement('h2');
   title.textContent = translate(language, 'shop');
   wrap.appendChild(title);
@@ -222,13 +232,6 @@ export function renderCatalog(
   refreshCategory();
 
   wrap.appendChild(list);
-
-  const leave = document.createElement('button');
-  leave.className = 'leave-button';
-  leave.textContent = translate(language, 'backToRoom');
-  leave.dataset.testid = 'leave-catalog';
-  leave.addEventListener('click', onLeave);
-  wrap.appendChild(leave);
 
   root.appendChild(wrap);
 }

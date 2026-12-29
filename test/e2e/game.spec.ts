@@ -1017,6 +1017,53 @@ test('closet categories exist and switching changes visible items', async ({ pag
   await expect(page.locator('.pet-overlay-scarf-cozy')).toBeVisible();
 });
 
+test('shop and closet dialogs return to the room with a top-left arrow icon button', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+  });
+
+  const room = page.locator('#room');
+  const roomBox = (await room.boundingBox())!;
+
+  async function expectTopLeftArrowBackButton(testId: string): Promise<void> {
+    const back = page.getByTestId(testId);
+    await expect(back).toBeVisible();
+    // Icon-only: no visible "Back to room" text.
+    await expect(back).toHaveText('');
+    await expect(back).toHaveAttribute('aria-label', 'Zurück zum Zimmer');
+    await expect(back).toHaveAttribute('title', 'Zurück zum Zimmer');
+
+    const icon = back.locator('img');
+    await expect(icon).toHaveAttribute('src', 'assets/icons/arrow-left.svg');
+    const iconLoaded = await icon.evaluate(
+      (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+    );
+    expect(iconLoaded).toBe(true);
+
+    // The button sits in the dialog's top-left corner.
+    const backBox = (await back.boundingBox())!;
+    expect(backBox.x).toBeGreaterThanOrEqual(roomBox.x);
+    expect(backBox.y).toBeGreaterThanOrEqual(roomBox.y);
+    expect(backBox.x).toBeLessThan(roomBox.x + roomBox.width / 4);
+    expect(backBox.y).toBeLessThan(roomBox.y + roomBox.height / 4);
+
+    // The old bottom "Back to room" button is gone: the icon button is the
+    // only control named "Zurück zum Zimmer", and no such text is visible.
+    await expect(page.getByRole('button', { name: 'Zurück zum Zimmer' })).toHaveCount(1);
+    await expect(room).not.toContainText('Zurück zum Zimmer');
+  }
+
+  await page.getByTestId('open-catalog').click();
+  await expectTopLeftArrowBackButton('leave-catalog');
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
+
+  await openCloset(page);
+  await expectTopLeftArrowBackButton('leave-closet');
+  await page.getByTestId('leave-closet').click();
+  await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
+});
+
 test("the pet's name can be changed by tapping it", async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';

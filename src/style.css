@@ -736,6 +736,13 @@ textarea {
   background: #fff5f7;
 }
 
+.dialog-back-button {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 1;
+}
+
 .memory-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
