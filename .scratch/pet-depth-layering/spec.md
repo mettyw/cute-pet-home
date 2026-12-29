@@ -102,7 +102,7 @@ ordering and fixed UI stacking are unchanged.
 ## Out of Scope
 
 - Changing the positions, sizes, aspect ratios, or artwork of Pets, Room Items, the Wardrobe, or decorations.
-- Collision detection, pathfinding, or preventing Pets from walking through or behind objects.
+- Collision detection, pathfinding, or preventing Pets from walking through or behind objects (superseded for walking across an interactable object's bottom border within its horizontal footprint by ticket 03; the Pet routes around a reachable side instead).
 - Depth ordering for the egg, Hatchling, non-interactable decorations (rug, window), minigame scenes, the Closet stage, or viewport-fixed UI elements.
 - Changing interaction spots, interaction animations, drag-over highlight behavior, drop targets, tap reactions, or movement speed.
 - Engine rules, save format, config shape, localization, or debug menu behavior.
@@ -116,3 +116,4 @@ ordering and fixed UI stacking are unchanged.
 - The Room canvas can be wider than the viewport (dynamic width, ADR-0015) and is panned by translation; depth ordering must remain unaffected by the pan offset and must stay inside the room layer's stacking context.
 - Viewport coverage follows rendered geometry, not hardcoded per-item cases: on tall phone and desktop viewports every interactable except the sofa can be both behind and in front of a Pet; the sofa's behind case is only reachable on a short/landscape viewport because its ground line sits behind the walkable floor band. Tests cover phone and desktop for all reachable behind/front states and a short landscape viewport for the sofa-behind state, while the ground-line rule itself stays generic across objects and viewports.
 - Growth-stage elements (egg, Hatchling, and their in-room prompt bubbles) are not depth-ordered; they paint in a uniform growth layer above all floor-depth participants so interactable objects cannot hide them, and a dragged Pet is lifted above that layer.
+- Follow-up ticket 03: wandering Pets no longer vertically cross an interactable object's bottom border while over its rendered footprint; they route around a reachable edge and stop on their current side otherwise. See `docs/specs/room-layout.md` **Item bottom-border barriers**.

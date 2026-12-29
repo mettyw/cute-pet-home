@@ -5,6 +5,7 @@ import {
   MIN_ROOM_WIDTH_CQW,
   ROOM_MAX_Y,
   ROOM_MIN_Y,
+  type ItemBottomBorder,
   type RoomLayout,
   type WalkBounds,
 } from './room-layout';
@@ -190,23 +191,195 @@ export function effectiveWanderSpeed(config: Config, pointerOver: boolean): numb
     : config.pet.wanderSpeed;
 }
 
+const BORDER_DETOUR_CLEARANCE_CQW = 0.05;
+// Keeps a blocked Pet strictly on its current side of a bottom border, with
+// enough clearance that integer-pixel depth rounding cannot put the item on
+// top of a Pet stopped just in front of its border (or Pet on top when behind).
+const BORDER_SIDE_EPSILON_PERCENT = 0.25;
+
+interface GroundPoint {
+  x: number;
+  groundY: number;
+}
+
+function segmentCrossesBorder(
+  from: GroundPoint,
+  to: GroundPoint,
+  border: ItemBottomBorder,
+): boolean {
+  const fromSide = from.groundY - border.bottomPercent;
+  const toSide = to.groundY - border.bottomPercent;
+  if (fromSide === 0) return false;
+  if (fromSide > 0 && toSide > 0) return false;
+  if (fromSide < 0 && toSide < 0) return false;
+  if (toSide === 0) return to.x >= border.left && to.x <= border.right;
+  const t = fromSide / (fromSide - toSide);
+  const crossingX = from.x + (to.x - from.x) * t;
+  return crossingX >= border.left && crossingX <= border.right;
+}
+
+function stepTowardGround(
+  from: GroundPoint,
+  to: GroundPoint,
+  maxStep: number,
+): GroundPoint {
+  const dx = to.x - from.x;
+  const dg = to.groundY - from.groundY;
+  const distance = Math.hypot(dx, dg);
+  if (distance === 0) return from;
+  const step = Math.min(distance, maxStep);
+  return {
+    x: from.x + (dx / distance) * step,
+    groundY: from.groundY + (dg / distance) * step,
+  };
+}
+
+function clampGroundPoint(point: GroundPoint, bounds: WalkBounds, offset: number): GroundPoint {
+  return {
+    x: Math.min(Math.max(point.x, bounds.minX), bounds.maxX),
+    groundY: Math.min(
+      Math.max(point.groundY, bounds.minY + offset),
+      bounds.maxY + offset,
+    ),
+  };
+}
+
+function clampAgainstBorders(
+  from: GroundPoint,
+  to: GroundPoint,
+  borders: readonly ItemBottomBorder[],
+): GroundPoint {
+  let point = to;
+  for (let pass = 0; pass <= borders.length; pass++) {
+    let adjusted = false;
+    for (const border of borders) {
+      if (!segmentCrossesBorder(from, point, border)) continue;
+      const side = from.groundY >= border.bottomPercent ? 1 : -1;
+      point = {
+        x: point.x,
+        groundY: border.bottomPercent + side * BORDER_SIDE_EPSILON_PERCENT,
+      };
+      adjusted = true;
+    }
+    if (!adjusted) break;
+  }
+  return point;
+}
+
+function detourAroundBorders(
+  start: GroundPoint,
+  goal: GroundPoint,
+  borders: readonly ItemBottomBorder[],
+  bounds: WalkBounds,
+): GroundPoint {
+  if (!borders.some((border) => segmentCrossesBorder(start, goal, border))) {
+    return goal;
+  }
+
+  const nodes: GroundPoint[] = [start, goal];
+  for (const border of borders) {
+    for (const x of [
+      border.left - BORDER_DETOUR_CLEARANCE_CQW,
+      border.right + BORDER_DETOUR_CLEARANCE_CQW,
+    ]) {
+      const corner = { x, groundY: border.bottomPercent };
+      if (x < bounds.minX || x > bounds.maxX) continue;
+      if (nodes.some((node) => node.x === corner.x && node.groundY === corner.groundY)) {
+        continue;
+      }
+      if (
+        borders.some(
+          (other) =>
+            corner.groundY === other.bottomPercent &&
+            corner.x >= other.left &&
+            corner.x <= other.right,
+        )
+      ) {
+        continue;
+      }
+      nodes.push(corner);
+    }
+  }
+
+  const distances = new Array<number>(nodes.length).fill(Number.POSITIVE_INFINITY);
+  const previous = new Array<number>(nodes.length).fill(-1);
+  const visited = new Array<boolean>(nodes.length).fill(false);
+  distances[0] = 0;
+
+  for (let pass = 0; pass < nodes.length; pass++) {
+    let current = -1;
+    for (let index = 0; index < nodes.length; index++) {
+      if (visited[index] || distances[index] === Number.POSITIVE_INFINITY) continue;
+      if (current === -1 || distances[index] < distances[current]) current = index;
+    }
+    if (current === -1) break;
+    if (current === 1) break;
+    visited[current] = true;
+    for (let next = 0; next < nodes.length; next++) {
+      if (visited[next] || next === current) continue;
+      if (
+        borders.some((border) => segmentCrossesBorder(nodes[current], nodes[next], border))
+      ) {
+        continue;
+      }
+      const cost = Math.hypot(
+        nodes[next].x - nodes[current].x,
+        nodes[next].groundY - nodes[current].groundY,
+      );
+      if (distances[current] + cost < distances[next]) {
+        distances[next] = distances[current] + cost;
+        previous[next] = current;
+      }
+    }
+  }
+
+  if (previous[1] === -1) return goal;
+  let waypoint = 1;
+  while (previous[waypoint] !== 0 && previous[waypoint] !== -1) {
+    waypoint = previous[waypoint];
+  }
+  return nodes[waypoint];
+}
+
 export function movePetToward(
   pet: PetState,
   target: { x: number; y: number },
   seconds: number,
   speed: number,
   bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
+  layout?: RoomLayout,
 ): void {
-  const dx = target.x - pet.position.x;
-  const dy = target.y - pet.position.y;
-  const distance = Math.hypot(dx, dy);
-  if (distance === 0) return;
-  const step = Math.min(distance, speed * seconds);
-  const nextX = pet.position.x + (dx / distance) * step;
-  const nextY = pet.position.y + (dy / distance) * step;
-  // Clamp to the walkable floor area so the pet never wanders onto the wall,
-  // including when recovering from a stale save with an out-of-bounds position.
-  setPetPosition(pet, nextX, nextY, bounds);
+  if (!layout || layout.itemBottomBorders.length === 0) {
+    const dx = target.x - pet.position.x;
+    const dy = target.y - pet.position.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance === 0) return;
+    const step = Math.min(distance, speed * seconds);
+    const nextX = pet.position.x + (dx / distance) * step;
+    const nextY = pet.position.y + (dy / distance) * step;
+    // Clamp to the walkable floor area so the pet never wanders onto the wall,
+    // including when recovering from a stale save with an out-of-bounds position.
+    setPetPosition(pet, nextX, nextY, bounds);
+    return;
+  }
+
+  const offset = layout.petGroundOffsetPercent;
+  const from: GroundPoint = { x: pet.position.x, groundY: pet.position.y + offset };
+  const goal = clampGroundPoint(
+    { x: target.x, groundY: target.y + offset },
+    bounds,
+    offset,
+  );
+  if (goal.x === from.x && goal.groundY === from.groundY) return;
+
+  const waypoint = detourAroundBorders(from, goal, layout.itemBottomBorders, bounds);
+  const rawStep = clampGroundPoint(
+    stepTowardGround(from, waypoint, speed * seconds),
+    bounds,
+    offset,
+  );
+  const safeStep = clampAgainstBorders(from, rawStep, layout.itemBottomBorders);
+  pet.position = { x: safeStep.x, y: safeStep.groundY - offset };
 }
 
 export function petReaction(pet: PetState, config: Config, nowSeconds: number): void {

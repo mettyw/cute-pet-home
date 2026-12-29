@@ -83,6 +83,16 @@ export interface ResolvedRoomItem {
   footprint: FootprintBox;
 }
 
+/** A placed interactable object's bottom border in walk coordinates. */
+export interface ItemBottomBorder {
+  /** Left edge in center-relative cqw. */
+  left: number;
+  /** Right edge in center-relative cqw. */
+  right: number;
+  /** Bottom border line in Room-height percent. */
+  bottomPercent: number;
+}
+
 export interface RoomLayout {
   /** Canvas left edge relative to the hatch center, in cqw. */
   left: number;
@@ -96,6 +106,10 @@ export interface RoomLayout {
   /** Resolved play interaction spots for interactable Room Items, by item id. */
   interactionSpots: Readonly<Record<string, CenterPlacement>>;
   bounds: WalkBounds;
+  /** Half the Grown Pet's rendered sprite height as Room-height percent. */
+  petGroundOffsetPercent: number;
+  /** Bottom borders of placed interactable objects that block vertical Pet passage. */
+  itemBottomBorders: readonly ItemBottomBorder[];
 }
 
 interface ResolvedPlacedItem extends CenterPlacement {
@@ -240,8 +254,16 @@ export function calculateRoomLayout(
   }));
 
   const interactionSpots: Record<string, CenterPlacement> = {};
-  for (const item of items) {
+  const itemBottomBorders: ItemBottomBorder[] = [];
+  for (const item of resolved) {
     const catalogEntry = config.catalog.find((entry) => entry.id === item.id);
+    if (catalogEntry?.interaction) {
+      itemBottomBorders.push({
+        left: item.box.left,
+        right: item.box.right,
+        bottomPercent: (item.box.bottom / roomHeightCqw) * 100,
+      });
+    }
     if (isInteractableRoomItem(catalogEntry)) {
       interactionSpots[item.id] = interactionSpotAt(item);
     }
@@ -260,6 +282,8 @@ export function calculateRoomLayout(
       minY: ROOM_MIN_Y,
       maxY: ROOM_MAX_Y,
     },
+    petGroundOffsetPercent: ((petSizeCqw / 2) / roomHeightCqw) * 100,
+    itemBottomBorders,
   };
 }
 

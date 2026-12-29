@@ -31,6 +31,7 @@ import {
   ROOM_MIN_X,
   ROOM_MIN_Y,
 } from '../src/engine/pet';
+import { calculateRoomLayout } from '../src/engine/room-layout';
 import type { Config, EngineState } from '../src/engine/types';
 import { pet } from './helpers';
 
@@ -329,6 +330,136 @@ describe('wandering', () => {
     expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
     expect(pet(state).position.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
     expect(pet(state).position.x).toBeLessThanOrEqual(ROOM_MAX_X);
+  });
+});
+
+describe('item bottom borders', () => {
+  const PET_SIZE_CQW = 10;
+  const ROOM_HEIGHT_CQW = 200;
+
+  function groundY(position: { y: number }, layout: ReturnType<typeof calculateRoomLayout>): number {
+    return position.y + layout.petGroundOffsetPercent;
+  }
+
+  function borderCrossed(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    border: { left: number; right: number; bottomPercent: number },
+    offset: number,
+  ): boolean {
+    const fromSide = from.y + offset - border.bottomPercent;
+    const toSide = to.y + offset - border.bottomPercent;
+    if (fromSide === 0 || toSide === 0 || fromSide < 0 === toSide < 0) return false;
+    const t = fromSide / (fromSide - toSide);
+    const x = from.x + (to.x - from.x) * t;
+    return x >= border.left && x <= border.right;
+  }
+
+  function moveWithLayout(
+    state: EngineState,
+    target: { x: number; y: number },
+    seconds: number,
+    speed: number,
+    layout: ReturnType<typeof calculateRoomLayout>,
+  ): void {
+    movePetToward(pet(state), target, seconds, speed, layout.bounds, layout);
+  }
+
+  it('does not let a Pet cross an item bottom border when no side route is reachable', () => {
+    const wideConfig: Config = {
+      ...config,
+      catalog: [
+        {
+          id: 'trampoline',
+          kind: 'room',
+          price: 3,
+          position: { x: 0, y: 70 },
+          width: 10,
+          interaction: 'bounce',
+        },
+      ],
+    };
+    const layout = calculateRoomLayout(
+      wideConfig,
+      ['trampoline'],
+      PET_SIZE_CQW,
+      ROOM_HEIGHT_CQW,
+    );
+    const border = layout.itemBottomBorders[0];
+    expect(border).toBeDefined();
+
+    const state = grownState();
+    pet(state).position = { x: 0, y: 86 };
+    expect(groundY(pet(state).position, layout)).toBeGreaterThan(border.bottomPercent);
+
+    moveWithLayout(state, { x: 0, y: 70 }, 1000, 8, layout);
+    expect(groundY(pet(state).position, layout)).toBeGreaterThanOrEqual(
+      border.bottomPercent,
+    );
+
+    pet(state).position = { x: 0, y: 70 };
+    moveWithLayout(state, { x: 0, y: 92 }, 1000, 8, layout);
+    expect(groundY(pet(state).position, layout)).toBeLessThanOrEqual(border.bottomPercent);
+  });
+
+  it('walks a Pet around the side of an interactable item instead of through its bottom border', () => {
+    const layout = calculateRoomLayout(
+      config,
+      ['trampoline'],
+      PET_SIZE_CQW,
+      ROOM_HEIGHT_CQW,
+    );
+    const border = layout.itemBottomBorders[0];
+    expect(border).toBeDefined();
+
+    const state = grownState();
+    pet(state).position = { x: -20, y: 80 };
+    const target = { x: -20, y: 70 };
+    let wentAroundSide = false;
+
+    for (let step = 0; step < 60; step++) {
+      const before = { ...pet(state).position };
+      moveWithLayout(state, target, 0.1, 8, layout);
+      const after = { ...pet(state).position };
+      expect(borderCrossed(before, after, border, layout.petGroundOffsetPercent)).toBe(
+        false,
+      );
+      if (after.x <= border.left || after.x >= border.right) wentAroundSide = true;
+      if (Math.hypot(after.x - target.x, after.y - target.y) < 0.5) break;
+    }
+
+    expect(wentAroundSide).toBe(true);
+    expect(pet(state).position.x).toBeCloseTo(target.x, 1);
+    expect(pet(state).position.y).toBeCloseTo(target.y, 0);
+  });
+
+  it('does not block a Pet on non-interactable items', () => {
+    const lampConfig: Config = {
+      ...config,
+      catalog: [
+        ...config.catalog,
+        {
+          id: 'lamp',
+          kind: 'room',
+          price: 1,
+          position: { x: 0, y: 80 },
+          width: 1,
+          interaction: null,
+        },
+      ],
+    };
+    const layout = calculateRoomLayout(
+      lampConfig,
+      ['lamp'],
+      PET_SIZE_CQW,
+      ROOM_HEIGHT_CQW,
+    );
+    expect(layout.itemBottomBorders).toHaveLength(0);
+
+    const state = grownState();
+    pet(state).position = { x: 0, y: 84 };
+    moveWithLayout(state, { x: 0, y: 70 }, 1000, 8, layout);
+    expect(pet(state).position).toEqual({ x: 0, y: 70 });
   });
 });
 
