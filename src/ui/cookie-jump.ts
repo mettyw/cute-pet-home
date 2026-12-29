@@ -1,7 +1,9 @@
 import { PET_SCREEN_Y, jumpCookie, tickCookieJump } from '../engine/minigame';
-import type { Config, EngineState } from '../engine/types';
+import type { Config, EngineState, PetState } from '../engine/types';
 import { translate, type Language } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
+import { applyPetCoat } from './pet-coat';
+import type { PetView } from './room';
 
 const PET_SIZE = 16; // percent of scene width
 const COOKIE_SIZE = 12; // percent of scene width
@@ -20,7 +22,8 @@ export function renderCookieJumpGame(
   root: HTMLElement,
   state: EngineState,
   config: Config,
-  petSprite: string,
+  activePet: PetState,
+  petView: PetView,
   onComplete: () => void,
   onLeave: () => void,
   language: Language,
@@ -51,12 +54,13 @@ export function renderCookieJumpGame(
   cookies.className = 'cookie-jump-cookies';
   scene.appendChild(cookies);
 
-  const pet = document.createElement('img');
+  const pet = document.createElement('div');
   pet.className = 'cookie-jump-pet';
   pet.dataset.testid = 'cookie-jump-pet';
-  pet.src = petSprite;
-  pet.alt = '';
-  pet.draggable = false;
+  pet.dataset.pet = activePet.id;
+  pet.setAttribute('role', 'img');
+  applyPetCoat(pet, activePet.coat, petView);
+  pet.innerHTML = petView.spriteSvg;
   scene.appendChild(pet);
 
   content.appendChild(scene);

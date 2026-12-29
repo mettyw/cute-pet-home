@@ -911,6 +911,23 @@ describe('coat pattern layers are hidden by default', () => {
   it('hides coat pattern layers in the shared stylesheet', () => {
     expect(styleCss).toMatch(/\.coat-pattern\s*\{[^}]*display:\s*none/);
   });
+
+  it('reveals the active pattern layer through data-pattern selectors for every configured pattern', () => {
+    const nonPlainPatterns = new Set(
+      config.pets.list
+        .flatMap((pet) => pet.patterns)
+        .filter((pattern) => pattern !== 'plain'),
+    );
+    expect(nonPlainPatterns.size).toBeGreaterThan(0);
+    expect(styleCss).not.toMatch(/coat-pattern-plain/);
+    for (const pattern of nonPlainPatterns) {
+      const selector = `[data-pattern='${pattern}'] .coat-pattern-${pattern}`;
+      const start = styleCss.indexOf(selector);
+      expect(start, `reveal selector for pattern "${pattern}"`).toBeGreaterThanOrEqual(0);
+      const rule = styleCss.slice(start, styleCss.indexOf('}', start));
+      expect(rule, `reveal rule for pattern "${pattern}"`).toMatch(/display:\s*inline/);
+    }
+  });
 });
 
 describe('pet super-happy animation CSS', () => {
