@@ -1,4 +1,5 @@
 import {
+  exchangeLinkUrl,
   sendablePets,
   type ExchangeCodeRejection,
   type RedeemThankYouRejection,
@@ -119,14 +120,20 @@ function errorNotice(language: Language, error: ExchangeViewError): HTMLParagrap
   return element;
 }
 
-function qrBlock(code: string, testId: string, language: Language): HTMLDivElement {
+function qrBlock(
+  code: string,
+  testId: string,
+  language: Language,
+  content: string = code,
+): HTMLDivElement {
   const block = document.createElement('div');
   block.className = 'exchange-qr';
   block.dataset.testid = testId;
   block.dataset.code = code;
+  if (content !== code) block.dataset.url = content;
   block.setAttribute('role', 'img');
   block.setAttribute('aria-label', translate(language, 'exchangeQrLabel'));
-  block.innerHTML = renderQrSvg(code);
+  block.innerHTML = renderQrSvg(content);
   return block;
 }
 
@@ -373,7 +380,8 @@ function renderSendCode(
   codeLabel.textContent = translate(language, 'exchangeExchangeCode');
   panel.appendChild(codeLabel);
 
-  panel.appendChild(qrBlock(view.code, 'exchange-qr', language));
+  const exchangeLink = exchangeLinkUrl(window.location.href, view.code);
+  panel.appendChild(qrBlock(view.code, 'exchange-qr', language, exchangeLink));
   panel.appendChild(codeText(view.code, 'exchange-code'));
 
   panel.appendChild(hint(translate(language, 'exchangeEnterThankYou')));

@@ -28,6 +28,8 @@ import {
 import {
   canSendPet,
   encodeExchangeCode,
+  EXCHANGE_LINK_PARAM,
+  exchangeCodeFromSearch,
   receivePet,
   redeemThankYouCode,
 } from './engine/exchange';
@@ -502,6 +504,30 @@ async function main(): Promise<void> {
     showExchange = false;
     exchangeView = { screen: 'menu' };
     render();
+  }
+
+  /** Takes an Exchange Code from the page URL and removes it from the address bar. */
+  function takeExchangeLinkCode(): string | null {
+    const url = new URL(window.location.href);
+    const code = exchangeCodeFromSearch(url.search);
+    if (code === null) return null;
+    url.searchParams.delete(EXCHANGE_LINK_PARAM);
+    window.history.replaceState(window.history.state, '', url.toString());
+    return code;
+  }
+
+  function applyExchangeLink(rawCode: string): void {
+    const result = receivePet(state, config, rawCode);
+    showSettings = false;
+    clearSettings(settingsRoot);
+    showExchange = true;
+    exchangeView = result.ok
+      ? {
+          screen: 'received',
+          petName: result.pet.name,
+          code: encodeExchangeCode(config, result.pet),
+        }
+      : { screen: 'receive', input: rawCode, error: result.reason };
   }
 
   function setBackgroundInert(inert: boolean): void {
@@ -1164,6 +1190,9 @@ async function main(): Promise<void> {
     layout: initialLayout,
     viewportWidth: roomRoot.getBoundingClientRect().width,
   };
+
+  const linkedExchangeCode = takeExchangeLinkCode();
+  if (linkedExchangeCode !== null) applyExchangeLink(linkedExchangeCode);
 
   render();
   save();

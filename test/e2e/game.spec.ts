@@ -7279,6 +7279,11 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     const exchangeCode = (await codeText.textContent())!;
     await expect(pageA.getByTestId('exchange-qr').locator('svg')).toHaveCount(1);
     await expect(pageA.getByTestId('exchange-qr')).toHaveAttribute('data-code', exchangeCode);
+    const exchangeLink = await pageA.evaluate(
+      (code) => `${location.origin}${location.pathname}?exchange=${code}`,
+      exchangeCode,
+    );
+    await expect(pageA.getByTestId('exchange-qr')).toHaveAttribute('data-url', exchangeLink);
     await expect(pageA.getByTestId('exchange-scan')).toBeVisible();
     await expect(pageA.getByTestId('exchange-thankyou-input')).toBeHidden();
     await expect(pageA.getByTestId('exchange-redeem')).toBeHidden();
@@ -7409,6 +7414,105 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
     await expect(pageB.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
     await expect(pageB.locator('.coins')).toHaveText('🪙 2');
+  } finally {
+    await contextA.close();
+    await contextB.close();
+  }
+});
+
+test('an Exchange Code QR link opens the game and receives the Grown Pet directly', async ({
+  browser,
+}) => {
+  const baseURL = test.info().project.use.baseURL;
+  const contextA = await browser.newContext({ baseURL });
+  const contextB = await browser.newContext({ baseURL });
+  const pageA = await contextA.newPage();
+  const pageB = await contextB.newPage();
+  try {
+    await routeConfig(pageA, freezePets);
+    await routeConfig(pageB, freezePets);
+
+    // Sender A: a grown kitten to send plus a second grown Pet to keep it sendable.
+    await startWithSave(pageA, (save) => {
+      const pets = save.pets as SavedPet[];
+      const kitten = pets[0];
+      kitten.id = 'kitten';
+      kitten.stage = 'grown';
+      kitten.name = 'mimi';
+      kitten.coat = { palette: 'ginger', pattern: 'tabby' };
+      kitten.position = { x: -20, y: 82 };
+      pets.push({
+        ...kitten,
+        id: 'capybara',
+        name: 'mocha',
+        coat: { palette: 'golden', pattern: 'plain' },
+        stage: 'grown',
+        position: { x: 20, y: 82 },
+        ownedOutfits: [],
+        equippedOutfits: [],
+      });
+    });
+
+    // Receiver B: an existing save with a different grown Pet.
+    await startWithSave(pageB, (save) => {
+      const pets = save.pets as SavedPet[];
+      pets[0] = {
+        ...pets[0],
+        id: 'reindeer',
+        name: 'maple',
+        coat: { palette: 'fawn', pattern: 'plain' },
+        stage: 'grown',
+        position: { x: 0, y: 80 },
+        ownedOutfits: [],
+        equippedOutfits: [],
+      };
+    });
+
+    await openExchange(pageA);
+    await pageA.getByTestId('exchange-send-action').click();
+    await pageA.getByTestId('exchange-pet').first().click();
+    const exchangeCode = (await pageA.getByTestId('exchange-code').textContent())!;
+    const expectedUrl = await pageA.evaluate(
+      (code) => `${location.origin}${location.pathname}?exchange=${code}`,
+      exchangeCode,
+    );
+    await expect(pageA.getByTestId('exchange-qr')).toHaveAttribute('data-url', expectedUrl);
+
+    // A normal QR scanner opens the link in the receiver's browser.
+    await pageB.goto(expectedUrl);
+    await expect(pageB.getByTestId('exchange-arrived')).toHaveText('Mimi ist angekommen!');
+    await expect(pageB.getByTestId('exchange-thankyou-code')).toHaveText(exchangeCode);
+    await expect(pageB.getByTestId('exchange-thankyou-qr')).toHaveAttribute(
+      'data-code',
+      exchangeCode,
+    );
+    expect(new URL(pageB.url()).searchParams.has('exchange')).toBe(false);
+
+    const receivedSave = await savedGame(pageB);
+    const receivedPet = receivedSave.pets.find((pet) => pet.id === 'kitten')!;
+    expect(receivedPet).toMatchObject({
+      id: 'kitten',
+      name: 'mimi',
+      coat: { palette: 'ginger', pattern: 'tabby' },
+      stage: 'grown',
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
+
+    // Done shows the received Grown Pet in the Room; a reload keeps it.
+    await pageB.getByTestId('exchange-done').click();
+    const arrived = pageB.locator('[data-testid="pet"][data-pet="kitten"]');
+    await expect(arrived).toBeVisible();
+    await expect(arrived).toHaveAttribute('data-palette', 'ginger');
+    await expect(arrived).toHaveAttribute('data-pattern', 'tabby');
+    await pageB.reload();
+    await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+    await expect(pageB.getByTestId('leave-exchange')).toHaveCount(0);
+
+    // Reopening the same link reports the already-owned Pet without changing the save.
+    await pageB.goto(expectedUrl);
+    await expect(pageB.getByTestId('exchange-error')).toHaveText('Dieses Haustier hast du schon!');
+    await expect.poll(async () => (await savedGame(pageB)).pets.length).toBe(2);
   } finally {
     await contextA.close();
     await contextB.close();
