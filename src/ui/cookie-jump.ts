@@ -1,6 +1,7 @@
 import { PET_SCREEN_Y, jumpCookie, tickCookieJump } from '../engine/minigame';
 import type { Config, EngineState } from '../engine/types';
 import { translate, type Language } from '../i18n';
+import { renderDialogLayout } from './dialog-layout';
 
 const PET_SIZE = 16; // percent of scene width
 const COOKIE_SIZE = 12; // percent of scene width
@@ -29,14 +30,18 @@ export function renderCookieJumpGame(
   const round = current;
 
   cancelActiveFrame();
-  root.innerHTML = '';
 
-  const wrap = document.createElement('div');
-  wrap.className = 'minigame';
-
-  const title = document.createElement('h2');
-  title.textContent = translate(language, 'cookieJumpTitle');
-  wrap.appendChild(title);
+  let finished = false;
+  const { content } = renderDialogLayout(root, {
+    language,
+    title: translate(language, 'cookieJumpTitle'),
+    leaveTestId: 'leave-minigame',
+    onLeave: () => {
+      finished = true;
+      cancelActiveFrame();
+      onLeave();
+    },
+  });
 
   const scene = document.createElement('div');
   scene.className = 'cookie-jump-scene';
@@ -54,11 +59,10 @@ export function renderCookieJumpGame(
   pet.draggable = false;
   scene.appendChild(pet);
 
-  wrap.appendChild(scene);
+  content.appendChild(scene);
 
   let lastFrame: number | null = null;
   let missElapsed = 0;
-  let finished = false;
 
   const jump = document.createElement('button');
   jump.className = 'cookie-jump-jump';
@@ -67,20 +71,7 @@ export function renderCookieJumpGame(
   jump.addEventListener('click', () => {
     jumpCookie(state);
   });
-  wrap.appendChild(jump);
-
-  const leave = document.createElement('button');
-  leave.className = 'leave-button';
-  leave.textContent = translate(language, 'backToRoom');
-  leave.dataset.testid = 'leave-minigame';
-  leave.addEventListener('click', () => {
-    finished = true;
-    cancelActiveFrame();
-    onLeave();
-  });
-  wrap.appendChild(leave);
-
-  root.appendChild(wrap);
+  content.appendChild(jump);
 
   function renderFrame(): void {
     const target = round.cookies[round.targetCookieIndex];

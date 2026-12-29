@@ -1,6 +1,7 @@
 import { dismissWrongPair, flipCard } from '../engine/minigame';
 import type { EngineState } from '../engine/types';
 import { getToyName, translate, type Language } from '../i18n';
+import { renderDialogLayout } from './dialog-layout';
 
 export function renderMemoryGame(
   root: HTMLElement,
@@ -13,14 +14,12 @@ export function renderMemoryGame(
   const round = state.minigame;
   if (!round || round.kind !== 'memory') return;
 
-  root.innerHTML = '';
-
-  const wrap = document.createElement('div');
-  wrap.className = 'minigame';
-
-  const title = document.createElement('h2');
-  title.textContent = translate(language, 'memoryTitle');
-  wrap.appendChild(title);
+  const { content } = renderDialogLayout(root, {
+    language,
+    title: translate(language, 'memoryTitle'),
+    leaveTestId: 'leave-minigame',
+    onLeave,
+  });
 
   const grid = document.createElement('div');
   grid.className = 'memory-grid';
@@ -56,14 +55,5 @@ export function renderMemoryGame(
     grid.appendChild(card);
   });
 
-  wrap.appendChild(grid);
-
-  const leave = document.createElement('button');
-  leave.className = 'leave-button';
-  leave.textContent = translate(language, 'backToRoom');
-  leave.dataset.testid = 'leave-minigame';
-  leave.addEventListener('click', onLeave);
-  wrap.appendChild(leave);
-
-  root.appendChild(wrap);
+  content.appendChild(grid);
 }

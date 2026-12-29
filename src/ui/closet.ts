@@ -2,7 +2,7 @@ import { equipOutfit } from '../engine/shop';
 import type { Config, EngineState, PetState } from '../engine/types';
 import type { PetView } from './room';
 import { getClosetTitle, getItemName, translate, type Language } from '../i18n';
-import { createDialogBackButton } from './back-button';
+import { renderDialogLayout } from './dialog-layout';
 
 type ClosetCategory = 'sunglasses' | 'hats' | 'scarfs' | 'shoes';
 
@@ -42,16 +42,12 @@ export function renderCloset(
   onLeave: () => void,
   language: Language,
 ): void {
-  root.innerHTML = '';
-
-  const wrap = document.createElement('div');
-  wrap.className = 'minigame closet';
-
-  wrap.appendChild(createDialogBackButton(language, 'leave-closet', onLeave));
-
-  const title = document.createElement('h2');
-  title.textContent = getClosetTitle(language, pet.name || translate(language, 'yourPet'));
-  wrap.appendChild(title);
+  const { content } = renderDialogLayout(root, {
+    language,
+    title: getClosetTitle(language, pet.name || translate(language, 'yourPet')),
+    leaveTestId: 'leave-closet',
+    onLeave,
+  });
 
   const stage = document.createElement('div');
   stage.className = 'closet-stage';
@@ -79,7 +75,7 @@ export function renderCloset(
     stage.appendChild(overlay);
   }
 
-  wrap.appendChild(stage);
+  content.appendChild(stage);
 
   // Vertical category rail: vertical swipe/scroll switches the active category.
   const rail = document.createElement('div');
@@ -102,7 +98,7 @@ export function renderCloset(
     rail.appendChild(button);
   }
 
-  wrap.appendChild(rail);
+  content.appendChild(rail);
 
   // Horizontal item list: overflow-x scroll, touch-friendly on phones.
   const list = document.createElement('div');
@@ -163,7 +159,5 @@ export function renderCloset(
 
   refreshCategory();
 
-  wrap.appendChild(list);
-
-  root.appendChild(wrap);
+  content.appendChild(list);
 }
