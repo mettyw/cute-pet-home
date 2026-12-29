@@ -1,8 +1,10 @@
+import { catalogItem, isInteractableRoomItem } from './catalog';
 import {
   DEFAULT_WALK_BOUNDS,
   interactionSpotAt,
   ROOM_MAX_Y,
   ROOM_MIN_Y,
+  type RoomLayout,
   type WalkBounds,
 } from './room-layout';
 import type { Config, EngineState, PetDefinition, PetState } from './types';
@@ -129,8 +131,7 @@ export function showSuperHappy(pet: PetState, config: Config, nowSeconds: number
 function itemDesireCandidates(state: EngineState, config: Config): string[] {
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
-    const item = config.catalog.find((entry) => entry.id === id);
-    return Boolean(item && item.kind === 'room' && item.interaction);
+    return isInteractableRoomItem(catalogItem(config, id));
   });
 }
 
@@ -246,11 +247,6 @@ export function updatePetExpression(pet: PetState, config: Config, nowSeconds: n
     pet.expressionNextChangeAt = nowSeconds + config.pet.expressionCooldownSeconds;
     return;
   }
-  if (pet.expression === 'happy' && pet.expressionUntil > 0) {
-    if (nowSeconds < pet.expressionUntil) return;
-    pet.expression = 'neutral';
-    pet.expressionUntil = 0;
-  }
   if (nowSeconds < pet.expressionNextChangeAt) return;
   if (pet.desire) {
     pet.expression = 'neutral';
@@ -291,9 +287,12 @@ export function setPetName(pet: PetState, name: string): void {
 function interactionSpot(
   config: Config,
   itemId: string,
+  layout?: RoomLayout,
 ): { x: number; y: number } | null {
-  const item = config.catalog.find((entry) => entry.id === itemId);
-  if (!item || item.kind !== 'room' || !item.interaction) return null;
+  const item = catalogItem(config, itemId);
+  if (!item || !isInteractableRoomItem(item)) return null;
+  const resolved = layout?.interactionSpots[itemId];
+  if (resolved) return resolved;
   return interactionSpotAt(item.position);
 }
 
@@ -305,8 +304,9 @@ export function interactionApproachSpot(
   config: Config,
   itemId: string,
   bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
+  layout?: RoomLayout,
 ): { x: number; y: number } | null {
-  const spot = interactionSpot(config, itemId);
+  const spot = interactionSpot(config, itemId, layout);
   if (!spot) return null;
   return {
     x: Math.min(Math.max(spot.x, bounds.minX), bounds.maxX),
@@ -330,11 +330,12 @@ export function startPetInteraction(
   itemId: string,
   nowSeconds: number,
   byPlayer = true,
+  layout?: RoomLayout,
 ): boolean {
   if (pet.stage !== 'grown') return false;
   if (!state.ownedItems.includes(itemId)) return false;
   if (!state.placedFurniture.includes(itemId)) return false;
-  const spot = interactionSpot(config, itemId);
+  const spot = interactionSpot(config, itemId, layout);
   if (!spot) return false;
   pet.position = spot;
   pet.interaction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
@@ -350,9 +351,8 @@ export function startPetInteraction(
 function autonomousInteractionCandidates(state: EngineState, pet: PetState, config: Config): string[] {
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
-    const item = config.catalog.find((entry) => entry.id === id);
     // Pets never crowd onto an item another Pet is playing with.
-    return Boolean(item && item.kind === 'room' && item.interaction) &&
+    return isInteractableRoomItem(catalogItem(config, id)) &&
       !isItemInUseByOtherPet(state, pet, id);
   });
 }

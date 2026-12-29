@@ -34,7 +34,7 @@ consequences:
   width is dynamic, derived from the placed objects plus the 2 cqw edge margin and never
   narrower than one viewport. A one-viewport canvas has no panning.
 - The pan range is the current canvas width minus the viewport width; the pan offset is
-  preserved and clamped across re-renders and layout changes, and the hatch center keeps
+  preserved and clamped across re-renders and layout changes, and the Hatch Center keeps
   its place in the view.
 - Walkable bounds are no longer widened together with the room art: they derive from the
   current canvas horizontal extent inset by the Grown Pet's half-width, with the

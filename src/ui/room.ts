@@ -1,7 +1,9 @@
 import { growingPet, grownPets } from '../engine/pet';
 import {
   DEFAULT_PET_SIZE_CQW,
+  DEFAULT_ROOM_HEIGHT_CQW,
   roomXToPercent,
+  type ResolvedRoomItem,
   type RoomLayout,
 } from '../engine/room-layout';
 import type { Config, EngineState, PetState } from '../engine/types';
@@ -27,6 +29,19 @@ export function readPetSizeCqw(): number {
   return Number.isFinite(value) && value > 0 ? value : DEFAULT_PET_SIZE_CQW;
 }
 
+/** Reads the current Room height in cqw units so layout footprints use its aspect ratio. */
+export function readRoomHeightCqw(roomRoot: HTMLElement): number {
+  const width = roomRoot.clientWidth;
+  const height = roomRoot.clientHeight;
+  return width > 0 && height > 0 ? (height / width) * 100 : DEFAULT_ROOM_HEIGHT_CQW;
+}
+
+function applyItemGeometry(el: HTMLElement, item: ResolvedRoomItem): void {
+  el.style.left = `${item.leftPercent}%`;
+  el.style.top = `${item.y}%`;
+  el.style.width = `${item.widthCqw}cqw`;
+}
+
 /** Applies a resolved dynamic layout to an already-rendered Room layer. */
 export function applyRoomLayout(roomRoot: HTMLElement, state: EngineState, layout: RoomLayout): void {
   const room = roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
@@ -38,7 +53,7 @@ export function applyRoomLayout(roomRoot: HTMLElement, state: EngineState, layou
   for (const el of room.querySelectorAll<HTMLElement>(LAYOUT_ITEM_SELECTOR)) {
     const id = el.getAttribute(LAYOUT_ITEM_ATTR);
     const item = id ? itemsById.get(id) : undefined;
-    if (item) el.style.left = `${item.leftPercent}%`;
+    if (item) applyItemGeometry(el, item);
   }
   for (const el of room.querySelectorAll<HTMLElement>(PET_WRAP_SELECTOR)) {
     const pet = state.pets.find((entry) => entry.id === el.dataset.pet);
@@ -179,6 +194,7 @@ export function renderRoom(
 
   const room = document.createElement('div');
   room.className = ROOM_LAYER_CLASS;
+  room.dataset.testid = 'room-canvas';
   room.setAttribute('role', 'img');
   room.setAttribute('aria-label', translate(language, 'petRoom'));
   room.style.width = `${layout.width}%`;
@@ -203,12 +219,10 @@ export function renderRoom(
     el.src = `assets/items/${item}.svg`;
     el.alt = getItemName(language, item);
     el.className = PLACED_ITEM_CLASS;
-    el.style.left = `${placement.leftPercent}%`;
-    el.style.top = `${placement.y}%`;
-    el.style.width = placement.widthCss;
+    applyItemGeometry(el, placement);
     el.setAttribute(LAYOUT_ITEM_ATTR, item);
+    el.dataset.testid = `placed-${item}`;
     if (catalogEntry) {
-      el.dataset.testid = `placed-${item}`;
       // Real data attribute for production logic; data-testid stays for tests.
       el.setAttribute(ITEM_ID_ATTR, item);
       if (catalogEntry.interaction) {

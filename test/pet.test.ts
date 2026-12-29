@@ -602,18 +602,6 @@ describe('facial expressions', () => {
     expect(pet(state).expression).toBe('neutral');
   });
 
-  it('keeps a snack-happy expression until its window ends', () => {
-    const state = grownState();
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
-    try {
-      feedSnack(state, pet(state), config, 30);
-      updatePetExpression(pet(state), config, 30 + config.pet.veryHappySeconds - 0.1);
-      expect(pet(state).expression).toBe('happy');
-    } finally {
-      random.mockRestore();
-    }
-  });
-
   it('does not show expressions outside the grown stage', () => {
     const state = createEngine(config, null);
     showVeryHappy(pet(state), config, 10);

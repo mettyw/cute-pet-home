@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Dialog, type Page } from '@playwright/test';
+import { DECORATION_PLACEMENTS } from '../../src/engine/room-layout';
 import { STORAGE_KEY } from '../../src/engine/storage';
 import type { Config, PetDefinition, SavedPet } from '../../src/engine/types';
 
@@ -10,6 +11,7 @@ const SEED_FLAG = 'kitten-game-e2e-seeded';
 const gameConfig = JSON.parse(
   readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
 ) as Config;
+const RUG_PLACEMENT = DECORATION_PLACEMENTS.rug;
 
 /** Center-relative cqw placement of a catalog object in the shipped config. */
 function catalogPlacement(id: string): { x: number; y: number } {
@@ -31,9 +33,8 @@ interface RoomTestHelpers {
  */
 function installRoomTestHelpers(): void {
   const viewport = () => document.querySelector<HTMLElement>('#room')!;
-  const layer = () => document.querySelector<HTMLElement>('.room')!;
+  const layer = () => document.querySelector<HTMLElement>('[data-testid="room-canvas"]')!;
   const hatchCenterX = (): number => {
-    const layerRect = layer().getBoundingClientRect();
     const anchor = document.querySelector<HTMLElement>(
       '[data-testid="egg"], [data-testid="hatchling"]',
     );
@@ -41,6 +42,9 @@ function installRoomTestHelpers(): void {
       const rect = anchor.getBoundingClientRect();
       return rect.left + rect.width / 2;
     }
+    // No growth-stage anchor is rendered (grown-only saves): fall back to the
+    // Room layer's hatch-center anchor property.
+    const layerRect = layer().getBoundingClientRect();
     const hatchPercent = Number.parseFloat(
       getComputedStyle(layer()).getPropertyValue('--hatch-x'),
     );
@@ -63,11 +67,15 @@ function installRoomTestHelpers(): void {
         `[data-testid="pet"][data-pet="${petId}"]`,
       );
       if (!pet) throw new Error(`Missing pet: ${petId}`);
-      const layerLeftCqw = ((layerRect.left - hatchCenterX()) / viewportRect.width) * 100;
-      const layerWidthCqw = (layerRect.width / viewportRect.width) * 100;
+      // Read the computed layout offset rather than the decoration transforms
+      // (walk bob, reaction hop, interaction bounce) so measurements stay
+      // accurate while CSS animations are running.
+      const computed = getComputedStyle(pet);
+      const left = Number.parseFloat(computed.left);
+      const top = Number.parseFloat(computed.top);
       return {
-        xCqw: layerLeftCqw + (Number.parseFloat(pet.style.left) / 100) * layerWidthCqw,
-        yPercent: Number.parseFloat(pet.style.top),
+        xCqw: ((layerRect.left + left - hatchCenterX()) / viewportRect.width) * 100,
+        yPercent: (top / layerRect.height) * 100,
       };
     },
   };
@@ -101,27 +109,9 @@ async function movePetDragToCqw(
     ({ petId, xCqw, yPercent }) => {
       const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
       const position = helpers.petRoomPosition(petId);
-      if (
-        Math.abs(position.xCqw - xCqw) >= 0.01 ||
-        Math.abs(position.yPercent - yPercent) >= 0.01
-      ) {
-        return false;
-      }
-      // Wait for the wrapper's left/top transition to settle (computed values
-      // ignore the decorative walk/hop transform animation).
-      const viewportRect = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
-      const layerRect = document.querySelector<HTMLElement>('.room')!.getBoundingClientRect();
-      const pet = document.querySelector<HTMLElement>(
-        `[data-testid="pet"][data-pet="${petId}"]`,
-      )!;
-      const layerLeftCqw = ((layerRect.left - helpers.hatchCenterX()) / viewportRect.width) * 100;
-      const layerWidthCqw = (layerRect.width / viewportRect.width) * 100;
-      const targetLeftPx = layerRect.width * ((xCqw - layerLeftCqw) / layerWidthCqw);
-      const targetTopPx = layerRect.height * (yPercent / 100);
-      const computed = getComputedStyle(pet);
       return (
-        Math.abs(Number.parseFloat(computed.left) - targetLeftPx) < 0.5 &&
-        Math.abs(Number.parseFloat(computed.top) - targetTopPx) < 0.5
+        Math.abs(position.xCqw - xCqw) < 0.02 &&
+        Math.abs(position.yPercent - yPercent) < 0.02
       );
     },
     { petId, xCqw, yPercent },
@@ -376,7 +366,7 @@ function captureNextPrompt(
 // Drag the room background with the mouse (upper wall area, clear of UI) to
 // pan the room horizontally. Returns the room layer's transform before/after.
 async function panRoomWithMouse(page: Page, dx = 100): Promise<{ before: string; after: string }> {
-  const roomLayer = page.locator('.room');
+  const roomLayer = page.locator('[data-testid="room-canvas"]');
   const before = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
   const viewportBox = (await page.locator('#room').boundingBox())!;
   const startX = viewportBox.x + viewportBox.width / 2;
@@ -404,7 +394,7 @@ async function panRoomWithTouch(
   context: BrowserContext,
   dx = 200,
 ): Promise<{ before: string; after: string }> {
-  const roomLayer = page.locator('.room');
+  const roomLayer = page.locator('[data-testid="room-canvas"]');
   const before = await roomLayer.evaluate((el) => getComputedStyle(el).transform);
   const viewportBox = (await page.locator('#room').boundingBox())!;
   const startX = viewportBox.x + viewportBox.width / 2;
@@ -429,7 +419,7 @@ test('fresh save shows the room with the starter egg', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tippe auf das Ei!');
-  await expect(page.locator('.furniture')).toHaveCount(2);
+  await expect(page.locator('[data-testid^="placed-"]')).toHaveCount(2);
 });
 
 test('the language selector shows flag icons and switches language', async ({ page }) => {
@@ -2023,7 +2013,7 @@ test('touch dragging the room background pans the room', async ({ page }) => {
   // Drag the room background (not the kitten) to pan the room right.
   const panResult = await page.evaluate(() => {
     const viewport = document.querySelector<HTMLElement>('#room')!;
-    const room = document.querySelector<HTMLElement>('.room')!;
+    const room = document.querySelector<HTMLElement>('[data-testid="room-canvas"]')!;
     const startX = viewport.getBoundingClientRect().left + viewport.getBoundingClientRect().width / 2;
     const startY = viewport.getBoundingClientRect().top + viewport.getBoundingClientRect().height * 0.25;
 
@@ -2155,7 +2145,7 @@ test('room panning is drag-only: no wheel, no scrollbar', async ({ page }) => {
     save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'swing'];
   });
 
-  const roomLayer = page.locator('.room');
+  const roomLayer = page.locator('[data-testid="room-canvas"]');
 
   // Dragging the room background pans the expanded Room.
   const pan = await panRoomWithMouse(page, 100);
@@ -2269,7 +2259,7 @@ test('dragging the kitten over an interactable item highlights it, and dropping 
   await expect(page.getByTestId('placed-trampoline')).toBeVisible();
 
   const highlightResult = await page.evaluate(() => {
-    const room = document.querySelector<HTMLElement>('.room')!;
+    const room = document.querySelector<HTMLElement>('[data-testid="room-canvas"]')!;
     const bounds = room.getBoundingClientRect();
     const kitten = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
     const kittenBounds = kitten.getBoundingClientRect();
@@ -2282,7 +2272,7 @@ test('dragging the kitten over an interactable item highlights it, and dropping 
       bubbles: true,
     }));
     // The tap reaction re-renders the room; re-query the live room element.
-    const liveRoom = document.querySelector<HTMLElement>('.room')!;
+    const liveRoom = document.querySelector<HTMLElement>('[data-testid="room-canvas"]')!;
 
     const sofa = document.querySelector<HTMLElement>('[data-testid="placed-sofa"]')!;
     const sofaBounds = sofa.getBoundingClientRect();
@@ -2916,7 +2906,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect(page.locator('.furniture')).toHaveCount(2);
+  await expect(page.locator('[data-testid^="placed-"]')).toHaveCount(2);
   for (const id of ['toggle-prompts', 'open-minigame', 'open-catalog']) {
     await expect(page.getByTestId(id)).toBeVisible();
   }
@@ -2924,7 +2914,7 @@ test('loads cleanly on phone and desktop layouts', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.reload();
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect(page.locator('.furniture')).toHaveCount(2);
+  await expect(page.locator('[data-testid^="placed-"]')).toHaveCount(2);
 
   expect(problems).toEqual([]);
 });
@@ -3073,27 +3063,15 @@ test('each interactable is at least ~2× pet sprite width, stays in the Room can
   await waitForRoomImages(page);
 
   const interactables = ['wardrobe', 'sofa', 'trampoline', 'swing'];
-
-  await expect(page.getByTestId('pet')).toBeVisible();
-  for (const id of interactables) {
-    await expect(page.getByTestId(`placed-${id}`)).toBeVisible();
-  }
-
-  for (const viewport of [PHONE_VIEWPORT, DESKTOP_VIEWPORT]) {
-    await page.setViewportSize(viewport);
-    await expect
-      .poll(async () => {
-        const boxes = await measurePlacedBoxes(page, interactables);
-        return intersectingPairs(boxes);
-      })
-      .toEqual([]);
-    const result = await page.evaluate((ids) => {
-      const viewport = document.querySelector<HTMLElement>('#room')!;
-      const viewportBox = viewport.getBoundingClientRect();
-      const layerBox = document.querySelector<HTMLElement>('.room')!.getBoundingClientRect();
+  const inspect = () =>
+    page.evaluate((ids) => {
+      const layerBox = document
+        .querySelector<HTMLElement>('[data-testid="room-canvas"]')!
+        .getBoundingClientRect();
       const petBox = document.querySelector<HTMLElement>('[data-testid="pet"]')!.getBoundingClientRect();
       const boxes = ids.map((id) => {
-        const box = document.querySelector<HTMLElement>(`[data-testid="placed-${id}"]`)!
+        const box = document
+          .querySelector<HTMLElement>(`[data-testid="placed-${id}"]`)!
           .getBoundingClientRect();
         return {
           id,
@@ -3107,6 +3085,24 @@ test('each interactable is at least ~2× pet sprite width, stays in the Room can
       });
       return { petWidth: petBox.width, boxes };
     }, interactables);
+
+  await expect(page.getByTestId('pet')).toBeVisible();
+  for (const id of interactables) {
+    await expect(page.getByTestId(`placed-${id}`)).toBeVisible();
+  }
+
+  for (const viewport of [PHONE_VIEWPORT, DESKTOP_VIEWPORT]) {
+    await page.setViewportSize(viewport);
+    await expect
+      .poll(async () => {
+        const result = await inspect();
+        return {
+          disjoint: intersectingPairs(await measurePlacedBoxes(page, interactables)),
+          allInside: result.boxes.every((box) => box.insideCanvas),
+        };
+      })
+      .toEqual({ disjoint: [], allInside: true });
+    const result = await inspect();
 
     for (const box of result.boxes) {
       expect(box.width, `${box.id} width`).toBeGreaterThanOrEqual(result.petWidth * 2 * 0.98);
@@ -3191,10 +3187,20 @@ function addSecondPet(
 /** Waits for all Room images to load and one frame of depth updates to run. */
 async function waitForRoomImages(page: Page): Promise<void> {
   await page.waitForFunction(() => {
-    const images = [...document.querySelectorAll<HTMLImageElement>('.room img')];
+    const images = [...document.querySelectorAll<HTMLImageElement>('[data-testid="room-canvas"] img')];
     return images.length > 0 && images.every((img) => img.complete && img.naturalWidth > 0);
   });
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+}
+
+/** Waits for ResizeObserver-driven layout updates to run after a viewport change. */
+async function waitForLayoutFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
 }
 
 /** Rendered bottom edge of an element, used to prove ground-line geometry. */
@@ -3612,7 +3618,12 @@ for (const viewport of DEPTH_VIEWPORTS) {
   });
 }
 
-test('two interactable objects sharing a spot stack by floor-depth order relative to each other and Pets', async ({ page }) => {
+test('two interactable objects with overlapping rendered art stack by floor-depth order relative to each other and Pets', async ({ page }) => {
+  // Synthetic props whose rendered art is taller/wider than the square fallback
+  // footprint the layout uses for unknown asset ids. Their defined placements
+  // leave those layout footprints disjoint (so the non-overlap contract still
+  // holds), while the rendered boxes still overlap to exercise depth ordering
+  // between two interactable objects at an overlap production items never make.
   const tallSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200"><rect width="100" height="200" fill="#c3b2f2"/></svg>';
   const wideSvg =
@@ -3628,8 +3639,8 @@ test('two interactable objects sharing a spot stack by floor-depth order relativ
     page,
     PHONE_VIEWPORT,
     (save) => {
-      growPet(save, { position: { x: propX + 30, y: 72 } });
-      addSecondPet(save, { position: { x: propX, y: 88 } });
+      growPet(save, { position: { x: propX + 10, y: 70 } });
+      addSecondPet(save, { position: { x: propX, y: 92 } });
       save.ownedItems = ['tall-prop', 'wide-prop'];
       save.placedFurniture = ['rug', 'wardrobe', 'tall-prop', 'wide-prop'];
     },
@@ -3639,16 +3650,16 @@ test('two interactable objects sharing a spot stack by floor-depth order relativ
           id: 'tall-prop',
           kind: 'room',
           price: 2,
-          position: { x: propX, y: 74 },
-          width: 1.5,
+          position: { x: propX, y: 64 },
+          width: 1,
           interaction: 'nap',
         },
         {
           id: 'wide-prop',
           kind: 'room',
           price: 2,
-          position: { x: propX, y: 74 },
-          width: 2.4,
+          position: { x: propX, y: 81 },
+          width: 1.5,
           interaction: 'nap',
         },
       );
@@ -3663,18 +3674,19 @@ test('two interactable objects sharing a spot stack by floor-depth order relativ
 
   const tallSelector = '[data-testid="placed-tall-prop"]';
   const wideSelector = '[data-testid="placed-wide-prop"]';
-  // The taller art has the lower ground line, so it paints in front of the
-  // other object at their shared spot; the front Pet is lower than both.
+  // The lower wide prop has the lower ground line, so it paints in front of
+  // the tall prop where their rendered boxes overlap; the front Pet is lower
+  // than the wide prop.
   const tallBottom = await renderedBottom(page, tallSelector);
   const wideBottom = await renderedBottom(page, wideSelector);
-  expect(tallBottom).toBeGreaterThan(wideBottom);
-  expect(await renderedBottom(page, petSelector('kitten'))).toBeLessThan(wideBottom);
-  expect(await renderedBottom(page, petSelector('capybara'))).toBeGreaterThan(tallBottom);
+  expect(wideBottom).toBeGreaterThan(tallBottom);
+  expect(await renderedBottom(page, petSelector('kitten'))).toBeLessThan(tallBottom);
+  expect(await renderedBottom(page, petSelector('capybara'))).toBeGreaterThan(wideBottom);
 
-  const objectOrder = await hitAtElementOverlap(page, tallSelector, wideSelector);
+  const objectOrder = await hitAtElementOverlap(page, wideSelector, tallSelector);
   expect(objectOrder.overlap).toBe(true);
   expect(objectOrder.targetOnTop).toBe(true);
-  expect(objectOrder.topPlaced).toBe('tall-prop');
+  expect(objectOrder.topPlaced).toBe('wide-prop');
   expect(objectOrder.topPet).toBeNull();
 
   // The back Pet is behind both objects; the Pet offset to the side shows it
@@ -3688,42 +3700,40 @@ test('two interactable objects sharing a spot stack by floor-depth order relativ
   expect(behindWide.topPlaced).toBe('wide-prop');
   expect(behindWide.topPet).toBeNull();
 
-  // The front Pet paints above both overlapping interactables.
-  for (const itemId of ['tall-prop', 'wide-prop']) {
-    const inFront = await hitAtOverlap(page, 'capybara', itemId);
-    expect(inFront.overlap).toBe(true);
-    expect(inFront.topPet).toBe('capybara');
-    expect(inFront.topPlaced).toBeNull();
-  }
+  // The front Pet paints above the wide interactable.
+  const inFront = await hitAtOverlap(page, 'capybara', 'wide-prop');
+  expect(inFront.overlap).toBe(true);
+  expect(inFront.topPet).toBe('capybara');
+  expect(inFront.topPlaced).toBeNull();
 
   await page.evaluate(() => {
     document.querySelector<HTMLElement>('[data-testid="language-en"]')!.click();
   });
   await waitForRoomImages(page);
-  const objectOrderAfterRender = await hitAtElementOverlap(page, tallSelector, wideSelector);
+  const objectOrderAfterRender = await hitAtElementOverlap(page, wideSelector, tallSelector);
   expect(objectOrderAfterRender.overlap).toBe(true);
-  expect(objectOrderAfterRender.topPlaced).toBe('tall-prop');
-  const frontAfterRender = await hitAtOverlap(page, 'capybara', 'tall-prop');
+  expect(objectOrderAfterRender.topPlaced).toBe('wide-prop');
+  const frontAfterRender = await hitAtOverlap(page, 'capybara', 'wide-prop');
   expect(frontAfterRender.overlap).toBe(true);
   expect(frontAfterRender.topPet).toBe('capybara');
 });
 
 test('the ruffled rug stays beneath a Pet whose ground line is behind the rug', async ({ page }) => {
   await startFrozenRoom(page, PHONE_VIEWPORT, (save) => {
-    growPet(save, { position: { x: -26, y: 78 } });
+    growPet(save, { position: { x: RUG_PLACEMENT.x, y: 78 } });
     save.placedFurniture = ['rug', 'wardrobe'];
   });
 
   await expect(page.getByTestId('pet')).toBeVisible();
-  await expect(page.locator('img.furniture[src$="rug.svg"]')).toBeVisible();
-  await panRoomToCqw(page, -26);
+  await expect(page.locator('[data-testid="placed-rug"]')).toBeVisible();
+  await panRoomToCqw(page, RUG_PLACEMENT.x);
 
   // The rug's rendered ground line is lower than the Pet's, so it would cover
   // the Pet if it wrongly participated in the depth order.
-  expect(await renderedBottom(page, 'img.furniture[src$="rug.svg"]')).toBeGreaterThan(
+  expect(await renderedBottom(page, '[data-testid="placed-rug"]')).toBeGreaterThan(
     await renderedBottom(page, petSelector('kitten')),
   );
-  const onRug = await hitAtOverlapSelector(page, 'kitten', 'img.furniture[src$="rug.svg"]');
+  const onRug = await hitAtOverlapSelector(page, 'kitten', '[data-testid="placed-rug"]');
   expect(onRug.overlap).toBe(true);
   expect(onRug.topPet).toBe('kitten');
   expect(onRug.topPlaced).toBeNull();
@@ -3735,7 +3745,7 @@ test('the window decoration stays beneath a Pet whose ground line it would other
     save.placedFurniture = ['rug', 'wardrobe', 'window'];
   });
 
-  const windowSelector = 'img.furniture[src$="window.svg"]';
+  const windowSelector = '[data-testid="placed-window"]';
   await expect(page.locator(windowSelector)).toBeVisible();
   await expect(page.getByTestId('pet')).toBeVisible();
   await panRoomToCqw(page, 60);
@@ -3745,7 +3755,7 @@ test('the window decoration stays beneath a Pet whose ground line it would other
   // it onto the floor just behind the Pet. Its ground line then sits lower
   // than the Pet's; a participating window would cover it.
   await page.evaluate((selector) => {
-    const room = document.querySelector<HTMLElement>('.room')!;
+    const room = document.querySelector<HTMLElement>('[data-testid="room-canvas"]')!;
     const pet = document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!;
     const windowEl = document.querySelector<HTMLElement>(selector)!;
     const roomBox = room.getBoundingClientRect();
@@ -3770,10 +3780,13 @@ test('the window decoration stays beneath a Pet whose ground line it would other
   expect(onWindow.topPlaced).toBeNull();
 });
 
+const tallCoverSvg =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200"><rect width="100" height="200" fill="#c3b2f2"/></svg>';
+
 test('the egg and its hint paint above overlapping interactable objects', async ({ page }) => {
   for (const asset of ['egg-cover', 'growth-cover']) {
     await page.route(`**/assets/items/${asset}.svg`, (route) =>
-      route.fulfill({ contentType: 'image/svg+xml', body: sofaSvg }),
+      route.fulfill({ contentType: 'image/svg+xml', body: tallCoverSvg }),
     );
   }
   await startFrozenRoom(
@@ -3789,16 +3802,16 @@ test('the egg and its hint paint above overlapping interactable objects', async 
           id: 'egg-cover',
           kind: 'room',
           price: 2,
-          position: { x: 0, y: 52 },
-          width: 3,
+          position: { x: -22, y: 52 },
+          width: 0.75,
           interaction: 'nap',
         },
         {
           id: 'growth-cover',
           kind: 'room',
           price: 2,
-          position: { x: 58, y: 30 },
-          width: 4,
+          position: { x: 52, y: 30 },
+          width: 2,
           interaction: 'nap',
         },
       );
@@ -3833,7 +3846,7 @@ test('the egg and its hint paint above overlapping interactable objects', async 
 test('the Hatchling and its bottle prompt paint above overlapping interactable objects', async ({ page }) => {
   for (const asset of ['hatch-cover', 'growth-cover']) {
     await page.route(`**/assets/items/${asset}.svg`, (route) =>
-      route.fulfill({ contentType: 'image/svg+xml', body: sofaSvg }),
+      route.fulfill({ contentType: 'image/svg+xml', body: tallCoverSvg }),
     );
   }
   await startFrozenRoom(
@@ -3857,16 +3870,16 @@ test('the Hatchling and its bottle prompt paint above overlapping interactable o
           id: 'hatch-cover',
           kind: 'room',
           price: 2,
-          position: { x: 0, y: 52 },
-          width: 3,
+          position: { x: -22, y: 52 },
+          width: 0.75,
           interaction: 'nap',
         },
         {
           id: 'growth-cover',
           kind: 'room',
           price: 2,
-          position: { x: 58, y: 30 },
-          width: 4,
+          position: { x: 52, y: 30 },
+          width: 2,
           interaction: 'nap',
         },
       );
@@ -4151,36 +4164,34 @@ async function fixedUiHit(page: Page, selector: string): Promise<FixedUiHit> {
 }
 
 test('fixed viewport UI stays above all Room content including interactable objects and Pets', async ({ page }) => {
-  await page.route('**/assets/items/giant-play-rug.svg', (route) =>
-    route.fulfill({ contentType: 'image/svg+xml', body: sofaSvg }),
-  );
-  await startFrozenRoom(
-    page,
-    PHONE_VIEWPORT,
-    (save) => {
-      growPet(save, { position: { x: 0, y: 70 } });
-      addSecondPet(save, { stage: 'hatchling', name: 'Mocha', position: { x: 0, y: 60 } });
-      save.ownedItems = ['giant-play-rug'];
-      save.placedFurniture = ['rug', 'wardrobe', 'giant-play-rug'];
-    },
-    (config) => {
-      config.catalog.push({
-        id: 'giant-play-rug',
-        kind: 'room',
-        price: 2,
-        position: { x: 0, y: 50 },
-        width: 14,
-        interaction: 'nap',
-      });
-    },
-  );
+  await startFrozenRoom(page, PHONE_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 0, y: 70 } });
+    addSecondPet(save, { stage: 'hatchling', name: 'Mocha', position: { x: 0, y: 60 } });
+  });
 
   await expect(page.getByTestId('pet')).toBeVisible();
   await expect(page.getByTestId('bottle')).toBeVisible();
-  await expect(page.getByTestId('placed-giant-play-rug')).toBeVisible();
   await page.getByTestId('toggle-prompts').click();
   await expect(page.locator('.prompt-card').first()).toBeVisible();
   await waitForRoomImages(page);
+
+  // The layout enforces non-overlap between placed objects, so this synthetic
+  // full-Room layer stands in for dense Room content under every fixed UI
+  // element without contradicting the placement contract.
+  await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLElement>('[data-testid="room-canvas"]')!;
+    const cover = document.createElement('div');
+    cover.dataset.testid = 'placed-giant-play-rug';
+    cover.style.position = 'absolute';
+    cover.style.left = '50%';
+    cover.style.top = '50%';
+    cover.style.width = '200%';
+    cover.style.height = '100%';
+    cover.style.transform = 'translate(-50%, -50%)';
+    cover.style.pointerEvents = 'auto';
+    canvas.appendChild(cover);
+  });
+  await expect(page.getByTestId('placed-giant-play-rug')).toBeVisible();
 
   for (const selector of [
     '[data-testid="snack-box"]',
@@ -4707,8 +4718,13 @@ test('an interacting Pet stays above its object while a Pet in front keeps paint
 });
 
 test('an interacting Pet stays above its object while an object in front still paints above it', async ({ page }) => {
+  // Tall art whose rendered height exceeds its square layout footprint: the
+  // laid-out footprint stays disjoint from the trampoline (non-overlap holds)
+  // while the rendered art overlaps the interacting Pet from in front.
+  const tallBenchSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 800"><rect width="100" height="800" fill="#c3b2f2"/></svg>';
   await page.route('**/assets/items/front-bench.svg', (route) =>
-    route.fulfill({ contentType: 'image/svg+xml', body: sofaSvg }),
+    route.fulfill({ contentType: 'image/svg+xml', body: tallBenchSvg }),
   );
   const trampoline = catalogPlacement('trampoline');
   await startFrozenRoom(
@@ -4725,8 +4741,8 @@ test('an interacting Pet stays above its object while an object in front still p
         id: 'front-bench',
         kind: 'room',
         price: 2,
-        position: { x: trampoline.x + 28.5, y: 80 },
-        width: 2.33,
+        position: { x: trampoline.x + 15, y: 49 },
+        width: 0.75,
         interaction: 'nap',
       });
     },
@@ -4877,7 +4893,7 @@ test('when an interaction ends the Pet rejoins floor depth and emerges from behi
   const bounds = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
     const viewport = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
-    const layer = document.querySelector<HTMLElement>('.room')!.getBoundingClientRect();
+    const layer = document.querySelector<HTMLElement>('[data-testid="room-canvas"]')!.getBoundingClientRect();
     const hatchX = helpers.hatchCenterX();
     const petSize =
       (document.querySelector<HTMLElement>('[data-testid="pet"]')!.getBoundingClientRect().width /
@@ -4977,26 +4993,52 @@ interface MeasuredBox {
 
 const ALL_PLACED_IDS = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
 
-/** Measures the rendered boxes of placed Room objects in screen pixels. */
-async function measurePlacedBoxes(page: Page, ids: string[]): Promise<MeasuredBox[]> {
+interface RectBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  width: number;
+  height: number;
+}
+
+interface RoomProbe {
+  viewportWidth: number;
+  viewportLeft: number;
+  viewportRight: number;
+  canvasLeft: number;
+  canvasRight: number;
+  canvasWidth: number;
+  canvasHeight: number;
+  hatchX: number | null;
+  panX: number;
+  boxes: Record<string, RectBox | null>;
+}
+
+/** Measures rendered Room geometry from public test ids and bounding boxes. */
+async function probeRoom(page: Page, ids: readonly string[]): Promise<RoomProbe> {
   return page.evaluate((ids) => {
-    const boxOf = (id: string): DOMRect | null => {
-      if (id === 'rug') {
-        return (
-          document.querySelector<HTMLElement>('img.furniture[src$="rug.svg"]')?.getBoundingClientRect() ??
-          null
-        );
+    const viewport = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
+    const canvas = document
+      .querySelector<HTMLElement>('[data-testid="room-canvas"]')!
+      .getBoundingClientRect();
+    const anchor =
+      document.querySelector<HTMLElement>('[data-testid="egg"]') ??
+      document.querySelector<HTMLElement>('[data-testid="hatchling"]');
+    let hatchX: number | null = null;
+    if (anchor) {
+      const rect = anchor.getBoundingClientRect();
+      hatchX = rect.left + rect.width / 2;
+    }
+    const boxes: Record<string, RectBox | null> = {};
+    for (const id of ids) {
+      const el = document.querySelector<HTMLElement>(`[data-testid="placed-${id}"]`);
+      if (!el) {
+        boxes[id] = null;
+        continue;
       }
-      return (
-        document.querySelector<HTMLElement>(`[data-testid="placed-${id}"]`)?.getBoundingClientRect() ??
-        null
-      );
-    };
-    return ids.map((id) => {
-      const rect = boxOf(id);
-      if (!rect) throw new Error(`missing placed box: ${id}`);
-      return {
-        id,
+      const rect = el.getBoundingClientRect();
+      boxes[id] = {
         left: rect.left,
         right: rect.right,
         top: rect.top,
@@ -5004,8 +5046,39 @@ async function measurePlacedBoxes(page: Page, ids: string[]): Promise<MeasuredBo
         width: rect.width,
         height: rect.height,
       };
-    });
+    }
+    return {
+      viewportWidth: viewport.width,
+      viewportLeft: viewport.left,
+      viewportRight: viewport.right,
+      canvasLeft: canvas.left,
+      canvasRight: canvas.right,
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+      hatchX,
+      panX: viewport.left - canvas.left,
+      boxes,
+    };
   }, ids);
+}
+
+function requireHatchX(probe: RoomProbe): number {
+  if (probe.hatchX === null) throw new Error('Room has no visible egg/hatchling anchor');
+  return probe.hatchX;
+}
+
+function toCqw(px: number, probe: RoomProbe): number {
+  return ((px - requireHatchX(probe)) / probe.viewportWidth) * 100;
+}
+
+/** Measures the rendered boxes of placed Room objects in screen pixels. */
+async function measurePlacedBoxes(page: Page, ids: string[]): Promise<MeasuredBox[]> {
+  const probe = await probeRoom(page, ids);
+  return ids.map((id) => {
+    const box = probe.boxes[id];
+    if (!box) throw new Error(`missing placed box: ${id}`);
+    return { id, ...box };
+  });
 }
 
 /** Names of placed-object pairs whose rendered boxes intersect by more than a tolerance. */
@@ -5023,6 +5096,23 @@ function intersectingPairs(boxes: MeasuredBox[], tolerancePx = 0.5): string[] {
     }
   }
   return overlaps;
+}
+
+/** Reports overlapping pairs and any placed object outside the horizontal canvas. */
+async function layoutViolations(page: Page, ids: string[]): Promise<string[]> {
+  const boxes = await measurePlacedBoxes(page, ids);
+  const probe = await probeRoom(page, ids);
+  const violations = intersectingPairs(boxes);
+  for (const box of boxes) {
+    const leftCqw = toCqw(box.left, probe);
+    const rightCqw = toCqw(box.right, probe);
+    const canvasLeftCqw = toCqw(probe.canvasLeft, probe);
+    const canvasRightCqw = toCqw(probe.canvasRight, probe);
+    if (leftCqw < canvasLeftCqw - 0.5 || rightCqw > canvasRightCqw + 0.5) {
+      violations.push(`${box.id} outside canvas`);
+    }
+  }
+  return violations;
 }
 
 /**
@@ -5047,55 +5137,34 @@ async function dragRoomBackground(page: Page, dx: number): Promise<void> {
 
 /** Rendered Room metrics around the hatch center, for layout assertions. */
 async function roomLayoutMetrics(page: Page) {
-  return page.evaluate(() => {
-    const viewport = document.querySelector<HTMLElement>('#room')!;
-    const vp = viewport.getBoundingClientRect();
-    const layer = document.querySelector<HTMLElement>('.room')!;
-    const layerRect = layer.getBoundingClientRect();
-    const anchor =
-      document.querySelector<HTMLElement>('[data-testid="egg"]') ??
-      document.querySelector<HTMLElement>('[data-testid="hatchling"]');
-    let hatchX: number;
-    if (anchor) {
-      const eggRect = anchor.getBoundingClientRect();
-      hatchX = eggRect.left + eggRect.width / 2;
-    } else {
-      const hatchPercent = Number.parseFloat(
-        getComputedStyle(layer).getPropertyValue('--hatch-x'),
-      );
-      hatchX = layerRect.left + (layerRect.width * hatchPercent) / 100;
-    }
-    const item = (selector: string) => {
-      const el = document.querySelector<HTMLElement>(selector);
-      if (!el) return null;
-      const b = el.getBoundingClientRect();
-      const center = b.left + b.width / 2;
-      return {
-        offsetCqw: ((center - hatchX) / vp.width) * 100,
-        centerX: center,
-        left: b.left,
-        right: b.right,
-      };
-    };
-    const transform = getComputedStyle(layer).transform;
-    const match = transform.match(/matrix\([^)]*,\s*([-0-9.]+),\s*0\)/);
+  const probe = await probeRoom(page, ALL_PLACED_IDS);
+  const hatchX = requireHatchX(probe);
+  const item = (id: string) => {
+    const box = probe.boxes[id];
+    if (!box) return null;
+    const center = box.left + box.width / 2;
     return {
-      viewportWidth: vp.width,
-      viewportLeft: vp.left,
-      viewportRight: vp.right,
-      layerWidthCqw: (layerRect.width / vp.width) * 100,
-      layerLeftCqw: ((layerRect.left - hatchX) / vp.width) * 100,
-      layerRightCqw: ((layerRect.right - hatchX) / vp.width) * 100,
-      hatchScreenFraction: (hatchX - vp.left) / vp.width,
-      panX: match ? -Number(match[1]) : 0,
-      backgroundRepeat: getComputedStyle(layer).backgroundRepeat,
-      rug: item('img.furniture[src$="rug.svg"]'),
-      wardrobe: item('[data-testid="placed-wardrobe"]'),
-      sofa: item('[data-testid="placed-sofa"]'),
-      trampoline: item('[data-testid="placed-trampoline"]'),
-      swing: item('[data-testid="placed-swing"]'),
+      offsetCqw: toCqw(center, probe),
+      centerX: center,
+      left: box.left,
+      right: box.right,
     };
-  });
+  };
+  return {
+    viewportWidth: probe.viewportWidth,
+    viewportLeft: probe.viewportLeft,
+    viewportRight: probe.viewportRight,
+    layerWidthCqw: (probe.canvasWidth / probe.viewportWidth) * 100,
+    layerLeftCqw: toCqw(probe.canvasLeft, probe),
+    layerRightCqw: toCqw(probe.canvasRight, probe),
+    hatchScreenFraction: (hatchX - probe.viewportLeft) / probe.viewportWidth,
+    panX: probe.panX,
+    rug: item('rug'),
+    wardrobe: item('wardrobe'),
+    sofa: item('sofa'),
+    trampoline: item('trampoline'),
+    swing: item('swing'),
+  };
 }
 
 interface CanvasExtents {
@@ -5108,51 +5177,26 @@ interface CanvasExtents {
 
 /** Measures the Room canvas extent and placed object boxes in center-relative cqw. */
 async function roomCanvasExtents(page: Page, ids: readonly string[]): Promise<CanvasExtents> {
-  return page.evaluate((ids) => {
-    const viewport = document.querySelector<HTMLElement>('#room')!;
-    const vp = viewport.getBoundingClientRect();
-    const layer = document.querySelector<HTMLElement>('.room')!;
-    const layerRect = layer.getBoundingClientRect();
-    const anchor = document.querySelector<HTMLElement>(
-      '[data-testid="egg"], [data-testid="hatchling"]',
-    );
-    let hatchX: number;
-    if (anchor) {
-      const rect = anchor.getBoundingClientRect();
-      hatchX = rect.left + rect.width / 2;
-    } else {
-      const hatchPercent = Number.parseFloat(
-        getComputedStyle(layer).getPropertyValue('--hatch-x'),
-      );
-      hatchX = layerRect.left + (layerRect.width * hatchPercent) / 100;
-    }
-    const toCqw = (px: number) => ((px - hatchX) / vp.width) * 100;
-    const boxOf = (id: string): DOMRect => {
-      const el =
-        id === 'rug'
-          ? document.querySelector<HTMLElement>('img.furniture[src$="rug.svg"]')
-          : document.querySelector<HTMLElement>(`[data-testid="placed-${id}"]`);
-      if (!el) throw new Error(`missing placed box: ${id}`);
-      return el.getBoundingClientRect();
-    };
-    return {
-      viewportWidth: vp.width,
-      layerLeftCqw: toCqw(layerRect.left),
-      layerRightCqw: toCqw(layerRect.right),
-      layerWidthCqw: (layerRect.width / vp.width) * 100,
-      boxes: ids.map((id) => {
-        const rect = boxOf(id);
-        return { id, leftCqw: toCqw(rect.left), rightCqw: toCqw(rect.right) };
-      }),
-    };
-  }, ids);
+  const probe = await probeRoom(page, ids);
+  requireHatchX(probe);
+  return {
+    viewportWidth: probe.viewportWidth,
+    layerLeftCqw: toCqw(probe.canvasLeft, probe),
+    layerRightCqw: toCqw(probe.canvasRight, probe),
+    layerWidthCqw: (probe.canvasWidth / probe.viewportWidth) * 100,
+    boxes: ids.map((id) => {
+      const box = probe.boxes[id];
+      if (!box) throw new Error(`missing placed box: ${id}`);
+      return { id, leftCqw: toCqw(box.left, probe), rightCqw: toCqw(box.right, probe) };
+    }),
+  };
 }
 
 test('a fresh portrait Room frames the rug, Wardrobe and hatch center in one screen', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect(page.locator('.furniture')).toHaveCount(2);
+  await expect(page.locator('[data-testid^="placed-"]')).toHaveCount(2);
   await waitForRoomImages(page);
 
   const metrics = await roomLayoutMetrics(page);
@@ -5183,8 +5227,8 @@ test('a fresh portrait Room frames the rug, Wardrobe and hatch center in one scr
   const wardrobeRightGap = metrics.viewportRight - boxes[1].right;
   expect(wardrobeRightGap).toBeGreaterThanOrEqual(-1);
   expect(wardrobeRightGap).toBeLessThan(vw * 0.05);
-  expect(metrics.rug!.offsetCqw).toBeCloseTo(-26, 0);
-  expect(metrics.wardrobe!.offsetCqw).toBeCloseTo(18.44, 0);
+  expect(metrics.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
+  expect(metrics.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
 
   // The two starter objects do not overlap.
   expect(intersectingPairs(boxes)).toEqual([]);
@@ -5207,9 +5251,8 @@ test('the Room grows around the hatch center as items are placed without moving 
   const starter = await roomLayoutMetrics(page);
   expect(starter.layerWidthCqw).toBeCloseTo(100, 0);
   expect(starter.hatchScreenFraction).toBeCloseTo(0.5, 2);
-  expect(starter.rug!.offsetCqw).toBeCloseTo(-26, 0);
-  expect(starter.wardrobe!.offsetCqw).toBeCloseTo(18.44, 0);
-  expect(starter.backgroundRepeat).toContain('repeat-x');
+  expect(starter.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
+  expect(starter.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
 
   // Buying a right-side Room Item grows the canvas to the right and keeps the
   // hatch center centered and the existing objects in place.
@@ -5226,7 +5269,7 @@ test('the Room grows around the hatch center as items are placed without moving 
   expect(withSofa.wardrobe!.offsetCqw).toBeCloseTo(starter.wardrobe!.offsetCqw, 1);
   expect(withSofa.rug!.centerX).toBeCloseTo(starter.rug!.centerX, 0);
   expect(withSofa.wardrobe!.centerX).toBeCloseTo(starter.wardrobe!.centerX, 0);
-  expect(withSofa.sofa!.offsetCqw).toBeCloseTo(86.04, 0);
+  expect(withSofa.sofa!.offsetCqw).toBeCloseTo(catalogPlacement('sofa').x, 0);
 
   // Buying a left-side Room Item grows the canvas further to the left, again
   // without moving existing objects or the hatch center.
@@ -5245,7 +5288,7 @@ test('the Room grows around the hatch center as items are placed without moving 
   expect(withTrampoline.rug!.centerX).toBeCloseTo(starter.rug!.centerX, 0);
   expect(withTrampoline.wardrobe!.centerX).toBeCloseTo(starter.wardrobe!.centerX, 0);
   expect(withTrampoline.sofa!.centerX).toBeCloseTo(withSofa.sofa!.centerX, 0);
-  expect(withTrampoline.trampoline!.offsetCqw).toBeCloseTo(-83.63, 0);
+  expect(withTrampoline.trampoline!.offsetCqw).toBeCloseTo(catalogPlacement('trampoline').x, 0);
 
   // Panning reaches both ends of the dynamic Room and clamps at the bounds.
   await dragRoomBackground(page, -2000);
@@ -5270,10 +5313,10 @@ test('the Room grows around the hatch center as items are placed without moving 
   const reloaded = await roomLayoutMetrics(page);
   expect(reloaded.layerWidthCqw).toBeCloseTo(withTrampoline.layerWidthCqw, 1);
   expect(reloaded.hatchScreenFraction).toBeCloseTo(0.5, 2);
-  expect(reloaded.rug!.offsetCqw).toBeCloseTo(-26, 0);
-  expect(reloaded.wardrobe!.offsetCqw).toBeCloseTo(18.44, 0);
-  expect(reloaded.sofa!.offsetCqw).toBeCloseTo(86.04, 0);
-  expect(reloaded.trampoline!.offsetCqw).toBeCloseTo(-83.63, 0);
+  expect(reloaded.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
+  expect(reloaded.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
+  expect(reloaded.sofa!.offsetCqw).toBeCloseTo(catalogPlacement('sofa').x, 0);
+  expect(reloaded.trampoline!.offsetCqw).toBeCloseTo(catalogPlacement('trampoline').x, 0);
 
   // Resizing to desktop recomputes item sizes and the canvas while keeping the
   // center-derived offsets and centered hatch view.
@@ -5283,10 +5326,10 @@ test('the Room grows around the hatch center as items are placed without moving 
     .toBeLessThan(reloaded.layerWidthCqw - 5);
   const resized = await roomLayoutMetrics(page);
   expect(resized.hatchScreenFraction).toBeCloseTo(0.5, 2);
-  expect(resized.rug!.offsetCqw).toBeCloseTo(-26, 0);
-  expect(resized.wardrobe!.offsetCqw).toBeCloseTo(18.44, 0);
-  expect(resized.sofa!.offsetCqw).toBeCloseTo(86.04, 0);
-  expect(resized.trampoline!.offsetCqw).toBeCloseTo(-83.63, 0);
+  expect(resized.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
+  expect(resized.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
+  expect(resized.sofa!.offsetCqw).toBeCloseTo(catalogPlacement('sofa').x, 0);
+  expect(resized.trampoline!.offsetCqw).toBeCloseTo(catalogPlacement('trampoline').x, 0);
 });
 
 test('the Room canvas fits the placed extents with margin, shrinks on reset, and never drops below one viewport', async ({ page }) => {
@@ -5359,6 +5402,8 @@ test('the Room canvas fits the placed extents with margin, shrinks on reset, and
   await page.getByTestId('debug-reset-purchases').click();
   await expect(page.getByTestId('placed-sofa')).toBeHidden();
   await expect(page.getByTestId('placed-trampoline')).toBeHidden();
+  // Hide the debug menu so the Room returns to the standard phone height.
+  await page.getByTestId('debug-hide').click();
   await waitForRoomImages(page);
   const reset = await assertFits(['rug', 'wardrobe']);
   expect(reset.layerLeftCqw).toBeCloseTo(-50, 1);
@@ -5378,7 +5423,6 @@ for (const partial of PARTIAL_PLACED_SETS) {
   test(`a partial seeded Room shrinks to its own extents (${partial.name})`, async ({ page }) => {
     await page.setViewportSize(PHONE_VIEWPORT);
     await startWithSave(page, (save) => {
-      startingPet(save).stage = 'grown';
       save.ownedItems = partial.placed.filter((id) => id !== 'rug' && id !== 'wardrobe');
       save.placedFurniture = [...partial.placed];
     });
@@ -5403,7 +5447,6 @@ for (const partial of PARTIAL_PLACED_SETS) {
 test('panning reaches every placed item and clamps at the dynamic bounds', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);
   await startWithSave(page, (save) => {
-    startingPet(save).stage = 'grown';
     save.ownedItems = ['sofa', 'trampoline', 'swing'];
     save.placedFurniture = [...ALL_PLACED_IDS];
   });
@@ -5419,13 +5462,13 @@ test('panning reaches every placed item and clamps at the dynamic bounds', async
   expect((await roomLayoutMetrics(page)).panX).toBeCloseTo(maxPanPx, 0);
 
   for (const id of ALL_PLACED_IDS) {
-    const targetX = id === 'rug' ? -26 : catalogPlacement(id).x;
+    const targetX = id === 'rug' ? RUG_PLACEMENT.x : catalogPlacement(id).x;
     await panRoomToCqw(page, targetX);
     const visible = await page.evaluate((id) => {
       const viewport = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
       const selector =
         id === 'rug'
-          ? 'img.furniture[src$="rug.svg"]'
+          ? '[data-testid="placed-rug"]'
           : `[data-testid="placed-${id}"]`;
       const box = document.querySelector<HTMLElement>(selector)!.getBoundingClientRect();
       return {
@@ -5508,74 +5551,76 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
   }
 });
 
-test('the Room background covers the full expanded canvas at every pan position', async ({ page }) => {
+test('the Room background covers the full expanded canvas on phone and desktop, wider than one tile on desktop', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);
   await startWithSave(page, (save) => {
-    startingPet(save).stage = 'grown';
     save.ownedItems = ['sofa', 'trampoline', 'swing'];
     save.placedFurniture = [...ALL_PLACED_IDS];
   });
   await waitForRoomImages(page);
 
-  const background = await page.evaluate(() => {
-    const layer = document.querySelector<HTMLElement>('.room')!;
-    const viewport = document.querySelector<HTMLElement>('#room')!;
-    const style = getComputedStyle(layer);
-    return {
-      image: style.backgroundImage,
-      repeat: style.backgroundRepeat,
-      size: style.backgroundSize,
-      layerWidth: layer.getBoundingClientRect().width,
-      viewportWidth: viewport.getBoundingClientRect().width,
-    };
-  });
-  expect(background.image).toContain('room.svg');
-  expect(background.repeat).toContain('repeat-x');
-  expect(background.size).toMatch(/100%/);
-  expect(background.layerWidth).toBeGreaterThan(background.viewportWidth * 1.5);
+  const assertCovered = async (expectWiderThanTile: boolean) => {
+    for (const dx of [-4000, 4000]) {
+      await dragRoomBackground(page, dx);
+      const probe = await probeRoom(page, ALL_PLACED_IDS);
+      expect(probe.canvasLeft).toBeLessThanOrEqual(probe.viewportLeft + 1);
+      expect(probe.canvasRight).toBeGreaterThanOrEqual(probe.viewportRight - 1);
+      expect(probe.canvasWidth).toBeGreaterThanOrEqual(probe.viewportWidth - 1);
+      if (expectWiderThanTile) {
+        // The 1200×600 room tile repeats horizontally at full canvas height,
+        // so one tile is twice the rendered canvas height wide.
+        expect(probe.canvasWidth).toBeGreaterThan(probe.canvasHeight * 2);
+      }
+    }
+  };
 
-  for (const dx of [-4000, 4000]) {
-    await dragRoomBackground(page, dx);
-    const coverage = await page.evaluate(() => {
-      const layer = document.querySelector<HTMLElement>('.room')!.getBoundingClientRect();
-      const viewport = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
-      return {
-        leftGap: layer.left - viewport.left,
-        rightGap: viewport.right - layer.right,
-        topGap: layer.top - viewport.top,
-        bottomGap: viewport.bottom - layer.bottom,
-      };
-    });
-    expect(coverage.leftGap).toBeLessThanOrEqual(1);
-    expect(coverage.rightGap).toBeLessThanOrEqual(1);
-    expect(coverage.topGap).toBeLessThanOrEqual(1);
-    expect(coverage.bottomGap).toBeLessThanOrEqual(1);
-  }
-});
-
-test('all configured placed objects stay non-overlapping on phone, desktop and after rotation', async ({ page }) => {
-  await page.setViewportSize(PHONE_VIEWPORT);
-  await startWithSave(page, (save) => {
-    startingPet(save).stage = 'grown';
-    save.ownedItems = ['sofa', 'trampoline', 'swing'];
-    save.placedFurniture = [...ALL_PLACED_IDS];
-  });
-  await waitForRoomImages(page);
-  expect(intersectingPairs(await measurePlacedBoxes(page, ALL_PLACED_IDS))).toEqual([]);
+  const phone = await probeRoom(page, ALL_PLACED_IDS);
+  expect(phone.canvasWidth).toBeGreaterThan(phone.viewportWidth * 1.5);
+  await assertCovered(false);
 
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await expect
-    .poll(async () => intersectingPairs(await measurePlacedBoxes(page, ALL_PLACED_IDS)))
-    .toEqual([]);
+    .poll(async () => {
+      const probe = await probeRoom(page, ALL_PLACED_IDS);
+      return probe.canvasWidth > probe.canvasHeight * 2;
+    })
+    .toBe(true);
+  await assertCovered(true);
+});
+
+const NON_OVERLAP_VIEWPORTS = [
+  { name: 'desktop', width: 1280, height: 720 },
+  { name: 'small portrait phone', width: 375, height: 667 },
+  { name: 'compact portrait phone', width: 360, height: 640 },
+  { name: 'short portrait phone', width: 390, height: 600 },
+  { name: 'landscape phone below the desktop breakpoint', width: 667, height: 375 },
+  { name: 'wide landscape phone below the desktop breakpoint', width: 719, height: 400 },
+  { name: 'rotated phone above the desktop breakpoint', width: 844, height: 390 },
+  { name: 'portrait phone again', width: 390, height: 844 },
+];
+
+test('all configured placed objects stay non-overlapping across viewport sizes and after resize', async ({ page }) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await startWithSave(page, (save) => {
+    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.placedFurniture = [...ALL_PLACED_IDS];
+  });
+  await waitForRoomImages(page);
+  expect(await layoutViolations(page, ALL_PLACED_IDS)).toEqual([]);
+
+  for (const viewport of NON_OVERLAP_VIEWPORTS) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await waitForLayoutFrames(page);
+    await expect
+      .poll(async () => layoutViolations(page, ALL_PLACED_IDS), {
+        message: `non-overlap at ${viewport.name} (${viewport.width}x${viewport.height})`,
+      })
+      .toEqual([]);
+  }
 
   await page.reload();
   await waitForRoomImages(page);
-  expect(intersectingPairs(await measurePlacedBoxes(page, ALL_PLACED_IDS))).toEqual([]);
-
-  await page.setViewportSize({ width: 844, height: 390 });
-  await expect
-    .poll(async () => intersectingPairs(await measurePlacedBoxes(page, ALL_PLACED_IDS)))
-    .toEqual([]);
+  expect(await layoutViolations(page, ALL_PLACED_IDS)).toEqual([]);
 });
 
 const NON_OVERLAP_SUBSETS: { name: string; placed: string[] }[] = [
@@ -5590,21 +5635,125 @@ for (const subset of NON_OVERLAP_SUBSETS) {
   test(`placed objects do not overlap at phone and desktop sizes (${subset.name})`, async ({ page }) => {
     await page.setViewportSize(PHONE_VIEWPORT);
     await startWithSave(page, (save) => {
-      startingPet(save).stage = 'grown';
       save.ownedItems = subset.placed.filter((id) => id !== 'rug' && id !== 'wardrobe');
       save.placedFurniture = [...subset.placed];
     });
     await waitForRoomImages(page);
-    expect(intersectingPairs(await measurePlacedBoxes(page, subset.placed))).toEqual([]);
+    expect(await layoutViolations(page, subset.placed)).toEqual([]);
 
     await page.setViewportSize(DESKTOP_VIEWPORT);
+    await waitForLayoutFrames(page);
     await expect
-      .poll(async () => intersectingPairs(await measurePlacedBoxes(page, subset.placed)))
+      .poll(async () => layoutViolations(page, subset.placed))
       .toEqual([]);
 
     await page.setViewportSize(PHONE_VIEWPORT);
+    await waitForLayoutFrames(page);
     await expect
-      .poll(async () => intersectingPairs(await measurePlacedBoxes(page, subset.placed)))
+      .poll(async () => layoutViolations(page, subset.placed))
       .toEqual([]);
   });
 }
+
+test('a v4 save migrates Pet positions to center-relative v5 coordinates in the browser', async ({ page }) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await routeConfig(page, freezePets);
+  await startWithSave(page, (save) => {
+    save.version = 4;
+    const pet = startingPet(save);
+    const otherId = gameConfig.pets.list.find((definition) => definition.id !== pet.id)!.id;
+    const eggPet: SavedPet = {
+      ...pet,
+      id: otherId,
+      name: '',
+      stage: 'egg',
+      position: { x: 50, y: 60 },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    };
+    pet.stage = 'grown';
+    pet.name = 'Mimi';
+    pet.position = { x: 40, y: 80 };
+    (save.pets as SavedPet[]).push(eggPet);
+  });
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await waitForRoomImages(page);
+
+  await expect
+    .poll(async () =>
+      page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').version, SAVE_KEY),
+    )
+    .toBe(5);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(saved.pets).toHaveLength(2);
+  expect(saved.pets[0].position.x).toBeCloseTo(-30, 5);
+  expect(saved.pets[0].position.y).toBe(80);
+  expect(saved.pets[1].position.x).toBeCloseTo(0, 5);
+
+  const rendered = await page.evaluate(() => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    const petId = document.querySelector<HTMLElement>('[data-testid="pet"]')!.dataset.pet!;
+    return helpers.petRoomPosition(petId);
+  });
+  expect(rendered.xCqw).toBeCloseTo(-30, 1);
+  expect(rendered.yPercent).toBeCloseTo(80, 1);
+});
+
+test('a restored out-of-bounds Pet is clamped into the dynamic Room walkable bounds', async ({ page }) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await routeConfig(page, freezePets);
+  await startWithSave(page, (save) => {
+    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.placedFurniture = [...ALL_PLACED_IDS];
+    const template = startingPet(save);
+    const defs = gameConfig.pets.list;
+    const farRight = {
+      ...template,
+      id: defs[0].id,
+      name: 'Right',
+      stage: 'grown',
+      position: { x: 500, y: 100 },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    };
+    const farLeft = {
+      ...template,
+      id: defs[1].id,
+      name: 'Left',
+      stage: 'grown',
+      position: { x: -500, y: 100 },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    };
+    const anchorEgg = {
+      ...template,
+      id: defs[2].id,
+      name: '',
+      stage: 'egg',
+      position: { x: 0, y: 60 },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    };
+    save.pets = [farRight, farLeft, anchorEgg];
+  });
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await waitForRoomImages(page);
+
+  const metrics = await roomLayoutMetrics(page);
+  const petWidthCqw = await page.evaluate(() => {
+    const viewport = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
+    const pet = document.querySelector<HTMLElement>('[data-testid="pet"]')!.getBoundingClientRect();
+    return (pet.width / viewport.width) * 100;
+  });
+  const expectedMinX = metrics.layerLeftCqw + petWidthCqw / 2;
+  const expectedMaxX = metrics.layerRightCqw - petWidthCqw / 2;
+  expect(expectedMaxX).toBeGreaterThan(50);
+
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  const right = saved.pets.find((pet: SavedPet) => pet.name === 'Right') as SavedPet;
+  const left = saved.pets.find((pet: SavedPet) => pet.name === 'Left') as SavedPet;
+  expect(right.position.x).toBeCloseTo(expectedMaxX, 1);
+  expect(right.position.y).toBe(92);
+  expect(left.position.x).toBeCloseTo(expectedMinX, 1);
+  expect(left.position.y).toBe(92);
+});

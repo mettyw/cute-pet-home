@@ -55,6 +55,7 @@ import { renderMemoryGame } from './ui/memory';
 import {
   applyRoomLayout,
   readPetSizeCqw,
+  readRoomHeightCqw,
   renderRoom,
   type PetView,
   type PetViews,
@@ -129,10 +130,8 @@ async function main(): Promise<void> {
   const debugEnabled = isDebugEnabled(window.location.search);
   let debugVisible = debugEnabled;
   let language: Language = getStoredLanguage(localStorage);
-  /** The layout of the currently rendered Room layer, if any. */
-  let roomLayout: RoomLayout | null = null;
-  /** Viewport width (`#room` width) the current layout was applied at. */
-  let lastRoomViewportWidth = 0;
+  /** The shared layout and the viewport width it was computed for. */
+  let roomView: { layout: RoomLayout; viewportWidth: number } | null = null;
 
   let showCatalog = false;
   let showCloset = false;
@@ -290,26 +289,18 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      const previousLayout = roomLayout;
-      const previousViewportWidth = lastRoomViewportWidth;
-      const viewportWidth = roomRoot.getBoundingClientRect().width;
-      const nextLayout = calculateRoomLayout(config, state.placedFurniture, readPetSizeCqw());
-      if (!previousLayout || boundsChanged(previousLayout.bounds, nextLayout.bounds)) {
-        clampGrownPetsToBounds(nextLayout.bounds);
-      }
-      roomLayout = nextLayout;
-      lastRoomViewportWidth = viewportWidth;
+      const { previous, previousViewportWidth, layout } = refreshRoomLayout();
       renderRoom(roomRoot, state, config, petViews, {
         language,
         snackBoxSvg,
         showPrompts,
-        layout: nextLayout,
+        layout,
         onRoomGeometryChange: refreshRoomDepth,
       });
       // renderRoom recreates the .room pan layer, so synchronize the pan to
       // the new layout (preserving the hatch center's place in the view) after
       // every render to keep the viewport stable.
-      syncPanToLayout(previousLayout, previousViewportWidth, nextLayout);
+      syncPanToLayout(previous, previousViewportWidth, layout);
       refreshRoomDepth();
     }
     renderHud(hudRoot, state, promptPetName, (selectedLanguage) => {
@@ -420,11 +411,40 @@ async function main(): Promise<void> {
     }
   }
 
-  function activeLayout(): RoomLayout {
-    if (!roomLayout) {
-      roomLayout = calculateRoomLayout(config, state.placedFurniture, readPetSizeCqw());
+  function computeRoomLayout(): RoomLayout {
+    return calculateRoomLayout(
+      config,
+      state.placedFurniture,
+      readPetSizeCqw(),
+      readRoomHeightCqw(roomRoot),
+    );
+  }
+
+  /**
+   * Recomputes the shared layout for the current placed set and viewport, stores
+   * it with the viewport width, and clamps Pets when the walkable bounds change.
+   */
+  function refreshRoomLayout(): {
+    previous: RoomLayout | null;
+    previousViewportWidth: number;
+    layout: RoomLayout;
+  } {
+    const previous = roomView;
+    const layout = computeRoomLayout();
+    if (!previous || boundsChanged(previous.layout.bounds, layout.bounds)) {
+      clampGrownPetsToBounds(layout.bounds);
     }
-    return roomLayout;
+    roomView = { layout, viewportWidth: roomRoot.getBoundingClientRect().width };
+    return {
+      previous: previous?.layout ?? null,
+      previousViewportWidth: previous?.viewportWidth ?? 0,
+      layout,
+    };
+  }
+
+  function activeLayout(): RoomLayout {
+    if (!roomView) refreshRoomLayout();
+    return roomView!.layout;
   }
 
   roomRoot.addEventListener('pointerdown', (event) => {
@@ -691,17 +711,10 @@ async function main(): Promise<void> {
   new ResizeObserver(() => {
     const viewportWidth = roomRoot.getBoundingClientRect().width;
     if (viewportWidth <= 0) return;
-    const previousLayout = roomLayout;
-    const previousViewportWidth = lastRoomViewportWidth;
-    const nextLayout = calculateRoomLayout(config, state.placedFurniture, readPetSizeCqw());
-    if (!previousLayout || boundsChanged(previousLayout.bounds, nextLayout.bounds)) {
-      clampGrownPetsToBounds(nextLayout.bounds);
-    }
-    roomLayout = nextLayout;
-    lastRoomViewportWidth = viewportWidth;
+    const { previous, previousViewportWidth, layout } = refreshRoomLayout();
     if (roomLayer()) {
-      applyRoomLayout(roomRoot, state, nextLayout);
-      syncPanToLayout(previousLayout, previousViewportWidth, nextLayout);
+      applyRoomLayout(roomRoot, state, layout);
+      syncPanToLayout(previous, previousViewportWidth, layout);
     }
     refreshRoomDepth();
   }).observe(roomRoot);
@@ -764,7 +777,8 @@ async function main(): Promise<void> {
     endPetEatingIfDue(pet, elapsed);
     endPetHeartsIfDue(pet, elapsed);
 
-    const bounds = activeLayout().bounds;
+    const layout = activeLayout();
+    const bounds = layout.bounds;
     if (pet.interaction) {
       if (endPetInteractionIfDue(pet, elapsed)) {
         motion.wanderTarget = petWanderTarget(bounds);
@@ -795,14 +809,22 @@ async function main(): Promise<void> {
         state.placedFurniture.includes(motion.autonomousTarget) &&
         !isItemInUseByOtherPet(state, pet, motion.autonomousTarget);
       const spot = approachable
-        ? interactionApproachSpot(config, motion.autonomousTarget, bounds)
+        ? interactionApproachSpot(config, motion.autonomousTarget, bounds, layout)
         : null;
       if (!spot) {
         motion.autonomousTarget = null;
       } else {
         movePetToward(pet, spot, delta, speed, bounds);
         if (Math.hypot(spot.x - pet.position.x, spot.y - pet.position.y) < 1) {
-          startPetInteraction(state, pet, config, motion.autonomousTarget, elapsed, false);
+          startPetInteraction(
+            state,
+            pet,
+            config,
+            motion.autonomousTarget,
+            elapsed,
+            false,
+            layout,
+          );
           motion.autonomousTarget = null;
           motion.wanderTarget = null;
         }
@@ -915,9 +937,12 @@ async function main(): Promise<void> {
 
   // A restored or fresh Grown Pet is clamped into the walkable floor once the
   // current dynamic Room bounds are known; interacting Pets keep their spots.
-  const initialLayout = calculateRoomLayout(config, state.placedFurniture, readPetSizeCqw());
+  const initialLayout = computeRoomLayout();
   clampGrownPetsToBounds(initialLayout.bounds);
-  roomLayout = initialLayout;
+  roomView = {
+    layout: initialLayout,
+    viewportWidth: roomRoot.getBoundingClientRect().width,
+  };
 
   render();
   save();

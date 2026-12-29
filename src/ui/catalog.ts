@@ -1,3 +1,4 @@
+import { isInteractableRoomItem } from '../engine/catalog';
 import { growingPet } from '../engine/pet';
 import type { CatalogItem, Config, EngineState } from '../engine/types';
 import { getItemName, getPetEggName, translate, type Language } from '../i18n';
@@ -103,7 +104,7 @@ export function renderCatalog(
       action.textContent = translate(language, 'buy');
       action.disabled = state.coins < item.price;
       action.addEventListener('click', () => onBuy(item.id));
-    } else if (item.kind === 'room' && item.interaction !== null) {
+    } else if (isInteractableRoomItem(item)) {
       // Interactable Room Items are permanent once bought: no remove or place action.
       action.textContent = translate(language, 'inRoom');
       action.disabled = true;

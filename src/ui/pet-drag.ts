@@ -159,7 +159,7 @@ export function createPetDragController(
     if (
       placedId &&
       !handledAsObject &&
-      startPetInteraction(state, pet, config, placedId, handlers.getElapsed())
+      startPetInteraction(state, pet, config, placedId, handlers.getElapsed(), true, layout)
     ) {
       recordInteraction(state, placedId);
       handlers.onInteraction(placedId);

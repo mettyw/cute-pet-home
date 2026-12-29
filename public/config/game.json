@@ -89,7 +89,7 @@
       "id": "wardrobe",
       "kind": "fixture",
       "price": 0,
-      "position": { "x": 18.44, "y": 62 },
+      "position": { "x": 18.4375, "y": 62 },
       "width": 2.15,
       "interaction": "closet"
     },

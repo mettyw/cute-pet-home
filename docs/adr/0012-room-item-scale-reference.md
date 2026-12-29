@@ -19,7 +19,8 @@ sprite width is the single reference unit, and each interactable's catalog `widt
 - Introduce a single CSS custom property `--pet-size` on `:root` (`27.5cqw` mobile, `22cqw` desktop at
   `min-width: 720px`), used by `.pet-wrap` in `src/style.css`.
 - Catalog `width` for room items and fixtures becomes a multiple of the Grown Pet's sprite width
-  (`--pet-size`), rendered in `src/ui/room.ts` as `calc(<width> * var(--pet-size))`.
+  (`--pet-size`); the shared layout resolves the rendered width in cqw from the current
+  `--pet-size`, and `src/ui/room.ts` applies that resolved width.
 - Catalog `width` values: sofa `2.33`, trampoline `2.3`, swing `2.4`, wardrobe `2.15`.
 - Non-interactable fallbacks (rug, window) keep their fixed sizes in
   `DECORATION_PLACEMENTS` in `src/engine/room-layout.ts` (originally `FURNITURE_POSITIONS`
@@ -48,11 +49,12 @@ sprite width is the single reference unit, and each interactable's catalog `widt
 The pet-relative sizing decision stays unchanged (`width × --pet-size`). ADR-0014
 replaced the fixed-canvas placement scheme:
 
-- Catalog placements are center-relative cqw offsets from the hatch center plus a
-  Room-height percent: wardrobe `18.44, 62`; sofa `86.04, 66`; trampoline `-83.63, 78`;
+- Catalog placements are center-relative cqw offsets from the Hatch Center plus a
+  Room-height percent: wardrobe `18.4375, 62`; sofa `86.04, 66`; trampoline `-83.63, 78`;
   swing `-151, 74`; fallback rug `-26, 88` (`40cqw`); fallback window `60, 12` (`18cqw`).
 - Fallback sizes and placements live in `DECORATION_PLACEMENTS`
   (`src/engine/room-layout.ts`), not `FURNITURE_POSITIONS` (`src/ui/room.ts`).
-- The layout calculation accounts for each object's rendered footprint at the current
-  pet size and keeps all placed objects non-overlapping; see
+- The layout calculation accounts for each object's rendered footprint (width and SVG
+  aspect height) at the current pet size and viewport aspect, resolves any overlapping
+  footprints outward, and keeps all placed objects non-overlapping; see
   `docs/adr/0014-dynamic-center-relative-room-layout.md` and `docs/layout-scheme.md`.

@@ -1,3 +1,4 @@
+import { isInteractableRoomItem } from './catalog';
 import { fallbackPet, pickStartingPet, resolvePet } from './pet';
 import type {
   Config,
@@ -107,7 +108,7 @@ function withRequiredRoomItems(config: Config, placed: string[], owned: string[]
     .filter(
       (item) =>
         item.kind === 'fixture' ||
-        (item.kind === 'room' && item.interaction !== null && owned.includes(item.id)),
+        (isInteractableRoomItem(item) && owned.includes(item.id)),
     )
     .map((item) => item.id);
   return [...placed, ...required.filter((id) => !placed.includes(id))];
