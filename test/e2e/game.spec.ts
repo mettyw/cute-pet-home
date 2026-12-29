@@ -3038,18 +3038,42 @@ async function hitAtOverlap(page: Page, petId: string, itemId: string): Promise<
   return hitAtOverlapSelector(page, petId, `[data-testid="placed-${itemId}"]`);
 }
 
-/** Starts a touch-style pointer drag on a Pet. */
+/**
+ * Starts a touch-style pointer drag on a visible point of a Pet. The point is
+ * found through browser hit-testing, so a Pet partly covered by an object is
+ * grabbed only where the player can actually see and touch it.
+ */
 async function startPetDrag(page: Page, petId = 'kitten', pointerId = 61): Promise<void> {
   await page.evaluate(
     ({ petId, pointerId }) => {
-      const pet = document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${petId}"]`)!;
+      const pet = document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${petId}"]`);
+      if (!pet) throw new Error(`Pet not found: ${petId}`);
       const bounds = pet.getBoundingClientRect();
-      pet.dispatchEvent(
+      const steps = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9, 0.05, 0.95];
+      let target: HTMLElement | null = null;
+      let x = 0;
+      let y = 0;
+      for (const fy of steps) {
+        for (const fx of steps) {
+          const px = bounds.left + bounds.width * fx;
+          const py = bounds.top + bounds.height * fy;
+          const hit = document.elementFromPoint(px, py);
+          if (hit?.closest<HTMLElement>('[data-testid="pet"]') === pet) {
+            target = hit as HTMLElement;
+            x = px;
+            y = py;
+            break;
+          }
+        }
+        if (target) break;
+      }
+      if (!target) throw new Error(`No visible point to drag Pet ${petId}`);
+      target.dispatchEvent(
         new PointerEvent('pointerdown', {
           pointerId,
           pointerType: 'touch',
-          clientX: bounds.x + bounds.width / 2,
-          clientY: bounds.y + bounds.height / 2,
+          clientX: x,
+          clientY: y,
           bubbles: true,
         }),
       );
@@ -3483,6 +3507,47 @@ test('the ruffled rug stays beneath a Pet whose ground line is behind the rug', 
   expect(onRug.topPlaced).toBeNull();
 });
 
+test('the window decoration stays beneath a Pet whose ground line it would otherwise cover', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 50, y: 82 } });
+    save.placedFurniture = ['rug', 'wardrobe', 'window'];
+  });
+
+  const windowSelector = 'img.furniture[src$="window.svg"]';
+  await expect(page.locator(windowSelector)).toBeVisible();
+  await expect(page.getByTestId('pet')).toBeVisible();
+  await panRoomToX(page, 50);
+  await waitForRoomImages(page);
+
+  // The window normally hangs on the wall outside the walkable floor, so move
+  // it onto the floor just behind the Pet. Its ground line then sits lower
+  // than the Pet's; a participating window would cover it.
+  await page.evaluate((selector) => {
+    const room = document.querySelector<HTMLElement>('.room')!;
+    const pet = document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!;
+    const windowEl = document.querySelector<HTMLElement>(selector)!;
+    const roomBox = room.getBoundingClientRect();
+    const petBox = pet.getBoundingClientRect();
+    const centerX = ((petBox.left + petBox.width / 2 - roomBox.left) / roomBox.width) * 100;
+    const centerY = ((petBox.top + petBox.height / 2 - roomBox.top) / roomBox.height) * 100;
+    windowEl.style.left = `${centerX}%`;
+    windowEl.style.top = `${centerY + 1}%`;
+  }, windowSelector);
+  // Changing the viewport size triggers the Room container's ResizeObserver,
+  // which refreshes depth for the newly laid-out decoration.
+  await page.setViewportSize({ width: DESKTOP_VIEWPORT.width - 1, height: DESKTOP_VIEWPORT.height });
+  await waitForRoomImages(page);
+
+  expect(await renderedBottom(page, windowSelector)).toBeGreaterThan(
+    await renderedBottom(page, petSelector('kitten')),
+  );
+  const onWindow = await hitAtElementOverlap(page, petSelector('kitten'), windowSelector);
+  expect(onWindow.overlap).toBe(true);
+  expect(onWindow.targetOnTop).toBe(true);
+  expect(onWindow.topPet).toBe('kitten');
+  expect(onWindow.topPlaced).toBeNull();
+});
+
 test('the egg and its hint paint above overlapping interactable objects', async ({ page }) => {
   await page.route('**/assets/items/growth-cover.svg', (route) =>
     route.fulfill({ contentType: 'image/svg+xml', body: sofaSvg }),
@@ -3530,6 +3595,104 @@ test('the egg and its hint paint above overlapping interactable objects', async 
   expect(hintOverCover.overlap).toBe(true);
   expect(hintOverCover.insideOther).toBe(true);
   expect(hintOverCover.targetOnTop).toBe(true);
+});
+
+test('the Hatchling and its bottle prompt paint above overlapping interactable objects', async ({ page }) => {
+  await page.route('**/assets/items/hatch-cover.svg', (route) =>
+    route.fulfill({ contentType: 'image/svg+xml', body: sofaSvg }),
+  );
+  await startFrozenRoom(
+    page,
+    PHONE_VIEWPORT,
+    (save) => {
+      const pet = startingPet(save);
+      pet.stage = 'hatchling';
+      pet.name = 'Mimi';
+      pet.babyElapsedSeconds = 0;
+      pet.babyDurationSeconds = 100;
+      pet.babyFeedTarget = 2;
+      pet.babyFeedsDone = 0;
+      pet.babyPromptDue = true;
+      save.ownedItems = ['swing', 'hatch-cover'];
+      save.placedFurniture = ['rug', 'wardrobe', 'swing', 'hatch-cover'];
+    },
+    (config) => {
+      config.catalog.push({
+        id: 'hatch-cover',
+        kind: 'room',
+        price: 2,
+        position: { x: 58, y: 30 },
+        width: 4,
+        interaction: 'nap',
+      });
+    },
+  );
+
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+  await expect(page.getByTestId('bottle-prompt')).toBeVisible();
+  await expect(page.getByTestId('placed-swing')).toBeVisible();
+  await expect(page.getByTestId('placed-hatch-cover')).toBeVisible();
+  await panRoomToX(page, 50);
+  await waitForRoomImages(page);
+
+  const hatchlingOverSwing = await hitAtElementOverlap(
+    page,
+    '[data-testid="hatchling"]',
+    '[data-testid="placed-swing"]',
+  );
+  expect(hatchlingOverSwing.overlap).toBe(true);
+  expect(hatchlingOverSwing.targetOnTop).toBe(true);
+
+  await panRoomToX(page, 65);
+  const promptOverCover = await hitAtElementOverlap(
+    page,
+    '[data-testid="bottle-prompt"]',
+    '[data-testid="placed-hatch-cover"]',
+    'target-center',
+  );
+  expect(promptOverCover.overlap).toBe(true);
+  expect(promptOverCover.insideOther).toBe(true);
+  expect(promptOverCover.targetOnTop).toBe(true);
+});
+
+test('a dragged Pet paints above the growth layer', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 30, y: 85 } });
+    addSecondPet(save, {
+      stage: 'hatchling',
+      name: 'Mocha',
+      position: { x: 50, y: 52 },
+      babyElapsedSeconds: 0,
+      babyDurationSeconds: 100,
+      babyFeedTarget: 2,
+      babyFeedsDone: 0,
+      babyPromptDue: true,
+    });
+    save.placedFurniture = ['rug', 'wardrobe'];
+  });
+
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+  await expect(page.getByTestId('bottle-prompt')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+  await panRoomToX(page, 45);
+  await waitForRoomImages(page);
+
+  await startPetDrag(page, 'kitten');
+  await waitForRoomImages(page);
+  await movePetDragTo(page, 'kitten', 50, 52);
+
+  const draggedOverHatchling = await hitAtElementOverlap(
+    page,
+    petSelector('kitten'),
+    '[data-testid="hatchling"]',
+  );
+  expect(draggedOverHatchling.overlap).toBe(true);
+  expect(draggedOverHatchling.topPet).toBe('kitten');
+  expect(draggedOverHatchling.targetOnTop).toBe(true);
+  expect(draggedOverHatchling.topPlaced).toBeNull();
+
+  await endPetDragAt(page, 20, 85);
+  await waitForRoomImages(page);
 });
 
 test('two Pets keep painting in front of each other by vertical position', async ({ page }) => {
@@ -3689,6 +3852,7 @@ test('depth order survives Room re-renders and panning, and updates on viewport 
   // A full Room re-render re-applies the depth order immediately.
   await page.getByTestId('language-en').click();
   await expect(page.getByTestId('pet')).toBeVisible();
+  await waitForRoomImages(page);
   const rerendered = await hitAtOverlap(page, 'kitten', 'wardrobe');
   expect(rerendered.overlap).toBe(true);
   expect(rerendered.topPet).toBe('kitten');
@@ -3847,6 +4011,97 @@ for (const dragCase of DRAG_BEHIND_CASES) {
     await waitForRoomImages(page);
   });
 }
+
+test('a Pet behind an interactable can still be grabbed by its visible part', async ({ page }) => {
+  await page.route('**/assets/items/partial-cover.svg', (route) =>
+    route.fulfill({ contentType: 'image/svg+xml', body: sofaSvg }),
+  );
+  await startFrozenRoom(
+    page,
+    PHONE_VIEWPORT,
+    (save) => {
+      growPet(save, { position: { x: 50, y: 72 } });
+      save.ownedItems = ['partial-cover'];
+      save.placedFurniture = ['rug', 'wardrobe', 'partial-cover'];
+    },
+    (config) => {
+      config.catalog.push({
+        id: 'partial-cover',
+        kind: 'room',
+        price: 2,
+        position: { x: 50, y: 76 },
+        width: 1.5,
+        interaction: 'nap',
+      });
+    },
+  );
+
+  await expect(page.getByTestId('placed-partial-cover')).toBeVisible();
+  await panRoomToX(page, 50);
+  await waitForRoomImages(page);
+
+  const behind = await hitAtOverlap(page, 'kitten', 'partial-cover');
+  expect(behind.overlap).toBe(true);
+  expect(behind.topPlaced).toBe('partial-cover');
+  expect(behind.topPet).toBeNull();
+
+  // startPetDrag hit-tests the Pet's visible part, so the Pet must be grab-able
+  // even while its center and lower body are covered by the object.
+  await startPetDrag(page, 'kitten');
+  await waitForRoomImages(page);
+  await movePetDragTo(page, 'kitten', 50, 76);
+  const dragging = await hitAtOverlap(page, 'kitten', 'partial-cover');
+  expect(dragging.overlap).toBe(true);
+  expect(dragging.topPet).toBe('kitten');
+  expect(dragging.topPlaced).toBeNull();
+
+  await endPetDragAt(page, 20, 85);
+  await waitForRoomImages(page);
+});
+
+test('a stale HTML5 dragend does not clear another Pet pointer drag', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 30, y: 85 } });
+    addSecondPet(save, { position: { x: 25, y: 85 } });
+    save.ownedItems = ['trampoline'];
+    save.placedFurniture = ['rug', 'wardrobe', 'trampoline'];
+  });
+
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+  await panRoomToX(page, 21);
+  await waitForRoomImages(page);
+
+  // Start an HTML5 drag on the kitten and remember its source element.
+  await page.evaluate(() => {
+    const pet = document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!;
+    (window as unknown as { staleDragSource?: HTMLElement }).staleDragSource = pet;
+    pet.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true }));
+  });
+
+  await startPetDrag(page, 'capybara');
+  await waitForRoomImages(page);
+  await movePetDragTo(page, 'capybara', 12.5, 78);
+  const whileDragging = await hitAtOverlap(page, 'capybara', 'trampoline');
+  expect(whileDragging.overlap).toBe(true);
+  expect(whileDragging.topPet).toBe('capybara');
+  expect(whileDragging.topPlaced).toBeNull();
+
+  // The kitten's stale dragend arrives while the capybara is still dragged.
+  await page.evaluate(() => {
+    const source = (window as unknown as { staleDragSource?: HTMLElement }).staleDragSource!;
+    source.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true }));
+  });
+
+  const afterStaleDragEnd = await hitAtOverlap(page, 'capybara', 'trampoline');
+  expect(afterStaleDragEnd.overlap).toBe(true);
+  expect(afterStaleDragEnd.topPet).toBe('capybara');
+  expect(afterStaleDragEnd.topPlaced).toBeNull();
+
+  await endPetDragAt(page, 27, 85);
+  await waitForRoomImages(page);
+});
 
 test('the HTML5 drag fallback raises only the dragged Pet above objects and clears on drop and re-render', async ({ page }) => {
   await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
@@ -4141,7 +4396,7 @@ test('an interacting Pet stays above its object while a Pet in front keeps paint
     page,
     DESKTOP_VIEWPORT,
     (save) => {
-      growPet(save, { position: { x: 50, y: 85 } });
+      growPet(save, { position: { x: 25, y: 85 } });
       addSecondPet(save, { position: { x: 18, y: 83 } });
       save.ownedItems = ['trampoline'];
       save.placedFurniture = ['rug', 'wardrobe', 'trampoline'];

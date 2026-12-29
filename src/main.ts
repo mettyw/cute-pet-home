@@ -46,6 +46,7 @@ import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom, type PetView, type PetViews } from './ui/room';
+import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
 import { updateRoomDepth } from './ui/room-depth';
 import { createPetDragController, petElement } from './ui/pet-drag';
 import { showCelebration, showMinigameReward } from './ui/reward';
@@ -272,16 +273,12 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(
-        roomRoot,
-        state,
-        config,
-        petViews,
-        snackBoxSvg,
+      renderRoom(roomRoot, state, config, petViews, {
         language,
+        snackBoxSvg,
         showPrompts,
-        refreshRoomDepth,
-      );
+        onRoomGeometryChange: refreshRoomDepth,
+      });
       // renderRoom recreates the .room pan layer, so re-apply the current pan
       // after every render to keep the viewport position stable.
       applyPan();
@@ -421,7 +418,7 @@ async function main(): Promise<void> {
     const allowed =
       target.dataset?.testid === 'bottle' ||
       target.dataset?.testid === 'snack-box' ||
-      Boolean(target.closest?.('[data-testid="pet"]'));
+      Boolean(target.closest?.(PET_SELECTOR));
     if (!allowed) event.preventDefault();
   });
 
@@ -452,7 +449,7 @@ async function main(): Promise<void> {
       render();
     }
     // The Snack goes to the Pet it was dropped on.
-    const petWrap = target.closest<HTMLElement>('[data-testid="pet"]');
+    const petWrap = target.closest<HTMLElement>(PET_SELECTOR);
     const fedPet = petWrap ? petById(state, petWrap.dataset.pet ?? '') : undefined;
     if (draggingSnack && fedPet) {
       event.preventDefault();
@@ -478,7 +475,7 @@ async function main(): Promise<void> {
         render();
       }
     }
-    const petWrap = target.closest<HTMLElement>('[data-testid="pet"]');
+    const petWrap = target.closest<HTMLElement>(PET_SELECTOR);
     const tappedPet = petWrap ? petById(state, petWrap.dataset.pet ?? '') : undefined;
     if (tappedPet) {
       petReaction(tappedPet, config, elapsed);
@@ -538,7 +535,7 @@ async function main(): Promise<void> {
   let panStartPanX = 0;
 
   function roomLayer(): HTMLElement | null {
-    return roomRoot.querySelector<HTMLElement>('.room');
+    return roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
   }
 
   function maxPan(): number {
@@ -585,12 +582,12 @@ async function main(): Promise<void> {
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     const interactive =
-      target.closest('[data-testid="pet"]') ||
+      target.closest(PET_SELECTOR) ||
       target.closest('[data-testid="bottle"]') ||
       target.closest('[data-testid="snack-box"]') ||
       target.closest('[data-testid="egg"]') ||
       target.closest('[data-testid="hatchling"]') ||
-      target.closest('[data-item-id]') ||
+      target.closest(PLACED_ITEM_SELECTOR) ||
       target.closest('.minigame-button') ||
       target.closest('.tasks-button') ||
       target.closest('.prompt-card') ||
@@ -640,14 +637,20 @@ async function main(): Promise<void> {
     for (const pointer of pointers.values()) {
       const target = document.elementFromPoint(pointer.x, pointer.y);
       const wrap = target instanceof Element
-        ? target.closest<HTMLElement>('[data-testid="pet"]')
+        ? target.closest<HTMLElement>(PET_SELECTOR)
         : null;
       if (wrap?.dataset.pet) over.add(wrap.dataset.pet);
     }
     return over;
   }
 
-  const DEPTH_SETTLE_SECONDS = 0.3;
+  // Follow the Pet wrapper's left/top transition from the stylesheet so the
+  // depth refresh covers the full ease instead of mirroring its duration.
+  const petPositionTransitionSeconds =
+    Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--pet-position-transition'),
+    ) || 0.2;
+  const DEPTH_SETTLE_SECONDS = petPositionTransitionSeconds + 0.1;
   let lastDepthMotionAt = -Infinity;
 
   /** Advances one Grown Pet's wandering, moods and play for a time step. */

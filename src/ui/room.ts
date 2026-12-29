@@ -1,6 +1,13 @@
 import { growingPet, grownPets } from '../engine/pet';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { getItemName, getPetEggName, translate, type Language, type TranslationKey } from '../i18n';
+import {
+  INTERACTABLE_ATTR,
+  ITEM_ID_ATTR,
+  PET_WRAP_CLASS,
+  PLACED_ITEM_CLASS,
+  ROOM_LAYER_CLASS,
+} from './room-contract';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
   window: { x: '70%', y: '12%', width: '18cqw' },
@@ -31,7 +38,7 @@ export type PetViews = Readonly<Record<string, PetView>>;
 
 function renderGrownPet(pet: PetState, view: PetView, language: Language): HTMLElement {
   const wrap = document.createElement('div');
-  wrap.className = 'pet-wrap';
+  wrap.className = PET_WRAP_CLASS;
   wrap.dataset.testid = 'pet';
   wrap.dataset.pet = pet.id;
 
@@ -115,20 +122,26 @@ function renderGrownPet(pet: PetState, view: PetView, language: Language): HTMLE
   return wrap;
 }
 
+export interface RenderRoomOptions {
+  language: Language;
+  snackBoxSvg: string;
+  showPrompts: boolean;
+  /** Called when placed item art has loaded and its rendered geometry is known. */
+  onRoomGeometryChange: () => void;
+}
+
 export function renderRoom(
   root: HTMLElement,
   state: EngineState,
   config: Config,
   petViews: PetViews,
-  snackBoxSvg: string,
-  language: Language,
-  showPrompts: boolean,
-  onItemLoad: () => void,
+  options: RenderRoomOptions,
 ): void {
+  const { language, snackBoxSvg, showPrompts, onRoomGeometryChange } = options;
   root.innerHTML = '';
 
   const room = document.createElement('div');
-  room.className = 'room';
+  room.className = ROOM_LAYER_CLASS;
   room.setAttribute('role', 'img');
   room.setAttribute('aria-label', translate(language, 'petRoom'));
   // The pan layer is the bottom layer: fixed UI (cookie jar, bottle, buttons,
@@ -151,20 +164,20 @@ export function renderRoom(
     // Item art defines the rendered height used for floor depth, so the host
     // refreshes depth once the image has loaded and its layout box is known.
     el.addEventListener('load', () => {
-      if (el.isConnected) onItemLoad();
+      if (el.isConnected) onRoomGeometryChange();
     }, { once: true });
     el.src = `assets/items/${item}.svg`;
     el.alt = getItemName(language, item);
-    el.className = 'furniture';
+    el.className = PLACED_ITEM_CLASS;
     el.style.left = position.x;
     el.style.top = position.y;
     el.style.width = position.width;
     if (catalogEntry) {
       el.dataset.testid = `placed-${item}`;
       // Real data attribute for production logic; data-testid stays for tests.
-      el.dataset.itemId = item;
+      el.setAttribute(ITEM_ID_ATTR, item);
       if (catalogEntry.interaction) {
-        el.dataset.interactable = 'true';
+        el.setAttribute(INTERACTABLE_ATTR, 'true');
       }
     }
     room.appendChild(el);
