@@ -6,6 +6,8 @@ import {
   canSendPet,
   decodeExchangeCode,
   encodeExchangeCode,
+  exchangeCodeFromSearch,
+  exchangeLinkUrl,
   receivePet,
   redeemThankYouCode,
   sendablePets,
@@ -366,6 +368,56 @@ describe('Exchange Code encoding and decoding', () => {
     expect(decodeExchangeCode(config, craftCode({ nameDigits: [0, 1, 2] }))).toEqual({
       ok: false,
       reason: 'invalid-code',
+    });
+  });
+});
+
+describe('Exchange links', () => {
+  const puppyCode = encodeExchangeCode(config, {
+    id: 'puppy',
+    coat: { palette: 'brown', pattern: 'spots' },
+    name: 'rex',
+  });
+
+  it('builds an absolute game link from the current page URL, dropping its query and hash', () => {
+    expect(exchangeLinkUrl('https://example.com/cute-pet-home/?debug#room', puppyCode)).toBe(
+      `https://example.com/cute-pet-home/?exchange=${puppyCode}`,
+    );
+    expect(exchangeLinkUrl('http://127.0.0.1:5273/', puppyCode)).toBe(
+      `http://127.0.0.1:5273/?exchange=${puppyCode}`,
+    );
+  });
+
+  it('reads the Exchange Code from a page query string', () => {
+    expect(exchangeCodeFromSearch(`?debug&exchange=${puppyCode}`)).toBe(puppyCode);
+    expect(exchangeCodeFromSearch('?debug')).toBeNull();
+  });
+
+  it('decodes a game link like the raw canonical code', () => {
+    const link = exchangeLinkUrl('https://example.com/cute-pet-home/', puppyCode);
+    expect(decodeExchangeCode(config, link)).toEqual({
+      ok: true,
+      petId: 'puppy',
+      coat: { palette: 'brown', pattern: 'spots' },
+      name: 'rex',
+    });
+    expect(decodeExchangeCode(config, link.toLowerCase())).toMatchObject({ ok: true });
+    expect(decodeExchangeCode(config, 'https://example.com/?other=1')).toEqual({
+      ok: false,
+      reason: 'invalid-code',
+    });
+  });
+
+  it('receives a Pet from a game link without changing any other state', () => {
+    const state = twoPetState();
+    const link = exchangeLinkUrl('https://example.com/cute-pet-home/', puppyCode);
+    expect(receivePet(state, config, link)).toMatchObject({ ok: true });
+    expect(state.pets.map((entry) => entry.id)).toEqual(['kitten', 'puppy']);
+    expect(state.pets[1]).toMatchObject({
+      id: 'puppy',
+      name: 'rex',
+      coat: { palette: 'brown', pattern: 'spots' },
+      stage: 'grown',
     });
   });
 });

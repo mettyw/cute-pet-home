@@ -3,8 +3,10 @@
 **Status:** implemented
 
 > A **Pet Exchange** moves one **Grown Pet** from one device's save to another's using a
-> self-contained **Exchange Code**, shown as a QR code and readable as text. No server,
-> account, or link is involved. The sending device removes the **Pet** and collects a
+> self-contained **Exchange Code**, shown as readable text and as a QR code whose content
+> is a game link built from the current page URL (`?exchange=<code>`), so a normal QR
+> scanner opens the game and receives the **Pet** directly. No server or account is
+> involved. The sending device removes the **Pet** and collects a
 > small thank-you bonus only when it redeems the **Thank-you Code** the receiving device
 > shows after receiving it. This follows ADR-0002 (config-driven content), ADR-0006
 > (versioned save migration), ADR-0007 (i18n), ADR-0010 (one of each **Pet**), ADR-0011
@@ -19,10 +21,12 @@
 
 A child's **Pet** lives in one browser's `localStorage` on one device. There is no
 account, no cloud sync, and no way to move a **Pet** to another device (a second tablet,
-a parent's phone, a new phone). The game explicitly has no server and no links between
-devices, and the player should not need one: one **Pet** should be handed over directly
-between two devices, even without a network connection, while the two devices are in the
-same room.
+a parent's phone, a new phone). The game explicitly has no server and no server-backed
+share links, and the player should not need one: one **Pet** should be handed over
+directly between two devices, even without a network connection, while the two devices
+are in the same room. The send QR still encodes a game link built client-side from the
+current page URL with the self-contained code, so a normal phone QR scanner can open the
+game and receive the **Pet** directly.
 
 ## Solution
 
@@ -30,15 +34,19 @@ A **Pet Exchange** is a one-way move of one **Grown Pet** between two devices:
 
 - **Send** on the sending device. The Settings dialog opens the **Pet Exchange** flow;
   the player picks one eligible **Grown Pet** (an egg or **Hatchling** cannot travel, and
-  the last remaining **Pet** cannot be sent). The device shows an **Exchange Code** as a QR
-  code and as readable text. Nothing has left the device yet.
-- **Receive** on the receiving device. The player opens the same flow and scans the QR
-  code with the in-game camera (the code entry form stays in the DOM but hidden). The game validates the code against its
+  the last remaining **Pet** cannot be sent). The device shows an **Exchange Code** as
+  readable text and as a QR code encoding a game link to the current page URL with
+  `?exchange=<code>`. Nothing has left the device yet.
+- **Receive** on the receiving device. The player either opens the game link with a
+  normal QR scanner, which launches the game and receives the **Pet** directly, or opens
+  the same flow and scans the QR code with the in-game camera (the code entry form stays
+  in the DOM but hidden). The game validates the code against its
   own config and rejects it if the code is malformed or unsupported, or if the device
   already owns a **Pet** of that **Pet Definition** in any stage. On success, the **Pet**
   arrives as a **Grown Pet** at the **Hatch Center** with the same **Pet Definition**,
   **Coat**, and name, with no outfits. The receiving device then shows the **Thank-you
-  Code** (the same code string) as a QR code and text.
+  Code** (the same code string) as a QR code and text; when receiving through a link, that
+  received screen is shown directly.
 - **Redeem** on the sending device. While the **Exchange Code** for that **Pet** is still
   on screen, the sending device scans the **Thank-you Code**. If it matches
   exactly, the **Pet** leaves the sending device and a small thank-you bonus (3 **Coins**)
@@ -50,7 +58,8 @@ The **Exchange Code** is a versioned, fixed-length alphanumeric string over `0-9
 with separators), carrying a version, the **Pet Definition** index, five base-8 colour
 digits (palette, pattern, and three reserved digits for a later fixed-choice colour
 picker), a 16-letter name field, and a 3-character checksum. It fits within 240 bits and
-encodes no URL, so no server, account, or expiry exists.
+is not itself a URL, so no server, account, or expiry exists; the send QR wraps it in a
+client-built game link that carries the code in its `exchange` query parameter.
 
 **Pet Names** get one global rule so every name fits the code: 1–16 letters `a–z`, stored
 lowercase and rendered with the first letter capitalised. Existing saves migrate once to
@@ -60,7 +69,7 @@ save version 7 to enforce that rule.
 
 1. As a player, I want to send one of my **Grown Pets** to another device, so that I can keep playing with that **Pet** there.
 2. As a player, I want to choose which **Grown Pet** to send when I have several, so that only the chosen **Pet** leaves.
-3. As a player, I want to see my **Pet**'s **Exchange Code** as a QR code, so that the other device can read it with its camera.
+3. As a player, I want to see my **Pet**'s **Exchange Code** as a QR code that is a link to the game, so that the other device can scan it with a normal camera or the in-game scanner and receive the **Pet**.
 4. As a player, I want the **Exchange Code** shown as readable text too, so that the code is readable alongside the QR code.
 5. As a player, I want the arriving **Pet** to keep its animal kind, **Coat**, and name, so that it is recognisably the same **Pet**.
 6. As a player, I want the arriving **Pet** to appear at the center of the **Room** as a **Grown Pet**, so that I find it immediately.
@@ -101,6 +110,8 @@ save version 7 to enforce that rule.
 41. As a developer, I want browser e2e coverage of a complete exchange with codes between two browser contexts, so that the flow is proven end to end without needing a camera.
 42. As a developer, I want the camera scanner to use `BarcodeDetector` where available and a bundled decoder otherwise, so that scanning works across browsers.
 43. As a developer, I want existing fixtures and tests updated deliberately for save version 7, config fixtures, and name rules, so that the suite stays deterministic and green.
+44. As a player, I want opening an **Exchange Code** link to start the game with the received **Grown Pet** already in my save, so that scanning with a normal QR scanner needs no extra setup.
+45. As a developer, I want the **Exchange Code** link built at runtime from the current page URL, so that it works wherever the game is served (origin and base path) without configuration.
 
 ## Implementation Decisions
 
@@ -120,7 +131,7 @@ save version 7 to enforce that rule.
 
 ### Exchange Code format (version 1)
 
-- **Alphabet and grouping.** The canonical code is 25 base-36 characters from `0-9 A-Z`, zero-padded, displayed as five groups of five separated by four `-` signs: `XXXXX-XXXXX-XXXXX-XXXXX-XXXXX` — 29 characters in total. The QR encodes exactly this canonical string (QR alphanumeric mode supports `0-9 A-Z -`).
+- **Alphabet and grouping.** The canonical code is 25 base-36 characters from `0-9 A-Z`, zero-padded, displayed as five groups of five separated by four `-` signs: `XXXXX-XXXXX-XXXXX-XXXXX-XXXXX` — 29 characters in total. On the send screen the QR encodes a game link built at runtime from the current page URL (origin and base path preserved, existing query and hash dropped) with the canonical code in the `exchange` query parameter (`<page URL>?exchange=<code>`). The **Thank-you Code** QR encodes the canonical string itself.
 - **Size budget.** 25 base-36 characters carry at most 25 × log2(36) ≈ 129.3 bits. The packed payload below uses ≈ 127.3 bits, so the code always fits in 25 characters and stays inside the 240-bit (30-byte) ceiling.
 - **Packed payload.** The 25 characters are the base-36 representation of one big integer packing these fields, in order, as a mixed-radix number (leading zeros preserved):
 
@@ -135,7 +146,7 @@ save version 7 to enforce that rule.
 - **Capacity.** The field ranges give room for up to 1296 **Pet Definitions** in the format and at least 8 palettes × 8 patterns plus three reserved future colour choices; the shipped config cap (below) is 100 **Pet Definitions**. Five base-8 colour digits reserve the future fixed-choice colour picker without a format change.
 - **Checksum purpose.** The 3-character checksum is a polynomial rolling hash over the 22 data characters (the packed fields: version, Pet Definition index, colours, name). Because 37 is coprime to 36, changing any single data character changes the checksum, and any mistyped checksum character is caught; a malformed code never changes state.
 - **Decoding validation.** Decode rejects, with no state change: wrong length or characters; bad checksum; unsupported version; reserved colour digits other than `000`; **Pet Definition** index outside the device's `pets.list`; palette index ≥ the definition's palette count; pattern index ≥ the definition's pattern count; empty name or misplaced padding.
-- **Code input.** The code input path normalises input by trimming, uppercasing, ignoring whitespace, and removing all `-` separators; the remaining string must be exactly 25 characters of `0-9 A-Z`. QR scans and code input then share one decode path. The Receive and Send screens keep their code entry forms in the DOM but hidden from players, so scanning is the visible way to supply a code while the code path stays functional for a later typed-entry offer.
+- **Code input.** The code input path first extracts the `exchange` query parameter when the input is a game link, then normalises by trimming, uppercasing, ignoring whitespace, and removing all `-` separators; the remaining string must be exactly 25 characters of `0-9 A-Z`. QR scans, deep links, and code input then share one decode path. The Receive and Send screens keep their code entry forms in the DOM but hidden from players, so scanning or opening a link is the visible way to supply a code while the code path stays functional for a later typed-entry offer.
 - **Coat capacity limits.** Config is capped so the code format can never be outgrown silently: `pets.list` holds at most 100 **Pet Definitions**; every **Pet Definition** declares at most 8 palettes and at most 8 patterns. The config shape test enforces both caps (in addition to the existing minimum/duplicate/`plain` rules), and `docs/specs/pet-coats.md` and `docs/agents/adding-a-pet.md` state them.
 - **Format stability.** The version field is the first thing decoded; future code layouts bump the version. Version 1 decoders reject unknown versions with a "needs a newer game" explanation.
 
@@ -145,7 +156,7 @@ The engine owns the codec and all exchange state changes; the UI only renders an
 
 - **Send eligibility.** Only an encodable **Grown Pet** can be sent, and only when at least one other **Pet** remains in the save (the last **Pet** can never be sent). Eggs and **Hatchlings** are not eligible.
 - **Showing the code.** Opening the send screen computes the **Exchange Code** from the chosen **Pet**'s **Pet Definition** id, **Coat**, and name, and holds it fixed while that screen is open. Showing the code changes no state.
-- **Receiving.** Decoding the code yields the **Pet Definition**, **Coat** (palette + pattern resolved through the device's own config), and name. Receiving is rejected when the device has no such **Pet Definition** or already owns a **Pet** of that **Pet Definition** in any stage (egg, **Hatchling**, or **Grown Pet**). On success it creates one **Grown Pet** with:
+- **Receiving.** Decoding the code (raw code or game link) yields the **Pet Definition**, **Coat** (palette + pattern resolved through the device's own config), and name. Receiving is rejected when the device has no such **Pet Definition** or already owns a **Pet** of that **Pet Definition** in any stage (egg, **Hatchling**, or **Grown Pet**). On success it creates one **Grown Pet** with:
   - the decoded **Pet Definition** id, name, and **Coat**;
   - position at the **Hatch Center** start spot (center-relative x 0, y 60) — the center of the **Room**;
   - fresh session fields (moods, tap clock, reactions), zeroed egg/baby progress values, and empty `ownedOutfits` / `equippedOutfits`.
@@ -156,8 +167,9 @@ The engine owns the codec and all exchange state changes; the UI only renders an
 
 ### QR display and camera scanning
 
-- **QR display.** The canonical code string is rendered as a QR code (alphanumeric mode, uppercase) on the send screen and on the receiving device's **Thank-you Code** screen. A small bundled QR encoder library provides the QR matrix/image; rendering stays in the UI layer.
-- **Camera scanning.** The scanner uses `getUserMedia` (rear camera preferred where the device exposes camera choice) and reads frames from a `<video>` element. Where `BarcodeDetector` supports `qr_code`, it is the fast path; otherwise the small bundled `jsqr` decoder decodes frames. The camera stream starts only when the player activates scanning and stops when scanning stops, the dialog closes, or the flow completes. Pointing the camera at a QR code and decoding it feeds the same normalised decode path as the code input path.
+- **QR display.** On the send screen the QR encodes the absolute game link built from the current page URL (`window.location`) with the canonical code in the `exchange` query parameter, so a normal QR scanner opens the game with the code. On the receiving device's **Thank-you Code** screen the QR encodes the canonical code string. A small bundled QR encoder library provides the QR matrix/image; rendering stays in the UI layer, and the link helper lives in the pure engine with no server dependency.
+- **Deep link.** On startup the game reads the `exchange` query parameter, immediately removes it from the address bar (`history.replaceState`) so reloads do not repeat the receipt, and feeds the value through the same receive path as a scan or code entry. On success the save is persisted and the received screen (arrival notice, **Thank-you Code** QR and text, Done) opens directly; on rejection the Receive screen opens with the matching localised error.
+- **Camera scanning.** The scanner uses `getUserMedia` (rear camera preferred where the device exposes camera choice) and reads frames from a `<video>` element. Where `BarcodeDetector` supports `qr_code`, it is the fast path; otherwise the small bundled `jsqr` decoder decodes frames. The camera stream starts only when the player activates scanning and stops when scanning stops, the dialog closes, or the flow completes. Pointing the camera at a QR code and decoding it yields a raw code or a game link, both feeding the same normalised decode path as the code input path.
 - **Camera fallback.** If the browser has no camera APIs, permission is denied, no camera is present, or the camera cannot be started, the scanner explains this in the player's language; the hidden code entry form stays in the DOM and functional. Devices without a camera therefore cannot complete an exchange in the current UI; the hidden code path is retained for a later typed-entry offer.
 - **Dependencies.** This adds the project's first runtime dependencies: a QR encoder and a QR decoder, both small and dependency-free, confined to UI adapters so the engine remains pure and dependency-free.
 
@@ -165,10 +177,10 @@ The engine owns the codec and all exchange state changes; the UI only renders an
 
 - **Entry point.** The Settings dialog gains a **Pet Exchange** entry that opens the **Pet Exchange** dialog. That dialog is a standard dialog screen using the shared dialog layout (`docs/ui-style-guide.md`) with the top-left back button and a screen-specific test id.
 - **Pet Exchange dialog.** Offers two actions: **Send a Pet** and **Receive a Pet**.
-- **Send flow.** Lists the eligible **Grown Pets** to choose from. If none are eligible (the player has only one **Pet**), it explains that at least one **Pet** must stay. Eggs and **Hatchlings** never appear. After choosing a **Pet**, the screen shows its **Exchange Code** as a QR code and as text in five groups, plus a scan action for the **Thank-you Code**; the **Thank-you Code** input and confirm action stay in the DOM but hidden. A mismatch or invalid code shows an inline error and changes nothing. On success the screen reports that the **Pet** has moved and the **Coins** were added, then returns to the eligible list. Closing the dialog without redeeming changes nothing.
-- **Receive flow.** Offers a scan action; the code field and confirm action stay in the DOM but hidden. Rejections show a specific message: invalid code, **Pet** unknown to this game version, or **Pet** already owned. On success the screen reports the arriving **Pet** and shows the **Thank-you Code** (the same code string) as a QR code and text for the sender, plus a close/done action; the **Room** behind it already shows the new **Grown Pet**.
+- **Send flow.** Lists the eligible **Grown Pets** to choose from. If none are eligible (the player has only one **Pet**), it explains that at least one **Pet** must stay. Eggs and **Hatchlings** never appear. After choosing a **Pet**, the screen shows its **Exchange Code** as a QR code encoding the game link and as text in five groups, plus a scan action for the **Thank-you Code**; the **Thank-you Code** input and confirm action stay in the DOM but hidden. A mismatch or invalid code shows an inline error and changes nothing. On success the screen reports that the **Pet** has moved and the **Coins** were added, then returns to the eligible list. Closing the dialog without redeeming changes nothing.
+- **Receive flow.** Offers a scan action; the code field and confirm action stay in the DOM but hidden. Rejections show a specific message: invalid code, **Pet** unknown to this game version, or **Pet** already owned. On success the screen reports the arriving **Pet** and shows the **Thank-you Code** (the same code string) as a QR code and text for the sender, plus a close/done action; the **Room** behind it already shows the new **Grown Pet**. Opening a game link takes the player straight to this flow's result without scanning: success opens the received screen directly, rejection opens the Receive screen with the error.
 - **Localisation.** All new player-facing text is added to both German and English in the existing i18n table; no names or internal terms leak into player text.
-- **Test hooks.** Stable test ids/dataset attributes exist for the Settings entry, the exchange dialog actions, the pet picker, the displayed **Exchange Code** / **Thank-you Code** text, the hidden code inputs, confirm actions, and error messages, so the browser e2e test can drive the hidden code-entry forms to complete a transfer and assert the code inputs stay hidden.
+- **Test hooks.** Stable test ids/dataset attributes exist for the Settings entry, the exchange dialog actions, the pet picker, the displayed **Exchange Code** / **Thank-you Code** text, the QR blocks (`data-code`, plus `data-url` for the link-encoded send QR), the hidden code inputs, confirm actions, and error messages, so the browser e2e test can drive the hidden code-entry forms to complete a transfer, assert the QR link, and open the link directly.
 
 ### Persistence and migration
 
@@ -178,12 +190,12 @@ The engine owns the codec and all exchange state changes; the UI only renders an
 
 ### Impact analysis
 
-- **Engine.** New pure exchange module (encode/decode **Exchange Code**, receive, send eligibility, redeem) plus name normalisation helpers and display capitalisation; type and config additions (`exchange.thankYouCoins`); save version 7 and its migration.
+- **Engine.** New pure exchange module (encode/decode **Exchange Code**, receive, send eligibility, redeem, runtime game-link build/parse) plus name normalisation helpers and display capitalisation; type and config additions (`exchange.thankYouCoins`); save version 7 and its migration.
 - **Storage.** `CURRENT_SAVE_VERSION` becomes 7; the migration chain gains the name-normalising v6 → v7 step; existing v6 fixtures and version assertions change deliberately.
-- **UI.** Settings gains the entry; a new **Pet Exchange** dialog with Send and Receive flows; QR display adapter; camera scanner adapter; name rendering capitalises the first letter; new i18n keys and dialog styles.
+- **UI.** Settings gains the entry; a new **Pet Exchange** dialog with Send and Receive flows; QR display adapter (send QR encodes the game link, **Thank-you Code** QR encodes the code); camera scanner adapter; startup deep-link receipt from `?exchange=`; name rendering capitalises the first letter; new i18n keys and dialog styles.
 - **Dependencies.** Two bundled runtime dependencies (QR encoder, QR decoder) added to the manifest; no other runtime dependency.
 - **Config.** `exchange.thankYouCoins` added to `Config` and the shipped config; every hand-written config fixture gains it. `pets.list` cap (100) and palette/pattern caps (8 each) are enforced in the config shape test and documented in the coat spec, Adding a Pet guide, and coat feature text where relevant.
-- **Tests.** New engine unit tests for names, migration, codec, receive, redeem; config-contract assertions; one focused browser e2e exchange with codes across two browser contexts; existing fixtures updated for save version 7, config, and normalised stored names.
+- **Tests.** New engine unit tests for names, migration, codec, receive, redeem, and game-link build/parse; config-contract assertions; browser e2e exchange with codes across two browser contexts plus direct link open; existing fixtures updated for save version 7, config, and normalised stored names.
 - **Docs.** `GLOSSARY.md` (already has Pet Exchange/Exchange Code/Thank-you Code; add **Pet Name**); new `docs/specs/pet-exchange.md` and its row in `docs/specs/index.md`; `docs/specs/persistence-save.md` (v7 + name rule); `docs/specs/pet-coats.md` (capacity caps, cross-device only via Pet Exchange); `docs/specs/game-overview.md` (local-first wording and out-of-scope list amended: the **Pet Exchange** code is the only cross-device transfer; no accounts, server, cloud sync, or general export/import); `docs/architecture.md` (new module, first runtime dependencies); `docs/agents/adding-a-pet.md` (caps and name rules); main game spec sections listed under **Spec delta**.
 
 ### Documentation
@@ -197,13 +209,13 @@ Keep the **Pet Exchange**, **Exchange Code**, **Thank-you Code**, and **Pet Name
   - name normalisation (umlauts, uppercase, symbols, digits, truncation, empty), rename behaviour, default-name storage, display capitalisation;
   - v6 → v7 migration normalising names, fallback to the first default name, empty names staying empty, other fields untouched, v1–v5 chain still reaching v7, unknown future versions rejected;
   - codec round-trips at boundaries (1- and 16-letter names, lowest/highest palette and pattern indices, first and last allowed **Pet Definition** indices, all shipped pets), canonical output always 29 characters in five groups of five, and all decode rejection cases (bad length, invalid character, bad checksum, unsupported version, non-zero reserved digits, unknown **Pet Definition** index, out-of-range palette/pattern index, empty/misplaced-padding name);
-  - code-input tolerance (lowercase, whitespace, missing separators);
+  - code-input tolerance (lowercase, whitespace, missing separators) and game links: build from a page URL (dropping existing query/hash, preserving origin and base path), read from a query string, decode and receive from a link, and reject a link without an `exchange` code;
   - receiving: happy path creates the **Grown Pet** at the **Hatch Center**, with decoded name and **Coat**, no outfits, fresh session fields, zeroed progress, and no other state change; rejections for already-owned **Pet Definition** (egg, **Hatchling**, or **Grown Pet**) and unknown **Pet Definition**; a busy receiver (egg/**Hatchling** present) can still receive a **Grown Pet**;
   - send eligibility (**Grown Pet** only; refused when it is the last **Pet**);
   - redeeming: matching code removes the **Pet** and adds `thankYouCoins` atomically; mismatch/stale/reuse leave state unchanged; config-driven bonus amount; save round-trip after receive and redeem.
   Prior art: the existing engine tests for stage rules, saves/migrations, and config-driven behaviour.
 - **Seam 2 — config and asset contract (existing tests, extended).** The config shape test asserts `pets.list` has at most 100 entries, every **Pet Definition** has at most 8 palettes and at most 8 patterns, and `exchange.thankYouCoins` is a positive integer; existing minimum/duplicate/`plain` assertions remain. All hand-written config fixtures are updated. Priors: the existing config shape test and pet asset contract test.
-- **Seam 3 — browser e2e (existing Playwright suite, one focused transfer test).** Using two browser contexts (each with its own `localStorage`), the test seeds saves with pinned randomness, performs a complete code exchange driving the hidden code fields (send screen reads the displayed **Exchange Code** → receiver submits it → asserts the **Grown Pet** appears in the **Room** at the **Hatch Center** with the expected name, **Coat**, no outfits, and the expected stage → reads the displayed **Thank-you Code** → sender redeems → asserts the **Pet** is gone and **Coins** increased by 3 → reloads both pages and asserts persistence). Companion assertions cover: the code input fields and confirm buttons are hidden while the scan action is shown; the QR element is rendered on send and **Thank-you Code** screens; a receiver that already owns the **Pet Definition** is rejected with no change; the last **Pet** cannot be sent; eggs/**Hatchlings** are not listed; a mistyped code is rejected. The camera scanning path is not exercised by automated e2e; the hidden code-entry path covers the exchange logic end to end, and the scanner adapter is unit-tested for orchestration/fallback where it can be faked (availability/denied/cleanup).
+- **Seam 3 — browser e2e (existing Playwright suite, focused transfer and link tests).** Using two browser contexts (each with its own `localStorage`), the transfer test seeds saves with pinned randomness, performs a complete code exchange driving the hidden code fields (send screen reads the displayed **Exchange Code** → receiver submits it → asserts the **Grown Pet** appears in the **Room** at the **Hatch Center** with the expected name, **Coat**, no outfits, and the expected stage → reads the displayed **Thank-you Code** → sender redeems → asserts the **Pet** is gone and **Coins** increased by 3 → reloads both pages and asserts persistence). Companion assertions cover: the code input fields and confirm buttons are hidden while the scan action is shown; the QR element is rendered on send and **Thank-you Code** screens; the send QR carries the game link built from the current page URL; a receiver that already owns the **Pet Definition** is rejected with no change; the last **Pet** cannot be sent; eggs/**Hatchlings** are not listed; a mistyped code is rejected. A focused link test opens the send QR's game link in a fresh receiver context like a normal QR scanner, asserts the received screen, the persisted **Grown Pet** and **Thank-you Code**, that the `exchange` parameter is removed from the address bar, that Done shows the **Pet** in the **Room** and survives reload, and that reopening the link reports already-owned. The camera scanning path is not exercised by automated e2e; the hidden code-entry path covers the exchange logic end to end, and the scanner adapter is unit-tested for orchestration/fallback where it can be faked (availability/denied/cleanup).
 - **Existing tests updated deliberately:** version assertions (6 → 7), saved-name expectations (normalised/stored lowercase, displayed capitalised), config fixtures (new `exchange` section), any rename prompt tests (16-letter limit), and e2e save-version/seeding assertions. Pet asset contract tests are unaffected.
 - **No new test harness or DOM-unit layer.** The feature uses the existing engine, config, and browser seams.
 
@@ -211,8 +223,8 @@ Keep the **Pet Exchange**, **Exchange Code**, **Thank-you Code**, and **Pet Name
 
 - Two-way swaps, trades, multi-Pet bundles, or several **Pets** in one code.
 - Sending eggs, **Hatchlings**, outfits, **Coins**, cookies, **Room Items**, prompts, or whole saves; there is no general save export/import.
-- Server-backed links, cloud sync, accounts, live updates, expiry, revocation, or preventing a sender who never redeems from keeping its copy.
-- A URL/QR that opens the game directly (the code is a raw code, not a link).
+- Server-backed links, link shorteners, cloud sync, accounts, live updates, expiry, revocation, or preventing a sender who never redeems from keeping its copy. The QR link is built client-side from the current page URL and carries the self-contained code; no server stores it.
+- Automatic receipt from a link when the link is opened inside the already-running exchange dialog; the link is processed on startup, and the in-app scanner still accepts raw codes and game links.
 - Visible manual code entry fields (the code input path stays in the DOM but hidden for now); OCR of the text code; NFC/Bluetooth transfer.
 - The future per-field colour picker itself; this feature only reserves its colour digits and caps.
 - Changing **Coat** draw rules, palette/pattern art, or adding **Pets**.
@@ -221,13 +233,14 @@ Keep the **Pet Exchange**, **Exchange Code**, **Thank-you Code**, and **Pet Name
 
 ## Further Notes
 
-- **Shape example:** the canonical code is always `XXXXX-XXXXX-XXXXX-XXXXX-XXXXX` (five base-36 groups of five; 29 characters including the four `-` separators). QR alphanumeric mode covers `0-9 A-Z -`, so the QR code stays compact.
+- **Shape example:** the canonical code is always `XXXXX-XXXXX-XXXXX-XXXXX-XXXXX` (five base-36 groups of five; 29 characters including the four `-` separators). The **Thank-you Code** QR stays compact in alphanumeric mode; the send QR encodes the absolute game link (`<page URL>?exchange=<code>`), built from `window.location` so it works at any origin, port, or base path (including a GitHub Pages subpath). A localhost link is only reachable from the same machine, as with any local URL.
 - **Capacity arithmetic:** version 1296 × pet index 1296 × colours 8⁵ × name 27¹⁶ × checksum 36³ ≈ 2¹²⁷·³, while 36²⁵ ≈ 2¹²⁹·³ — a fixed 25-character base-36 payload always suffices. (The 16 name slots encode a 1–16-letter name using 26 letters plus an unambiguous internal padding symbol; the code itself never contains the padding as a separate character.)
 - **Suggested QR libraries:** small, dependency-free choices such as a QR encoder and a QR decoder library; the implementation may choose equivalents as long as they are bundled, offline, and kept to the UI adapters. `BarcodeDetector` is not available in all major browsers (notably some Safari/Firefox versions), so the bundled decoder is the portable path.
 - **Camera stream hygiene:** stop all media tracks when the scanner unmounts, the dialog closes, or the exchange completes; never start the camera before the player asks to scan.
 - **Failure copy:** rejection reasons should be distinguishable in the UI (invalid code; **Pet** not known on this version; **Pet** already owned) so the player knows what to do next.
 - **E2E seeding:** both browser contexts need seeded saves with deterministic pets and coins; the e2e test should rely on the displayed code text rather than reimplementing the packing, to keep the test at the player-behaviour seam.
-- **Thank-you semantics:** the **Thank-you Code** is the same **Exchange Code** string re-displayed by the receiver; the sender compares against the code currently shown on its open send screen. No separate code generator is needed.
+- **Thank-you semantics:** the **Thank-you Code** is the same **Exchange Code** string re-displayed by the receiver; its QR encodes the raw code string and the sender compares against the code currently shown on its open send screen. No separate code generator is needed.
+- **Link semantics:** the send QR link carries only the same self-contained code in the `exchange` query parameter; opening it consumes and strips the parameter, then uses the same receive path and shows the received screen (or the Receive screen error) without adding any server-side state.
 
 ## Spec delta
 
@@ -239,4 +252,4 @@ Sections of `.scratch/kitten-game-v1/spec.md` this feature changes:
 - **Implementation Decisions — Configuration**: add `exchange.thankYouCoins` (3); cap `pets.list` at 100 definitions and palettes/patterns at 8 each; document the reserved colour digits.
 - **Implementation Decisions — Domain language**: add **Pet Exchange**, **Exchange Code**, **Thank-you Code**, **Pet Name** (some already in `GLOSSARY.md`).
 - **Testing Decisions**: add engine/name/codec/exchange tests, config cap assertions, and the two-context browser e2e exchange; note updated fixtures (save version, names, config).
-- **Out of Scope**: amend "no export/import" and "no user-to-user features" wording: the **Pet Exchange** code is the single, deliberate cross-device transfer; no accounts, server, cloud sync, or general export/import.
+- **Out of Scope**: amend "no export/import" and "no user-to-user features" wording: the **Pet Exchange** code is the single, deliberate cross-device transfer; no accounts, server-backed share links, cloud sync, or general export/import. The send QR's client-built game link carries the same self-contained code and opens the game with the **Pet** received directly.

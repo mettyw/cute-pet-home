@@ -35,7 +35,7 @@ developer-maintained JSON config loaded at startup. Every Pet also has a random,
 device-local Coat — an animal-appropriate Palette plus a Pattern — drawn when the Pet is
 created and stored in the save; the Coat shows on its Hatchling, its Grown Pet in the
 Room, its Closet close-up, and the Cookie Jump Minigame, while eggs keep their
-species-standard shell. The Settings dialog also hosts a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as a QR code and readable text and scanned by the other device's camera, and redeeming the **Thank-you Code** shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. A debug menu is available only with the `?debug` GET parameter.
+species-standard shell. The Settings dialog also hosts a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as readable text and as a QR code encoding a game link built from the current page URL, so a normal QR scanner opens the game with the **Pet** received directly (the in-game camera can scan it too), and redeeming the **Thank-you Code** shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. A debug menu is available only with the `?debug` GET parameter.
 
 ## Core principles
 
@@ -49,13 +49,14 @@ species-standard shell. The Settings dialog also hosts a **Pet Exchange**: one *
   `public/config/game.json`, loaded at startup and not editable in-game.
 - **Local-first persistence:** saves live in browser `localStorage`; no server, no
   accounts, no general export/import. One **Grown Pet** can move between two devices
-  through a **Pet Exchange** using a self-contained **Exchange Code** (ADR-0016).
+  through a **Pet Exchange** using a self-contained **Exchange Code** (ADR-0016); the send
+  QR encodes a client-built game link carrying that code, and no server stores it.
 
 ## Out of scope
 
 - Breeding or more pet types beyond the kitten, capybara, and reindeer.
 - Additional rooms and room-unlock milestones.
-- General save export/import (QR code, file, or text) — the only cross-device transfer is the one-way **Pet Exchange** carrying a single **Grown Pet** via an **Exchange Code**.
+- General save export/import (QR code, file, or text) — the only cross-device transfer is the one-way **Pet Exchange** carrying a single **Grown Pet** via an **Exchange Code** (its send QR is a client-built game link carrying that code; server-backed share links remain out of scope).
 - Accounts, cloud sync, chat, or other user-to-user features — the **Pet Exchange** is the single, deliberate device-to-device transfer and needs no server; two-way swaps are out of scope.
 - Ads, in-app purchases, subscriptions, paid currency, or any monetization.
 - Analytics, telemetry, or personal data collection.

@@ -3,6 +3,7 @@ import { grownPets, PET_NAME_MAX_LENGTH } from './pet';
 import type { Coat, Config, EngineState, PetState } from './types';
 
 export const EXCHANGE_CODE_VERSION = 1;
+export const EXCHANGE_LINK_PARAM = 'exchange';
 
 const BASE36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
@@ -71,8 +72,43 @@ function groupCode(code: string): string {
   return groups.join('-');
 }
 
+/**
+ * Builds an absolute game link that receives `code` when opened, based on the
+ * page URL the game is currently served from.
+ */
+export function exchangeLinkUrl(pageUrl: string, code: string): string {
+  const link = new URL(pageUrl);
+  link.search = '';
+  link.hash = '';
+  link.searchParams.set(EXCHANGE_LINK_PARAM, code);
+  return link.toString();
+}
+
+/** Reads the Exchange Code carried by a game link's query string, if any. */
+export function exchangeCodeFromSearch(search: string): string | null {
+  return new URLSearchParams(search).get(EXCHANGE_LINK_PARAM);
+}
+
+// A game link carries the canonical code in its `exchange` query parameter;
+// accepting both raw codes and links keeps scans, deep links, and typed input
+// on one decode path.
+function extractCode(input: string): string {
+  const trimmed = input.trim();
+  if (trimmed.includes('?')) {
+    try {
+      const fromLink = new URL(trimmed, 'https://game.invalid/').searchParams.get(
+        EXCHANGE_LINK_PARAM,
+      );
+      if (fromLink !== null) return fromLink;
+    } catch {
+      // Not a URL: treat the input as a raw code.
+    }
+  }
+  return trimmed;
+}
+
 function normalizeCodeInput(input: string): string {
-  return input.replace(/[\s-]+/g, '').toUpperCase();
+  return extractCode(input).replace(/[\s-]+/g, '').toUpperCase();
 }
 
 function nameValueOf(name: string): bigint {

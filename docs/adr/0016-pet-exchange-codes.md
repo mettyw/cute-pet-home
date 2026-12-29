@@ -3,21 +3,27 @@
 ## Status
 
 Accepted; amended 2026-12-29 (manual code entry hidden in the UI while the codec and
-code input path remain functional).
+code input path remain functional; the send QR now encodes a client-built game link
+carrying the same self-contained code and auto-receives when opened).
 
 The code input path is still normalised and typeable in the engine and the code entry
-forms stay in the DOM, but the player-facing fields are hidden; scanning is the visible
-way to supply a code, so devices without a camera cannot complete an exchange in the
-current UI. The Context and Decision below describe the original design and the retained
-code-input capability; see ticket 06 and `docs/specs/pet-exchange.md`.
+forms stay in the DOM, but the player-facing fields are hidden; scanning or opening a
+link is the visible way to supply a code, so devices without a camera cannot complete an
+exchange in the current UI. The send screen's QR encodes an absolute game link built at
+runtime from the current page URL (`?exchange=<code>`) so a normal QR scanner opens the
+game and receives the **Pet** directly; no server stores the link, and the code format
+is unchanged. The Thank-you Code QR stays the raw canonical string. The Context and
+Decision below describe the original serverless design and the retained code-input
+capability; see tickets 06/07 and `docs/specs/pet-exchange.md`.
 
 ## Context
 
 The game is a static site with saves in `localStorage`, no accounts, no server, and no
 cloud sync. Players still want to move one **Pet** from one device to another (for
-example a phone to a tablet) without an account or network. A link-based QR code would
-need a backend, storage, expiry, and privacy handling that a children's game has no
-reason to own. The code also has to be typeable by hand, so it must use a small alphabet
+example a phone to a tablet) without an account or network. A server-hosted link-based
+QR code would need a backend, storage, expiry, and privacy handling that a children's
+game has no reason to own; a client-built game link that simply carries the self-contained
+code in its query string needs none of that. The code also has to be typeable by hand, so it must use a small alphabet
 and fit a short, readable string; and it must leave room for future pets and coat
 options without breaking already-printed/shown codes.
 
@@ -25,8 +31,12 @@ options without breaking already-printed/shown codes.
 
 - **One-way move carried entirely by the code.** A **Pet Exchange** moves one
   **Grown Pet** between two devices. The sending device shows an **Exchange Code**; the
-  receiving device reads it (camera QR or typed text) and creates the **Pet** locally;
-  nothing is sent to a server, nothing expires, and there is no URL/link.
+  receiving device reads it (camera QR, a game link opened from a normal QR scanner, or
+  typed text) and creates the **Pet** locally; nothing is sent to a server, nothing
+  expires, and there is no server-hosted link. The send QR encodes a game link built
+  client-side from the current page URL with the self-contained code in its `exchange`
+  query parameter; opening the link strips the parameter and runs the same receive path.
+  The Thank-you Code QR stays the raw canonical code.
 - **Self-contained, versioned, fixed-length format.** The **Exchange Code** is 25 base-36
   characters (`0-9 A-Z`), zero-padded, grouped as five groups of five by four `-`
   separators (29 characters including separators). It is the base-36 representation of
@@ -64,6 +74,12 @@ options without breaking already-printed/shown codes.
 - **Server-hosted share link in a QR code** — rejected: requires a backend and storage,
   breaks the static-site deployment, introduces expiry/privacy concerns, and violates the
   game's no-server, local-first stance.
+- **Client-built game link in the send QR** — accepted: the QR encodes the current page
+  URL plus the same self-contained Exchange Code as an `exchange` query parameter, so a
+  normal phone QR scanner opens the game and receives the **Pet** directly without any
+  backend. It works wherever the static site is served because the URL is built at
+  runtime from the current page location; the code format, handshake, and raw-code paths
+  stay unchanged.
 - **Two-way swap protocol** — deferred: a swap needs both sides to commit a **Pet** in
   one deal and needs a cancellation/rollback rule for a half-completed exchange; one-way
   moves compose into a swap later without a protocol change.
@@ -94,3 +110,7 @@ options without breaking already-printed/shown codes.
 - The project gains its first runtime dependencies (small QR encoder and decoder
   libraries) in the UI layer only.
 - Save version 7 introduces a name migration; existing saves are rewritten once.
+- The send QR's game link makes receiving directly reachable with a normal QR scanner,
+  but the receiving device must still be able to open the game's URL (it cannot reach a
+  localhost link from another device); the code remains the source of truth and is still
+  accepted raw or scanned in-game.

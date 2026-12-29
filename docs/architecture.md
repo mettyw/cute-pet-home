@@ -25,7 +25,9 @@ time-limited content.
   `public/config/game.json`, loaded at startup and not editable in-game.
 - **Local-first persistence:** saves live in browser `localStorage`; no server, no
   accounts, no general export/import. A **Pet Exchange** moves one **Grown Pet** directly
-  between two devices through a self-contained **Exchange Code** (ADR-0016).
+  between two devices through a self-contained **Exchange Code** (ADR-0016); the send QR
+  encodes a game link built from the current page URL carrying the code, so opening it
+  receives the **Pet** directly.
 
 ## 2. Module structure
 
@@ -35,7 +37,7 @@ src/
     engine.ts      Engine state, createEngine, tick, resetGame, save/load
     pet.ts         Pet stage machine, coat, wander, interaction, desire, expression
     shop.ts        Purchases: room items, pet eggs, outfits, cookies
-    exchange.ts    Exchange Code codec and Pet Exchange rules (send, receive, redeem)
+    exchange.ts    Exchange Code codec, game-link build/parse, and Pet Exchange rules (send, receive, redeem)
     minigame.ts    Memory, cannon, cookie-jump round state
     prompts.ts     Room prompt completion
     debug.ts       Debug menu actions
@@ -101,7 +103,7 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0013 | Random starting Pet and every Pet purchasable |
 | 0014 | Pet drag edge autoscroll (amends 0009) |
 | 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
-| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden) |
+| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open) |
 
 ## 4. Data model
 
@@ -166,24 +168,30 @@ A one-way move of one **Grown Pet** between two devices (ADR-0016). The **Exchan
 is a self-contained, versioned string: 25 base-36 characters (`0-9 A-Z`) in five groups
 of five separated by hyphens, packing the version, the zero-based **Pet Definition**
 index, five base-8 colour digits (palette index, pattern index, three reserved), a
-16-letter **Pet Name**, and a 3-character checksum. The sending device shows the code;
-the receiving device decodes it against its own config and adds the **Grown Pet** at the
-Hatch Center start spot with the decoded name and **Coat**, no outfits, fresh session
-fields, and zeroed progress, rejecting an unknown or already-owned **Pet Definition**.
-The receiver then displays the same code as the **Thank-you Code**; redeeming it on the
-sending device removes the sent **Pet** and adds `exchange.thankYouCoins` **Coins**
-atomically while another **Pet** remains. The codec and exchange rules live in the pure
-engine. The Settings dialog opens the exchange dialog (shared dialog layout): a menu with
-Send a Pet and Receive a Pet, a send picker showing the chosen **Pet**'s code as a QR
-code and text with a hidden **Thank-you Code** entry form, and a receive screen with a
-hidden code entry form; both screens offer a scan action and the receive success screen
-shows the arriving **Pet**'s **Thank-you Code**. QR codes are rendered as SVG
-by the bundled `uqr` encoder in `ui/qr-code.ts`, and the Send and Receive screens can
-scan codes with the camera through `ui/qr-scanner.ts` (`getUserMedia`, `BarcodeDetector`
-for `qr_code` where available, bundled `jsqr` decoder fallback). Scanned strings use the
-same normalised decode path as the hidden code entry forms, and the camera stream stops on detection,
-stop action, dialog close, or flow completion. Both dependencies live in UI adapters;
-the engine stays dependency-free.
+16-letter **Pet Name**, and a 3-character checksum. The sending device shows the code as
+text and as a QR code encoding a game link built at runtime from the current page URL
+with `?exchange=<code>`; opening that link consumes and strips the parameter and runs the
+same receive path, persisting the received screen with the **Thank-you Code**. The
+receiving device (by link, in-app camera scan, or hidden code form) decodes the raw code
+or link against its own config and adds the **Grown Pet** at the Hatch Center start spot
+with the decoded name and **Coat**, no outfits, fresh session fields, and zeroed
+progress, rejecting an unknown or already-owned **Pet Definition**. The receiver then
+displays the same code as the **Thank-you Code** (its QR stays the raw canonical string);
+redeeming it on the sending device removes the sent **Pet** and adds
+`exchange.thankYouCoins` **Coins** atomically while another **Pet** remains. The codec,
+game-link build/parse, and exchange rules live in the pure engine. The Settings dialog
+opens the exchange dialog (shared dialog layout): a menu with Send a Pet and Receive a
+Pet, a send picker showing the chosen **Pet**'s code as a QR code and text with a hidden
+**Thank-you Code** entry form, and a receive screen with a hidden code entry form; both
+screens offer a scan action and the receive success screen shows the arriving **Pet**'s
+**Thank-you Code**. QR codes are rendered as SVG by the bundled `uqr` encoder in
+`ui/qr-code.ts`, and the Send and Receive screens can scan codes with the camera through
+`ui/qr-scanner.ts` (`getUserMedia`, `BarcodeDetector` for `qr_code` where available,
+bundled `jsqr` decoder fallback). Scanned strings (raw codes or game links) use the same
+normalised decode path as the hidden code entry forms and deep links, and the camera
+stream stops on detection, stop action, dialog close, or flow completion. Both
+dependencies live in UI adapters; the engine stays dependency-free (using only the
+standard `URL`/`URLSearchParams` API for links).
 
 ## 5. Room layout and depth
 
@@ -258,7 +266,8 @@ A new Pet is pure content: a Pet Definition in `public/config/game.json` plus SV
 - **Browser e2e tests** (Playwright): observable DOM behavior through visible state and
   test ids. The Pet Exchange tests also drive the hidden code-entry forms through their
   test ids (setting the value and submitting) so code entry stays covered while hidden
-  from players.
+  from players, and open the send QR's game link in a receiver context so direct link
+  receipt is covered without a camera.
 
 Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any change.
 
