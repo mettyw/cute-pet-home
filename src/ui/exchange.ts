@@ -203,68 +203,72 @@ function scanControl(language: Language, onDetected: (raw: string) => void): HTM
     translate(language, 'exchangeScan'),
     'exchange-scan',
     'exchange-secondary',
-    () => {
-      stopExchangeScanner();
-      scannerPanel?.remove();
-
-      const panel = document.createElement('div');
-      panel.className = 'exchange-scanner';
-      panel.dataset.testid = 'exchange-scanner';
-      scannerPanel = panel;
-
-      const video = document.createElement('video');
-      video.className = 'exchange-scanner-video';
-      video.dataset.testid = 'exchange-scanner-video';
-      video.playsInline = true;
-      video.muted = true;
-      video.setAttribute('playsinline', '');
-      video.setAttribute('aria-label', translate(language, 'exchangeScannerVideoLabel'));
-
-      const scannerHint = hint(translate(language, 'exchangeScannerHint'));
-
-      const scannerError = document.createElement('p');
-      scannerError.className = 'exchange-error';
-      scannerError.dataset.testid = 'exchange-scanner-error';
-      scannerError.setAttribute('role', 'alert');
-      scannerError.hidden = true;
-
-      const stopButton = actionButton(
-        translate(language, 'exchangeStopScan'),
-        'exchange-scan-stop',
-        'exchange-secondary',
-        () => {
-          stopExchangeScanner();
-          panel.remove();
-          scannerPanel = null;
-          scanButton.hidden = false;
-        },
-      );
-
-      panel.append(video, scannerHint, stopButton, scannerError);
-      container.appendChild(panel);
-      scanButton.hidden = true;
-
-      const session = startQrScanner(video, {
-        onDetected: (raw) => {
-          activeScanner = null;
-          scannerPanel = null;
-          panel.remove();
-          scanButton.hidden = false;
-          onDetected(raw);
-        },
-        onError: (reason) => {
-          activeScanner = null;
-          video.remove();
-          scannerHint.remove();
-          stopButton.remove();
-          scannerError.hidden = false;
-          scannerError.textContent = translate(language, scannerErrorMessageKey(reason));
-          scanButton.hidden = false;
-        },
-      });
-      activeScanner = session;
-    },
+    startScan,
   );
+
+  function endScan(): void {
+    stopExchangeScanner();
+    scannerPanel?.remove();
+    scannerPanel = null;
+    scanButton.hidden = false;
+  }
+
+  function startScan(): void {
+    stopExchangeScanner();
+    scannerPanel?.remove();
+    scannerPanel = null;
+
+    const panel = document.createElement('div');
+    panel.className = 'exchange-scanner';
+    panel.dataset.testid = 'exchange-scanner';
+    scannerPanel = panel;
+
+    const video = document.createElement('video');
+    video.className = 'exchange-scanner-video';
+    video.dataset.testid = 'exchange-scanner-video';
+    video.playsInline = true;
+    video.muted = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('aria-label', translate(language, 'exchangeScannerVideoLabel'));
+
+    const scannerHint = hint(translate(language, 'exchangeScannerHint'));
+
+    const scannerError = document.createElement('p');
+    scannerError.className = 'exchange-error';
+    scannerError.dataset.testid = 'exchange-scanner-error';
+    scannerError.setAttribute('role', 'alert');
+    scannerError.hidden = true;
+
+    const stopButton = actionButton(
+      translate(language, 'exchangeStopScan'),
+      'exchange-scan-stop',
+      'exchange-secondary',
+      endScan,
+    );
+
+    panel.append(video, scannerHint, stopButton, scannerError);
+    container.appendChild(panel);
+    scanButton.hidden = true;
+
+    const session = startQrScanner(video, {
+      onDetected: (raw) => {
+        if (activeScanner !== session) return;
+        endScan();
+        onDetected(raw);
+      },
+      onError: (reason) => {
+        if (activeScanner !== session) return;
+        activeScanner = null;
+        video.remove();
+        scannerHint.remove();
+        stopButton.remove();
+        scannerError.hidden = false;
+        scannerError.textContent = translate(language, scannerErrorMessageKey(reason));
+        scanButton.hidden = false;
+      },
+    });
+    activeScanner = session;
+  }
 
   container.appendChild(scanButton);
   return container;

@@ -228,10 +228,9 @@ describe('camera scanner orchestration', () => {
       .fn()
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce('0094F-4V6V2-2R82N-019K9-00900');
-    const dispose = vi.fn();
     const { env, frames } = makeEnv({
       openStream: vi.fn(async () => stream),
-      createBackend: vi.fn(async () => ({ decode, dispose })),
+      createBackend: vi.fn(async () => ({ decode })),
     });
     const detected: string[] = [];
     const errors: string[] = [];
@@ -256,7 +255,6 @@ describe('camera scanner orchestration', () => {
     expect(errors).toEqual([]);
     expect(tracks[0].stops).toBe(1);
     expect(video.srcObject).toBeNull();
-    expect(dispose).toHaveBeenCalledTimes(1);
     expect(frames).toHaveLength(0);
 
     session.stop();
@@ -288,10 +286,9 @@ describe('camera scanner orchestration', () => {
     const video = fakeVideo();
     const { stream, tracks } = fakeStream();
     const decode = vi.fn(async () => null);
-    const dispose = vi.fn();
     const { env, frames } = makeEnv({
       openStream: async () => stream,
-      createBackend: async () => ({ decode, dispose }),
+      createBackend: async () => ({ decode }),
     });
     const session = startQrScanner(video, { onDetected: vi.fn(), onError: vi.fn() }, env);
     await flush();
@@ -301,7 +298,6 @@ describe('camera scanner orchestration', () => {
     session.stop();
     expect(tracks[0].stops).toBe(1);
     expect(video.srcObject).toBeNull();
-    expect(dispose).toHaveBeenCalledTimes(1);
     expect(frames).toHaveLength(0);
 
     pending.run();
@@ -349,6 +345,56 @@ describe('camera scanner orchestration', () => {
     expect(errors).toEqual(['failed']);
     expect(tracks[0].stops).toBe(1);
     expect(video.srcObject).toBeNull();
+  });
+
+  it('ignores a late play rejection after the scanner was stopped', async () => {
+    const { stream, tracks } = fakeStream();
+    const { env } = makeEnv({ openStream: async () => stream });
+    let rejectPlay!: (error: Error) => void;
+    const video: QrScannerVideo = {
+      srcObject: null,
+      play: () =>
+        new Promise((_resolve, reject) => {
+          rejectPlay = reject;
+        }),
+    };
+    const errors: string[] = [];
+    const session = startQrScanner(
+      video,
+      { onDetected: vi.fn(), onError: (reason) => errors.push(reason) },
+      env,
+    );
+    await flush();
+    session.stop();
+    rejectPlay(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+    await flush();
+    expect(errors).toEqual([]);
+    expect(tracks[0].stops).toBe(1);
+    expect(video.srcObject).toBeNull();
+  });
+
+  it('ignores a late decoder failure after the scanner was stopped', async () => {
+    const { stream, tracks } = fakeStream();
+    let rejectBackend!: (error: Error) => void;
+    const { env } = makeEnv({
+      openStream: async () => stream,
+      createBackend: () =>
+        new Promise((_resolve, reject) => {
+          rejectBackend = reject;
+        }),
+    });
+    const errors: string[] = [];
+    const session = startQrScanner(
+      fakeVideo(),
+      { onDetected: vi.fn(), onError: (reason) => errors.push(reason) },
+      env,
+    );
+    await flush();
+    session.stop();
+    rejectBackend(new Error('late failure'));
+    await flush();
+    expect(errors).toEqual([]);
+    expect(tracks[0].stops).toBe(1);
   });
 
   it('reports a failed start and releases the camera when no decoder can be created', async () => {

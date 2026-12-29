@@ -45,7 +45,6 @@ export interface QrScannerVideo {
 export interface QrScannerBackend {
   /** Decodes one frame; resolves to the raw QR payload or null. */
   decode(video: QrScannerVideo): Promise<string | null>;
-  dispose?(): void;
 }
 
 export interface QrScannerEnvironment {
@@ -204,7 +203,6 @@ export function startQrScanner(
     }
     stopTracks(stream);
     stream = null;
-    backend?.dispose?.();
     backend = null;
     video.srcObject = null;
   };
@@ -262,6 +260,7 @@ export function startQrScanner(
         video.srcObject = opened;
         await video.play();
       } catch {
+        if (stopped) return;
         stop();
         callbacks.onError('failed');
         return;
@@ -270,12 +269,12 @@ export function startQrScanner(
       try {
         backend = await env.createBackend();
       } catch {
+        if (stopped) return;
         stop();
         callbacks.onError('failed');
         return;
       }
       if (stopped) {
-        backend?.dispose?.();
         backend = null;
         return;
       }

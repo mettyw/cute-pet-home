@@ -1,6 +1,6 @@
 # Spec: Pet exchange — move a Grown Pet between devices with an Exchange Code
 
-**Status:** ready-for-agent
+**Status:** implemented
 
 > A **Pet Exchange** moves one **Grown Pet** from one device's save to another's using a
 > self-contained **Exchange Code**, shown as a QR code and readable as text. No server,
@@ -157,7 +157,7 @@ The engine owns the codec and all exchange state changes; the UI only renders an
 ### QR display and camera scanning
 
 - **QR display.** The canonical code string is rendered as a QR code (alphanumeric mode, uppercase) on the send screen and on the receiving device's **Thank-you Code** screen. A small bundled QR encoder library provides the QR matrix/image; rendering stays in the UI layer.
-- **Camera scanning.** The scanner uses `getUserMedia` (rear camera preferred where the device exposes camera choice) and reads frames from a `<video>` element. Where `BarcodeDetector` supports `qr_code`, it is the fast path; otherwise a small bundled QR decoder library decodes frames. The camera stream starts only when the player activates scanning and stops when scanning stops, the dialog closes, or the flow completes. Pointing the camera at a QR code and decoding it feeds the same normalised decode path as the typed field.
+- **Camera scanning.** The scanner uses `getUserMedia` (rear camera preferred where the device exposes camera choice) and reads frames from a `<video>` element. Where `BarcodeDetector` supports `qr_code`, it is the fast path; otherwise the small bundled `jsqr` decoder decodes frames. The camera stream starts only when the player activates scanning and stops when scanning stops, the dialog closes, or the flow completes. Pointing the camera at a QR code and decoding it feeds the same normalised decode path as the typed field.
 - **Camera fallback.** If the browser has no camera APIs, permission is denied, or no camera is present, the scanner explains this in the player's language and the typed field remains fully usable.
 - **Dependencies.** This adds the project's first runtime dependencies: a QR encoder and a QR decoder, both small and dependency-free, confined to UI adapters so the engine remains pure and dependency-free.
 
@@ -165,8 +165,8 @@ The engine owns the codec and all exchange state changes; the UI only renders an
 
 - **Entry point.** The Settings dialog gains a **Pet Exchange** entry that opens the **Pet Exchange** dialog. That dialog is a standard dialog screen using the shared dialog layout (`docs/ui-style-guide.md`) with the top-left back button and a screen-specific test id.
 - **Pet Exchange dialog.** Offers two actions: **Send a Pet** and **Receive a Pet**.
-- **Send flow.** Lists the eligible **Grown Pets** to choose from. If none are eligible (the player has only one **Pet**), it explains that at least one **Pet** must stay. Eggs and **Hatchlings** never appear. After choosing a **Pet**, the screen shows its **Exchange Code** as a QR code and as text in five groups, plus a **Thank-you Code** input with a confirm action and (where available) a scan action. A mismatch or invalid code shows an inline error and changes nothing. On success the screen reports that the **Pet** has moved and the **Coins** were added, then returns to the eligible list. Closing the dialog without redeeming changes nothing.
-- **Receive flow.** Offers a scanner (when camera APIs are available) and a typed code field with a confirm action. Rejections show a specific message: invalid code, **Pet** unknown to this game version, or **Pet** already owned. On success the screen reports the arriving **Pet** and shows the **Thank-you Code** (the same code string) as a QR code and text for the sender, plus a close/done action; the **Room** behind it already shows the new **Grown Pet**.
+- **Send flow.** Lists the eligible **Grown Pets** to choose from. If none are eligible (the player has only one **Pet**), it explains that at least one **Pet** must stay. Eggs and **Hatchlings** never appear. After choosing a **Pet**, the screen shows its **Exchange Code** as a QR code and as text in five groups, plus a **Thank-you Code** input with a confirm action and a scan action. A mismatch or invalid code shows an inline error and changes nothing. On success the screen reports that the **Pet** has moved and the **Coins** were added, then returns to the eligible list. Closing the dialog without redeeming changes nothing.
+- **Receive flow.** Offers a scan action and a typed code field with a confirm action. Rejections show a specific message: invalid code, **Pet** unknown to this game version, or **Pet** already owned. On success the screen reports the arriving **Pet** and shows the **Thank-you Code** (the same code string) as a QR code and text for the sender, plus a close/done action; the **Room** behind it already shows the new **Grown Pet**.
 - **Localisation.** All new player-facing text is added to both German and English in the existing i18n table; no names or internal terms leak into player text.
 - **Test hooks.** Stable test ids/dataset attributes exist for the Settings entry, the exchange dialog actions, the pet picker, the displayed **Exchange Code** / **Thank-you Code** text, the code inputs, confirm actions, and error messages, so the browser e2e test can complete a transfer with typed codes.
 
