@@ -29,6 +29,8 @@ export interface PetView {
   /** The same sprite, inlined into the page so CSS can animate its parts. */
   spriteSvg: string;
   egg: string;
+  /** The egg SVG inlined so the crack groups can respond to data-cracks. */
+  eggSvg: string;
   hatchling: string;
   displayName: { de: string; en: string };
 }
@@ -187,19 +189,20 @@ export function renderRoom(
   const growingView = growing ? petViews[growing.id] : undefined;
 
   if (growing?.stage === 'egg' && growingView) {
-    const egg = document.createElement('img');
-    egg.draggable = false;
-    egg.src = growingView.egg;
-    // The first Pet hatches from the free Starter Egg; every later one from a bought egg.
-    egg.alt = state.pets[0] === growing
-      ? translate(language, 'starterEgg')
-      : getPetEggName(language, growingView.displayName[language]);
+    const egg = document.createElement('div');
     egg.className = 'egg';
     egg.dataset.testid = 'egg';
-    const crackStage = Math.min(
-      Math.floor((growing.eggTapsDone / growing.eggTapTarget) * EGG_CRACK_STAGES),
-      EGG_CRACK_STAGES,
+    egg.setAttribute('role', 'img');
+    // The first Pet hatches from the free Starter Egg; every later one from a bought egg.
+    egg.setAttribute(
+      'aria-label',
+      state.pets[0] === growing
+        ? translate(language, 'starterEgg')
+        : getPetEggName(language, growingView.displayName[language]),
     );
+    egg.innerHTML = growingView.eggSvg;
+    // One additional crack layer per counted tap.
+    const crackStage = Math.min(growing.eggTapsDone, EGG_CRACK_STAGES);
     if (crackStage > 0) egg.dataset.cracks = String(crackStage);
     room.appendChild(egg);
 

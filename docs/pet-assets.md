@@ -53,5 +53,5 @@ Overlays may overhang the sprite box by up to 2% (e.g. shoes `bottom: -1%`). Kee
 
 `assets.hatchling` and `assets.egg` are validated for every configured pet:
 
-- **Egg** (Starter Egg for the starting Pet, bought egg for later Pets): `viewBox="0 0 100 120"`, a `.egg-body` group, and six `.cracks.cracks-1` … `.cracks-6` groups (revealed progressively).
+- **Egg** (Starter Egg for the starting Pet, bought egg for later Pets): `viewBox="0 0 100 120"`, a `.egg-body` group, and six `.cracks.cracks-1` … `.cracks-6` groups (one additional group revealed per counted tap).
 - **Hatchling**: `viewBox="0 0 120 120"`, a `.hatch` group for the bob animation, and `.eye` groups for the blink animation.

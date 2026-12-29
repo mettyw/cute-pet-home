@@ -1,4 +1,5 @@
-import { pickDefaultName } from './pet';
+import { startHatchling } from './engine';
+import { ensureDefaultName } from './pet';
 import type { Config, EngineState } from './types';
 
 export const DEBUG_COIN_AMOUNT = 5;
@@ -20,7 +21,7 @@ export function instantHatch(state: EngineState): void {
   for (const pet of state.pets) {
     if (pet.stage !== 'egg') continue;
     pet.eggTapsDone = pet.eggTapTarget;
-    pet.stage = 'hatchling';
+    startHatchling(pet);
   }
 }
 
@@ -29,11 +30,8 @@ export function growUp(state: EngineState, config: Config): void {
     if (pet.stage === 'grown') continue;
     pet.stage = 'grown';
     pet.babyPromptDue = false;
-    pet.babyElapsedSeconds = pet.babyDurationSeconds;
     pet.babyFeedsDone = pet.babyFeedTarget;
-    if (!pet.name) {
-      pet.name = pickDefaultName(config, pet);
-    }
+    ensureDefaultName(config, pet);
   }
 }
 

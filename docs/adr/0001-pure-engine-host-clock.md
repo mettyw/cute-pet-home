@@ -17,7 +17,7 @@ All game rules live in `src/engine/` as pure functions over an `EngineState` obj
 The engine never reads the wall clock: the host calls `tick(state, seconds)` with a
 clamped delta and calls `setPaused(state, true)` when the page is hidden. Randomness
 is drawn inside the engine via `Math.random()` and recorded in the save where it must
-survive a reload (tap target, feed target, baby duration).
+survive a reload (tap target, feed target).
 
 ## Consequences
 

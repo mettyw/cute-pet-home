@@ -191,6 +191,13 @@ textarea {
   transform: translate(-50%, -50%) scale(0.96);
 }
 
+.egg svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
 /* A lively shake plays on every touch. */
 .egg.egg-tapped {
   animation: egg-shake 0.45s ease;
