@@ -15,4 +15,6 @@
 
 ## Comments
 
-Implementation note: both dialogs now render a top-left `minigame-button dialog-back-button` button with `assets/icons/arrow-left.svg` and `aria-label`/`title` from the existing `backToRoom` string, keeping test ids `leave-catalog` / `leave-closet`; the bottom `leave-button` was removed from both dialogs. Spec section changed: Implementation Decisions → Closet. Covered by the new e2e test "shop and closet dialogs return to the room with a top-left arrow icon button".
+Implementation note: both dialogs now render a top-left `minigame-button dialog-back-button` button (built by `src/ui/back-button.ts`) with `assets/icons/arrow-left.svg` and `aria-label`/`title` from the existing `backToRoom` string, keeping test ids `leave-catalog` / `leave-closet`; the bottom `leave-button` was removed from both dialogs. Spec section changed: Implementation Decisions → Closet. Covered by the new e2e test "shop and closet dialogs return to the room with a top-left arrow icon button".
+
+Verification: typecheck, build, and all 61 Playwright e2e tests pass. `npm test` has one pre-existing, unrelated failure present at `90c424c` (`test/pet-asset.test.ts` munching cookie size expects `.pet-wrap` to contain `cqw`).

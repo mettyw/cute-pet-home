@@ -91,6 +91,10 @@ async function main(): Promise<void> {
     if (!pet.name) pet.name = pickDefaultName(config, pet);
   }
 
+  function snapshotStages(): Map<string, PetState['stage']> {
+    return new Map(state.pets.map((pet) => [pet.id, pet.stage]));
+  }
+  let knownStages = snapshotStages();
   const motions = new Map<string, PetMotion>();
 
   function motionFor(pet: PetState): PetMotion {
@@ -283,7 +287,7 @@ async function main(): Promise<void> {
       applyPan();
       refreshRoomDepth();
     }
-    renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
+    renderHud(hudRoot, state, promptPetName, (selectedLanguage) => {
       language = selectedLanguage;
       setStoredLanguage(localStorage, selectedLanguage);
       render();
@@ -317,6 +321,21 @@ async function main(): Promise<void> {
     } else {
       debugRoot.innerHTML = '';
     }
+    promptNewHatchlings();
+  }
+
+  // Every egg → Hatchling transition (egg tap, tick, or debug instant hatch)
+  // re-renders, so comparing against the last rendered stages catches them all.
+  function promptNewHatchlings(): void {
+    const hatched = state.pets.filter(
+      (pet) => knownStages.get(pet.id) === 'egg' && pet.stage === 'hatchling',
+    );
+    // Refresh before prompting so the render after answering never re-prompts.
+    knownStages = snapshotStages();
+    for (const pet of hatched) {
+      if (!pet.name) pet.name = pickDefaultName(config, pet);
+      promptPetName(pet);
+    }
   }
 
   function toggleDebugMenu(): void {
@@ -345,13 +364,11 @@ async function main(): Promise<void> {
     persistSave(localStorage, toSave(state));
   }
 
-  function renamePet(pet: PetState): void {
+  function promptPetName(pet: PetState): void {
     const name = window.prompt(translate(language, 'renamePrompt'), pet.name);
-    if (name !== null) {
-      setPetName(pet, name);
-      save();
-      render();
-    }
+    if (name !== null) setPetName(pet, name);
+    save();
+    render();
   }
 
   function checkAndCelebrate(): void {

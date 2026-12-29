@@ -1,6 +1,6 @@
 # Spec: Prepare the codebase for multiple pets
 
-**Status:** ready-for-agent
+**Status:** implemented
 
 > This spec prepares the game for additional **Pets**. The kitten remains the only
 > shipped **Pet** and the starting **Pet**; no new pet artwork or pet-selection UI is
