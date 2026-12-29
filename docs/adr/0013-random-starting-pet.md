@@ -19,9 +19,10 @@ unobtainable when it is not drawn as the starter.
 - **The draw is persisted.** The drawn **Pet** hatches from the free **Starter Egg** and
   is stored as the first entry in the save, so a reload never redraws it. Existing saves
   keep their stored **Pets**.
-- **Every Pet can be bought.** Every **Pet Definition** carries an `eggPrice`; the shop
-  sells eggs for all unowned **Pets**, including the kitten when another **Pet** was
-  drawn as the starter, and hides owned ones.
+- **Every Pet can be bought.** Every shipped **Pet Definition** carries an `eggPrice`
+  (the type keeps it optional for ADR-0010's rule that an unpriced definition is not
+  sold); the shop sells eggs for all unowned **Pets**, including the kitten when another
+  **Pet** was drawn as the starter, and hides owned ones.
 - **Fallbacks stay deterministic.** Migrating a v2 save and resolving an unknown or
   missing pet id use the first configured **Pet** (the kitten), not a random draw.
 

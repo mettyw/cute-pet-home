@@ -7,10 +7,11 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
 ## Todos
 
 1. **Add the Pet Definition to config.** In `public/config/game.json`, append an entry to
-   `pets.list` with a stable `id`, `displayName` (`de` and `en`), `defaultNames`, and
-   `assets.sprite`, `assets.hatchling`, `assets.egg`, and optionally `eggPrice` (the
-   egg's price in the shop; omit it for a pet that is not for sale). Do not change the
-   `Config` type — `PetDefinition` already covers it.
+   `pets.list` with a stable `id`, `displayName` (`de` and `en`), `defaultNames`,
+   `assets.sprite`, `assets.hatchling`, `assets.egg`, and `eggPrice` (the egg's price in
+   the shop in Coins; every shipped pet needs one so it stays purchasable when another
+   pet is drawn as the random starter). Do not change the `Config` type —
+   `PetDefinition` already covers it.
    - Done when `npm test -- test/config.test.ts` passes.
 
 2. **Create the Grown Pet sprite.** Add the SVG under `public/assets/` following

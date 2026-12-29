@@ -16,31 +16,39 @@ interface StartFreshOptions {
   starterRandom?: number;
 }
 
+interface StartScriptOptions {
+  key: string;
+  flag?: string;
+  starterRandom?: number;
+}
+
+/**
+ * Fresh-save tests assume the first configured Pet (the kitten) unless they
+ * pass `starterRandom`. Only the starting-pet draw is pinned; later randomness
+ * keeps any test override.
+ */
+function initStartScript({ key, flag, starterRandom }: StartScriptOptions): void {
+  if (flag && !localStorage.getItem(flag)) {
+    localStorage.setItem(flag, '1');
+    localStorage.removeItem(key);
+  }
+  const random = Math.random.bind(Math);
+  let firstDraw = true;
+  Math.random = () => {
+    if (firstDraw && localStorage.getItem(key) === null) {
+      firstDraw = false;
+      return starterRandom ?? 0;
+    }
+    return random();
+  };
+}
+
 async function startFresh(page: Page, options: StartFreshOptions = {}): Promise<void> {
-  await page.addInitScript(
-    ({ key, flag, starterRandom }) => {
-      if (!localStorage.getItem(flag)) {
-        localStorage.setItem(flag, '1');
-        localStorage.removeItem(key);
-      }
-      if (starterRandom !== undefined) {
-        Math.random = () => starterRandom;
-        return;
-      }
-      // Existing tests assume the first configured Pet (the kitten). Only the
-      // starting-pet draw is pinned; later randomness keeps any test override.
-      const random = Math.random.bind(Math);
-      let firstDraw = true;
-      Math.random = () => {
-        if (firstDraw && localStorage.getItem(key) === null) {
-          firstDraw = false;
-          return 0;
-        }
-        return random();
-      };
-    },
-    { key: SAVE_KEY, flag: CLEAR_FLAG, starterRandom: options.starterRandom },
-  );
+  await page.addInitScript(initStartScript, {
+    key: SAVE_KEY,
+    flag: CLEAR_FLAG,
+    starterRandom: options.starterRandom,
+  });
   await page.goto('/');
 }
 
@@ -48,18 +56,7 @@ async function startWithSave(
   page: Page,
   mutate: (save: Record<string, unknown>) => void,
 ): Promise<void> {
-  await page.addInitScript((key) => {
-    // Seed tests use the first configured Pet (the kitten) as their template.
-    const random = Math.random.bind(Math);
-    let firstDraw = true;
-    Math.random = () => {
-      if (firstDraw && localStorage.getItem(key) === null) {
-        firstDraw = false;
-        return 0;
-      }
-      return random();
-    };
-  }, SAVE_KEY);
+  await page.addInitScript(initStartScript, { key: SAVE_KEY });
   // Boot once so the game itself writes a save with the exact real shape,
   // then use that save as the template to mutate.
   await page.goto('/');

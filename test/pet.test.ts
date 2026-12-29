@@ -1093,7 +1093,8 @@ describe('room fixtures', () => {
 
 describe('two grown pets', () => {
   function twoGrownPets(): EngineState {
-    const state = grownState();
+    const kittenOnlyConfig: Config = { ...config, pets: { list: [config.pets.list[0]] } };
+    const state = createEngine(kittenOnlyConfig, null);
     state.pets.push(createEgg(config, 'puppy'));
     for (const entry of state.pets) entry.stage = 'grown';
     return state;

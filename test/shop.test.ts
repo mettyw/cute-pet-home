@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createEgg, createEngine, giveBottle, tapEgg, tick, toSave } from '../src/engine/engine';
 import {
   buyOutfit,
@@ -10,17 +10,6 @@ import {
 } from '../src/engine/shop';
 import type { Config } from '../src/engine/types';
 import { pet } from './helpers';
-
-let randomValue = 0;
-
-beforeEach(() => {
-  randomValue = 0;
-  vi.spyOn(Math, 'random').mockImplementation(() => randomValue);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const config: Config = {
   startingCoins: 1,
@@ -106,8 +95,17 @@ const config: Config = {
   roomPrompts: [],
 };
 
-function stateWithCoins(coins: number) {
-  const state = createEngine(config, null);
+function withRandom<T>(value: number, run: () => T): T {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(value);
+  try {
+    return run();
+  } finally {
+    random.mockRestore();
+  }
+}
+
+function stateWithCoins(coins: number, starterRandom = 0) {
+  const state = withRandom(starterRandom, () => createEngine(config, null));
   state.coins = coins;
   return state;
 }
@@ -395,8 +393,8 @@ describe('outfits are bought per pet', () => {
 });
 
 describe('buying a pet egg', () => {
-  function grownStateWithCoins(coins: number) {
-    const state = stateWithCoins(coins);
+  function grownStateWithCoins(coins: number, starterRandom = 0) {
+    const state = stateWithCoins(coins, starterRandom);
     pet(state).stage = 'grown';
     return state;
   }
@@ -413,8 +411,7 @@ describe('buying a pet egg', () => {
   });
 
   it('sells an unowned pet egg even when it is the kitten', () => {
-    randomValue = 0.99;
-    const state = grownStateWithCoins(3);
+    const state = grownStateWithCoins(3, 0.99);
     expect(pet(state).id).toBe('puppy');
     expect(buyPetEgg(state, config, 'kitten')).toBe(true);
     expect(state.coins).toBe(1);
