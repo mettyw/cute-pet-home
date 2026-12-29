@@ -96,14 +96,15 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0013 | Random starting Pet and every Pet purchasable |
 | 0014 | Pet drag edge autoscroll (amends 0009) |
 | 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
+| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake |
 
 ## 4. Data model
 
-### Save state (`SaveState`, version 6)
+### Save state (`SaveState`, version 7)
 
 ```ts
 interface SaveState {
-  version: 6;
+  version: 7;
   pets: SavedPet[];        // one entry per Pet, each with its own Coat
   coins: number;
   cookies: number;
@@ -181,10 +182,12 @@ changes, and viewport resize/orientation.
 
 ## 7. Persistence and migration
 
-Save version 6. Migration chain: v1→v2 (cookies) →v3 (active pet id) →v4 (per-Pet
-state) →v5 (one random Coat per saved Pet) →v6 (center-relative cqw positions). Unknown
-future versions are rejected; corrupt saves start fresh. A restored Pet keeps its saved
-Coat and never redraws it; invalid palette/pattern halves fall back to species defaults.
+Save version 7. Migration chain: v1→v2 (cookies) →v3 (active pet id) →v4 (per-Pet
+state) →v5 (one random Coat per saved Pet) →v6 (center-relative cqw positions) →v7
+(normalised Pet Names with default fallback). Unknown future versions are rejected;
+corrupt saves start fresh. A restored Pet keeps its saved Coat and never redraws it;
+invalid palette/pattern halves fall back to species defaults. A restored Pet Name is
+normalised with the same rule (empty stays empty).
 
 ## 8. Adding a new Pet
 
@@ -206,7 +209,7 @@ Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any cha
 
 ## 10. Domain vocabulary
 
-Uses the glossary terms in `GLOSSARY.md`: Pet, Pet Definition, Starter Egg, Hatchling,
-Baby Stage, Bottle Prompt, Grown Pet, Room, Minigame, Coin, Cosmetic, Closet, Wardrobe,
-Room Item, Room Prompt, Snack, Desire, Super-happy, Accessory Category, Coat, Palette,
-Pattern.
+Uses the glossary terms in `GLOSSARY.md`: Pet, Pet Name, Pet Definition, Starter Egg,
+Hatchling, Baby Stage, Bottle Prompt, Grown Pet, Room, Minigame, Coin, Cosmetic, Closet,
+Wardrobe, Room Item, Room Prompt, Snack, Desire, Super-happy, Accessory Category, Coat,
+Palette, Pattern, Pet Exchange, Exchange Code, Thank-you Code.

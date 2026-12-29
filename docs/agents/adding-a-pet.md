@@ -15,7 +15,11 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
    (letters, digits, and single hyphens, starting with a letter; no colors or markup),
    with at least two palettes and at least two patterns including `plain`; the first
    palette is the species default and `plain` is the default pattern listed first. Do
-   not change the `Config` type — `PetDefinition` already covers it.
+   not change the `Config` type — `PetDefinition` already covers it. `defaultNames` are
+   human-readable display strings (e.g. `Mimi`); when assigned, a name is stored as a
+   normalised **Pet Name** — 1–16 lowercase letters `a–z` (umlauts spelled out, other
+   non-letters dropped) — and rendered capitalised, so choose defaults that still read
+   well after normalisation.
    - Done when `npm test -- test/config.test.ts` passes.
 
 2. **Author the species palette definition asset.** Add
