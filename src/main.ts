@@ -268,7 +268,16 @@ async function main(): Promise<void> {
         language,
       );
     } else {
-      renderRoom(roomRoot, state, config, petViews, snackBoxSvg, language, showPrompts);
+      renderRoom(
+        roomRoot,
+        state,
+        config,
+        petViews,
+        snackBoxSvg,
+        language,
+        showPrompts,
+        refreshRoomDepth,
+      );
       // renderRoom recreates the .room pan layer, so re-apply the current pan
       // after every render to keep the viewport position stable.
       applyPan();
@@ -500,7 +509,7 @@ async function main(): Promise<void> {
 
   /** Re-applies floor-depth order, including the current drag exception. */
   function refreshRoomDepth(): void {
-    updateRoomDepth(roomRoot, { draggedPetId: petDrag.draggedPet()?.id ?? null });
+    updateRoomDepth(roomRoot, petDrag.draggedPet()?.id ?? null);
   }
 
   // Horizontal pan state: touch drag on the room background only. The .room
@@ -564,7 +573,7 @@ async function main(): Promise<void> {
       target.closest('[data-testid="snack-box"]') ||
       target.closest('[data-testid="egg"]') ||
       target.closest('[data-testid="hatchling"]') ||
-      target.closest('[data-testid^="placed-"]') ||
+      target.closest('[data-item-id]') ||
       target.closest('.minigame-button') ||
       target.closest('.tasks-button') ||
       target.closest('.prompt-card') ||
@@ -581,9 +590,8 @@ async function main(): Promise<void> {
   window.addEventListener('pointercancel', endPan);
 
   // Depth lines depend on rendered layout geometry, so re-apply them when the
-  // viewport, orientation, or Room container size changes.
-  window.addEventListener('resize', () => refreshRoomDepth());
-  window.addEventListener('orientationchange', () => refreshRoomDepth());
+  // Room container's layout size changes. The observer also covers viewport
+  // resizes and orientation changes, so no separate window listeners are needed.
   new ResizeObserver(() => refreshRoomDepth()).observe(roomRoot);
 
   // Last known pointer positions, used to slow a Pet while the mouse or a
@@ -621,6 +629,9 @@ async function main(): Promise<void> {
     }
     return over;
   }
+
+  const DEPTH_SETTLE_SECONDS = 0.3;
+  let lastDepthMotionAt = -Infinity;
 
   /** Advances one Grown Pet's wandering, moods and play for a time step. */
   function stepGrownPet(
@@ -726,6 +737,7 @@ async function main(): Promise<void> {
     // appear immediately; wandering is saved periodically.
     let mustRender = false;
     let mustSave = false;
+    let anyPetMoved = false;
     if (growing && growingBefore) {
       if (growing.stage !== growingBefore.stage || growing.babyPromptDue !== growingBefore.prompt) {
         mustRender = true;
@@ -745,6 +757,9 @@ async function main(): Promise<void> {
         const heartsBefore = pet.hearts;
         const interactionBefore = pet.interaction;
         stepGrownPet(pet, motion, delta, overPetIds.has(pet.id));
+        if (pet.position.x !== xBefore || pet.position.y !== yBefore) {
+          anyPetMoved = true;
+        }
         const moved = syncPetElement(pet, motion, xBefore, yBefore);
         if (
           pet.desire !== desireBefore ||
@@ -757,7 +772,14 @@ async function main(): Promise<void> {
           mustSave = true;
         }
       }
-      refreshRoomDepth();
+      // While dragging, the pointer can move the Pet outside this loop; while
+      // walking, the Pet's CSS left/top transition keeps easing for a moment
+      // after its state position stops changing. Skip refreshes when nothing
+      // moved to avoid recomputing rendered geometry every idle frame.
+      if (petDrag.isDragging() || anyPetMoved || elapsed - lastDepthMotionAt < DEPTH_SETTLE_SECONDS) {
+        if (anyPetMoved) lastDepthMotionAt = elapsed;
+        refreshRoomDepth();
+      }
     }
 
     if (mustRender) {

@@ -526,5 +526,11 @@ describe('munching cookie size', () => {
     expect(wrap).toMatch(/width:\s*var\(--pet-size\)/);
     expect(cssRule(':root')).toMatch(/--pet-size:\s*27\.5cqw/);
     expect(mediaRule('(min-width: 720px)', ':root')).toMatch(/--pet-size:\s*22cqw/);
+
+    // The variable is the single source of the wrapper's width: no rule,
+    // including the desktop media block, hardcodes a different width.
+    expect(styleCss).not.toMatch(/\.pet-wrap\s*\{[^}]*\bwidth:\s*[0-9.]+cqw/);
+    const desktopBlock = styleCss.match(/@media\s*\(min-width: 720px\)\s*\{([\s\S]*)/)?.[1] ?? '';
+    expect(desktopBlock).not.toMatch(/\.pet-wrap\s*\{[^}]*\bwidth:/);
   });
 });
