@@ -46,7 +46,7 @@ import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom, type PetView, type PetViews } from './ui/room';
-import type { PetPalettes } from './ui/pet-coat';
+import { sanitizePetPalettes, type PetPalettes } from './ui/pet-coat';
 import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
 import { clearSettings, renderSettings } from './ui/settings';
 import { updateRoomDepth } from './ui/room-depth';
@@ -59,11 +59,11 @@ import {
   type Language,
 } from './i18n';
 
-async function loadPetPalettes(petId: string): Promise<PetPalettes> {
+async function loadPetPalettes(assetPath: string): Promise<PetPalettes> {
   try {
-    const response = await fetch(`assets/${petId}-palettes.json`);
+    const response = await fetch(assetPath);
     if (!response.ok) return {};
-    return (await response.json()) as PetPalettes;
+    return sanitizePetPalettes(await response.json());
   } catch {
     // Missing or malformed palette art falls back to the SVG defaults.
     return {};
@@ -79,7 +79,7 @@ async function loadPetViews(config: Config): Promise<PetViews> {
         fetch(definition.assets.sprite).then((response) => response.text()),
         fetch(definition.assets.egg).then((response) => response.text()),
         fetch(definition.assets.hatchling).then((response) => response.text()),
-        loadPetPalettes(definition.id),
+        loadPetPalettes(definition.assets.palettes),
       ]);
       return [
         definition.id,

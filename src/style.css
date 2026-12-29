@@ -548,7 +548,9 @@ textarea {
 }
 
 .pet svg .eye,
-.closet-pet svg .eye {
+.closet-pet svg .eye,
+.hatchling svg .eye,
+.cookie-jump-pet svg .eye {
   transform-box: fill-box;
   transform-origin: center;
   animation: eye-blink 4.4s infinite;
@@ -581,7 +583,8 @@ textarea {
 
 /* Facial expressions: only the group matching the pet's expression shows. */
 .pet svg .face,
-.closet-pet svg .face {
+.closet-pet svg .face,
+.cookie-jump-pet svg .face {
   display: none;
 }
 

@@ -70,6 +70,8 @@ export interface PetAssets {
   sprite: string;
   hatchling: string;
   egg: string;
+  /** Palette definition asset mapping configured palette IDs to coat role colors. */
+  palettes: string;
 }
 
 /** An individual Pet's look: a palette ID plus a pattern ID, both scoped to its Pet Definition. */

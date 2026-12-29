@@ -51,6 +51,7 @@ const config: Config = {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+          palettes: 'assets/kitten-palettes.json',
         },
       },
       {
@@ -64,6 +65,7 @@ const config: Config = {
           sprite: 'assets/puppy.svg',
           hatchling: 'assets/puppy-hatchling.svg',
           egg: 'assets/puppy-egg.svg',
+          palettes: 'assets/puppy-palettes.json',
         },
       },
     ],

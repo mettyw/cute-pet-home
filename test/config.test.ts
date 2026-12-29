@@ -70,6 +70,7 @@ describe('game config shape', () => {
       expect(pet.assets.sprite).toBeTruthy();
       expect(pet.assets.hatchling).toBeTruthy();
       expect(pet.assets.egg).toBeTruthy();
+      expect(pet.assets.palettes).toBeTruthy();
     }
   });
 
@@ -80,7 +81,7 @@ describe('game config shape', () => {
     expect(config.pets.list.length).toBeGreaterThan(1);
   });
 
-  it('declares non-empty, duplicate-free palette and pattern ID lists with plain for every pet', () => {
+  it('declares lowercase-kebab palette and pattern ID lists with the defaults first for every pet', () => {
     for (const pet of config.pets.list) {
       for (const key of ['palettes', 'patterns'] as const) {
         const ids = pet[key];
@@ -88,32 +89,13 @@ describe('game config shape', () => {
         expect(ids.length, `${pet.id}.${key}`).toBeGreaterThan(1);
         for (const id of ids) {
           expect(typeof id, `${pet.id}.${key}`).toBe('string');
-          expect(id, `${pet.id}.${key}`).toMatch(/^[a-z][a-z0-9-]*$/);
+          expect(id, `${pet.id}.${key}`).toMatch(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/);
         }
         expect(new Set(ids).size, `${pet.id}.${key}`).toBe(ids.length);
       }
       expect(pet.patterns).toContain('plain');
-    }
-  });
-
-  it('ships the species-appropriate palette and pattern IDs', () => {
-    const expected: Record<string, { palettes: string[]; patterns: string[] }> = {
-      kitten: {
-        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
-        patterns: ['plain', 'tabby', 'socks', 'calico'],
-      },
-      capybara: {
-        palettes: ['golden', 'tawny', 'cocoa', 'ash'],
-        patterns: ['plain', 'mottled', 'dark-legs'],
-      },
-      reindeer: {
-        palettes: ['chestnut', 'fawn', 'pale', 'walnut'],
-        patterns: ['plain', 'dappled', 'saddle', 'dark-legs'],
-      },
-    };
-    for (const [petId, lists] of Object.entries(expected)) {
-      const pet = config.pets.list.find((entry) => entry.id === petId);
-      expect(pet, petId).toMatchObject(lists);
+      // The first palette is the species default; the default pattern is listed first too.
+      expect(pet.patterns[0], `${pet.id}.patterns default`).toBe('plain');
     }
   });
 

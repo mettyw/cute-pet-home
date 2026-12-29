@@ -9,20 +9,22 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
 1. **Add the Pet Definition to config.** In `public/config/game.json`, append an entry to
    `pets.list` with a stable `id`, `displayName` (`de` and `en`), `defaultNames`,
    `palettes` and `patterns` ID lists, `assets.sprite`, `assets.hatchling`,
-   `assets.egg`, and `eggPrice` (the egg's price in the shop in Coins; every shipped pet
-   needs one so it stays purchasable when another pet is drawn as the random starter).
-   Both lists are non-empty, duplicate-free IDs only (no colors or markup), with at
-   least two palettes and at least two patterns including `plain`; the first palette is
-   the species default and `plain` is the default pattern. Do not change the `Config`
-   type — `PetDefinition` already covers it.
+   `assets.egg`, `assets.palettes`, and `eggPrice` (the egg's price in the shop in Coins;
+   every shipped pet needs one so it stays purchasable when another pet is drawn as the
+   random starter). Both lists are non-empty, duplicate-free lowercase kebab-case IDs
+   (letters, digits, and single hyphens, starting with a letter; no colors or markup),
+   with at least two palettes and at least two patterns including `plain`; the first
+   palette is the species default and `plain` is the default pattern listed first. Do
+   not change the `Config` type — `PetDefinition` already covers it.
    - Done when `npm test -- test/config.test.ts` passes.
 
 2. **Author the species palette definition asset.** Add
-   `public/assets/<petId>-palettes.json` mapping every configured palette ID to all
-   seven coat roles (`furLight`, `furMid`, `furDark`, `bellyLight`, `bellyDark`,
-   `marking`, `outline`) as valid hex colors, following the palette rules in
-   `docs/art-style-guide.md` and the schema in `docs/pet-assets.md`. The first
-   configured palette's colors are the species default look and match the SVG fallbacks.
+   `public/assets/<petId>-palettes.json` and point `assets.palettes` at it, mapping every
+   configured palette ID to all seven coat roles (`furLight`, `furMid`, `furDark`,
+   `bellyLight`, `bellyDark`, `marking`, `outline`) as valid hex colors, following the
+   palette rules in `docs/art-style-guide.md` and the schema in `docs/pet-assets.md`.
+   The first configured palette's colors are the species default look and match the SVG
+   fallbacks.
 
 3. **Create the Grown Pet sprite.** Add the SVG under `public/assets/` following
    `docs/art-style-guide.md` and the sprite contract in `docs/pet-assets.md`
@@ -70,8 +72,9 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
   (room-percentage coordinates), ADR-0006 (versioned save migration), and ADR-0007
   (i18n key table).
 - Resolve each **Pet**'s assets through its **Pet Definition** (`resolvePet` /
-  `petDefinition`); never hard-code a pet asset path. The palette definition asset is
-  the species' `assets/<petId>-palettes.json` file.
+  `petDefinition`); never hard-code a pet asset path. The palette definition asset path
+  is `assets.palettes` (conventionally `assets/<petId>-palettes.json`), and the loader
+  fetches that configured path.
 - Every configured palette ID needs all seven role colors in that species' palette
   asset and every configured non-plain pattern ID needs clipped, hidden marking layers
   in both the Grown Pet sprite and the Hatchling; `plain` has no marking layer. Palette
@@ -80,7 +83,8 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
 - Reference palette roles through `var(--pet-<role>, <default palette color>)`, keep
   structural colors fixed, inherit/hide marking layers through `.coat-pattern`, and give
   every new SVG id (gradients, clips, pattern layers) a per-pet prefix so all inlined
-  pet assets stay collision-free; `test/pet-asset.test.ts` enforces the contract. Add a
+  pet assets stay collision-free globally (existing grown gradient ids referenced by
+  tests stay as-is); `test/pet-asset.test.ts` enforces the contract. Add a
   `[data-pattern='<patternId>'] .coat-pattern-<patternId> { display: inline; }` reveal
   selector to `src/style.css` for each new non-plain pattern ID.
 - Keep the engine species-agnostic: no per-pet branching in game rules. Walkable bounds,
