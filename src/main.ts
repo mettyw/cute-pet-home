@@ -272,7 +272,7 @@ async function main(): Promise<void> {
       // renderRoom recreates the .room pan layer, so re-apply the current pan
       // after every render to keep the viewport position stable.
       applyPan();
-      updateRoomDepth(roomRoot);
+      refreshRoomDepth();
     }
     renderHud(hudRoot, state, renamePet, (selectedLanguage) => {
       language = selectedLanguage;
@@ -495,7 +495,13 @@ async function main(): Promise<void> {
       checkAndCelebrate();
       return true;
     },
+    onDragStateChange: () => refreshRoomDepth(),
   });
+
+  /** Re-applies floor-depth order, including the current drag exception. */
+  function refreshRoomDepth(): void {
+    updateRoomDepth(roomRoot, { draggedPetId: petDrag.draggedPet()?.id ?? null });
+  }
 
   // Horizontal pan state: touch drag on the room background only. The .room
   // layer is 3× the viewport wide and is translated within #room (which clips
@@ -576,9 +582,9 @@ async function main(): Promise<void> {
 
   // Depth lines depend on rendered layout geometry, so re-apply them when the
   // viewport, orientation, or Room container size changes.
-  window.addEventListener('resize', () => updateRoomDepth(roomRoot));
-  window.addEventListener('orientationchange', () => updateRoomDepth(roomRoot));
-  new ResizeObserver(() => updateRoomDepth(roomRoot)).observe(roomRoot);
+  window.addEventListener('resize', () => refreshRoomDepth());
+  window.addEventListener('orientationchange', () => refreshRoomDepth());
+  new ResizeObserver(() => refreshRoomDepth()).observe(roomRoot);
 
   // Last known pointer positions, used to slow a Pet while the mouse or a
   // finger is over it. A mouse or pen stays tracked while it hovers; a touch
@@ -751,7 +757,7 @@ async function main(): Promise<void> {
           mustSave = true;
         }
       }
-      updateRoomDepth(roomRoot);
+      refreshRoomDepth();
     }
 
     if (mustRender) {

@@ -19,6 +19,8 @@ export interface PetDragHandlers {
    * Wardrobe). Returns whether the drop was handled.
    */
   onDropOnObject?: (pet: PetState, itemId: string) => boolean;
+  /** The Pet being dragged changed (drag started or ended). */
+  onDragStateChange?: () => void;
 }
 
 export interface PetDragController {
@@ -104,6 +106,7 @@ export function createPetDragController(
     if (!pet || pet.stage !== 'grown') return;
     draggingPet = pet;
     event.preventDefault();
+    handlers.onDragStateChange?.();
   }
 
   function finishPetDrag(target: EventTarget | null, clientX: number, clientY: number): void {
@@ -116,6 +119,7 @@ export function createPetDragController(
     draggingPet = null;
     handlers.onAutonomousTarget(pet, null);
     clearDragOverHighlights();
+    handlers.onDragStateChange?.();
 
     const handledAsObject = placedId
       ? (handlers.onDropOnObject?.(pet, placedId) ?? false)
@@ -177,6 +181,7 @@ export function createPetDragController(
       if (!pet || pet.stage !== 'grown') return;
       draggingPet = pet;
       event.dataTransfer?.setData('text/plain', 'pet');
+      handlers.onDragStateChange?.();
     }
   });
   roomRoot.addEventListener('dragover', (event) => {
@@ -187,6 +192,12 @@ export function createPetDragController(
       event.preventDefault();
       finishPetDrag(event.target, event.clientX, event.clientY);
     }
+  });
+  roomRoot.addEventListener('dragend', () => {
+    if (!draggingPet) return;
+    draggingPet = null;
+    clearDragOverHighlights();
+    handlers.onDragStateChange?.();
   });
 
   return {
