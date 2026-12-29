@@ -1,0 +1,22 @@
+# 04: ADR and documentation consistency for the dynamic Room layout
+
+**What to build:** Record the architectural decisions for the dynamic center-relative Room layout and permanent interactable Room Items, resolve the ADR conflicts, and ensure the docs and main game spec consistently describe the final implementation (no stale fixed-300% / fixed-position / removable-room-item claims).
+
+**Spec:** `.scratch/room-layout-revision/spec.md` — **Implementation Decisions** (**Spec delta and docs**), **Further Notes** (ADR conflict, terminology, existing assumptions).
+
+**Blocked by:** 01, 02, 03 (start after implementation/tests are settled; docs from tickets 01/02 should already be mostly updated per spec delta rule).
+
+**Status:** ready-for-agent
+
+- [ ] New superseding ADR documents the center-relative dynamic Room canvas, defined center-relative placements, dynamic Pet bounds/save migration, initial portrait framing, non-overlap contract, and permanent interactable Room Items; ADR-0004 is marked superseded/amended and ADR-0009's dynamic-canvas consequences noted; ADR-0012/0002/0006 references remain accurate.
+- [ ] `docs/layout-scheme.md` fully describes dynamic canvas, center-relative coordinates, placements, initial framing, non-overlap, background coverage, dynamic walkable bounds, and current layout numbers/examples; removes fixed 300%/fixed positions claims.
+- [ ] Main game spec (`.scratch/kitten-game-v1/spec.md`) is consistent across **Room**, **Configuration**, **Graphics and animation**, **Pet behavior**, **Persistence**, **Economy**, **Closet**, user stories, and testing decisions: no "multiple items may occupy same position", no fixed 300% room, no free removal of interactable Room Items; wearables still removable from Pets; save v5 migration documented.
+- [ ] `GLOSSARY.md` Room Item definition matches permanent interactable items and center-relative placement; `docs/art-style-guide.md` has no stale dimensions/position guidance.
+- [ ] Stale-claim grep check across docs/specs (for "300%", "multiple items may occupy", "remove a room item", "room-percentage", etc.) comes back clean or with intentional historical notes.
+- [ ] Ticket flipped to `done` with a short `## Comments` note in the same commit.
+
+## Technical notes
+
+- Work in `.worktrees/room-layout-revision` on `ticket/room-layout-revision`; never edit the main checkout. Read the complete feature spec and tickets 01–03 comments first; base docs on the actual final code/config values and tests.
+- Follow `docs/agents/domain.md` / glossary vocabulary and existing ADR style; number the new ADR next after the latest existing one.
+- Keep docs concise and factual; do not invent unimplemented behavior. This ticket is docs-only; no test run needed unless you touch code (don't).
