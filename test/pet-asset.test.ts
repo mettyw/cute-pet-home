@@ -346,6 +346,23 @@ describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
       expect(tailStart.y).toBeLessThanOrEqual(98);
     });
 
+    it('keeps the tail tip visible past the head and body', () => {
+      const tailPath = groupContent(svg, 'tail').match(/<path\b[^>]*\bd="([^"]+)"/);
+      if (!tailPath) throw new Error('tail has no path');
+      const coordinates = [...tailPath[1].matchAll(/-?[0-9.]+/g)].map((match) => Number(match[0]));
+      const tip = {
+        x: coordinates[coordinates.length - 2],
+        y: coordinates[coordinates.length - 1],
+      };
+      const head = circles(groupContent(svg, 'head'))[0];
+      const body = ellipses(stripGroups(svg)).sort((a, b) => b.rx * b.ry - a.rx * a.ry)[0];
+      // The tail paints behind the body and head, so its tip must clear both.
+      expect(Math.hypot(tip.x - head.x, tip.y - head.y), 'tail tip x/y').toBeGreaterThan(head.r);
+      const bodyDistance =
+        ((tip.x - body.x) / body.rx) ** 2 + ((tip.y - body.y) / body.ry) ** 2;
+      expect(bodyDistance, 'tail tip outside body').toBeGreaterThan(1);
+    });
+
     it('keeps the happy and very-happy eye lines on the neutral eye centers', () => {
       for (const name of ['happy', 'very-happy']) {
         const face = groupContent(svg, `face face-${name}`);
@@ -507,7 +524,7 @@ describe('munching cookie size', () => {
     return Number(match[1]);
   }
 
-  it('sizes the munching cookie in percent relative to .pet-wrap, not cqw', () => {
+  it('sizes the munching cookie in percent relative to .pet-wrap, not viewport units', () => {
     // Mobile: .pet-cookie is 32.5% of .pet-wrap (percent resolves against the
     // absolutely positioned wrapper, not the viewport).
     const mobile = cssRule('.pet-cookie');
@@ -519,10 +536,12 @@ describe('munching cookie size', () => {
     expect(desktop).not.toMatch(/cqw/);
     expect(widthPct(desktop)).toBeCloseTo(26);
 
-    // .pet-wrap itself stays viewport-relative (via --pet-size in cqw), so the
-    // cookie's percent resolves against the wrapper and scales proportionally.
+    // .pet-wrap itself stays viewport-relative through --pet-size (27.5cqw on
+    // mobile, 22cqw on desktop), so the cookie's percent resolves against the
+    // wrapper and scales proportionally.
     const wrap = cssRule('.pet-wrap');
     expect(wrap).toMatch(/var\(--pet-size\)/);
     expect(styleCss).toMatch(/--pet-size:\s*27\.5cqw/);
+    expect(styleCss).toMatch(/--pet-size:\s*22cqw/);
   });
 });
