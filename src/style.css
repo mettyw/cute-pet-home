@@ -266,6 +266,13 @@ textarea {
   pointer-events: auto;
 }
 
+.hatchling svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
 /* The bottle can now share the Room with Grown Pets and the snack box, so it
    sits above the snack box (16.25cqw tall) instead of overlapping it. */
 .bottle {
@@ -507,6 +514,21 @@ textarea {
   height: auto;
 }
 
+/* Coat pattern layers stay hidden until the Pet's active pattern is applied. */
+.coat-pattern {
+  display: none;
+}
+
+[data-pattern='tabby'] .coat-pattern-tabby,
+[data-pattern='socks'] .coat-pattern-socks,
+[data-pattern='calico'] .coat-pattern-calico,
+[data-pattern='mottled'] .coat-pattern-mottled,
+[data-pattern='dark-legs'] .coat-pattern-dark-legs,
+[data-pattern='dappled'] .coat-pattern-dappled,
+[data-pattern='saddle'] .coat-pattern-saddle {
+  display: inline;
+}
+
 .pet svg .tail,
 .closet-pet svg .tail {
   transform-origin: 86px 98px;
@@ -526,7 +548,9 @@ textarea {
 }
 
 .pet svg .eye,
-.closet-pet svg .eye {
+.closet-pet svg .eye,
+.hatchling svg .eye,
+.cookie-jump-pet svg .eye {
   transform-box: fill-box;
   transform-origin: center;
   animation: eye-blink 4.4s infinite;
@@ -559,7 +583,8 @@ textarea {
 
 /* Facial expressions: only the group matching the pet's expression shows. */
 .pet svg .face,
-.closet-pet svg .face {
+.closet-pet svg .face,
+.cookie-jump-pet svg .face {
   display: none;
 }
 
@@ -1041,6 +1066,12 @@ textarea {
   pointer-events: none;
   z-index: 2;
   transition: top 0.05s linear, left 0.05s linear;
+}
+
+.cookie-jump-pet svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .cookie-jump-pet[data-state='jumping'] {

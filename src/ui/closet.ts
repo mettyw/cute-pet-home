@@ -3,6 +3,7 @@ import type { Config, EngineState, PetState } from '../engine/types';
 import type { PetView } from './room';
 import { getClosetTitle, getItemName, translate, type Language } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
+import { applyPetCoat } from './pet-coat';
 
 type ClosetCategory = 'sunglasses' | 'hats' | 'scarfs' | 'shoes';
 
@@ -56,7 +57,9 @@ export function renderCloset(
   const petBody = document.createElement('div');
   petBody.className = 'closet-pet';
   petBody.dataset.testid = 'closet-pet';
+  petBody.dataset.pet = pet.id;
   petBody.dataset.expression = pet.expression;
+  applyPetCoat(petBody, pet.coat, petView);
   petBody.setAttribute('role', 'img');
   petBody.setAttribute(
     'aria-label',

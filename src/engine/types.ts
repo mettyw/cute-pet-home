@@ -70,12 +70,24 @@ export interface PetAssets {
   sprite: string;
   hatchling: string;
   egg: string;
+  /** Palette definition asset mapping configured palette IDs to coat role colors. */
+  palettes: string;
+}
+
+/** An individual Pet's look: a palette ID plus a pattern ID, both scoped to its Pet Definition. */
+export interface Coat {
+  palette: string;
+  pattern: string;
 }
 
 export interface PetDefinition {
   id: string;
   displayName: { de: string; en: string };
   defaultNames: string[];
+  /** Allowed Coat palette IDs; the first is the deterministic default palette. */
+  palettes: string[];
+  /** Allowed Coat pattern IDs, including `plain` (the deterministic default pattern). */
+  patterns: string[];
   assets: PetAssets;
   /** Price of this Pet's egg in the shop in Coins; a Pet without a price is not for sale. */
   eggPrice?: number;
@@ -151,6 +163,8 @@ export interface PetState {
   /** Id of the Pet Definition. */
   id: string;
   name: string;
+  /** Drawn at Pet creation from the Pet Definition's allowed palettes and patterns; immutable. */
+  coat: Coat;
   stage: PetStage;
   /** Room position in percent. */
   position: { x: number; y: number };
@@ -200,7 +214,7 @@ export type PetSessionFields =
 export type SavedPet = Omit<PetState, PetSessionFields>;
 
 export interface SaveState {
-  version: 4;
+  version: 5;
   pets: SavedPet[];
   coins: number;
   cookies: number;

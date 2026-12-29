@@ -70,6 +70,7 @@ describe('game config shape', () => {
       expect(pet.assets.sprite).toBeTruthy();
       expect(pet.assets.hatchling).toBeTruthy();
       expect(pet.assets.egg).toBeTruthy();
+      expect(pet.assets.palettes).toBeTruthy();
     }
   });
 
@@ -78,6 +79,24 @@ describe('game config shape', () => {
       expect(pet.eggPrice).toBeGreaterThan(0);
     }
     expect(config.pets.list.length).toBeGreaterThan(1);
+  });
+
+  it('declares lowercase-kebab palette and pattern ID lists with the defaults first for every pet', () => {
+    for (const pet of config.pets.list) {
+      for (const key of ['palettes', 'patterns'] as const) {
+        const ids = pet[key];
+        expect(Array.isArray(ids), `${pet.id}.${key}`).toBe(true);
+        expect(ids.length, `${pet.id}.${key}`).toBeGreaterThan(1);
+        for (const id of ids) {
+          expect(typeof id, `${pet.id}.${key}`).toBe('string');
+          expect(id, `${pet.id}.${key}`).toMatch(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/);
+        }
+        expect(new Set(ids).size, `${pet.id}.${key}`).toBe(ids.length);
+      }
+      expect(pet.patterns).toContain('plain');
+      // The first palette is the species default; the default pattern is listed first too.
+      expect(pet.patterns[0], `${pet.id}.patterns default`).toBe('plain');
+    }
   });
 
   it('has valid catalog entries and room prompts', () => {
