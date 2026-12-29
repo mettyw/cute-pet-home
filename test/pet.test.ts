@@ -35,8 +35,8 @@ import { pet } from './helpers';
 const config: Config = {
   startingCoins: 1,
   starterFurniture: ['rug'],
-  egg: { tapCountRange: [6, 12] },
-  baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
+  egg: { tapCountRange: [3, 6] },
+  baby: { feedCountRange: [2, 4] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
   cookieJump: {
     scrollSpeed: 12,
@@ -65,20 +65,26 @@ const config: Config = {
         id: 'kitten',
         displayName: { de: 'Kätzchen', en: 'Kitten' },
         defaultNames: ['Mimi', 'Luna', 'Momo'],
+        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
+        patterns: ['plain', 'tabby', 'socks', 'calico'],
         assets: {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+          palettes: 'assets/kitten-palettes.json',
         },
       },
       {
         id: 'puppy',
         displayName: { de: 'Welpe', en: 'Puppy' },
         defaultNames: ['Rex', 'Bello'],
+        palettes: ['tan', 'brown'],
+        patterns: ['plain', 'spots'],
         assets: {
           sprite: 'assets/puppy.svg',
           hatchling: 'assets/puppy-hatchling.svg',
           egg: 'assets/puppy-egg.svg',
+          palettes: 'assets/puppy-palettes.json',
         },
       },
     ],
@@ -274,6 +280,17 @@ describe('wandering', () => {
     // Even the wall is allowed while dragging.
     dragPetTo(pet(state), 0, 20);
     expect(pet(state).position).toEqual({ x: 0, y: 20 });
+  });
+
+  it('clamps a dragged position to the room bounds', () => {
+    const state = grownState();
+    dragPetTo(pet(state), -80, 140);
+    expect(pet(state).position).toEqual({ x: -50, y: 100 });
+    dragPetTo(pet(state), 120, -5);
+    expect(pet(state).position).toEqual({ x: 50, y: 0 });
+    const wideCanvas = { minX: -150, maxX: 90, minY: 0, maxY: 100 };
+    dragPetTo(pet(state), -140, 50, wideCanvas);
+    expect(pet(state).position).toEqual({ x: -140, y: 50 });
   });
 
   it('brings the pet back inside the floor bounds when it starts wandering again', () => {

@@ -20,6 +20,28 @@ Design system for every SVG under `public/assets/`. Follow the checklist at the 
 | Yellow (stars, sparkles) | `#fff0a8`, `#ffe066`, `#ffd93d`, `#f0b429` |
 | Outlines | one step darker than the fill, never pure black |
 
+## Coat palettes and patterns
+
+Every **Pet** gets a random **Coat** (a **Palette** plus a **Pattern**), so every palette/pattern combination must look finished. The role-to-art mapping and asset shape are in `docs/pet-assets.md`.
+
+### Palette authoring
+
+- Each palette defines the seven coat roles: `furLight`, `furMid`, `furDark`, `bellyLight`, `bellyDark`, `marking`, and `outline`.
+- Palettes are curated per animal from natural fur colors, never from a shared pool: kitten warm creams, gingers, smoke greys, and tuxedo charcoal — **no blue cats** or other unnatural hues; capybara golden tan, tawny, cocoa, and warm ash browns; reindeer fawn (default), chestnut, pale cream, and dark walnut browns.
+- `furLight` is the soft highlight, `furMid` the main coat, `furDark` the shaded underside: the three get progressively darker.
+- `outline` is always a darker shade of that palette's own coat (darker than `furDark`, with readable contrast against `furLight`), never pure `#000`.
+- `marking` must read clearly against `furMid` (roughly 1.6:1 contrast or more) because every pattern — stripes, patches, socks, dapples, saddle, dark legs — paints in that one role. Choose a tone that works for all of that animal's patterns: a deeper fur shade on light coats, a warm cream on the dark tuxedo coat.
+- `bellyLight` and `bellyDark` stay soft and light for cream bellies, muzzles, ear highlights, and tail tips.
+- Stay anime-kawaii: soft pastel-adjacent tones, no neon or saturated primaries. Eye, blush, sparkle, nose, ear-interior, and paw-pad colors stay fixed outside the palette.
+
+### Pattern authoring
+
+- Every configured non-plain **Pattern** gets clipped marking layers in both the **Grown Pet** sprite and the **Hatchling**; `plain` has no layer and stays the clean base art.
+- Paint markings only with the palette `marking` role, and clip each layer to the animal's coat silhouette (head, body, tail, paws, ears).
+- Put markings inside the animated group they belong to (head, ears, tail, paws) or on the static body so they move with the animal, and layer them beneath face features, expression groups, and outfit overlays.
+- Keep markings soft and readable at pet size — rounded stripes, gentle patches, subtle spots with moderate opacity — and make sure they look good in every palette the animal allows.
+- Hide layers by default (standalone SVGs stay plain) and prefix new pattern/clip ids with the pet id so inlined SVGs never collide; all ids stay globally unique across every inlined pet asset, while existing grown gradient ids referenced by tests are preserved.
+
 ## Detail level
 
 **The pet is the hero; everything else is supporting cast.**
@@ -56,4 +78,7 @@ Keep each SVG within its contract: pet sprites, eggs, and Hatchlings follow `doc
 - [ ] Outlines are darker shades of the fill, not black
 - [ ] One soft ground shadow, top-left highlights
 - [ ] Required class names and anchors preserved
+- [ ] Pet palettes are animal-appropriate with all seven roles, readable marking contrast, and darker-shade outlines (no blue cat)
+- [ ] Every configured non-plain pattern has clipped, hidden marking layers using the marking role in both the Grown Pet and Hatchling, beneath faces/outfits and moving with the animated parts
+- [ ] All SVG ids are globally unique across every pet's Grown Pet, Hatchling, and egg; new ids (patterns, clips, hatchling gradients) are prefixed per pet, while existing grown gradient ids referenced by tests are preserved
 - [ ] Renders cleanly at its in-game size (room items sized as `catalog.width × --pet-size`, e.g. sofa `2.33 × pet size` ≈ 64% of viewport on mobile; toys ~2.5rem, pet sprites `var(--pet-size)` = 27.5% of viewport width on mobile and 22% at desktop widths). Visible artwork, not `viewBox` padding, determines perceived size; the full scale contract is in `docs/layout-scheme.md`.

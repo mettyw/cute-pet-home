@@ -3,6 +3,7 @@ import { expect, test, type BrowserContext, type Dialog, type Page } from '@play
 import { DECORATION_PLACEMENTS } from '../../src/engine/room-layout';
 import { STORAGE_KEY } from '../../src/engine/storage';
 import type { Config, PetDefinition, SavedPet } from '../../src/engine/types';
+import { PALETTE_CSS_VARS, PALETTE_ROLES } from '../../src/ui/pet-coat';
 
 const SAVE_KEY = STORAGE_KEY;
 const CLEAR_FLAG = 'kitten-game-e2e-cleared';
@@ -363,6 +364,41 @@ function captureNextPrompt(
   return captured;
 }
 
+/** Feeds the Hatchling its bottle to completion; the prompt stays due between feeds. */
+async function feedHatchling(page: Page, times = 2): Promise<void> {
+  await expect(page.getByTestId('bottle-prompt')).toBeVisible();
+  for (let feed = 0; feed < times; feed++) {
+    await page.getByTestId('bottle').click();
+    const remaining = times - feed - 1;
+    if (remaining > 0) {
+      await expect(page.getByTestId('bottle-prompt')).toBeVisible();
+      await expect(page.getByTestId('hatchling')).toBeVisible();
+    }
+  }
+  await expect(page.getByTestId('bottle-prompt')).toBeHidden();
+  await expect(page.getByTestId('hatchling')).toBeHidden();
+}
+
+/** Switches the game language through the settings dialog overlay. */
+async function switchLanguage(page: Page, language: 'de' | 'en'): Promise<void> {
+  await page.getByTestId('open-settings').click();
+  await page.getByTestId(`language-${language}`).click();
+  await page.getByTestId('leave-settings').click();
+}
+
+/**
+ * Switches language from inside page.evaluate callers. Opening settings leaves
+ * the Room rendered underneath, so the language click triggers a full Room
+ * re-render while drags or interactions are still active.
+ */
+async function switchLanguageInPage(page: Page, language: 'de' | 'en'): Promise<void> {
+  await page.evaluate((lang) => {
+    document.querySelector<HTMLElement>('[data-testid="open-settings"]')!.click();
+    document.querySelector<HTMLElement>(`[data-testid="language-${lang}"]`)!.click();
+    document.querySelector<HTMLElement>('[data-testid="leave-settings"]')!.click();
+  }, language);
+}
+
 // Drag the room background with the mouse (upper wall area, clear of UI) to
 // pan the room horizontally. Returns the room layer's transform before/after.
 async function panRoomWithMouse(page: Page, dx = 100): Promise<{ before: string; after: string }> {
@@ -415,6 +451,83 @@ async function panRoomWithTouch(
   return { before, after };
 }
 
+type HorizontalEdge = 'left' | 'right';
+
+async function roomTranslateX(page: Page): Promise<number> {
+  const transform = await page
+    .locator('.room')
+    .evaluate((el) => getComputedStyle(el).transform);
+  return translateX(transform);
+}
+
+async function waitForRoomCentered(page: Page): Promise<void> {
+  await expect.poll(() => roomTranslateX(page), { timeout: 2000 }).toBeLessThan(-1);
+}
+
+// Starts dragging the grown Pet with the mouse and holds it 6px from the given
+// edge of the room viewport, polling until the room autoscrolls that way.
+async function dragPetToEdgeWithMouse(
+  page: Page,
+  edge: HorizontalEdge,
+): Promise<{ edgeX: number; startY: number; before: number }> {
+  const pet = page.getByTestId('pet');
+  await expect(pet).toBeVisible();
+  await waitForRoomCentered(page);
+  const roomBox = (await page.locator('#room').boundingBox())!;
+  const petBox = (await pet.boundingBox())!;
+  const before = await roomTranslateX(page);
+
+  const edgeX = edge === 'right' ? roomBox.x + roomBox.width - 6 : roomBox.x + 6;
+  const startY = petBox.y + petBox.height / 2;
+  await page.mouse.move(petBox.x + petBox.width / 2, startY);
+  await page.mouse.down();
+  await page.mouse.move(edgeX, startY, { steps: 10 });
+
+  if (edge === 'right') {
+    await expect
+      .poll(() => roomTranslateX(page), { timeout: 2000 })
+      .toBeLessThan(before - 30);
+  } else {
+    await expect
+      .poll(() => roomTranslateX(page), { timeout: 2000 })
+      .toBeGreaterThan(before + 30);
+  }
+
+  // Move onto the wall band (still inside the edge zone) so releasing or
+  // cancelling cannot drop the Pet onto furniture that scrolled under the pointer.
+  const wallY = roomBox.y + roomBox.height * 0.25;
+  await page.mouse.move(edgeX, wallY, { steps: 5 });
+  return { edgeX, startY: wallY, before };
+}
+
+async function assertAutoscrollStops(page: Page): Promise<void> {
+  // Let any in-flight animation frame settle before sampling.
+  await page.waitForTimeout(100);
+  const stoppedAt = await roomTranslateX(page);
+  await page.waitForTimeout(300);
+  expect(Math.abs((await roomTranslateX(page)) - stoppedAt)).toBeLessThan(1);
+}
+
+// Pans the room background in bounded steps (so each drag stays inside the
+// viewport) until the pet's center sits inset px inside the right edge, then
+// returns the pet's screen center.
+async function panPetNearRightEdge(page: Page, inset = 20): Promise<{ x: number; y: number }> {
+  await waitForRoomCentered(page);
+  const roomBox = (await page.locator('#room').boundingBox())!;
+  const targetX = roomBox.x + roomBox.width - inset;
+  const maxStep = roomBox.width / 2 - 40;
+  const pet = page.getByTestId('pet');
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const box = (await pet.boundingBox())!;
+    const remaining = targetX - (box.x + box.width / 2);
+    if (Math.abs(remaining) < 12) break;
+    const dx = Math.max(-maxStep, Math.min(maxStep, -remaining));
+    await panRoomWithMouse(page, dx);
+  }
+  const after = (await pet.boundingBox())!;
+  return { x: after.x + after.width / 2, y: after.y + after.height / 2 };
+}
+
 test('fresh save shows the room with the starter egg', async ({ page }) => {
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
@@ -422,15 +535,55 @@ test('fresh save shows the room with the starter egg', async ({ page }) => {
   await expect(page.locator('[data-testid^="placed-"]')).toHaveCount(2);
 });
 
-test('the language selector shows flag icons and switches language', async ({ page }) => {
-  await startFresh(page);
+test('each counted egg tap reveals one more crack stage', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { tapCountRange: [3, 3] };
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
-  const selector = page.getByTestId('language-selector');
+  await startFresh(page);
+  const egg = page.getByTestId('egg');
+  await expect(egg.locator('.cracks-1')).toHaveCSS('display', 'none');
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '1');
+  await expect(egg.locator('.cracks-1')).toHaveCSS('display', 'block');
+  await expect(egg.locator('.cracks-2')).toHaveCSS('display', 'none');
+
+  await page.waitForTimeout(1100);
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '2');
+  await expect(egg.locator('.cracks-1')).toHaveCSS('display', 'none');
+  await expect(egg.locator('.cracks-2')).toHaveCSS('display', 'block');
+
+  await page.waitForTimeout(1100);
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.dismiss();
+  });
+  await egg.click();
+  expect(prompt.defaultValue).not.toBe('');
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+});
+
+test('the language selector in settings shows flag icons and switches language', async ({ page }) => {
+  await startFresh(page);
+  await expect(page.getByTestId('language-selector')).toHaveCount(0);
+
+  // With no grown Pet name in the middle row, the settings icon still anchors right.
+  const hudBox = (await page.locator('#hud').boundingBox())!;
+  const settingsBox = (await page.getByTestId('open-settings').boundingBox())!;
+  expect(hudBox.x + hudBox.width - (settingsBox.x + settingsBox.width)).toBeLessThan(30);
+
+  await page.getByTestId('open-settings').click();
+  const overlay = page.getByTestId('settings-overlay');
+  await expect(overlay).toBeVisible();
+
+  const selector = overlay.getByTestId('language-selector');
   await expect(selector).toBeVisible();
   await expect(selector.locator('select')).toHaveCount(0);
 
-  const german = page.getByTestId('language-de');
-  const english = page.getByTestId('language-en');
+  const german = overlay.getByTestId('language-de');
+  const english = overlay.getByTestId('language-en');
   await expect(german.locator('img')).toHaveAttribute('src', 'assets/icons/flag-de.svg');
   await expect(english.locator('img')).toHaveAttribute('src', 'assets/icons/flag-en.svg');
   await expect(german).toHaveAttribute('aria-pressed', 'true');
@@ -440,32 +593,107 @@ test('the language selector shows flag icons and switches language', async ({ pa
 
   await english.click();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tap the egg!');
-  await expect(english).toHaveAttribute('aria-pressed', 'true');
-  await expect(german).toHaveAttribute('aria-pressed', 'false');
-  await expect(english).toHaveAttribute('aria-label', 'English');
+  await expect(overlay.getByTestId('language-en')).toHaveAttribute('aria-pressed', 'true');
+  await expect(overlay.getByTestId('language-de')).toHaveAttribute('aria-pressed', 'false');
+  await expect(overlay.getByTestId('language-en')).toHaveAttribute('aria-label', 'English');
+  // Re-rendering the dialog keeps keyboard focus on the chosen language.
+  await expect(overlay.getByTestId('language-en')).toBeFocused();
 
   await page.reload();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tap the egg!');
-  await expect(page.getByTestId('language-en')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('language-selector')).toHaveCount(0);
 
+  await page.getByTestId('open-settings').click();
+  await expect(page.getByTestId('language-en')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('language-de').click();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tippe auf das Ei!');
+  await expect(page.getByTestId('language-de')).toHaveAttribute('aria-pressed', 'true');
+
+  // Escape closes the overlay and restores focus to the settings icon.
+  await page.keyboard.press('Escape');
+  await expect(overlay).toHaveCount(0);
+  await expect(page.getByTestId('open-settings')).toBeFocused();
+});
+
+test('the settings icon sits at the right of the HUD and opens a dialog overlay that resets the game', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 9;
+  });
+
+  const hud = page.locator('#hud');
+  await expect(hud.getByTestId('language-selector')).toHaveCount(0);
+  const settingsButton = hud.getByTestId('open-settings');
+  await expect(settingsButton).toBeVisible();
+  await expect(settingsButton).toHaveAttribute('aria-label', 'Einstellungen');
+  await expect(settingsButton).toHaveAttribute('title', 'Einstellungen');
+  await expect(settingsButton.locator('img')).toHaveAttribute('src', 'assets/icons/settings.svg');
+
+  const hudBox = (await hud.boundingBox())!;
+  const settingsBox = (await settingsButton.boundingBox())!;
+  expect(settingsBox.x).toBeGreaterThan(hudBox.x + hudBox.width / 2);
+  expect(hudBox.x + hudBox.width - (settingsBox.x + settingsBox.width)).toBeLessThan(30);
+
+  await settingsButton.click();
+  const overlay = page.getByTestId('settings-overlay');
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveAttribute('role', 'dialog');
+  await expect(overlay).toHaveAttribute('aria-modal', 'true');
+  await expect(overlay.locator('.dialog-title')).toHaveText('Einstellungen');
+  await expect(overlay.getByTestId('language-selector')).toBeVisible();
+  await expect(overlay.getByTestId('reset-game')).toHaveText('Spiel zurücksetzen');
+  // The modal receives focus and makes the game behind it inert.
+  await expect(overlay.getByTestId('leave-settings')).toBeFocused();
+  await expect(page.locator('#hud')).toHaveJSProperty('inert', true);
+  await expect(page.locator('#room')).toHaveJSProperty('inert', true);
+
+  // The back button closes the overlay without touching the game state.
+  await overlay.getByTestId('leave-settings').click();
+  await expect(overlay).toHaveCount(0);
+  await expect(page.locator('#room')).toHaveJSProperty('inert', false);
+  await expect(settingsButton).toBeFocused();
+  await expect(page.locator('.coins')).toHaveText('🪙 9');
+
+  // Cancelling the confirmation keeps the game untouched and the dialog open.
+  await settingsButton.click();
+  page.once('dialog', (dialog) => {
+    expect(dialog.type()).toBe('confirm');
+    void dialog.dismiss();
+  });
+  await overlay.getByTestId('reset-game').click();
+  await expect(overlay).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 9');
+  await expect(page.getByTestId('pet-name')).toBeVisible();
+
+  // Accepting resets to a fresh game, closes the dialog, and persists.
+  page.once('dialog', (dialog) => void dialog.accept());
+  await overlay.getByTestId('reset-game').click();
+  await expect(overlay).toHaveCount(0);
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.locator('#room')).toHaveJSProperty('inert', false);
+  await expect(settingsButton).toBeFocused();
+
+  await page.reload();
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
 });
 
 test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
-  // Shorten the stage timers so the whole story plays in seconds; the
-  // engine suite covers the shipped ranges.
+  // Shorten the ranges so the whole story plays in a few taps; the engine
+  // suite covers the shipped ranges.
   config.egg = { tapCountRange: [2, 2] };
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startFresh(page);
   const egg = page.getByTestId('egg');
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   const prompt = captureNextPrompt(page, (dialog) => {
     void dialog.dismiss();
@@ -475,11 +703,7 @@ test('a fresh save plays through from egg to grown kitten', async ({ page }) => 
   await expect(page.getByTestId('egg-hint')).toBeHidden();
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
 
-  for (let feed = 0; feed < 2; feed++) {
-    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
-    await page.getByTestId('bottle').click();
-    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
-  }
+  await feedHatchling(page);
 
   const kitten = page.getByTestId('pet');
   await expect(kitten).toBeVisible();
@@ -493,13 +717,13 @@ test('a kitten that grows up mid-session gets a default name immediately', async
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
   config.egg = { tapCountRange: [2, 2] };
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startFresh(page);
   const egg = page.getByTestId('egg');
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   const prompt = captureNextPrompt(page, (dialog) => {
     void dialog.dismiss();
@@ -508,11 +732,7 @@ test('a kitten that grows up mid-session gets a default name immediately', async
   expect(prompt.defaultValue).not.toBe('');
   await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
 
-  for (let feed = 0; feed < 2; feed++) {
-    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
-    await page.getByTestId('bottle').click();
-    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
-  }
+  await feedHatchling(page);
 
   await expect(page.getByTestId('pet')).toBeVisible();
 
@@ -532,7 +752,7 @@ test('the egg never hatches on a timer, only after its taps', async ({ page }) =
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
   config.egg = { tapCountRange: [2, 2] };
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   // Simulate a hidden tab: rAF callbacks receive a timestamp with a
@@ -560,7 +780,7 @@ test('the egg never hatches on a timer, only after its taps', async ({ page }) =
     window.__rafOffsetMs = 0;
   });
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100);
   const prompt = captureNextPrompt(page, (dialog) => {
     void dialog.dismiss();
@@ -581,7 +801,7 @@ test('hatching the egg opens the naming dialog with a default name and saves a c
   await startFresh(page);
   const egg = page.getByTestId('egg');
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
 
   const prompt = captureNextPrompt(page, (dialog) => {
@@ -643,10 +863,10 @@ test('cancelling the naming dialog keeps the suggested default name', async ({ p
   const kittenNames: string[] = config.pets.list[0].defaultNames;
 
   await startFresh(page);
-  await page.getByTestId('language-en').click();
+  await switchLanguage(page, 'en');
   const egg = page.getByTestId('egg');
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100);
 
   const prompt = captureNextPrompt(page, (dialog) => {
@@ -692,7 +912,7 @@ test('an older hatchling save without a name gets a default name at grow-up with
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
   const kittenNames: string[] = config.pets.list[0].defaultNames;
   const dialogs: string[] = [];
@@ -705,8 +925,6 @@ test('an older hatchling save without a name gets a default name at grow-up with
     const pet = startingPet(save);
     pet.stage = 'hatchling';
     pet.name = '';
-    pet.babyElapsedSeconds = 0;
-    pet.babyDurationSeconds = 4;
     pet.babyFeedTarget = 2;
     pet.babyFeedsDone = 0;
     pet.babyPromptDue = false;
@@ -715,11 +933,7 @@ test('an older hatchling save without a name gets a default name at grow-up with
   await page.waitForTimeout(300);
   expect(dialogs).toEqual([]);
 
-  for (let feed = 0; feed < 2; feed++) {
-    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
-    await page.getByTestId('bottle').click();
-    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
-  }
+  await feedHatchling(page);
 
   const name = page.getByTestId('pet-name');
   await expect(name).toBeVisible({ timeout: 8000 });
@@ -863,13 +1077,23 @@ test('cookie-jump uses the active pet sprite and stops its loop when left', asyn
   );
   config.pets.list[0].assets.sprite = 'assets/custom-pet.svg';
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  await page.route('**/assets/custom-pet.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g class="custom-pet-marker"></g></svg>',
+    }),
+  );
   await page.addInitScript(() => {
     Math.random = () => 0.99;
   });
   await startFresh(page);
   await page.getByTestId('open-minigame').click();
   await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
-  await expect(page.getByTestId('cookie-jump-pet')).toHaveAttribute('src', 'assets/custom-pet.svg');
+  const cookieJumpPet = page.getByTestId('cookie-jump-pet');
+  await expect(cookieJumpPet.locator('.custom-pet-marker')).toHaveCount(1);
+  await expect(cookieJumpPet).toHaveAttribute('data-pet', 'kitten');
+  await expect(cookieJumpPet).toHaveAttribute('data-palette', 'tuxedo');
+  await expect(cookieJumpPet).toHaveAttribute('data-pattern', 'calico');
 
   await page.evaluate(() => {
     const scene = document.querySelector<HTMLElement>('[data-testid="cookie-jump-scene"]')!;
@@ -1037,7 +1261,7 @@ test('buying an interactable room item places it permanently and persists across
   await page.reload();
   await expect(page.getByTestId('placed-sofa')).toBeVisible();
   await expect(page.getByTestId('placed-trampoline')).toBeVisible();
-  await page.getByTestId('language-en').click();
+  await switchLanguage(page, 'en');
   await page.getByTestId('open-catalog').click();
   await expect(page.getByTestId('catalog-action-sofa')).toBeDisabled();
   await expect(page.getByTestId('catalog-action-sofa')).toHaveText('In the room');
@@ -1497,7 +1721,7 @@ test('a grown pet player can buy the capybara egg for 5 coins', async ({ page })
   await page.getByTestId('leave-catalog').click();
 
   const egg = page.getByTestId('egg');
-  await expect(egg).toHaveAttribute('src', 'assets/capybara-egg.svg');
+  await expect(egg.locator('#cy-shell')).toHaveCount(1);
 });
 
 test('an egg cannot be bought without enough coins', async ({ page }) => {
@@ -1521,7 +1745,7 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
   config.egg = { tapCountRange: [2, 2] };
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   await startWithSave(page, (save) => {
@@ -1535,12 +1759,12 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   await page.getByTestId('leave-catalog').click();
 
   const egg = page.getByTestId('egg');
-  await expect(egg).toHaveAttribute('src', 'assets/capybara-egg.svg');
+  await expect(egg.locator('#cy-shell')).toHaveCount(1);
   // The kitten stays grown and keeps wandering beside the new egg.
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
 
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   const capybaraNames: string[] = config.pets.list.find(
     (pet: { id: string }) => pet.id === 'capybara',
@@ -1551,15 +1775,12 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   await egg.click();
 
   const hatchling = page.getByTestId('hatchling');
-  await expect(hatchling).toHaveAttribute('src', 'assets/capybara-hatchling.svg');
+  await expect(hatchling).toHaveAttribute('data-pet', 'capybara');
+  await expect(hatchling.locator('svg #capybara-hatch-shell')).toHaveCount(1);
   expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
   expect(capybaraNames).toContain(prompt.defaultValue);
   await expect.poll(() => savedPetName(page, 'capybara')).toBe(prompt.defaultValue);
-  for (let feed = 0; feed < 2; feed++) {
-    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
-    await page.getByTestId('bottle').click();
-    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
-  }
+  await feedHatchling(page);
 
   const capybara = page.locator('[data-testid="pet"][data-pet="capybara"]');
   await expect(capybara).toBeVisible({ timeout: 8000 });
@@ -1591,7 +1812,7 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
   config.egg = { tapCountRange: [2, 2] };
-  config.baby = { durationRangeSeconds: [3, 4], feedCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
   // Keep the Pets still so the reload check can compare the exact saved position.
   config.pet.wanderSpeed = 0;
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
@@ -1633,12 +1854,12 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await page.getByTestId('leave-catalog').click();
 
   const egg = page.getByTestId('egg');
-  await expect(egg).toHaveAttribute('src', reindeerDefinition.assets.egg);
+  await expect(egg.locator('#rd-egg-shell')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
 
   await egg.click();
-  await expect(egg).toHaveAttribute('data-cracks', '3');
+  await expect(egg).toHaveAttribute('data-cracks', '1');
   await page.waitForTimeout(1100); // taps less than a second apart are ignored
   const reindeerChosenName = 'Rudolph';
   const prompt = captureNextPrompt(page, (dialog) => {
@@ -1650,12 +1871,9 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect.poll(() => savedPetName(page, 'reindeer')).toBe(reindeerChosenName);
 
   const hatchling = page.getByTestId('hatchling');
-  await expect(hatchling).toHaveAttribute('src', reindeerDefinition.assets.hatchling);
-  for (let feed = 0; feed < 2; feed++) {
-    await expect(page.getByTestId('bottle-prompt')).toBeVisible({ timeout: 8000 });
-    await page.getByTestId('bottle').click();
-    await expect(page.getByTestId('bottle-prompt')).toBeHidden();
-  }
+  await expect(hatchling).toHaveAttribute('data-pet', 'reindeer');
+  await expect(hatchling.locator('svg #rd-hatch-shell')).toHaveCount(1);
+  await feedHatchling(page);
 
   const reindeer = page.locator('[data-testid="pet"][data-pet="reindeer"]');
   await expect(reindeer).toBeVisible({ timeout: 8000 });
@@ -2080,6 +2298,150 @@ test('mouse dragging the room background pans the room too', async ({ page }) =>
   const { before, after } = await panRoomWithMouse(page, 100);
   // Dragging right translates the room layer left by the drag distance.
   expect(translateX(after)).toBeCloseTo(translateX(before) - 100, 0);
+});
+
+test('dragging a pet to the right edge autoscrolls the room and stops when released', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 0, y: 84 } });
+    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
+  });
+  const { edgeX } = await dragPetToEdgeWithMouse(page, 'right');
+
+  // The pet follows the pointer and stays at the edge while the room pans underneath.
+  const petAtEdge = (await page.getByTestId('pet').boundingBox())!;
+  expect(petAtEdge.x + petAtEdge.width / 2).toBeGreaterThan(edgeX - 12);
+
+  await page.mouse.up();
+  await assertAutoscrollStops(page);
+});
+
+test('dragging a pet to the left edge autoscrolls the room the other way', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 0, y: 84 } });
+    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
+  });
+  const { edgeX } = await dragPetToEdgeWithMouse(page, 'left');
+
+  const petAtEdge = (await page.getByTestId('pet').boundingBox())!;
+  expect(petAtEdge.x + petAtEdge.width / 2).toBeLessThan(edgeX + 12);
+
+  await page.mouse.up();
+  await assertAutoscrollStops(page);
+});
+
+test('moving a dragged pet back from the edge stops autoscroll while still held', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 0, y: 84 } });
+    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
+  });
+  const { startY } = await dragPetToEdgeWithMouse(page, 'right');
+  const roomBox = (await page.locator('#room').boundingBox())!;
+
+  await page.mouse.move(roomBox.x + roomBox.width / 2, startY, { steps: 5 });
+  await assertAutoscrollStops(page);
+  await page.mouse.up();
+});
+
+test('pointercancel stops a pet edge autoscroll', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 0, y: 84 } });
+    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
+  });
+  await page.evaluate(() => {
+    window.addEventListener(
+      'pointerdown',
+      (event) => {
+        (window as unknown as { __petDragPointerId?: number }).__petDragPointerId = event.pointerId;
+      },
+      { capture: true },
+    );
+  });
+  await dragPetToEdgeWithMouse(page, 'right');
+  const pointerId = await page.evaluate(
+    () => (window as unknown as { __petDragPointerId?: number }).__petDragPointerId,
+  );
+  expect(pointerId).toBeGreaterThanOrEqual(0);
+
+  await page.evaluate((id) => {
+    window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, bubbles: true }));
+  }, pointerId);
+  await assertAutoscrollStops(page);
+  await expect(page.getByTestId('pet')).not.toHaveAttribute('data-dragging', 'true');
+  await page.mouse.up();
+});
+
+test('holding a pressed pet in the edge zone autoscrolls without pointer movement', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 0, y: 84 } });
+    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
+  });
+  const petCenter = await panPetNearRightEdge(page, 20);
+  const before = await roomTranslateX(page);
+
+  await page.mouse.move(petCenter.x, petCenter.y);
+  await page.mouse.down();
+  // No pointermove between down and the poll: pressing inside the zone starts autoscroll.
+  await expect
+    .poll(() => roomTranslateX(page), { timeout: 2000 })
+    .toBeLessThan(before - 30);
+
+  const roomBox = (await page.locator('#room').boundingBox())!;
+  await page.mouse.move(petCenter.x, roomBox.y + roomBox.height * 0.25, { steps: 5 });
+  await page.mouse.up();
+});
+
+test('touch dragging a pet to the edge autoscrolls the room on a phone', async ({ page, context }) => {
+  await startFrozenRoom(page, PHONE_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 0, y: 84 } });
+    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
+  });
+  const pet = page.getByTestId('pet');
+  await expect(pet).toBeVisible();
+  await waitForRoomCentered(page);
+
+  const roomBox = (await page.locator('#room').boundingBox())!;
+  const petBox = (await pet.boundingBox())!;
+  const before = await roomTranslateX(page);
+
+  const startX = petBox.x + petBox.width / 2;
+  const startY = petBox.y + petBox.height / 2;
+  const edgeX = roomBox.x + roomBox.width - 6;
+  const client = await context.newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: startX, y: startY, id: 1 }],
+  });
+  for (let step = 1; step <= 10; step++) {
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: startX + ((edgeX - startX) * step) / 10, y: startY, id: 1 }],
+    });
+  }
+
+  // Touch events must not be cancelled by the browser while the finger holds
+  // still at the edge; the room keeps scrolling.
+  await expect
+    .poll(() => roomTranslateX(page), { timeout: 2000 })
+    .toBeLessThan(before - 30);
+
+  const petAtEdge = (await pet.boundingBox())!;
+  expect(petAtEdge.x + petAtEdge.width / 2).toBeGreaterThan(edgeX - 12);
+
+  // Move onto the wall band (still inside the edge zone) so releasing does not
+  // drop the Pet onto furniture that scrolled under the pointer.
+  const wallY = roomBox.y + roomBox.height * 0.25;
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ x: edgeX, y: wallY, id: 1 }],
+  });
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await assertAutoscrollStops(page);
 });
 
 test('the HUD, buttons, prompt cards and cookie jar stay fixed while the room pans', async ({ page }) => {
@@ -2804,7 +3166,19 @@ test('the kitten shows facial expressions and becomes very happy after a tap', a
   await expect(kitten.locator('.face-very-happy')).toBeHidden();
 
   // The kitten wanders continuously, so dispatch the tap directly.
-  await kitten.dispatchEvent('pointerdown');
+  await page.evaluate(() => {
+    const pet = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    const bounds = pet.getBoundingClientRect();
+    const point = {
+      pointerId: 14,
+      pointerType: 'touch',
+      clientX: bounds.x + bounds.width / 2,
+      clientY: bounds.y + bounds.height / 2,
+      bubbles: true,
+    };
+    pet.dispatchEvent(new PointerEvent('pointerdown', point));
+    window.dispatchEvent(new PointerEvent('pointerup', point));
+  });
   await expect(kitten).toHaveAttribute('data-expression', 'very-happy');
   await expect(kitten.locator('.face-very-happy')).toBeVisible();
   await expect(kitten.locator('.face-neutral')).toBeHidden();
@@ -2930,18 +3304,19 @@ test('controls sit in the upper area; the name label joins the coin row', async 
   await expect(hud.getByTestId('pet-name')).toBeVisible();
   await expect(page.locator('#room').getByTestId('pet-name')).toHaveCount(0);
 
-  // The language selector lives in the HUD row at the top right, not in the room.
-  await expect(hud.getByTestId('language-selector')).toBeVisible();
-  await expect(page.locator('#room').getByTestId('language-selector')).toHaveCount(0);
+  // The settings hamburger sits at the HUD right; language moved into its dialog.
+  await expect(hud.getByTestId('open-settings')).toBeVisible();
+  await expect(hud.getByTestId('language-selector')).toHaveCount(0);
+  await expect(page.locator('#room').getByTestId('settings-overlay')).toHaveCount(0);
 
-  // HUD layout: coins left, name centered, language right.
+  // HUD layout: coins left, name centered, settings right.
   const hudBox = (await hud.boundingBox())!;
   const nameBox = (await hud.getByTestId('pet-name').boundingBox())!;
-  const langBox = (await hud.getByTestId('language-selector').boundingBox())!;
+  const settingsBox = (await hud.getByTestId('open-settings').boundingBox())!;
   const coinsBox = (await hud.locator('.coins').boundingBox())!;
   const nameCenter = nameBox.x + nameBox.width / 2;
   expect(Math.abs(nameCenter - (hudBox.x + hudBox.width / 2))).toBeLessThan(30);
-  expect(langBox.x).toBeGreaterThan(nameBox.x + nameBox.width);
+  expect(settingsBox.x).toBeGreaterThan(nameBox.x + nameBox.width);
   expect(coinsBox.x).toBeLessThan(nameBox.x);
 
   // Every action button sits in the upper half of the room.
@@ -2999,10 +3374,10 @@ test('a fresh save draws its starting pet from all configured pets and shows its
   await startFresh(page, { starterRandom: 0.4 });
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
   const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
-  expect(save.version).toBe(5);
+  expect(save.version).toBe(6);
   expect(save.pets).toHaveLength(1);
   expect((save.pets as { id: string }[])[0].id).toBe('capybara');
-  await expect(page.getByTestId('egg')).toHaveAttribute('src', 'assets/capybara-egg.svg');
+  await expect(page.getByTestId('egg').locator('#cy-shell')).toHaveCount(1);
 
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-category-eggs').click();
@@ -3041,16 +3416,258 @@ test('the Starter Egg and Hatchling use the active pet assets from config', asyn
   config.pets.list[0].assets.egg = 'assets/custom-egg.svg';
   config.pets.list[0].assets.hatchling = 'assets/custom-hatchling.svg';
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  await page.route('**/assets/custom-egg.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><g class="egg-body"><g class="custom-egg-marker"></g></g></svg>',
+    }),
+  );
+  await page.route('**/assets/custom-hatchling.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g class="hatch"><g class="custom-hatchling-marker"></g></g></svg>',
+    }),
+  );
 
   await startFresh(page);
-  await expect(page.getByTestId('egg')).toHaveAttribute('src', 'assets/custom-egg.svg');
+  await expect(page.getByTestId('egg').locator('.custom-egg-marker')).toHaveCount(1);
+  const savedCoat = await page.evaluate((key) => {
+    const save = JSON.parse(localStorage.getItem(key)!) as {
+      pets: { coat: { palette: string; pattern: string } }[];
+    };
+    return save.pets[0].coat;
+  }, SAVE_KEY);
 
   await page.goto('/?debug');
   page.once('dialog', (dialog) => {
     void dialog.dismiss();
   });
   await page.getByTestId('debug-instant-hatch').click();
-  await expect(page.getByTestId('hatchling')).toHaveAttribute('src', 'assets/custom-hatchling.svg');
+  const hatchling = page.getByTestId('hatchling');
+  await expect(hatchling.locator('.custom-hatchling-marker')).toHaveCount(1);
+  await expect(hatchling).toHaveAttribute('data-palette', savedCoat.palette);
+  await expect(hatchling).toHaveAttribute('data-pattern', savedCoat.pattern);
+});
+
+test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cookie Jump and survives reload', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  ) as Config;
+  config.egg = { tapCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
+  freezePets(config);
+  config.pet.expressionCooldownSeconds = 999;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  const kittenPalettes = JSON.parse(
+    readFileSync(
+      new URL(`../../public/${config.pets.list[0].assets.palettes}`, import.meta.url),
+      'utf-8',
+    ),
+  ) as Record<string, Record<string, string>>;
+
+  // Fresh save draws: starter 0 → kitten, palette 0.25 → ginger, pattern 0.6 → socks.
+  // Everything after that deterministically falls back to 0.99 (cookie-jump selection).
+  await page.addInitScript(
+    ({ key, flag, initialQueue }) => {
+      const fresh = !localStorage.getItem(flag);
+      if (fresh) {
+        localStorage.setItem(flag, '1');
+        localStorage.removeItem(key);
+      }
+      const holder = {
+        queue: fresh ? [...initialQueue] : [],
+        fallback: 0.99,
+      };
+      (window as unknown as { __coatRandom?: typeof holder }).__coatRandom = holder;
+      Math.random = () => {
+        const current = (window as unknown as { __coatRandom: typeof holder }).__coatRandom;
+        if (current.queue.length > 0) return current.queue.shift()!;
+        return current.fallback;
+      };
+    },
+    { key: SAVE_KEY, flag: CLEAR_FLAG, initialQueue: [0, 0.25, 0.6, 0, 0] },
+  );
+  await page.goto('/');
+
+  const readSavedCoat = () =>
+    page.evaluate((key) => {
+      const save = JSON.parse(localStorage.getItem(key)!) as {
+        pets: { coat: { palette: string; pattern: string } }[];
+      };
+      return save.pets[0].coat;
+    }, SAVE_KEY);
+  const expectPalette = (state: RenderedCoatState, paletteId: string) => {
+    expect(state.palette).toBe(paletteId);
+    const palette = kittenPalettes[paletteId];
+    for (const role of PALETTE_ROLES) {
+      expect(state.customProperties[role], `${role} custom property`).toBe(palette[role]);
+    }
+  };
+
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect.poll(readSavedCoat).toEqual({ palette: 'ginger', pattern: 'socks' });
+
+  // Hatch naturally so the Hatchling renders with the same coat.
+  const egg = page.getByTestId('egg');
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '1');
+  await page.waitForTimeout(1100);
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.dismiss();
+  });
+  await egg.click();
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+  expect(prompt.defaultValue).not.toBe('');
+
+  const hatchlingState = await renderedCoatState(page, '[data-testid="hatchling"]');
+  expect(hatchlingState.pet).toBe('kitten');
+  expect(hatchlingState.pattern).toBe('socks');
+  expectPalette(hatchlingState, 'ginger');
+  expect(hatchlingState.hasInlineSvg).toBe(true);
+  expect(hatchlingState.visiblePatterns).toEqual(['socks']);
+  expect(hatchlingState.hiddenPatternLayers).toBeGreaterThan(0);
+  const hatchBob = await page
+    .getByTestId('hatchling')
+    .locator('svg .hatch')
+    .evaluate((el) => getComputedStyle(el).animationName);
+  expect(hatchBob).toContain('bob');
+  const hatchEyeAnimation = await page
+    .getByTestId('hatchling')
+    .locator('svg .eye')
+    .first()
+    .evaluate((el) => getComputedStyle(el).animationName);
+  expect(hatchEyeAnimation).toContain('eye-blink');
+
+  await expect.poll(readSavedCoat).toEqual({ palette: 'ginger', pattern: 'socks' });
+  await feedHatchling(page);
+
+  const roomPet = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(roomPet).toBeVisible({ timeout: 8000 });
+  const roomState = await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]');
+  expect(roomState.pet).toBe('kitten');
+  expect(roomState.pattern).toBe('socks');
+  expectPalette(roomState, 'ginger');
+  expect(roomState.visiblePatterns).toEqual(['socks']);
+  expect(roomState.hiddenPatternLayers).toBeGreaterThan(0);
+
+  // Reload keeps the saved coat and re-renders the same root state.
+  await page.reload();
+  await expect(roomPet).toBeVisible();
+  const reloadedRoomState = await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]');
+  expect(reloadedRoomState).toEqual(roomState);
+  expect(await readSavedCoat()).toEqual({ palette: 'ginger', pattern: 'socks' });
+
+  // Closet close-up shows the same coat.
+  await openCloset(page);
+  const closetState = await renderedCoatState(page, '[data-testid="closet-pet"]');
+  expect(closetState.pet).toBe('kitten');
+  expect(closetState.pattern).toBe('socks');
+  expectPalette(closetState, 'ginger');
+  expect(closetState.visiblePatterns).toEqual(['socks']);
+  expect(closetState.hiddenPatternLayers).toBeGreaterThan(0);
+  await page.getByTestId('leave-closet').click();
+
+  // Cookie Jump renders the same active Pet sprite with its coat.
+  await page.getByTestId('open-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
+  const cookieState = await renderedCoatState(page, '[data-testid="cookie-jump-pet"]');
+  expect(cookieState.pet).toBe('kitten');
+  expect(cookieState.pattern).toBe('socks');
+  expectPalette(cookieState, 'ginger');
+  expect(cookieState.visiblePatterns).toEqual(['socks']);
+  expect(cookieState.hasInlineSvg).toBe(true);
+  await expect(page.getByTestId('cookie-jump-pet').locator('svg #iris')).toHaveCount(1);
+  const cookieJumpPet = page.getByTestId('cookie-jump-pet');
+  await expect(cookieJumpPet).toHaveAttribute('aria-label', /.+/);
+  const cookieFaces = await cookieJumpPet.evaluate((root) =>
+    [...root.querySelectorAll<SVGGElement>('svg .face')]
+      .filter((face) => getComputedStyle(face).display !== 'none')
+      .map((face) => [...face.classList].find((name) => name.startsWith('face-'))),
+  );
+  expect(cookieFaces).toEqual(['face-neutral']);
+  const cookieEyeAnimation = await cookieJumpPet
+    .locator('svg .eye')
+    .first()
+    .evaluate((el) => getComputedStyle(el).animationName);
+  expect(cookieEyeAnimation).toContain('eye-blink');
+  await page.getByTestId('leave-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeHidden();
+
+  // Reset draws a fresh starter with different randomness and a different coat.
+  await page.keyboard.press('d');
+  await expect(page.getByTestId('debug-menu')).toBeVisible();
+  await page.evaluate((values) => {
+    const holder = (window as unknown as {
+      __coatRandom?: { queue: number[]; fallback: number };
+    }).__coatRandom;
+    if (!holder) throw new Error('random holder missing');
+    holder.queue = values;
+    document.querySelector<HTMLButtonElement>('[data-testid="debug-reset-game"]')!.click();
+  }, [0, 0.5, 0.8, 0, 0]);
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect.poll(readSavedCoat).toEqual({ palette: 'smoke', pattern: 'calico' });
+
+  // The reset hatchling renders the freshly drawn coat.
+  page.once('dialog', (dialog) => {
+    void dialog.dismiss();
+  });
+  await page.getByTestId('debug-instant-hatch').click();
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+  const freshHatchlingState = await renderedCoatState(page, '[data-testid="hatchling"]');
+  expect(freshHatchlingState.pattern).toBe('calico');
+  expectPalette(freshHatchlingState, 'smoke');
+  expect(freshHatchlingState.visiblePatterns).toEqual(['calico']);
+});
+
+test('a malformed palette asset resolves from the configured Pet asset path and keeps SVG fallbacks', async ({ page }) => {
+  await routeConfig(page, (config) => {
+    config.pets.list[0].assets.palettes = 'assets/custom-kitten-palettes.json';
+  });
+  await page.route('**/assets/custom-kitten-palettes.json', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ginger: { furLight: '#112233', furMid: null, outline: 'not-a-color' },
+        broken: 5,
+      }),
+    }),
+  );
+  await startWithSave(page, (save) => {
+    growPet(save, { coat: { palette: 'ginger', pattern: 'plain' } });
+  });
+
+  const roomPet = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(roomPet).toBeVisible();
+  const state = await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]');
+  expect(state.palette).toBe('ginger');
+  expect(state.pattern).toBe('plain');
+  expect(state.customProperties.furLight).toBe('#112233');
+  for (const role of PALETTE_ROLES) {
+    if (role === 'furLight') continue;
+    expect(state.customProperties[role], `${role} stays unset for SVG fallback`).toBe('');
+  }
+  expect(state.visiblePatterns).toEqual([]);
+  const furStops = await roomPet.evaluate((root) =>
+    [...root.querySelectorAll<SVGStopElement>('svg #fur stop')]
+      .slice(0, 2)
+      .map((stop) => getComputedStyle(stop).stopColor),
+  );
+  expect(furStops).toEqual(['rgb(17, 34, 51)', 'rgb(255, 220, 174)']);
+
+  await page.unroute('**/assets/custom-kitten-palettes.json');
+  await page.route('**/assets/custom-kitten-palettes.json', (route) =>
+    route.fulfill({ contentType: 'application/json', body: 'null' }),
+  );
+  await page.reload();
+  await expect(roomPet).toBeVisible();
+  const nullAssetState = await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]');
+  expect(nullAssetState.palette).toBe('cream');
+  expect(nullAssetState.pattern).toBe('plain');
+  for (const role of PALETTE_ROLES) {
+    expect(nullAssetState.customProperties[role], `${role} unset`).toBe('');
+  }
+  expect(nullAssetState.visiblePatterns).toEqual([]);
 });
 
 test('each interactable is at least ~2× pet sprite width, stays in the Room canvas, and does not overlap', async ({ page }) => {
@@ -3706,9 +4323,7 @@ test('two interactable objects with overlapping rendered art stack by floor-dept
   expect(inFront.topPet).toBe('capybara');
   expect(inFront.topPlaced).toBeNull();
 
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-en"]')!.click();
-  });
+  await switchLanguageInPage(page, 'en');
   await waitForRoomImages(page);
   const objectOrderAfterRender = await hitAtElementOverlap(page, wideSelector, tallSelector);
   expect(objectOrderAfterRender.overlap).toBe(true);
@@ -3856,8 +4471,6 @@ test('the Hatchling and its bottle prompt paint above overlapping interactable o
       const pet = startingPet(save);
       pet.stage = 'hatchling';
       pet.name = 'Mimi';
-      pet.babyElapsedSeconds = 0;
-      pet.babyDurationSeconds = 100;
       pet.babyFeedTarget = 2;
       pet.babyFeedsDone = 0;
       pet.babyPromptDue = true;
@@ -3919,8 +4532,6 @@ test('a dragged Pet paints above the growth layer', async ({ page }) => {
       stage: 'hatchling',
       name: 'Mocha',
       position: { x: 0, y: 52 },
-      babyElapsedSeconds: 0,
-      babyDurationSeconds: 100,
       babyFeedTarget: 2,
       babyFeedsDone: 0,
       babyPromptDue: true,
@@ -4110,7 +4721,7 @@ test('depth order survives Room re-renders and panning, and updates on viewport 
   await panRoomToCqw(page, wardrobe.x);
 
   // A full Room re-render re-applies the depth order immediately.
-  await page.getByTestId('language-en').click();
+  await switchLanguage(page, 'en');
   await expect(page.getByTestId('pet')).toBeVisible();
   await waitForRoomImages(page);
   const rerendered = await hitAtOverlap(page, 'kitten', 'wardrobe');
@@ -4431,7 +5042,7 @@ test('the HTML5 drag fallback raises only the dragged Pet above objects and clea
   expect(capybaraAfterDrop.topPlaced).toBe('wardrobe');
 
   // A Room re-render after the drop keeps the normal floor depth order.
-  await page.getByTestId('language-en').click();
+  await switchLanguage(page, 'en');
   await waitForRoomImages(page);
   const kittenAfterRender = await hitAtOverlap(page, 'kitten', 'wardrobe');
   expect(kittenAfterRender.overlap).toBe(true);
@@ -4499,9 +5110,7 @@ test('cancelling an HTML5 drag after a mid-drag Room re-render clears the dragge
   expect(dragged.topPlaced).toBeNull();
 
   // A Room re-render mid-drag keeps the live dragged exception on the new Pet.
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-en"]')!.click();
-  });
+  await switchLanguageInPage(page, 'en');
   await waitForRoomImages(page);
   const afterRender = await hitAtOverlap(page, 'kitten', 'wardrobe');
   expect(afterRender.overlap).toBe(true);
@@ -4591,9 +5200,7 @@ test('dropping a dragged Pet on the floor returns it behind or in front by its g
   await movePetDragToCqw(page, 'kitten', edgeX, 72);
 
   // A Room re-render while the Pet is still held keeps the dragged exception.
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-en"]')!.click();
-  });
+  await switchLanguageInPage(page, 'en');
   await waitForRoomImages(page);
   const midDrag = await hitAtOverlap(page, 'kitten', 'trampoline');
   expect(midDrag.overlap).toBe(true);
@@ -4618,9 +5225,7 @@ test('dropping a dragged Pet on the floor returns it behind or in front by its g
   expect(front.topPet).toBe('kitten');
   expect(front.topPlaced).toBeNull();
 
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-de"]')!.click();
-  });
+  await switchLanguageInPage(page, 'de');
   await waitForRoomImages(page);
   const frontAfterRender = await hitAtOverlap(page, 'kitten', 'trampoline');
   expect(frontAfterRender.overlap).toBe(true);
@@ -4832,9 +5437,7 @@ test('an interaction exception survives a Room re-render while playing and clear
   expect(whilePlaying.overlap).toBe(true);
   expect(whilePlaying.topPet).toBe('kitten');
 
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-en"]')!.click();
-  });
+  await switchLanguageInPage(page, 'en');
   await waitForRoomImages(page);
   const afterRenderWhilePlaying = await hitAtOverlap(page, 'kitten', 'trampoline');
   expect(afterRenderWhilePlaying.overlap).toBe(true);
@@ -4856,9 +5459,7 @@ test('an interaction exception survives a Room re-render while playing and clear
   expect(afterInteraction.topPlaced).toBe('trampoline');
   expect(afterInteraction.topPet).toBeNull();
 
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-de"]')!.click();
-  });
+  await switchLanguageInPage(page, 'de');
   await waitForRoomImages(page);
   const afterRenderWhenDone = await hitAtOverlap(page, 'kitten', 'trampoline');
   expect(afterRenderWhenDone.overlap).toBe(true);
@@ -4948,6 +5549,54 @@ test('when an interaction ends the Pet rejoins floor depth and emerges from behi
   expect(emerged.topPet).toBe('kitten');
   expect(emerged.topPlaced).toBeNull();
 });
+
+interface RenderedCoatState {
+  pet: string | undefined;
+  palette: string | undefined;
+  pattern: string | undefined;
+  customProperties: Record<string, string>;
+  visiblePatterns: string[];
+  hiddenPatternLayers: number;
+  hasInlineSvg: boolean;
+}
+
+/** Reads the rendered coat attributes, palette properties, and visible pattern layers on a Pet root. */
+async function renderedCoatState(page: Page, selector: string): Promise<RenderedCoatState> {
+  return page.evaluate(
+    ({ selector, roleVars }) => {
+      const root = document.querySelector<HTMLElement>(selector);
+      if (!root) throw new Error(`No coat root for ${selector}`);
+      const style = getComputedStyle(root);
+      const layers = [...root.querySelectorAll<SVGGElement>('.coat-pattern')];
+      return {
+        pet: root.dataset.pet,
+        palette: root.dataset.palette,
+        pattern: root.dataset.pattern,
+        customProperties: Object.fromEntries(
+          Object.entries(roleVars).map(([role, cssVar]) => [
+            role,
+            style.getPropertyValue(cssVar).trim(),
+          ]),
+        ),
+        visiblePatterns: [
+          ...new Set(
+            layers
+              .filter((layer) => getComputedStyle(layer).display !== 'none')
+              .flatMap((layer) =>
+                [...layer.classList]
+                  .filter((name) => name.startsWith('coat-pattern-'))
+                  .map((name) => name.slice('coat-pattern-'.length)),
+              ),
+          ),
+        ],
+        hiddenPatternLayers: layers.filter((layer) => getComputedStyle(layer).display === 'none')
+          .length,
+        hasInlineSvg: root.querySelector('svg') !== null,
+      };
+    },
+    { selector, roleVars: PALETTE_CSS_VARS as Record<string, string> },
+  );
+}
 
 /** Returns the computed box-shadow of an element, used to observe the drag-over highlight. */
 async function boxShadowOf(page: Page, selector: string): Promise<string> {
@@ -5489,8 +6138,6 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
     const pet = startingPet(save);
     pet.stage = 'hatchling';
     pet.name = 'Mimi';
-    pet.babyElapsedSeconds = 0;
-    pet.babyDurationSeconds = 1000;
     pet.babyFeedTarget = 2;
     pet.babyFeedsDone = 0;
     pet.babyPromptDue = false;
@@ -5655,7 +6302,7 @@ for (const subset of NON_OVERLAP_SUBSETS) {
   });
 }
 
-test('a v4 save migrates Pet positions to center-relative v5 coordinates in the browser', async ({ page }) => {
+test('a v4 save migrates Pet positions to center-relative v6 coordinates in the browser', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);
   await routeConfig(page, freezePets);
   await startWithSave(page, (save) => {
@@ -5683,17 +6330,56 @@ test('a v4 save migrates Pet positions to center-relative v5 coordinates in the 
     .poll(async () =>
       page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').version, SAVE_KEY),
     )
-    .toBe(5);
+    .toBe(6);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
   expect(saved.pets).toHaveLength(2);
   expect(saved.pets[0].position.x).toBeCloseTo(-30, 5);
   expect(saved.pets[0].position.y).toBe(80);
   expect(saved.pets[1].position.x).toBeCloseTo(0, 5);
+  // The v4 → v5 step drew one valid Coat per Pet from its definition.
+  const kittenDef = gameConfig.pets.list.find((definition) => definition.id === saved.pets[0].id)!;
+  expect(kittenDef.palettes).toContain(saved.pets[0].coat.palette);
+  expect(kittenDef.patterns).toContain(saved.pets[0].coat.pattern);
+  const otherDef = gameConfig.pets.list.find((definition) => definition.id === saved.pets[1].id)!;
+  expect(otherDef.palettes).toContain(saved.pets[1].coat.palette);
+  expect(otherDef.patterns).toContain(saved.pets[1].coat.pattern);
 
   const rendered = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
     const petId = document.querySelector<HTMLElement>('[data-testid="pet"]')!.dataset.pet!;
     return helpers.petRoomPosition(petId);
+  });
+  expect(rendered.xCqw).toBeCloseTo(-30, 1);
+  expect(rendered.yPercent).toBeCloseTo(80, 1);
+});
+
+test('a v5 Coat save keeps its coat and migrates Pet positions to center-relative v6', async ({ page }) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await routeConfig(page, freezePets);
+  await startWithSave(page, (save) => {
+    save.version = 5;
+    const pet = startingPet(save);
+    pet.stage = 'grown';
+    pet.name = 'Mimi';
+    pet.position = { x: 40, y: 80 };
+    pet.coat = { palette: 'ginger', pattern: 'socks' };
+  });
+  await expect(page.getByTestId('pet')).toBeVisible();
+  await waitForRoomImages(page);
+
+  await expect
+    .poll(async () =>
+      page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').version, SAVE_KEY),
+    )
+    .toBe(6);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(saved.pets[0].position.x).toBeCloseTo(-30, 5);
+  expect(saved.pets[0].position.y).toBe(80);
+  expect(saved.pets[0].coat).toEqual({ palette: 'ginger', pattern: 'socks' });
+
+  const rendered = await page.evaluate(() => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    return helpers.petRoomPosition('kitten');
   });
   expect(rendered.xCqw).toBeCloseTo(-30, 1);
   expect(rendered.yPercent).toBeCloseTo(80, 1);

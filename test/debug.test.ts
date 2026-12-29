@@ -5,10 +5,9 @@ import {
   growUp,
   instantHatch,
   isDebugEnabled,
-  resetGame,
   resetPurchases,
 } from '../src/engine/debug';
-import { createEngine, tick } from '../src/engine/engine';
+import { createEngine, resetGame, tick } from '../src/engine/engine';
 import { buyOutfit, buyRoomItem } from '../src/engine/shop';
 import type { Config } from '../src/engine/types';
 import { pet } from './helpers';
@@ -16,8 +15,8 @@ import { pet } from './helpers';
 const config: Config = {
   startingCoins: 1,
   starterFurniture: ['rug'],
-  egg: { tapCountRange: [6, 12] },
-  baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
+  egg: { tapCountRange: [3, 6] },
+  baby: { feedCountRange: [2, 4] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
   cookieJump: {
     scrollSpeed: 12,
@@ -46,10 +45,13 @@ const config: Config = {
         id: 'kitten',
         displayName: { de: 'Kätzchen', en: 'Kitten' },
         defaultNames: ['Mimi', 'Luna', 'Momo'],
+        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
+        patterns: ['plain', 'tabby', 'socks', 'calico'],
         assets: {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+          palettes: 'assets/kitten-palettes.json',
         },
       },
     ],

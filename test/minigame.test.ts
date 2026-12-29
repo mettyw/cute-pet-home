@@ -25,8 +25,8 @@ import type { Config } from '../src/engine/types';
 const config: Config = {
   startingCoins: 1,
   starterFurniture: ['rug'],
-  egg: { tapCountRange: [6, 12] },
-  baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
+  egg: { tapCountRange: [3, 6] },
+  baby: { feedCountRange: [2, 4] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
   cookieJump: {
     scrollSpeed: 12,
@@ -55,10 +55,13 @@ const config: Config = {
         id: 'kitten',
         displayName: { de: 'Kätzchen', en: 'Kitten' },
         defaultNames: ['Mimi', 'Luna', 'Momo'],
+        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
+        patterns: ['plain', 'tabby', 'socks', 'calico'],
         assets: {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+          palettes: 'assets/kitten-palettes.json',
         },
       },
     ],

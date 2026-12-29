@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createEgg, createEngine, giveBottle, tapEgg, tick, toSave } from '../src/engine/engine';
+import { createEgg, createEngine, giveBottle, tapEgg, toSave } from '../src/engine/engine';
 import {
   buyOutfit,
   buyPetEgg,
@@ -14,8 +14,8 @@ import { pet } from './helpers';
 const config: Config = {
   startingCoins: 1,
   starterFurniture: ['rug'],
-  egg: { tapCountRange: [6, 12] },
-  baby: { durationRangeSeconds: [90, 120], feedCountRange: [2, 5] },
+  egg: { tapCountRange: [3, 6] },
+  baby: { feedCountRange: [2, 4] },
   memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
   cookieJump: {
     scrollSpeed: 12,
@@ -44,22 +44,28 @@ const config: Config = {
         id: 'kitten',
         displayName: { de: 'Kätzchen', en: 'Kitten' },
         defaultNames: ['Mimi', 'Luna', 'Momo'],
+        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
+        patterns: ['plain', 'tabby', 'socks', 'calico'],
         eggPrice: 2,
         assets: {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+          palettes: 'assets/kitten-palettes.json',
         },
       },
       {
         id: 'puppy',
         displayName: { de: 'Welpe', en: 'Puppy' },
         defaultNames: ['Rex', 'Bello'],
+        palettes: ['tan', 'brown'],
+        patterns: ['plain', 'spots'],
         eggPrice: 2,
         assets: {
           sprite: 'assets/puppy.svg',
           hatchling: 'assets/puppy-hatchling.svg',
           egg: 'assets/puppy-egg.svg',
+          palettes: 'assets/puppy-palettes.json',
         },
       },
     ],
@@ -448,17 +454,14 @@ describe('buying a pet egg', () => {
     ]);
   });
 
-  it('draws the new pet\'s tap and baby ranges from the config', () => {
+  it('draws the new pet\'s tap and feed ranges from the config', () => {
     for (let i = 0; i < 20; i++) {
       const state = grownStateWithCoins(3);
       expect(buyPetEgg(state, config, 'puppy')).toBe(true);
       const [minTaps, maxTaps] = config.egg.tapCountRange;
-      const [minBaby, maxBaby] = config.baby.durationRangeSeconds;
       const [minFeeds, maxFeeds] = config.baby.feedCountRange;
       expect(state.pets[1].eggTapTarget).toBeGreaterThanOrEqual(minTaps);
       expect(state.pets[1].eggTapTarget).toBeLessThanOrEqual(maxTaps);
-      expect(state.pets[1].babyDurationSeconds).toBeGreaterThanOrEqual(minBaby);
-      expect(state.pets[1].babyDurationSeconds).toBeLessThanOrEqual(maxBaby);
       expect(state.pets[1].babyFeedTarget).toBeGreaterThanOrEqual(minFeeds);
       expect(state.pets[1].babyFeedTarget).toBeLessThanOrEqual(maxFeeds);
     }
@@ -523,12 +526,9 @@ describe('buying a pet egg', () => {
     expect(puppy.stage).toBe('hatchling');
     expect(kitten.stage).toBe('grown');
 
-    puppy.babyDurationSeconds = 10;
     puppy.babyFeedTarget = 1;
-    tick(state, 5);
     expect(puppy.babyPromptDue).toBe(true);
     giveBottle(puppy);
-    tick(state, 5);
     expect(puppy.stage).toBe('grown');
     expect(state.pets.map((entry) => entry.stage)).toEqual(['grown', 'grown']);
     // The first pet kept its own state throughout.

@@ -1,9 +1,10 @@
-import { createEngine, giveBottle, setPaused, tapEgg, tick, toSave } from './engine/engine';
+import { createEngine, giveBottle, resetGame, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
   effectiveWanderSpeed,
   endPetInteractionIfDue,
   endPetEatingIfDue,
   endPetHeartsIfDue,
+  ensureDefaultName,
   feedSnack,
   feedSnackFromBox,
   grownPets,
@@ -16,7 +17,6 @@ import {
   petReaction,
   petWanderTarget,
   pickAutonomousInteraction,
-  pickDefaultName,
   setPetName,
   setPetPosition,
   startPetInteraction,
@@ -60,7 +60,9 @@ import {
   type PetView,
   type PetViews,
 } from './ui/room';
+import { sanitizePetPalettes, type PetPalettes } from './ui/pet-coat';
 import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
+import { clearSettings, renderSettings } from './ui/settings';
 import { updateRoomDepth } from './ui/room-depth';
 import { createPetDragController, petElement } from './ui/pet-drag';
 import { showCelebration, showMinigameReward } from './ui/reward';
@@ -71,20 +73,42 @@ import {
   type Language,
 } from './i18n';
 
+async function loadPetPalettes(assetPath: string): Promise<PetPalettes> {
+  try {
+    const response = await fetch(assetPath);
+    if (!response.ok) return {};
+    return sanitizePetPalettes(await response.json());
+  } catch {
+    // Missing or malformed palette art falls back to the SVG defaults.
+    return {};
+  }
+}
+
 // Every Pet's sprite is inlined into the page, so all of them are loaded once
 // at startup and looked up by Pet Definition id.
 async function loadPetViews(config: Config): Promise<PetViews> {
   const entries = await Promise.all(
-    config.pets.list.map(async (definition): Promise<[string, PetView]> => [
-      definition.id,
-      {
-        sprite: definition.assets.sprite,
-        spriteSvg: await fetch(definition.assets.sprite).then((response) => response.text()),
-        egg: definition.assets.egg,
-        hatchling: definition.assets.hatchling,
-        displayName: definition.displayName,
-      },
-    ]),
+    config.pets.list.map(async (definition): Promise<[string, PetView]> => {
+      const [spriteSvg, eggSvg, hatchlingSvg, palettes] = await Promise.all([
+        fetch(definition.assets.sprite).then((response) => response.text()),
+        fetch(definition.assets.egg).then((response) => response.text()),
+        fetch(definition.assets.hatchling).then((response) => response.text()),
+        loadPetPalettes(definition.assets.palettes),
+      ]);
+      return [
+        definition.id,
+        {
+          spriteSvg,
+          egg: definition.assets.egg,
+          eggSvg,
+          hatchlingSvg,
+          palettes,
+          defaultPalette: definition.palettes[0],
+          patterns: definition.patterns,
+          displayName: definition.displayName,
+        },
+      ];
+    }),
   );
   return Object.fromEntries(entries);
 }
@@ -103,7 +127,7 @@ async function main(): Promise<void> {
   const petViews = await loadPetViews(config);
   const snackBoxSvg = await fetch('assets/snack-box.svg').then((r) => r.text());
   for (const pet of grownPets(state)) {
-    if (!pet.name) pet.name = pickDefaultName(config, pet);
+    ensureDefaultName(config, pet);
   }
 
   function snapshotStages(): Map<string, PetState['stage']> {
@@ -127,6 +151,7 @@ async function main(): Promise<void> {
   const roomRoot = document.querySelector<HTMLElement>('#room')!;
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
   const debugRoot = document.querySelector<HTMLElement>('#debug')!;
+  const settingsRoot = document.querySelector<HTMLElement>('#settings')!;
   const debugEnabled = isDebugEnabled(window.location.search);
   let debugVisible = debugEnabled;
   let language: Language = getStoredLanguage(localStorage);
@@ -136,6 +161,7 @@ async function main(): Promise<void> {
   let showCatalog = false;
   let showCloset = false;
   let showPrompts = false;
+  let showSettings = false;
   let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
   /** Centre the Room on the new egg when the shop closes. */
@@ -195,11 +221,13 @@ async function main(): Promise<void> {
         language,
       );
     } else if (round?.kind === 'cookie-jump') {
+      const activePet = grownPets(state)[0] ?? state.pets[0];
       renderCookieJumpGame(
         roomRoot,
         state,
         config,
-        petViews[(grownPets(state)[0] ?? state.pets[0]).id].sprite,
+        activePet,
+        petViews[activePet.id],
         () => {
           if (state.minigame?.kind === 'cookie-jump' && isCookieJumpRoundComplete(state.minigame)) {
             completeCookieJumpRound(state);
@@ -303,11 +331,7 @@ async function main(): Promise<void> {
       syncPanToLayout(previous, previousViewportWidth, layout);
       refreshRoomDepth();
     }
-    renderHud(hudRoot, state, promptPetName, (selectedLanguage) => {
-      language = selectedLanguage;
-      setStoredLanguage(localStorage, selectedLanguage);
-      render();
-    }, language);
+    renderHud(hudRoot, state, promptPetName, openSettings, language);
     if (debugVisible) {
       renderDebugMenu(
         debugRoot,
@@ -318,15 +342,7 @@ async function main(): Promise<void> {
             save();
             render();
           },
-          onResetGame: () => {
-            motions.clear();
-            showCatalog = false;
-            showCloset = false;
-            closetPetId = null;
-            centerRoomOnLeave = false;
-            save();
-            render();
-          },
+          onResetGame: resetGameToFreshState,
           onHide: () => {
             debugVisible = false;
             debugRoot.innerHTML = '';
@@ -337,7 +353,67 @@ async function main(): Promise<void> {
     } else {
       debugRoot.innerHTML = '';
     }
+    if (showSettings) {
+      mountSettings();
+    } else {
+      clearSettings(settingsRoot);
+    }
+    setBackgroundInert(showSettings);
     promptNewHatchlings();
+  }
+
+  function mountSettings(): void {
+    renderSettings(settingsRoot, language, {
+      onClose: closeSettings,
+      onLanguageChange: (selectedLanguage) => {
+        language = selectedLanguage;
+        setStoredLanguage(localStorage, selectedLanguage);
+        render();
+        settingsRoot
+          .querySelector<HTMLElement>(`[data-testid="language-${selectedLanguage}"]`)
+          ?.focus();
+      },
+      onResetGame: resetGameToFreshState,
+    });
+  }
+
+  function openSettings(): void {
+    showSettings = true;
+    mountSettings();
+    setBackgroundInert(true);
+    settingsRoot.querySelector<HTMLElement>('[data-testid="leave-settings"]')?.focus();
+  }
+
+  function closeSettings(): void {
+    showSettings = false;
+    clearSettings(settingsRoot);
+    setBackgroundInert(false);
+    focusSettingsButton();
+  }
+
+  function setBackgroundInert(inert: boolean): void {
+    for (const element of [hudRoot, roomRoot, debugRoot]) {
+      element.inert = inert;
+    }
+  }
+
+  function focusSettingsButton(): void {
+    hudRoot.querySelector<HTMLElement>('[data-testid="open-settings"]')?.focus();
+  }
+
+  function resetGameToFreshState(): void {
+    const settingsWasOpen = showSettings;
+    resetGame(state, config);
+    motions.clear();
+    showCatalog = false;
+    showCloset = false;
+    showSettings = false;
+    closetPetId = null;
+    centerRoomOnLeave = false;
+    save();
+    render();
+    centerRoom();
+    if (settingsWasOpen) focusSettingsButton();
   }
 
   // Every egg → Hatchling transition (egg tap, tick, or debug instant hatch)
@@ -349,7 +425,7 @@ async function main(): Promise<void> {
     // Refresh before prompting so the render after answering never re-prompts.
     knownStages = snapshotStages();
     for (const pet of hatched) {
-      if (!pet.name) pet.name = pickDefaultName(config, pet);
+      ensureDefaultName(config, pet);
       promptPetName(pet);
     }
   }
@@ -360,6 +436,10 @@ async function main(): Promise<void> {
   }
 
   window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && showSettings) {
+      closeSettings();
+      return;
+    }
     if (event.repeat) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key.toLowerCase() !== 'd') return;
@@ -447,6 +527,11 @@ async function main(): Promise<void> {
     return roomView!.layout;
   }
 
+  function feedHatchling(pet: PetState): void {
+    giveBottle(pet);
+    if (pet.stage === 'grown') ensureDefaultName(config, pet);
+  }
+
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     if (target.dataset.testid === 'egg') {
@@ -512,10 +597,11 @@ async function main(): Promise<void> {
   });
   roomRoot.addEventListener('drop', (event) => {
     const target = event.target as HTMLElement;
-    if (draggingBottle && target.dataset.testid === 'hatchling') {
+    const hatchling = target.closest?.('[data-testid="hatchling"]');
+    if (draggingBottle && hatchling) {
       event.preventDefault();
       const growing = growingPet(state);
-      if (growing) giveBottle(growing);
+      if (growing) feedHatchling(growing);
       draggingBottle = false;
       save();
       render();
@@ -537,7 +623,7 @@ async function main(): Promise<void> {
     // Touch fallback: tapping the bottle feeds the hatchling directly.
     const growing = growingPet(state);
     if (target.dataset.testid === 'bottle' && growing?.babyPromptDue) {
-      giveBottle(growing);
+      feedHatchling(growing);
       save();
       render();
     }
@@ -581,6 +667,7 @@ async function main(): Promise<void> {
     onAutonomousTarget: (pet, target) => {
       motionFor(pet).autonomousTarget = target;
     },
+    panRoomBy: panBy,
     // The Wardrobe and any future fixture open a Pet's Closet on drop.
     onDropOnObject: (pet, itemId) => {
       const item = config.catalog.find((entry) => entry.id === itemId);
@@ -647,6 +734,12 @@ async function main(): Promise<void> {
       const newHatchPx = (viewportWidth * -next.left) / 100;
       panX = newHatchPx - oldHatchScreenFraction * viewportWidth;
     }
+    applyPan();
+  }
+
+  function panBy(deltaX: number): void {
+    panX += deltaX;
+    clampPanX();
     applyPan();
   }
 
@@ -871,9 +964,7 @@ async function main(): Promise<void> {
     // A Pet that grows up mid-session gets its default name immediately,
     // so it is never shown nameless until the next reload.
     for (const pet of state.pets) {
-      if (pet.stage === 'grown' && !pet.name) {
-        pet.name = pickDefaultName(config, pet);
-      }
+      if (pet.stage === 'grown') ensureDefaultName(config, pet);
     }
 
     // A stage change, a new bottle prompt, a new desire, eating or hearts must

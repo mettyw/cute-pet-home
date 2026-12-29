@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <defs>
     <radialGradient id="rd-fur" cx="0.38" cy="0.28" r="1.05">
-      <stop offset="0" stop-color="#fbe8cd"/>
-      <stop offset="0.5" stop-color="#ecc89b"/>
-      <stop offset="1" stop-color="#c99462"/>
+      <stop offset="0" stop-color="var(--pet-fur-light, #fbe8cd)"/>
+      <stop offset="0.5" stop-color="var(--pet-fur-mid, #ecc89b)"/>
+      <stop offset="1" stop-color="var(--pet-fur-dark, #c99462)"/>
     </radialGradient>
     <radialGradient id="rd-cream" cx="0.5" cy="0.4" r="0.75">
-      <stop offset="0" stop-color="#fffaf0"/>
-      <stop offset="1" stop-color="#f1dcba"/>
+      <stop offset="0" stop-color="var(--pet-belly-light, #fffaf0)"/>
+      <stop offset="1" stop-color="var(--pet-belly-dark, #f1dcba)"/>
     </radialGradient>
     <radialGradient id="rd-blush" cx="0.5" cy="0.5" r="0.5">
       <stop offset="0" stop-color="#ff8fb3" stop-opacity="0.8"/>
@@ -22,21 +22,74 @@
       <stop offset="0" stop-color="#f8d5b8"/>
       <stop offset="1" stop-color="#dfa878"/>
     </radialGradient>
+    <clipPath id="reindeer-clip-tail">
+      <path d="M84 95 C108 95 118 82.5 112.5 66.5 C109.5 58.5 104.5 52.5 100.5 49.5 A3.8 3.8 0 0 0 97 55.5 C101 58 104.5 61.5 106.5 67.5 C111.5 81.5 107.5 101 84 101 Z"/>
+    </clipPath>
+    <clipPath id="reindeer-clip-head">
+      <circle cx="60" cy="50" r="36"/>
+    </clipPath>
+    <clipPath id="reindeer-clip-body">
+      <ellipse cx="60" cy="100" rx="28" ry="17"/>
+    </clipPath>
+    <clipPath id="reindeer-clip-paw-l">
+      <ellipse cx="46" cy="112" rx="8.5" ry="6"/>
+    </clipPath>
+    <clipPath id="reindeer-clip-paw-r">
+      <ellipse cx="74" cy="112" rx="8.5" ry="6"/>
+    </clipPath>
+    <clipPath id="reindeer-clip-ear-l">
+      <path d="M27 31 C23 22 28 14 36 14 C44 14 47 20 45 28 Z"/>
+    </clipPath>
+    <clipPath id="reindeer-clip-ear-r">
+      <path d="M93 31 C97 22 92 14 84 14 C76 14 73 20 75 28 Z"/>
+    </clipPath>
   </defs>
   <ellipse cx="60" cy="115" rx="34" ry="4.5" fill="#e8a8c0" opacity="0.35"/>
   <g class="tail">
     <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="url(#rd-fur)" stroke-width="8.5" stroke-linecap="round"/>
-    <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="#fff3dc" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+    <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="var(--pet-belly-light, #fffaf0)" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
     <circle cx="100" cy="52" r="5.5" fill="url(#rd-cream)"/>
+    <path d="M96 88 q6 -2 8 -8 M104 74 q5 -3 5 -9" stroke="var(--pet-outline, #b57c4a)" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.55"/>
+    <g id="reindeer-pattern-dappled-tail" class="coat-pattern coat-pattern-dappled" clip-path="url(#reindeer-clip-tail)" display="none">
+      <circle cx="104" cy="86" r="3.2" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+      <circle cx="109" cy="73" r="3" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+      <circle cx="99" cy="60" r="2.8" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+    </g>
+    <g id="reindeer-pattern-saddle-tail" class="coat-pattern coat-pattern-saddle" clip-path="url(#reindeer-clip-tail)" display="none">
+      <path d="M82 90 L100 90 L100 104 L82 104 Z" fill="var(--pet-marking, #a06a41)" opacity="0.7"/>
+    </g>
+    <g id="reindeer-pattern-dark-legs-tail" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#reindeer-clip-tail)" display="none">
+      <circle cx="100" cy="52" r="8" fill="var(--pet-marking, #a06a41)" opacity="0.85"/>
+    </g>
     <circle cx="98.5" cy="50.5" r="1.6" fill="#fff" opacity="0.85"/>
-    <path d="M96 88 q6 -2 8 -8 M104 74 q5 -3 5 -9" stroke="#d8a16a" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.55"/>
   </g>
   <ellipse cx="60" cy="100" rx="28" ry="17" fill="url(#rd-fur)"/>
   <path d="M44 93 q3 -7 8 -3 q4 -6 8 -2 q4 -6 8 -1 q5 -3 7 3 q-4 8 -15 9 q-11 1 -16 -6 Z" fill="url(#rd-cream)"/>
-  <path d="M50 96 q2 -3 4 0 M58 94 q2 -3 4 0 M66 96 q2 -3 4 0" stroke="#dfb07c" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.7"/>
+  <path d="M50 96 q2 -3 4 0 M58 94 q2 -3 4 0 M66 96 q2 -3 4 0" stroke="var(--pet-outline, #b57c4a)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.45"/>
+  <g id="reindeer-pattern-dappled-body" class="coat-pattern coat-pattern-dappled" clip-path="url(#reindeer-clip-body)" display="none">
+    <ellipse cx="44" cy="92" rx="5" ry="3.6" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+    <ellipse cx="63" cy="89" rx="4.5" ry="3.2" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+    <ellipse cx="76" cy="95" rx="4.6" ry="3.4" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+    <ellipse cx="38" cy="102" rx="4" ry="3" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+    <ellipse cx="82" cy="104" rx="4" ry="3" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+    <ellipse cx="55" cy="100" rx="3.8" ry="3" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+  </g>
+  <g id="reindeer-pattern-saddle-body" class="coat-pattern coat-pattern-saddle" clip-path="url(#reindeer-clip-body)" display="none">
+    <path d="M34 95 Q40 84 60 84 Q80 84 86 95 Q73 99 60 99 Q47 99 34 95 Z" fill="var(--pet-marking, #a06a41)" opacity="0.8"/>
+  </g>
+  <g id="reindeer-pattern-dark-legs-body" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#reindeer-clip-body)" display="none">
+    <ellipse cx="45" cy="109" rx="10" ry="6.5" fill="var(--pet-marking, #a06a41)" opacity="0.8"/>
+    <ellipse cx="75" cy="109" rx="10" ry="6.5" fill="var(--pet-marking, #a06a41)" opacity="0.8"/>
+  </g>
   <g class="paw paw-l">
     <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="url(#rd-fur)"/>
-    <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="none" stroke="#b57c4a" stroke-width="1.2" opacity="0.6"/>
+    <g id="reindeer-pattern-dappled-paw-l" class="coat-pattern coat-pattern-dappled" clip-path="url(#reindeer-clip-paw-l)" display="none">
+      <ellipse cx="44" cy="110" rx="3.2" ry="2.4" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+    </g>
+    <g id="reindeer-pattern-dark-legs-paw-l" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#reindeer-clip-paw-l)" display="none">
+      <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="var(--pet-marking, #a06a41)" opacity="0.85"/>
+    </g>
+    <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #b57c4a)" stroke-width="1.2" opacity="0.6"/>
     <circle cx="43" cy="111" r="1.5" fill="url(#rd-pad)"/>
     <circle cx="46" cy="109.5" r="1.5" fill="url(#rd-pad)"/>
     <circle cx="49" cy="111" r="1.5" fill="url(#rd-pad)"/>
@@ -44,7 +97,13 @@
   </g>
   <g class="paw paw-r">
     <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="url(#rd-fur)"/>
-    <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="none" stroke="#b57c4a" stroke-width="1.2" opacity="0.6"/>
+    <g id="reindeer-pattern-dappled-paw-r" class="coat-pattern coat-pattern-dappled" clip-path="url(#reindeer-clip-paw-r)" display="none">
+      <ellipse cx="76" cy="110" rx="3.2" ry="2.4" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+    </g>
+    <g id="reindeer-pattern-dark-legs-paw-r" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#reindeer-clip-paw-r)" display="none">
+      <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="var(--pet-marking, #a06a41)" opacity="0.85"/>
+    </g>
+    <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #b57c4a)" stroke-width="1.2" opacity="0.6"/>
     <circle cx="71" cy="111" r="1.5" fill="url(#rd-pad)"/>
     <circle cx="74" cy="109.5" r="1.5" fill="url(#rd-pad)"/>
     <circle cx="77" cy="111" r="1.5" fill="url(#rd-pad)"/>
@@ -53,26 +112,45 @@
   <g class="head">
     <g class="ear-l">
       <path d="M27 31 C23 22 28 14 36 14 C44 14 47 20 45 28 Z" fill="url(#rd-fur)"/>
+      <g id="reindeer-pattern-dappled-ear-l" class="coat-pattern coat-pattern-dappled" clip-path="url(#reindeer-clip-ear-l)" display="none">
+        <ellipse cx="35" cy="22" rx="2.6" ry="2.6" fill="var(--pet-marking, #a06a41)" opacity="0.7"/>
+      </g>
       <path d="M30 28 C28 22 31 18 36 18 C41 18 43 22 41 27 Z" fill="#f2b7a4"/>
-      <path d="M32 25 C31.5 21.5 33.5 20 36 20" stroke="#fff3e0" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>
+      <path d="M32 25 C31.5 21.5 33.5 20 36 20" stroke="var(--pet-belly-light, #fffaf0)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>
     </g>
     <g class="ear-r">
       <path d="M93 31 C97 22 92 14 84 14 C76 14 73 20 75 28 Z" fill="url(#rd-fur)"/>
+      <g id="reindeer-pattern-dappled-ear-r" class="coat-pattern coat-pattern-dappled" clip-path="url(#reindeer-clip-ear-r)" display="none">
+        <ellipse cx="85" cy="22" rx="2.6" ry="2.6" fill="var(--pet-marking, #a06a41)" opacity="0.7"/>
+      </g>
       <path d="M90 28 C92 22 89 18 84 18 C79 18 77 22 79 27 Z" fill="#f2b7a4"/>
-      <path d="M88 25 C88.5 21.5 86.5 20 84 20" stroke="#fff3e0" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>
+      <path d="M88 25 C88.5 21.5 86.5 20 84 20" stroke="var(--pet-belly-light, #fffaf0)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>
     </g>
     <path d="M45 30 C45 24 43 18 40 14 M42 22 C38 21 35 19 32 16 M40 16 C39 14 38 12 36 10 M75 30 C75 24 77 18 80 14 M78 22 C82 21 85 19 88 16 M80 16 C81 14 82 12 84 10" fill="none" stroke="#9a643c" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M45 30 C45 24 43 18 40 14 M42 22 C38 21 35 19 32 16 M40 16 C39 14 38 12 36 10 M75 30 C75 24 77 18 80 14 M78 22 C82 21 85 19 88 16 M80 16 C81 14 82 12 84 10" fill="none" stroke="#c58f5e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M43 25 C43 21 42 17 40 14 M77 25 C77 21 78 17 80 14" stroke="#e8bc89" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.7"/>
     <circle cx="60" cy="50" r="36" fill="url(#rd-fur)"/>
-    <path d="M24.5 46 Q30 22 60 14 Q90 22 95.5 46 Q60 34 24.5 46 Z" fill="#c78f5b" opacity="0.35"/>
-    <path d="M51 18 Q54 24 51 29 M60 15 Q63 22 60 27 M69 18 Q66 24 69 29" stroke="#d8a26c" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.65"/>
-    <path d="M27 52 q-3 4 0 8 M29 62 q-3 3 -1 6" stroke="#d29b64" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <path d="M93 52 q3 4 0 8 M91 62 q3 3 1 6" stroke="#d29b64" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M24.5 46 Q30 22 60 14 Q90 22 95.5 46 Q60 34 24.5 46 Z" fill="var(--pet-outline, #b57c4a)" opacity="0.35"/>
+    <path d="M51 18 Q54 24 51 29 M60 15 Q63 22 60 27 M69 18 Q66 24 69 29" stroke="var(--pet-outline, #b57c4a)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.55"/>
+    <path d="M27 52 q-3 4 0 8 M29 62 q-3 3 -1 6" stroke="var(--pet-outline, #b57c4a)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M93 52 q3 4 0 8 M91 62 q3 3 1 6" stroke="var(--pet-outline, #b57c4a)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="60" cy="66.5" rx="14.5" ry="9.5" fill="url(#rd-cream)"/>
+    <g id="reindeer-pattern-dappled-head" class="coat-pattern coat-pattern-dappled" clip-path="url(#reindeer-clip-head)" display="none">
+      <ellipse cx="45" cy="32" rx="4" ry="3" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+      <ellipse cx="68" cy="28" rx="3.5" ry="2.8" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+      <ellipse cx="78" cy="40" rx="3" ry="2.5" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+      <ellipse cx="39" cy="44" rx="2.8" ry="2.3" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+      <ellipse cx="62" cy="40" rx="2.6" ry="2.2" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+    </g>
+    <g id="reindeer-pattern-saddle-head" class="coat-pattern coat-pattern-saddle" clip-path="url(#reindeer-clip-head)" display="none">
+      <path d="M34 30 Q44 18 60 17 Q76 18 86 30 Q73 26 60 26 Q47 26 34 30 Z" fill="var(--pet-marking, #a06a41)" opacity="0.65"/>
+    </g>
+    <g id="reindeer-pattern-dark-legs-head" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#reindeer-clip-head)" display="none">
+      <ellipse cx="60" cy="67.5" rx="12.5" ry="7" fill="var(--pet-marking, #a06a41)" opacity="0.8"/>
+    </g>
     <ellipse cx="33" cy="63" rx="8.5" ry="5.5" fill="url(#rd-blush)"/>
     <ellipse cx="87" cy="63" rx="8.5" ry="5.5" fill="url(#rd-blush)"/>
-    <ellipse cx="60" cy="66.5" rx="14.5" ry="9.5" fill="url(#rd-cream)"/>
-    <path d="M46 64 L40.5 63 M46.5 68 L41.5 69 M74 64 L79.5 63 M73.5 68 L78.5 69" stroke="#c08a55" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
+    <path d="M46 64 L40.5 63 M46.5 68 L41.5 69 M74 64 L79.5 63 M73.5 68 L78.5 69" stroke="var(--pet-outline, #b57c4a)" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>
     <ellipse cx="60" cy="61" rx="4.5" ry="3.6" fill="#ff8fab"/>
     <circle cx="58.6" cy="59.8" r="1.1" fill="#ffd6e2"/>
     <path d="M56.8 62.6 Q60 64.6 63.2 62.6" stroke="#e0526f" stroke-width="1" fill="none" stroke-linecap="round" opacity="0.6"/>
@@ -142,7 +220,7 @@
       <path class="sparkle sparkle-4" d="M103 43 l1.2 3.2 3.2 1.2 -3.2 1.2 -1.2 3.2 -1.2 -3.2 -3.2 -1.2 3.2 -1.2 Z" fill="#ffb3cd"/>
       <path class="sparkle sparkle-5" d="M60 18 l1.5 3.8 3.8 1.5 -3.8 1.5 -1.5 3.8 -1.5 -3.8 -3.8 -1.5 3.8 -1.5 Z" fill="#ffd93d"/>
     </g>
-    <path d="M24 58 L13 56 M24 63 L11 64 M96 58 L107 56 M96 63 L109 64" stroke="#d29b64" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M24 58 L13 56 M24 63 L11 64 M96 58 L107 56 M96 63 L109 64" stroke="var(--pet-outline, #b57c4a)" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
   </g>
   <path d="M14 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 Z" fill="#ffd93d" opacity="0.9"/>
 </svg>

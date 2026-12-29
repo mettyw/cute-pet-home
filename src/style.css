@@ -60,7 +60,7 @@ textarea {
 }
 
 /* One name chip per Grown Pet; long names shrink with an ellipsis instead of
-   pushing the coins or the language selector out of the row. */
+   pushing the coins or the settings button out of the row. */
 #hud .pet-names {
   justify-self: center;
   display: flex;
@@ -76,7 +76,8 @@ textarea {
   text-overflow: ellipsis;
 }
 
-#hud .language-selector {
+#hud .settings-button {
+  grid-column: 3;
   justify-self: end;
 }
 
@@ -85,7 +86,8 @@ textarea {
   text-shadow: 0 1px 2px rgba(107, 58, 78, 0.25);
 }
 
-#debug:empty {
+#debug:empty,
+#settings:empty {
   display: none;
 }
 
@@ -191,6 +193,13 @@ textarea {
   transform: translate(-50%, -50%) scale(0.96);
 }
 
+.egg svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
 /* A lively shake plays on every touch. */
 .egg.egg-tapped {
   animation: egg-shake 0.45s ease;
@@ -257,6 +266,13 @@ textarea {
   width: 40cqw;
   transform: translate(-50%, -50%);
   pointer-events: auto;
+}
+
+.hatchling svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
 }
 
 /* The bottle can now share the Room with Grown Pets and the snack box, so it
@@ -505,6 +521,21 @@ textarea {
   height: auto;
 }
 
+/* Coat pattern layers stay hidden until the Pet's active pattern is applied. */
+.coat-pattern {
+  display: none;
+}
+
+[data-pattern='tabby'] .coat-pattern-tabby,
+[data-pattern='socks'] .coat-pattern-socks,
+[data-pattern='calico'] .coat-pattern-calico,
+[data-pattern='mottled'] .coat-pattern-mottled,
+[data-pattern='dark-legs'] .coat-pattern-dark-legs,
+[data-pattern='dappled'] .coat-pattern-dappled,
+[data-pattern='saddle'] .coat-pattern-saddle {
+  display: inline;
+}
+
 .pet svg .tail,
 .closet-pet svg .tail {
   transform-origin: 86px 98px;
@@ -524,7 +555,9 @@ textarea {
 }
 
 .pet svg .eye,
-.closet-pet svg .eye {
+.closet-pet svg .eye,
+.hatchling svg .eye,
+.cookie-jump-pet svg .eye {
   transform-box: fill-box;
   transform-origin: center;
   animation: eye-blink 4.4s infinite;
@@ -557,7 +590,8 @@ textarea {
 
 /* Facial expressions: only the group matching the pet's expression shows. */
 .pet svg .face,
-.closet-pet svg .face {
+.closet-pet svg .face,
+.cookie-jump-pet svg .face {
   display: none;
 }
 
@@ -663,22 +697,32 @@ textarea {
   z-index: var(--z-action-buttons);
 }
 
-.minigame-button {
-  width: 3.4rem;
-  height: 3.4rem;
-  padding: 0.3rem;
+.minigame-button,
+.settings-button {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2rem;
-  line-height: 1;
-  color: #6b3a4e;
   background: #fff5f7;
   border: 3px solid #ff8fab;
   border-radius: 50%;
   cursor: pointer;
   box-shadow: 0 3px 0 #ffb3c6, 0 6px 12px rgba(107, 58, 78, 0.2);
   transition: transform 0.1s ease;
+}
+
+.minigame-button {
+  width: 3.4rem;
+  height: 3.4rem;
+  padding: 0.3rem;
+  font-size: 2rem;
+  line-height: 1;
+  color: #6b3a4e;
+}
+
+.settings-button {
+  width: 2.8rem;
+  height: 2.8rem;
+  padding: 0.25rem;
 }
 
 .minigame-button[data-active='true'] {
@@ -722,12 +766,14 @@ textarea {
   }
 }
 
-.minigame-button:active {
+.minigame-button:active,
+.settings-button:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 #ffb3c6, 0 2px 4px rgba(107, 58, 78, 0.2);
 }
 
-.minigame-button img {
+.minigame-button img,
+.settings-button img {
   width: 100%;
   height: 100%;
   display: block;
@@ -795,6 +841,72 @@ textarea {
   width: 100%;
   min-height: 0;
   overflow-y: auto;
+}
+
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(107, 58, 78, 0.35);
+}
+
+.settings-overlay .dialog-screen {
+  position: relative;
+  inset: auto;
+  width: min(100%, 24rem);
+  max-height: 100%;
+  border: 3px solid #ffb3c6;
+  border-radius: 1.5rem;
+  box-shadow: 0 4px 0 #ffb3c6, 0 12px 32px rgba(107, 58, 78, 0.24);
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.settings-label {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #6b3a4e;
+}
+
+.settings-overlay .language-option {
+  width: 3rem;
+  height: 3rem;
+}
+
+.settings-reset-button {
+  padding: 0.6rem 1.4rem;
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: inherit;
+  color: #e0526f;
+  background: #fff;
+  border: 3px solid #ffb3c6;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18);
+}
+
+.settings-reset-button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #ffb3c6, 0 2px 4px rgba(107, 58, 78, 0.2);
 }
 
 .memory-grid {
@@ -961,6 +1073,12 @@ textarea {
   pointer-events: none;
   z-index: 2;
   transition: top 0.05s linear, left 0.05s linear;
+}
+
+.cookie-jump-pet svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .cookie-jump-pet[data-state='jumping'] {
@@ -1182,6 +1300,12 @@ textarea {
   touch-action: none;
   transition: left var(--pet-position-transition) linear, top var(--pet-position-transition) linear;
   pointer-events: auto;
+}
+
+/* A dragged Pet follows the pointer directly (including while the room
+   autoscrolls at a screen edge) instead of lagging behind its CSS transition. */
+.pet-wrap[data-dragging='true'] {
+  transition: none;
 }
 
 .pet-layer {

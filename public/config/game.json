@@ -2,11 +2,10 @@
   "startingCoins": 1,
   "starterFurniture": ["rug", "wardrobe"],
   "egg": {
-    "tapCountRange": [6, 12]
+    "tapCountRange": [3, 6]
   },
   "baby": {
-    "durationRangeSeconds": [90, 120],
-    "feedCountRange": [2, 5]
+    "feedCountRange": [2, 4]
   },
   "memory": {
     "toyIds": ["ball", "fish", "star", "heart"]
@@ -34,33 +33,42 @@
         "id": "kitten",
         "displayName": { "de": "Kätzchen", "en": "Kitten" },
         "defaultNames": ["Mimi", "Luna", "Momo", "Pip", "Coco", "Nala"],
+        "palettes": ["cream", "ginger", "smoke", "tuxedo"],
+        "patterns": ["plain", "tabby", "socks", "calico"],
         "eggPrice": 5,
         "assets": {
           "sprite": "assets/kitten.svg",
           "hatchling": "assets/hatchling.svg",
-          "egg": "assets/egg.svg"
+          "egg": "assets/egg.svg",
+          "palettes": "assets/kitten-palettes.json"
         }
       },
       {
         "id": "capybara",
         "displayName": { "de": "Capybara", "en": "Capybara" },
         "defaultNames": ["Mocha", "Nori", "Bruno", "Chilli", "Yuzu", "Poppy"],
+        "palettes": ["golden", "tawny", "cocoa", "ash"],
+        "patterns": ["plain", "mottled", "dark-legs"],
         "eggPrice": 5,
         "assets": {
           "sprite": "assets/capybara.svg",
           "hatchling": "assets/capybara-hatchling.svg",
-          "egg": "assets/capybara-egg.svg"
+          "egg": "assets/capybara-egg.svg",
+          "palettes": "assets/capybara-palettes.json"
         }
       },
       {
         "id": "reindeer",
         "displayName": { "de": "Rentier", "en": "Reindeer" },
         "defaultNames": ["Maple", "Snowy", "Pine", "Clover", "Juniper", "Cocoa"],
+        "palettes": ["fawn", "chestnut", "pale", "walnut"],
+        "patterns": ["plain", "dappled", "saddle", "dark-legs"],
         "eggPrice": 5,
         "assets": {
           "sprite": "assets/reindeer.svg",
           "hatchling": "assets/reindeer-hatchling.svg",
-          "egg": "assets/reindeer-egg.svg"
+          "egg": "assets/reindeer-egg.svg",
+          "palettes": "assets/reindeer-palettes.json"
         }
       }
     ]

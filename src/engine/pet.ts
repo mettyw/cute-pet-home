@@ -2,12 +2,13 @@ import { catalogItem, isInteractableRoomItem } from './catalog';
 import {
   DEFAULT_WALK_BOUNDS,
   interactionSpotAt,
+  MIN_ROOM_WIDTH_CQW,
   ROOM_MAX_Y,
   ROOM_MIN_Y,
   type RoomLayout,
   type WalkBounds,
 } from './room-layout';
-import type { Config, EngineState, PetDefinition, PetState } from './types';
+import type { Coat, Config, EngineState, PetDefinition, PetState } from './types';
 
 // Default walkable floor bounds for a one-viewport canvas centered on the hatch
 // center. Live bounds derive from the current dynamic Room layout: the canvas
@@ -36,6 +37,51 @@ export function petDefinition(config: Config, pet: PetState): PetDefinition {
   return resolvePet(config, pet.id);
 }
 
+const DEFAULT_PATTERN = 'plain';
+
+/** Draws a Coat uniformly and independently from the Pet Definition's allowed lists. */
+export function drawCoat(definition: PetDefinition): Coat {
+  return {
+    palette: definition.palettes[Math.floor(Math.random() * definition.palettes.length)],
+    pattern: definition.patterns[Math.floor(Math.random() * definition.patterns.length)],
+  };
+}
+
+/**
+ * Resolves a saved Coat one axis at a time against the allowed palette and
+ * pattern IDs, replacing only a missing, malformed, or unknown half with the
+ * deterministic default (first palette; `plain`). Never draws randomly.
+ * Shared by engine restore and the UI renderer so both apply the same rule.
+ */
+export function resolveCoatParts(
+  saved: unknown,
+  palettes: readonly string[],
+  patterns: readonly string[],
+  defaultPalette?: string,
+): Coat {
+  const paletteIds = Array.isArray(palettes) ? palettes : [];
+  const patternIds = Array.isArray(patterns) ? patterns : [];
+  const coat = (typeof saved === 'object' && saved !== null ? saved : {}) as {
+    palette?: unknown;
+    pattern?: unknown;
+  };
+  return {
+    palette:
+      typeof coat.palette === 'string' && paletteIds.includes(coat.palette)
+        ? coat.palette
+        : (defaultPalette ?? paletteIds[0] ?? ''),
+    pattern:
+      typeof coat.pattern === 'string' && patternIds.includes(coat.pattern)
+        ? coat.pattern
+        : DEFAULT_PATTERN,
+  };
+}
+
+/** Restores a saved Coat against the Pet Definition's allowed lists. */
+export function resolveCoat(definition: PetDefinition, saved: unknown): Coat {
+  return resolveCoatParts(saved, definition.palettes, definition.patterns);
+}
+
 /** Every Grown Pet, in the order the Pets were acquired. */
 export function grownPets(state: EngineState): PetState[] {
   return state.pets.filter((pet) => pet.stage === 'grown');
@@ -56,6 +102,11 @@ export function pickDefaultName(config: Config, pet: PetState): string {
   return names[Math.floor(Math.random() * names.length)];
 }
 
+/** Gives a nameless Pet its configured default name. */
+export function ensureDefaultName(config: Config, pet: PetState): void {
+  if (!pet.name) pet.name = pickDefaultName(config, pet);
+}
+
 export function setPetPosition(
   pet: PetState,
   x: number,
@@ -68,11 +119,29 @@ export function setPetPosition(
   };
 }
 
-// Dragging is a direct player action: the pet goes exactly where it is dropped,
-// even outside the walkable floor (e.g. onto the sofa). The floor bounds apply
-// again as soon as the pet starts wandering (movePetToward clamps).
-export function dragPetTo(pet: PetState, x: number, y: number): void {
-  pet.position = { x, y };
+/** Horizontal extent of the default one-viewport Room canvas in center-relative cqw. */
+const DEFAULT_DRAG_BOUNDS = {
+  minX: -MIN_ROOM_WIDTH_CQW / 2,
+  maxX: MIN_ROOM_WIDTH_CQW / 2,
+  minY: 0,
+  maxY: 100,
+};
+
+// Dragging is a direct player action: the pet goes where it is dropped, even
+// outside the walkable floor (e.g. onto the sofa), but is clamped to the Room
+// canvas bounds so dropping the pointer outside the viewport cannot store an
+// off-room position. The floor bounds apply again as soon as the pet starts
+// wandering (movePetToward clamps).
+export function dragPetTo(
+  pet: PetState,
+  x: number,
+  y: number,
+  bounds: WalkBounds = DEFAULT_DRAG_BOUNDS,
+): void {
+  pet.position = {
+    x: Math.min(Math.max(x, bounds.minX), bounds.maxX),
+    y: Math.min(Math.max(y, bounds.minY), bounds.maxY),
+  };
 }
 
 export function petWanderTarget(bounds: WalkBounds = DEFAULT_WALK_BOUNDS): { x: number; y: number } {

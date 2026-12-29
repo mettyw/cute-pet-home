@@ -1,4 +1,4 @@
-# ADR-0014: Dynamic center-relative Room layout and permanent interactable Room Items
+# ADR-0015: Dynamic center-relative Room layout and permanent interactable Room Items
 
 ## Status
 
@@ -91,12 +91,14 @@ sizes) continue to apply.
   configured placement when no layout is supplied (unit-test default). Rendering, drag
   targeting, autonomous play, item desires, and Room Prompts consume the same resolved
   layout.
-- **Center-relative Pet coordinates and save v5.** `PetState.position.x` is a
+- **Center-relative Pet coordinates and save v6.** `PetState.position.x` is a
   center-relative cqw offset (`0` = Hatch Center, positive right) and `position.y`
   stays Room-height percent, so growing or shrinking the canvas never moves a Pet.
-  `SaveState.version` and `CURRENT_SAVE_VERSION` are `5`; the v4→v5 migration converts
-  each Pet's stored fixed-canvas x with `(x - 50) * 3` and leaves y, every Pet, and all
-  owned/placed items unchanged, following the existing v1→v2→v3→v4 chain (ADR-0006). A
+  `SaveState.version` and `CURRENT_SAVE_VERSION` are `6`. The combined migration chain
+  is v1→v2→v3→v4 (per-Pet state), v4→v5 (one randomly drawn Coat per Pet, per
+  `.scratch/pet-coats/spec.md`), and v5→v6, which converts each Pet's stored
+  fixed-canvas x with `(x - 50) * 3` and leaves y, Coats, every Pet, and all
+  owned/placed items unchanged (ADR-0006; ADR-0014 edge autoscroll stays separate). A
   restored or stale non-interacting Pet outside the current bounds is clamped into the
   walkable floor once the layout is known; browser e2e covers both migration and clamp.
 - **Seamless background coverage.** `room.svg` keeps `viewBox="0 0 1200 600"` and its
@@ -140,8 +142,9 @@ sizes) continue to apply.
   and the shared layout resolves overlaps and grows the canvas automatically. New
   assets should add their SVG aspect ratio to the layout map (unknown assets use a
   square fallback).
-- Existing saves migrate to version 5 without losing Pets, items, outfits, or placed
-  Room Items; owned-but-unplaced interactable Room Items are restored to the Room.
+- Existing saves migrate to version 6 without losing Pets, Coats, items, outfits, or
+  placed Room Items; owned-but-unplaced interactable Room Items are restored to the
+  Room.
 - `docs/layout-scheme.md` is the source of truth for regions, bounds, placements,
   footprint resolution, and depth; the main game spec and e2e suite verify framing,
   dynamic growth, panning, and non-overlap across viewports.

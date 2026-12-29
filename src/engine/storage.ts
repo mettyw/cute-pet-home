@@ -1,8 +1,8 @@
-import { fallbackPet } from './pet';
+import { drawCoat, fallbackPet, resolvePet } from './pet';
 import type { Config, SaveState } from './types';
 
 export const STORAGE_KEY = 'kitten-game-save';
-export const CURRENT_SAVE_VERSION = 5;
+export const CURRENT_SAVE_VERSION = 6;
 
 type UnknownSave = Record<string, unknown>;
 
@@ -33,15 +33,34 @@ function migrateSave(raw: UnknownSave, config: Config): SaveState | null {
   }
 
   if (save.version === 4) {
-    // v5 moves Pet x positions from the fixed 3× canvas percent to a
+    save = { ...coatPets(save, config), version: 5 };
+  }
+
+  if (save.version === 5) {
+    // v6 moves Pet x positions from the fixed 3× canvas percent to a
     // center-relative cqw offset (0 = hatch center, 1 unit = 1% viewport width).
-    save = { ...centerRelativePetPositions(save), version: 5 };
+    save = { ...centerRelativePetPositions(save), version: 6 };
   }
 
   if (save.version !== CURRENT_SAVE_VERSION) return null;
   return save as unknown as SaveState;
 }
 
+// v5 gives every saved Pet its own Coat, drawn once from the definition its
+// pet id resolves to.
+function coatPets(save: UnknownSave, config: Config): UnknownSave {
+  const pets = Array.isArray(save.pets) ? save.pets : [];
+  return {
+    ...save,
+    pets: pets.map((entry) => {
+      const pet = (typeof entry === 'object' && entry !== null ? entry : {}) as UnknownSave;
+      const petId = typeof pet.id === 'string' ? pet.id : '';
+      return { ...pet, coat: drawCoat(resolvePet(config, petId)) };
+    }),
+  };
+}
+
+// v6 converts saved Pet x positions to the center-relative cqw offset.
 function centerRelativePetPositions(save: UnknownSave): UnknownSave {
   const pets = Array.isArray(save.pets) ? save.pets : [];
   return {
@@ -74,8 +93,6 @@ function onePetToPets(save: UnknownSave, config: Config): UnknownSave {
         position: save.petPosition,
         eggTapsDone: save.eggTapsDone,
         eggTapTarget: save.eggTapTarget,
-        babyElapsedSeconds: save.babyElapsedSeconds,
-        babyDurationSeconds: save.babyDurationSeconds,
         babyFeedTarget: save.babyFeedTarget,
         babyFeedsDone: save.babyFeedsDone,
         babyPromptDue: save.babyPromptDue,
