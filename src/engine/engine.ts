@@ -1,5 +1,5 @@
 import { isInteractableRoomItem } from './catalog';
-import { drawCoat, fallbackPet, pickStartingPet, resolveCoat, resolvePet } from './pet';
+import { drawCoat, fallbackPet, pickStartingPet, resolveCoat, resolvePet, resolvePetName } from './pet';
 import type {
   Config,
   EngineState,
@@ -72,7 +72,7 @@ function restorePet(config: Config, saved: SavedPet): PetState {
   const definition = resolvePet(config, saved.id);
   const pet: PetState = {
     id: definition.id,
-    name: saved.name,
+    name: resolvePetName(config, saved.id, saved.name),
     coat: resolveCoat(definition, saved.coat),
     stage: saved.stage,
     position: { ...saved.position },
@@ -174,7 +174,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
 
 export function toSave(state: EngineState): SaveState {
   return {
-    version: 6,
+    version: 7,
     pets: state.pets.map(petToSave),
     coins: state.coins,
     cookies: state.cookies,

@@ -1,4 +1,4 @@
-import { grownPets } from '../engine/pet';
+import { displayPetName, grownPets } from '../engine/pet';
 import type { EngineState, PetState } from '../engine/types';
 import { translate, type Language } from '../i18n';
 
@@ -28,7 +28,7 @@ export function renderHud(
       nameLabel.dataset.pet = pet.id;
       nameLabel.title = translate(language, 'renamePet');
       nameLabel.addEventListener('click', () => onRenamePet(pet));
-      nameLabel.textContent = pet.name;
+      nameLabel.textContent = displayPetName(pet.name);
       names.appendChild(nameLabel);
     } else {
       const nameButton = document.createElement('button');

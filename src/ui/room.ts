@@ -1,4 +1,4 @@
-import { growingPet, grownPets } from '../engine/pet';
+import { displayPetName, growingPet, grownPets } from '../engine/pet';
 import {
   DEFAULT_PET_SIZE_CQW,
   DEFAULT_ROOM_HEIGHT_CQW,
@@ -110,7 +110,7 @@ function renderGrownPet(
   body.setAttribute('role', 'img');
   body.setAttribute(
     'aria-label',
-    pet.name || view.displayName[language] || translate(language, 'pet'),
+    displayPetName(pet.name) || view.displayName[language] || translate(language, 'pet'),
   );
   body.innerHTML = view.spriteSvg;
   layer.appendChild(body);

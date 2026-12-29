@@ -1,3 +1,4 @@
+import { displayPetName } from '../engine/pet';
 import { equipOutfit } from '../engine/shop';
 import type { Config, EngineState, PetState } from '../engine/types';
 import type { PetView } from './room';
@@ -45,7 +46,7 @@ export function renderCloset(
 ): void {
   const { content } = renderDialogLayout(root, {
     language,
-    title: getClosetTitle(language, pet.name || translate(language, 'yourPet')),
+    title: getClosetTitle(language, displayPetName(pet.name) || translate(language, 'yourPet')),
     leaveTestId: 'leave-closet',
     onLeave,
   });
@@ -63,7 +64,7 @@ export function renderCloset(
   petBody.setAttribute('role', 'img');
   petBody.setAttribute(
     'aria-label',
-    `${pet.name || petView.displayName[language]} – ${translate(language, 'closetPetAlt')}`,
+    `${displayPetName(pet.name) || petView.displayName[language]} – ${translate(language, 'closetPetAlt')}`,
   );
   petBody.innerHTML = petView.spriteSvg;
   stage.appendChild(petBody);

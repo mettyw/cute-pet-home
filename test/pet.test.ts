@@ -18,7 +18,9 @@ import {
   updatePetDesire,
   satisfyItemDesire,
   feedSnack,
+  displayPetName,
   dragPetTo,
+  ensureDefaultName,
   interactionApproachSpot,
   pickDefaultName,
   feedSnackFromBox,
@@ -151,30 +153,54 @@ describe('default name', () => {
 });
 
 describe('naming', () => {
-  it('sets a nickname', () => {
+  it('stores a renamed Pet in lowercase', () => {
     const state = grownState();
     setPetName(pet(state), '  Snowball  ');
-    expect(pet(state).name).toBe('Snowball');
+    expect(pet(state).name).toBe('snowball');
+  });
+
+  it('spells umlauts and drops characters outside a-z', () => {
+    const state = grownState();
+    setPetName(pet(state), '  Mümmel 2!  ');
+    expect(pet(state).name).toBe('muemmel');
+    setPetName(pet(state), 'ÄÖÜß');
+    expect(pet(state).name).toBe('aeoeuess');
   });
 
   it('rejects empty names', () => {
     const state = grownState();
-    pet(state).name = 'Mimi';
+    pet(state).name = 'mimi';
     setPetName(pet(state), '   ');
-    expect(pet(state).name).toBe('Mimi');
+    expect(pet(state).name).toBe('mimi');
   });
 
-  it('caps very long names', () => {
+  it('caps very long names at 16 letters after normalisation', () => {
     const state = grownState();
     setPetName(pet(state), 'a'.repeat(50));
-    expect(pet(state).name).toHaveLength(20);
+    expect(pet(state).name).toHaveLength(16);
+    setPetName(pet(state), 'Ä'.repeat(20));
+    expect(pet(state).name).toBe('aeaeaeaeaeaeaeae');
   });
 
   it('round-trips the name through a save', () => {
     const state = grownState();
     setPetName(pet(state), 'Pip');
     const restored = createEngine(config, toSave(state));
-    expect(pet(restored).name).toBe('Pip');
+    expect(pet(restored).name).toBe('pip');
+  });
+
+  it('stores a default name in lowercase', () => {
+    const state = createEngine(config, null);
+    pet(state).name = '';
+    ensureDefaultName(config, pet(state));
+    const definition = config.pets.list.find((entry) => entry.id === pet(state).id)!;
+    expect(definition.defaultNames.map((name) => name.toLowerCase())).toContain(pet(state).name);
+  });
+
+  it('displays a stored name with only its first letter capitalised', () => {
+    expect(displayPetName('snowball')).toBe('Snowball');
+    expect(displayPetName('mimi')).toBe('Mimi');
+    expect(displayPetName('')).toBe('');
   });
 });
 
@@ -1210,6 +1236,6 @@ describe('two grown pets', () => {
     const state = twoGrownPets();
     setPetName(pet(state), 'Luna');
     setPetName(state.pets[1], 'Rex');
-    expect(state.pets.map((entry) => entry.name)).toEqual(['Luna', 'Rex']);
+    expect(state.pets.map((entry) => entry.name)).toEqual(['luna', 'rex']);
   });
 });

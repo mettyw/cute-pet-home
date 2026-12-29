@@ -102,9 +102,43 @@ export function pickDefaultName(config: Config, pet: PetState): string {
   return names[Math.floor(Math.random() * names.length)];
 }
 
-/** Gives a nameless Pet its configured default name. */
+export const PET_NAME_MAX_LENGTH = 16;
+
+/**
+ * Normalises a Pet Name to the stored form: lowercase letters a–z only, with
+ * umlauts spelled out and at most 16 letters long.
+ */
+export function normalizePetName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .replace(/[^a-z]/g, '')
+    .slice(0, PET_NAME_MAX_LENGTH);
+}
+
+/** Renders a stored Pet Name with its first letter capitalised. */
+export function displayPetName(name: string): string {
+  return name ? name[0].toUpperCase() + name.slice(1) : '';
+}
+
+/**
+ * Resolves a saved name to the stored form. Empty stays empty (unnamed egg or
+ * Hatchling); a non-empty name that normalises to nothing falls back to the
+ * definition's first default name in lowercase.
+ */
+export function resolvePetName(config: Config, petId: string, savedName: unknown): string {
+  if (typeof savedName !== 'string' || savedName === '') return '';
+  const normalized = normalizePetName(savedName);
+  if (normalized) return normalized;
+  return normalizePetName(resolvePet(config, petId).defaultNames[0] ?? '');
+}
+
+/** Gives a nameless Pet its configured default name, stored in normalised lowercase form. */
 export function ensureDefaultName(config: Config, pet: PetState): void {
-  if (!pet.name) pet.name = pickDefaultName(config, pet);
+  if (!pet.name) pet.name = normalizePetName(pickDefaultName(config, pet));
 }
 
 export function setPetPosition(
@@ -347,9 +381,9 @@ export function isPetReacting(pet: PetState, nowSeconds: number): boolean {
 }
 
 export function setPetName(pet: PetState, name: string): void {
-  const trimmed = name.trim().slice(0, 20);
-  if (trimmed.length > 0) {
-    pet.name = trimmed;
+  const normalized = normalizePetName(name);
+  if (normalized.length > 0) {
+    pet.name = normalized;
   }
 }
 

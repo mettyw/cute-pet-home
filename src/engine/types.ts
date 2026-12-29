@@ -215,7 +215,7 @@ export type PetSessionFields =
 export type SavedPet = Omit<PetState, PetSessionFields>;
 
 export interface SaveState {
-  version: 6;
+  version: 7;
   pets: SavedPet[];
   coins: number;
   cookies: number;
