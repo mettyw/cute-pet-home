@@ -1,23 +1,10 @@
 ## Agent skills
 
-### Issue tracker
-
-Issues and specs are tracked as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
-
-**Spec delta rule:** every ticket that changes behaviour must name the spec section it changes and ship the spec update in the same commit as the implementation. Flip the ticket's `Status:` to `done` and append an implementation note under `## Comments` in the same commit.
-
-### Triage labels
-
-Triage uses the default five-role label vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-The repository uses a single-context layout: `GLOSSARY.md` at the root and `docs/adr/` for architecture decisions. See `docs/agents/domain.md`.
-
-### Art style guide
-
-All SVG assets under `public/assets/` must follow `docs/art-style-guide.md` (palette, detail level per asset class, required class names). Read it before creating or revising any asset.
-
-### Adding a pet
-
-When adding another **Pet** (new pet definition, sprite, hatchling, egg, or pet selection), follow `docs/agents/adding-a-pet.md` for the required todos and guidelines.
+- **Issues/specs**: local markdown under `.scratch/<feature>/`; follow `docs/agents/issue-tracker.md` (including the spec delta rule).
+- **Worktrees**: implement code changes in a git worktree at `.worktrees/<name>` on a new `ticket/<slug>` branch based on the current branch — never edit code directly in the main checkout unless the user explicitly asks. Symlink the root `node_modules` into the worktree when needed, and remove the worktree after merging. Ticket/spec-only edits may stay in the main checkout.
+- **Triage labels**: use the labels in `docs/agents/triage-labels.md`.
+- **Domain docs**: read `GLOSSARY.md` before changing domain vocabulary and relevant `docs/adr/` ADRs before changing behaviour.
+- **Checks**: fast loops with `npm test -- <file>` and `npm run test:e2e -- -g "<pattern>"`; run `npm run test:all` before finishing.
+- **SVG assets**: read `docs/art-style-guide.md` before creating or revising any asset under `public/assets/`.
+- **UI style**: read `docs/ui-style-guide.md` before changing buttons, labels, or attention markers.
+- **Adding a Pet**: follow `docs/agents/adding-a-pet.md`.
