@@ -458,7 +458,6 @@ async function main(): Promise<void> {
           save();
           exchangeView = {
             screen: 'received',
-            petId: result.pet.id,
             petName: result.pet.name,
             code: encodeExchangeCode(config, result.pet),
           };
@@ -1118,7 +1117,8 @@ async function main(): Promise<void> {
 
     if (mustRender) {
       save();
-      render();
+      // The exchange dialog hides the Room; keep typed codes and focus intact.
+      if (!showExchange) render();
     } else if (mustSave) {
       lastWanderSaveAt = elapsed;
       save();

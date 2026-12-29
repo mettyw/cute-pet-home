@@ -337,6 +337,27 @@ async function dragPetToCqw(
   );
 }
 
+const EXCHANGE_BASE36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** Builds an Exchange Code with an arbitrary version/Pet index and a valid checksum. */
+function craftExchangeCode(fields: { version?: number; petIndex?: number }): string {
+  const version = BigInt(fields.version ?? 1);
+  const petIndex = BigInt(fields.petIndex ?? 0);
+  let nameValue = 0n;
+  for (const ch of 'mimi') nameValue = nameValue * 27n + BigInt(ch.charCodeAt(0) - 96);
+  for (let slot = 4; slot < 16; slot++) nameValue *= 27n;
+  const data = (((version * 1296n + petIndex) * 32768n) * 27n ** 16n + nameValue)
+    .toString(36)
+    .toUpperCase()
+    .padStart(22, '0');
+  let hash = 0n;
+  for (const ch of data) {
+    hash = (hash * 37n + BigInt(EXCHANGE_BASE36.indexOf(ch))) % 46656n;
+  }
+  const check = hash.toString(36).toUpperCase().padStart(3, '0');
+  return (data + check).replace(/(.{5})(?=.)/g, '$1-');
+}
+
 /** The persisted save JSON from localStorage. */
 async function savedGame(page: Page): Promise<{
   version: number;
@@ -6597,6 +6618,19 @@ test('a Pet Exchange sends a Grown Pet between two devices with typed codes', as
     await expect(pageB.getByTestId('exchange-error')).toHaveText('That code is not valid.');
     expect((await savedGame(pageB)).pets.map((pet) => pet.id)).toEqual(['reindeer']);
 
+    // Unknown Pet Definitions and future code versions show their own messages.
+    await pageB.getByTestId('exchange-code-input').fill(craftExchangeCode({ petIndex: 99 }));
+    await pageB.getByTestId('exchange-receive').click();
+    await expect(pageB.getByTestId('exchange-error')).toHaveText(
+      'This pet is not known in this version of the game.',
+    );
+    await pageB.getByTestId('exchange-code-input').fill(craftExchangeCode({ version: 2 }));
+    await pageB.getByTestId('exchange-receive').click();
+    await expect(pageB.getByTestId('exchange-error')).toHaveText(
+      'This code needs a newer version of the game.',
+    );
+    expect((await savedGame(pageB)).pets.map((pet) => pet.id)).toEqual(['reindeer']);
+
     // Typed lowercase is accepted; the Pet arrives at the Hatch Center.
     await pageB.getByTestId('exchange-code-input').fill(exchangeCode.toLowerCase());
     await pageB.getByTestId('exchange-receive').click();
@@ -6634,6 +6668,8 @@ test('a Pet Exchange sends a Grown Pet between two devices with typed codes', as
     const arrived = pageB.locator('[data-testid="pet"][data-pet="kitten"]');
     await expect(arrived).toBeVisible();
     await expect(pageB.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
+    await expect(arrived).toHaveAttribute('data-palette', 'ginger');
+    await expect(arrived).toHaveAttribute('data-pattern', 'tabby');
     await expect(arrived.locator('.pet-overlay-sunglasses-cool')).toHaveCount(0);
     const arrivedPosition = await pageB.evaluate(() => {
       const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;

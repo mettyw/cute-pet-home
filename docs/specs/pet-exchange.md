@@ -42,8 +42,9 @@ Pet** fits the name field without conversion.
 
 ## Sending and receiving
 
-- **Send** lists only **Grown Pets** and explains when no **Pet** can be sent (only one
-  **Pet** remains). Choosing a **Pet** shows its **Exchange Code** as a QR code and as
+- **Send** lists only **Grown Pets** and explains when no **Pet** can be sent: when only
+  one **Pet** remains it says at least one must stay, and when no **Pet** is grown it says
+  only grown pets can travel. Choosing a **Pet** shows its **Exchange Code** as a QR code and as
   text. Showing the code changes nothing.
 - **Receive** takes a typed code (camera scanning is not implemented yet). Rejections
   distinguish an invalid code, an unsupported version, a **Pet Definition** unknown to

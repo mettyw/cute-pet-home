@@ -10,6 +10,7 @@ import {
   getExchangeSentNotice,
   translate,
   type Language,
+  type TranslationKey,
 } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
 import { renderQrSvg } from './qr-code';
@@ -27,7 +28,7 @@ export type ExchangeView =
       error: RedeemThankYouRejection | null;
     }
   | { screen: 'receive'; input: string; error: ExchangeViewError | null }
-  | { screen: 'received'; petId: string; petName: string; code: string };
+  | { screen: 'received'; petName: string; code: string };
 
 export interface ExchangeHandlers {
   onClose: () => void;
@@ -110,6 +111,65 @@ function codeText(code: string, testId: string): HTMLParagraphElement {
   return element;
 }
 
+interface CodeEntryFormOptions {
+  inputId: string;
+  inputTestId: string;
+  labelKey: TranslationKey;
+  confirmTestId: string;
+  confirmKey: TranslationKey;
+  value: string;
+  language: Language;
+  onValueChange: (value: string) => void;
+  onSubmit: (value: string) => void;
+}
+
+function codeEntryForm(options: CodeEntryFormOptions): HTMLFormElement {
+  const form = document.createElement('form');
+  form.className = 'exchange-form';
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.id = options.inputId;
+  input.className = 'exchange-input';
+  input.dataset.testid = options.inputTestId;
+  input.value = options.value;
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.setAttribute('autocapitalize', 'characters');
+  input.setAttribute('aria-label', translate(options.language, options.labelKey));
+  input.addEventListener('input', () => options.onValueChange(input.value));
+
+  const label = document.createElement('label');
+  label.className = 'exchange-label';
+  label.htmlFor = options.inputId;
+  label.textContent = translate(options.language, options.labelKey);
+
+  const confirm = document.createElement('button');
+  confirm.type = 'submit';
+  confirm.className = 'exchange-button';
+  confirm.dataset.testid = options.confirmTestId;
+  confirm.textContent = translate(options.language, options.confirmKey);
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    options.onSubmit(input.value);
+  });
+  form.append(label, input, confirm);
+  return form;
+}
+
+function backToMenuButton(
+  language: Language,
+  handlers: ExchangeHandlers,
+): HTMLButtonElement {
+  return actionButton(
+    translate(language, 'exchangeBackToMenu'),
+    'exchange-menu',
+    'exchange-secondary',
+    handlers.onShowMenu,
+  );
+}
+
 function renderMenu(panel: HTMLElement, language: Language, handlers: ExchangeHandlers): void {
   const actions = document.createElement('div');
   actions.className = 'exchange-actions';
@@ -157,7 +217,10 @@ function renderSendList(
     const empty = document.createElement('p');
     empty.className = 'exchange-empty';
     empty.dataset.testid = 'exchange-empty';
-    empty.textContent = translate(language, 'exchangeNeedTwoPets');
+    empty.textContent = translate(
+      language,
+      state.pets.length <= 1 ? 'exchangeNeedTwoPets' : 'exchangeOnlyGrown',
+    );
     panel.appendChild(empty);
   } else {
     panel.appendChild(hint(translate(language, 'exchangeChoosePet')));
@@ -184,14 +247,7 @@ function renderSendList(
     panel.appendChild(hint(translate(language, 'exchangeOnlyGrown'), true));
   }
 
-  panel.appendChild(
-    actionButton(
-      translate(language, 'exchangeBackToMenu'),
-      'exchange-menu',
-      'exchange-secondary',
-      handlers.onShowMenu,
-    ),
-  );
+  panel.appendChild(backToMenuButton(language, handlers));
 }
 
 function renderSendCode(
@@ -211,48 +267,24 @@ function renderSendCode(
   panel.appendChild(codeText(view.code, 'exchange-code'));
 
   panel.appendChild(hint(translate(language, 'exchangeEnterThankYou')));
-
-  const form = document.createElement('form');
-  form.className = 'exchange-form';
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.id = 'exchange-thankyou-input';
-  input.className = 'exchange-input';
-  input.dataset.testid = 'exchange-thankyou-input';
-  input.value = view.input;
-  input.autocomplete = 'off';
-  input.spellcheck = false;
-  input.setAttribute('autocapitalize', 'characters');
-  input.setAttribute('aria-label', translate(language, 'exchangeThankYouCode'));
-
-  const label = document.createElement('label');
-  label.className = 'exchange-label';
-  label.htmlFor = 'exchange-thankyou-input';
-  label.textContent = translate(language, 'exchangeThankYouCode');
-
-  const confirm = document.createElement('button');
-  confirm.type = 'submit';
-  confirm.className = 'exchange-button';
-  confirm.dataset.testid = 'exchange-redeem';
-  confirm.textContent = translate(language, 'exchangeRedeem');
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    handlers.onRedeem(view.petId, view.code, input.value);
-  });
-  form.append(label, input, confirm);
-  panel.appendChild(form);
+  panel.appendChild(
+    codeEntryForm({
+      inputId: 'exchange-thankyou-input',
+      inputTestId: 'exchange-thankyou-input',
+      labelKey: 'exchangeThankYouCode',
+      confirmTestId: 'exchange-redeem',
+      confirmKey: 'exchangeRedeem',
+      value: view.input,
+      language,
+      onValueChange: (value) => {
+        view.input = value;
+      },
+      onSubmit: (value) => handlers.onRedeem(view.petId, view.code, value),
+    }),
+  );
 
   if (view.error) panel.appendChild(errorNotice(language, view.error));
-
-  panel.appendChild(
-    actionButton(
-      translate(language, 'exchangeBackToMenu'),
-      'exchange-menu',
-      'exchange-secondary',
-      handlers.onShowMenu,
-    ),
-  );
+  panel.appendChild(backToMenuButton(language, handlers));
 }
 
 function renderReceive(
@@ -262,48 +294,24 @@ function renderReceive(
   language: Language,
 ): void {
   panel.appendChild(hint(translate(language, 'exchangeEnterCode')));
-
-  const form = document.createElement('form');
-  form.className = 'exchange-form';
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.id = 'exchange-code-input';
-  input.className = 'exchange-input';
-  input.dataset.testid = 'exchange-code-input';
-  input.value = view.input;
-  input.autocomplete = 'off';
-  input.spellcheck = false;
-  input.setAttribute('autocapitalize', 'characters');
-  input.setAttribute('aria-label', translate(language, 'exchangeExchangeCode'));
-
-  const label = document.createElement('label');
-  label.className = 'exchange-label';
-  label.htmlFor = 'exchange-code-input';
-  label.textContent = translate(language, 'exchangeExchangeCode');
-
-  const confirm = document.createElement('button');
-  confirm.type = 'submit';
-  confirm.className = 'exchange-button';
-  confirm.dataset.testid = 'exchange-receive';
-  confirm.textContent = translate(language, 'exchangeReceiveConfirm');
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    handlers.onReceive(input.value);
-  });
-  form.append(label, input, confirm);
-  panel.appendChild(form);
+  panel.appendChild(
+    codeEntryForm({
+      inputId: 'exchange-code-input',
+      inputTestId: 'exchange-code-input',
+      labelKey: 'exchangeExchangeCode',
+      confirmTestId: 'exchange-receive',
+      confirmKey: 'exchangeReceiveConfirm',
+      value: view.input,
+      language,
+      onValueChange: (value) => {
+        view.input = value;
+      },
+      onSubmit: handlers.onReceive,
+    }),
+  );
 
   if (view.error) panel.appendChild(errorNotice(language, view.error));
-
-  panel.appendChild(
-    actionButton(
-      translate(language, 'exchangeBackToMenu'),
-      'exchange-menu',
-      'exchange-secondary',
-      handlers.onShowMenu,
-    ),
-  );
+  panel.appendChild(backToMenuButton(language, handlers));
 }
 
 function renderReceived(
@@ -338,6 +346,14 @@ function renderReceived(
   );
 }
 
+const SCREEN_TITLES: Record<ExchangeView['screen'], TranslationKey> = {
+  menu: 'exchangeTitle',
+  'send-list': 'exchangeSend',
+  'send-code': 'exchangeSend',
+  receive: 'exchangeReceive',
+  received: 'exchangeReceive',
+};
+
 export function renderExchange(
   root: HTMLElement,
   state: EngineState,
@@ -346,15 +362,9 @@ export function renderExchange(
   handlers: ExchangeHandlers,
   language: Language,
 ): void {
-  const titleKey =
-    view.screen === 'menu'
-      ? 'exchangeTitle'
-      : view.screen === 'send-list' || view.screen === 'send-code'
-        ? 'exchangeSend'
-        : 'exchangeReceive';
   const { content } = renderDialogLayout(root, {
     language,
-    title: translate(language, titleKey),
+    title: translate(language, SCREEN_TITLES[view.screen]),
     leaveTestId: 'leave-exchange',
     onLeave: handlers.onClose,
   });
