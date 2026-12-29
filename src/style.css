@@ -138,11 +138,13 @@ textarea {
   position: absolute;
   left: 0;
   top: 0;
-  width: 300%;
+  width: 100%;
   height: 100%;
   /* Keep room-depth z-values inside the pan layer's own stacking context. */
   isolation: isolate;
-  background: url('/assets/room.svg') no-repeat left center / cover;
+  /* The wall/floor art repeats horizontally at full height so the dynamic
+     canvas width is always covered without changing the vertical regions. */
+  background: url('/assets/room.svg') repeat-x left center / auto 100%;
   /* The pan layer is translated horizontally via touch drag; #room clips it.
      pointer-events: none lets fixed UI siblings (snack box, buttons, prompts)
      receive clicks; interactive children re-enable it explicitly. */
@@ -175,7 +177,7 @@ textarea {
 
 .egg {
   position: absolute;
-  left: 50%;
+  left: var(--hatch-x, 50%);
   top: 52%;
   width: 37.5cqw;
   transform: translate(-50%, -50%);
@@ -250,7 +252,7 @@ textarea {
 
 .hatchling {
   position: absolute;
-  left: 50%;
+  left: var(--hatch-x, 50%);
   top: 52%;
   width: 40cqw;
   transform: translate(-50%, -50%);
@@ -448,6 +450,12 @@ textarea {
   pointer-events: auto;
 }
 
+/* Room-level growth prompts stay anchored 36cqw right of the hatch center
+   (the old 62% of the 300cqw canvas). Snack bubbles inside .pet-wrap are not affected. */
+.room > .prompt-bubble {
+  left: calc(var(--hatch-x, 50%) + 36cqw);
+}
+
 .prompt-bubble img {
   width: 2.2rem;
   height: auto;
@@ -455,7 +463,6 @@ textarea {
 }
 
 .egg-hint {
-  left: 62%;
   top: 26%;
   padding: 0.5rem 0.8rem;
   font-size: 0.9rem;

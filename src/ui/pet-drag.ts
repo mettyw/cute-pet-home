@@ -6,10 +6,13 @@ import {
   startPetInteraction,
 } from '../engine/pet';
 import { recordInteraction } from '../engine/prompts';
+import { roomXAtClientX, roomXToPercent, type RoomLayout } from '../engine/room-layout';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { ITEM_ID_ATTR, PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './room-contract';
 
 export interface PetDragHandlers {
+  /** The current dynamic Room layout, used to map pointer positions and re-render Pet left offsets. */
+  getLayout: () => RoomLayout;
   getElapsed: () => number;
   onInteraction: (itemId: string) => void;
   onDrop: () => void;
@@ -76,10 +79,10 @@ export function createPetDragController(
 
   function petPositionAtPoint(clientX: number, clientY: number): { x: number; y: number } {
     const room = roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
-    if (!room) return { x: 50, y: 84 };
+    if (!room) return { x: 0, y: 84 };
     const bounds = room.getBoundingClientRect();
     return {
-      x: ((clientX - bounds.left) / bounds.width) * 100,
+      x: roomXAtClientX(clientX, bounds, handlers.getLayout()),
       y: ((clientY - bounds.top) / bounds.height) * 100,
     };
   }
@@ -143,6 +146,7 @@ export function createPetDragController(
   function finishPetDrag(target: EventTarget | null, clientX: number, clientY: number): void {
     const pet = draggingPet;
     if (!pet) return;
+    const layout = handlers.getLayout();
     const placedId = placedItemAtPoint(target, clientX, clientY);
     const dropPosition = petPositionAtPoint(clientX, clientY);
     dragPetTo(pet, dropPosition.x, dropPosition.y);
@@ -161,7 +165,7 @@ export function createPetDragController(
       handlers.onInteraction(placedId);
       handlers.onWanderTarget(pet, null);
     } else {
-      handlers.onWanderTarget(pet, petWanderTarget());
+      handlers.onWanderTarget(pet, petWanderTarget(layout.bounds));
     }
     handlers.onDrop();
   }
@@ -179,7 +183,7 @@ export function createPetDragController(
     dragPetTo(draggingPet, position.x, position.y);
     const pet = petElement(roomRoot, draggingPet);
     if (pet) {
-      pet.style.left = `${draggingPet.position.x}%`;
+      pet.style.left = `${roomXToPercent(draggingPet.position.x, handlers.getLayout())}%`;
       pet.style.top = `${draggingPet.position.y}%`;
     }
     const hovered = placedItemAtPoint(event.target, event.clientX, event.clientY);

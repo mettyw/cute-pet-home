@@ -2,7 +2,7 @@ import { fallbackPet } from './pet';
 import type { Config, SaveState } from './types';
 
 export const STORAGE_KEY = 'kitten-game-save';
-export const CURRENT_SAVE_VERSION = 4;
+export const CURRENT_SAVE_VERSION = 5;
 
 type UnknownSave = Record<string, unknown>;
 
@@ -32,8 +32,31 @@ function migrateSave(raw: UnknownSave, config: Config): SaveState | null {
     save = { ...onePetToPets(save, config), version: 4 };
   }
 
+  if (save.version === 4) {
+    // v5 moves Pet x positions from the fixed 3× canvas percent to a
+    // center-relative cqw offset (0 = hatch center, 1 unit = 1% viewport width).
+    save = { ...centerRelativePetPositions(save), version: 5 };
+  }
+
   if (save.version !== CURRENT_SAVE_VERSION) return null;
   return save as unknown as SaveState;
+}
+
+function centerRelativePetPositions(save: UnknownSave): UnknownSave {
+  const pets = Array.isArray(save.pets) ? save.pets : [];
+  return {
+    ...save,
+    pets: pets.map((pet) => {
+      if (!pet || typeof pet !== 'object') return pet;
+      const entry = pet as UnknownSave;
+      const position = entry.position as { x?: unknown; y?: unknown } | undefined;
+      if (!position || typeof position.x !== 'number') return entry;
+      return {
+        ...entry,
+        position: { ...position, x: (position.x - 50) * 3 },
+      };
+    }),
+  };
 }
 
 // v4 keeps every Pet's own state. The single pet of a v3 save becomes the

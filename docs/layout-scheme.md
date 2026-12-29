@@ -1,14 +1,27 @@
-# Layout and constraint scheme — room wall / floor regions
+# Layout and constraint scheme — dynamic Room canvas, regions and placements
 
-This document describes the room's wall vs. floor regions and the walkable area the grown pet may occupy. Coordinates are room percentages (0–100 on both axes), matching the coordinates used in `src/ui/room.ts` and `src/engine/pet.ts`.
+This document describes the Room's dynamic center-anchored canvas, wall vs. floor regions, non-overlap placement contract, and the walkable area the grown pet may occupy. Horizontal coordinates are center-relative **cqw** units (1 unit = 1% of the `#room` viewport width; 0 = hatch center, positive right); vertical coordinates are **room-height percentages** (0–100). The shared calculation lives in `src/engine/room-layout.ts` and drives the renderer (`src/ui/room.ts`, `src/ui/pet-drag.ts`, `src/main.ts`) and engine interaction/bounds math (`src/engine/pet.ts`).
 
 ## Source of truth
 
-The room art is `public/assets/room.svg` with `viewBox="0 0 1200 600"` — triple the original width. To convert SVG pixels to room percentages: `x% = svg_x / 12`, `y% = svg_y / 6`.
+The room art is `public/assets/room.svg` with `viewBox="0 0 1200 600"`. To convert SVG pixels to vertical room-height percentages: `y% = svg_y / 6`; the old horizontal `svg_x / 12` canvas percentage is superseded by center-relative cqw offsets.
 
-The room is wider than the visible viewport. `#room` (the viewport) is fixed and clips; inside it a `.room` layer 300% wide holds all room content (wall, floor, furniture, pet, prompts) and is translated horizontally via drag (touch or mouse) — no mouse wheel, no scrollbar. HUD, action buttons, prompt cards, the cookie jar and the bottle stay fixed to the viewport and never pan; the `.room` layer is appended first so the fixed UI paints above it. The room view sets `touch-action: none` on `#room` (scoped with `#room:has(> .room)`) so the browser does not claim the touch gesture for native scrolling and cancel the pan after the first move; the shop and closet dialogs render into `#room` too and keep their touch-scrollable lists.
+The `.room` canvas is dynamic and anchored at the hatch center. With the placed objects' resolved footprints and an edge margin of `2` cqw:
 
-## Regions (room percentage coordinates)
+- `left = min(-50, minItemLeft - 2)` and `right = max(50, maxItemRight + 2)` (cqw; the canvas is never narrower than one viewport, 100 cqw)
+- `width = right - left`, `centerPercent = (0 - left) / width * 100`
+- item center style `left = (item.x - left) / width * 100`; Pet center style `left = (pet.x - left) / width * 100`
+- `.room` layer CSS width = `width%` of `#room` (100cqw = 100% of the viewport)
+
+`#room` (the viewport) is fixed and clips. The `.room` layer holds all room content (background, furniture, pets, egg/hatchling) and is translated horizontally via drag (touch or mouse) within the canvas bounds (`layerWidth - viewportWidth`; none when the canvas fits the viewport) — no mouse wheel, no scrollbar. HUD, action buttons, prompt cards, the cookie jar and the bottle stay fixed to the viewport and never pan; the `.room` layer is appended first so the fixed UI paints above it. The Room background is `url('/assets/room.svg') repeat-x left center / auto 100%`, so the wall, baseboard strip and floor cover every dynamic canvas width with no gaps while keeping their vertical percentages. `--hatch-x` on `.room` carries `centerPercent%`; the egg, Hatchling and room-level prompt bubbles are anchored to it (bubbles sit `+36cqw` right of the hatch center). The room view sets `touch-action: none` on `#room` (scoped with `#room:has(> .room)`) so the browser does not claim the touch gesture for native scrolling and cancel the pan after the first move; the shop and closet dialogs render into `#room` too and keep their touch-scrollable lists.
+
+## Initial portrait framing and non-overlap
+
+With only the starter furniture (rug and Wardrobe) the layout resolves to exactly one viewport width (`[-50, +50]` cqw) on phone and desktop, so there is no pan. On a fresh portrait phone view (390×844, `#room` 374×781.6px), the rug's center sits 26 cqw (≈24% of the viewport width) from the left border, the Wardrobe's right edge sits 2 cqw inside the right border, and the hatch center is centered in the view.
+
+Catalog placements live in `public/config/game.json` (`position.x` in cqw from the hatch center, `position.y` in room-height %): wardrobe `18.44, 62`; sofa `86.04, 66`; trampoline `-83.63, 78`; swing `-151, 74`. Fallback decorations live in `DECORATION_PLACEMENTS` in `src/engine/room-layout.ts` using the same scheme: rug `-26, 88`, width `40cqw`; window `60, 12`, width `18cqw`. These placements are tuned so every pair of placed footprints is 2D-disjoint at phone and desktop pet sizes, for every placed subset and after resize/rotation: rendered footprints are each object's rendered width (catalog `width × --pet-size`, or fixed cqw for fallbacks) centered on `x`, with height from its SVG aspect ratio and `y`. New items must be placed with non-overlapping rendered footprints plus margin; the canvas expands outward rather than letting footprints collide.
+
+## Regions (room-height percentage coordinates)
 
 ```
 y%  region
@@ -32,32 +45,36 @@ y%  region
 | Baseboard strip | 340–374 px | 56.67–62.33 | Decorative trim between wall and floor |
 | Floor | 374–600 px | 62.33–100 | Walkable area; full width (x=0–1200 px → 0–100%) |
 
-## Walkable floor bounds (engine constants)
+## Walkable floor bounds (dynamic)
 
-The bounds are shared by every **Pet** and apply to the sprite's **center** (the wrapper is anchored with `translate(-50%, -50%)` and is 1:1 aspect). The shared sprite width is 27.5% of the viewport width (`27.5cqw`) on mobile and 22% of the viewport width (`22cqw`) at desktop widths (`min-width: 720px`), matching `.pet-wrap` in `src/style.css`. The bounds are the floor region inset by the sprite's half-extent at the desktop width (half-width 12%, half-height ≈7.3% of the room height), so the sprite stays on the floor artwork and on-screen at desktop sizes; on narrow viewports the larger mobile sprite can extend slightly past the inset at the extremes:
+The bounds are shared by every **Pet** and apply to the sprite's **center** (the wrapper is anchored with `translate(-50%, -50%)` and is 1:1 aspect). The shared sprite width is 27.5% of the viewport width (`27.5cqw`) on mobile and 22% of the viewport width (`22cqw`) at desktop widths (`min-width: 720px`), matching `.pet-wrap` in `src/style.css`. Live bounds derive from the current dynamic layout's horizontal extent, inset by the sprite's half-width, with the vertical floor region unchanged:
 
-| Constant | Value | Meaning |
-|----------|-------|---------|
-| `ROOM_MIN_X` | 5 | Floor left edge + half sprite width |
-| `ROOM_MAX_X` | 95 | Floor right edge − half sprite width |
-| `ROOM_MIN_Y` | 70 | Floor top edge (62.33%) + half sprite height |
-| `ROOM_MAX_Y` | 92 | Floor bottom edge − half sprite height |
+```
+bounds = {
+  minX: layout.left  + petSizeCqw / 2,
+  maxX: layout.right - petSizeCqw / 2,
+  minY: 70,
+  maxY: 92,
+}
+```
 
-The wider room widens the walkable box horizontally (X 5–95 vs the old X 12–88) so every **Pet** can roam across the full wide floor while staying fully on-screen.
+`ROOM_MIN_X`/`ROOM_MAX_X` in `src/engine/pet.ts` are the defaults for a one-viewport canvas at mobile pet size (`-36.25` / `36.25`); `ROOM_MIN_Y`/`ROOM_MAX_Y` are `70` / `92`. `petWanderTarget`, `movePetToward`, `setPetPosition`, and `interactionApproachSpot` accept the current bounds (optional, defaulting to these constants). Because the bounds follow the canvas, every **Pet** can roam to items at either end of the dynamic Room while staying on the floor artwork and inside the current bounds; a restored or stale non-interacting Pet is clamped into the current bounds when the layout is known.
 
 ## How positioned elements relate to the scheme
 
-- **Room coordinates**: furniture positions (`config.catalog[].position`, `state.pets[].position`) are room percentages (0–100 of the wide room), rendered as `left: x%`, `top: y%` inside the `.room` pan layer. Positions are unaffected by the pan transform.
-- **Sprite/furniture sizes**: sized relative to the **viewport**, not the 3× room. `.pet-wrap`, `.egg`, `.hatchling`, `.bottle`, `.snack-box`, prompt bubbles, etc. use `cqw` (container query width units, `#room` has `container-type: size`), keeping the item's visual size constant when the room triples. Interactable room objects are sized in multiples of the Grown Pet's sprite width (`--pet-size`) — see **Interactable object scale** below. The munching cookie (`.pet-cookie`) is sized in percent relative to `.pet-wrap`, not the viewport.
-- **Pet**: `state.pets[].position` (room percent x/y), rendered as `left: x%`, `top: y%` on the pet wrapper inside the pan layer. The **Grown Pet** wanders only within the floor bounds above. `petWanderTarget` picks targets inside the floor box; `movePetToward` clamps the resulting position to the floor box, so the pet never walks onto the wall — including when recovering from a stale save with an out-of-bounds position.
+- **Room coordinates**: catalog placements (`config.catalog[].position`), fallback decorations (`DECORATION_PLACEMENTS`), and Pet positions (`state.pets[].position`) use center-relative cqw for horizontal (`x`, 0 = hatch center) and room-height percent for vertical (`y`). `calculateRoomLayout` resolves them to canvas percentages (`leftPercent` for items, `roomXToPercent` for Pets) rendered as `left: …%`, `top: y%` inside the `.room` pan layer. Positions are unaffected by the pan transform.
+- **Sprite/furniture sizes**: sized relative to the **viewport** via `cqw` (container query width units, `#room` has `container-type: size`), so the visual size stays constant when the canvas grows. `.pet-wrap`, `.egg`, `.hatchling`, `.bottle`, `.snack-box`, prompt bubbles, etc. use `cqw`. Interactable room objects are sized in multiples of the Grown Pet's sprite width (`--pet-size`) — see **Interactable object scale** below. Fallback decorations use fixed cqw widths (rug `40cqw`, window `18cqw`). The munching cookie (`.pet-cookie`) is sized in percent relative to `.pet-wrap`, not the viewport.
+- **Pet**: `state.pets[].position` (center-relative cqw x / Room-height % y), rendered through the layout conversion on the pet wrapper inside the pan layer. The **Grown Pet** wanders only within the current dynamic walkable bounds above. `petWanderTarget(bounds)` picks targets inside the bounds; `movePetToward(…, bounds)` and `setPetPosition(…, bounds)` clamp the resulting position, so the pet never walks onto the wall — including when recovering from a stale save or a shrunk Room. Interaction spots resolve from catalog placements (`x = placement.x`, `y = placement.y - 8`); approach spots clamp them into the current bounds.
+- **Hatch anchor**: the egg, Hatchling, and room-level prompt bubbles follow `--hatch-x` (`centerPercent%`) on `.room`, keeping them on the hatch center axis at any canvas width.
 - **Prompt cards**: sit along the room edge (wall area), outside the walkable floor bounds, so they never overlap the pet's walking area. They are fixed to the viewport (not panned) so they stay accessible.
 - **Fixed UI**: action row (`.room-actions`), tasks button (`.tasks-button`), prompt cards (`.prompt-cards`), and the cookie jar (`.snack-box`) are direct children of `#room` and stay fixed to the viewport; they do not pan with the room content.
 
 ## For gfx designers
 
-- Keep the floor artwork within y% 62–100 of the room canvas.
-- Every pet sprite is center-anchored and shares the same width: 27.5% of the viewport width (`27.5cqw`) on mobile, 22% of the viewport width (`22cqw`) at desktop widths (`min-width: 720px`). The walkable bounds (X 5–95, Y 70–92) keep the pet on the floor and on-screen. Floor details the pet should visually reach (e.g. a rug's center) belong inside that box.
+- Keep the floor artwork within y% 62–100 of the room canvas; wall and baseboard stay in y% 0–62.33. The background must tile horizontally (`repeat-x`) at full room height without visible seams or gaps at any dynamic canvas width; do not bake a fixed canvas width into the artwork.
+- Every pet sprite is center-anchored and shares the same width: 27.5% of the viewport width (`27.5cqw`) on mobile, 22% of the viewport width (`22cqw`) at desktop widths (`min-width: 720px`). Live walkable bounds are the dynamic canvas inset by half the sprite width horizontally and Y 70–92 vertically; floor details the pet should visually reach (e.g. a rug's center) belong inside the reachable floor region.
 - Wall-mounted items (window, pictures) belong in y% 0–57; floor items (rug, sofa, trampoline) belong in y% 62–100.
+- Center-relative horizontal placements (`x` in cqw) must leave every pair of rendered footprints non-overlapping with a clear gap at both mobile and desktop pet sizes; placements are spaced using the object's rendered width plus margin, and the canvas grows outward around the hatch center rather than allowing collisions.
 
 ## Pet and outfit asset constraints
 
@@ -67,7 +84,7 @@ Pet sprite anchors, required SVG structure, outfit overlay positions, and Hatchl
 
 Interactable room objects (sofa, trampoline, swing, wardrobe) are sized relative to the **Grown Pet's sprite width**, not as fixed viewport percents. A single CSS custom property `--pet-size` (`27.5cqw` on mobile, `22cqw` at desktop widths `min-width: 720px`) is defined on `:root` and used by `.pet-wrap` in `src/style.css`.
 
-Each interactable's catalog `width` is a multiple of `--pet-size`, rendered in `src/ui/room.ts` as `calc(<width> * var(--pet-size))`. So a catalog `width` of `2.33` renders as `2.33 × pet size` (~64% of the viewport on mobile). Non-interactable fallbacks (rug, window) keep their fixed sizes in `FURNITURE_POSITIONS` in `src/ui/room.ts`.
+Each interactable's catalog `width` is a multiple of `--pet-size`, rendered as `calc(<width> * var(--pet-size))`. So a catalog `width` of `2.33` renders as `2.33 × pet size` (~64% of the viewport on mobile). Non-interactable fallbacks (rug, window) keep their fixed sizes and center-relative placements in `DECORATION_PLACEMENTS` in `src/engine/room-layout.ts`. Catalog placements are also center-relative (`position.x` cqw offset from the hatch center, `position.y` room-height %); a rendered item's `left` is resolved by the shared layout calculation so the canvas and placements stay consistent across viewports.
 
 Catalog `width` semantics changed with ticket 52: it is now a multiple of the Grown Pet's sprite width (sofa `2.33`, trampoline `2.3`, swing `2.4`, wardrobe `2.15`), not a `cqw` viewport percent. See `docs/adr/0012-room-item-scale-reference.md`.
 

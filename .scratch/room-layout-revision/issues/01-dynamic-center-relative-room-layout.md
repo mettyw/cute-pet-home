@@ -6,18 +6,18 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Shared center-relative Room layout calculation exists and is used by the Room renderer, Pet drag/frame positioning, and engine interaction/bounds math.
-- [ ] Catalog Room Items and fixtures define center-relative placements; starter/decor fallback placements (rug/window) use the same scheme.
-- [ ] Room canvas width is derived from placed objects plus edge margin, minimum one viewport width; `.room` layer, item positions, background, hatch center, pan bounds and pan centering all use it.
-- [ ] Initial portrait phone view: rug center about 25% of viewport width from the left border; Wardrobe visible at the right border; hatch center centered; starter Room fits one viewport with no pan; all starter boxes disjoint.
-- [ ] All configured placed objects (rug, Wardrobe, sofa, trampoline, swing) have non-overlapping rendered footprints at phone and desktop viewports for all placed-together and representative subsets.
-- [ ] Pet positions are center-relative viewport-width units; interaction spots derive from catalog placements; walkable bounds derive from the current dynamic canvas; save v4 positions migrate to v5 with no lost Pets or items.
-- [ ] Dynamic background covers the full canvas width with no gaps; egg/Hatchling/room-level prompt bubbles stay anchored to the hatch center; fixed UI/panning/regression behaviors preserved.
-- [ ] Existing unit tests updated for the new coordinate/migration contracts; focused Playwright e2e tests added at the existing seam for initial framing, dynamic growth, center-derived placement, and non-overlap.
-- [ ] `npm run typecheck`, `npm test`, and `npm run build` pass in the worktree.
-- [ ] Main game spec sections changed by this ticket (**Room**, **Configuration**, **Graphics and animation**, **Pet behavior**, **Persistence**) and the layout scheme doc are updated in the same commit; ticket flipped to `done` with a short comment.
+- [x] Shared center-relative Room layout calculation exists and is used by the Room renderer, Pet drag/frame positioning, and engine interaction/bounds math.
+- [x] Catalog Room Items and fixtures define center-relative placements; starter/decor fallback placements (rug/window) use the same scheme.
+- [x] Room canvas width is derived from placed objects plus edge margin, minimum one viewport width; `.room` layer, item positions, background, hatch center, pan bounds and pan centering all use it.
+- [x] Initial portrait phone view: rug center about 25% of viewport width from the left border; Wardrobe visible at the right border; hatch center centered; starter Room fits one viewport with no pan; all starter boxes disjoint.
+- [x] All configured placed objects (rug, Wardrobe, sofa, trampoline, swing) have non-overlapping rendered footprints at phone and desktop viewports for all placed-together and representative subsets.
+- [x] Pet positions are center-relative viewport-width units; interaction spots derive from catalog placements; walkable bounds derive from the current dynamic canvas; save v4 positions migrate to v5 with no lost Pets or items.
+- [x] Dynamic background covers the full canvas width with no gaps; egg/Hatchling/room-level prompt bubbles stay anchored to the hatch center; fixed UI/panning/regression behaviors preserved.
+- [x] Existing unit tests updated for the new coordinate/migration contracts; focused Playwright e2e tests added at the existing seam for initial framing, dynamic growth, center-derived placement, and non-overlap.
+- [x] `npm run typecheck`, `npm test`, and `npm run build` pass in the worktree.
+- [x] Main game spec sections changed by this ticket (**Room**, **Configuration**, **Graphics and animation**, **Pet behavior**, **Persistence**) and the layout scheme doc are updated in the same commit; ticket flipped to `done` with a short comment.
 
 ## Technical notes
 

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ROOM_MAX_X, ROOM_MIN_X, ROOM_MIN_Y } from '../src/engine/pet';
+import { ROOM_MAX_X, ROOM_MAX_Y, ROOM_MIN_X, ROOM_MIN_Y } from '../src/engine/pet';
 
 const roomSvg = readFileSync(new URL('../public/assets/room.svg', import.meta.url), 'utf-8');
 
@@ -42,12 +42,17 @@ describe('room background asset', () => {
     const floor = floorRect();
     const floorTopPercent = (floor.y / 600) * 100;
     expect(ROOM_MIN_Y).toBeGreaterThan(floorTopPercent);
+    expect(ROOM_MAX_Y).toBeLessThanOrEqual(100);
   });
 
-  it('widens the walkable pet bounds across the wide room', () => {
-    expect(ROOM_MIN_X).toBeLessThanOrEqual(5);
-    expect(ROOM_MAX_X).toBeGreaterThanOrEqual(95);
-    expect(ROOM_MAX_X - ROOM_MIN_X).toBeGreaterThan(85);
+  it('defines default walkable bounds around the hatch center for one viewport', () => {
+    // Default bounds are center-relative cqw offsets symmetric around 0 and
+    // narrower than one full viewport by the Pet's half-width inset.
+    expect(ROOM_MIN_X).toBeLessThan(0);
+    expect(ROOM_MAX_X).toBeGreaterThan(0);
+    expect(ROOM_MIN_X).toBeCloseTo(-ROOM_MAX_X, 5);
+    expect(ROOM_MAX_X - ROOM_MIN_X).toBeGreaterThan(0);
+    expect(ROOM_MAX_X - ROOM_MIN_X).toBeLessThan(100);
   });
 
   it('mutes the non-interactable decoration colors', () => {

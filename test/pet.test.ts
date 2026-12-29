@@ -19,6 +19,7 @@ import {
   satisfyItemDesire,
   feedSnack,
   dragPetTo,
+  interactionApproachSpot,
   pickDefaultName,
   feedSnackFromBox,
   setPetName,
@@ -106,21 +107,21 @@ const config: Config = {
       id: 'sofa',
       kind: 'room',
       price: 2,
-      position: { x: 74, y: 66 },
+      position: { x: 30, y: 66 },
       interaction: 'nap',
     },
     {
       id: 'trampoline',
       kind: 'room',
       price: 3,
-      position: { x: 40, y: 78 },
+      position: { x: -20, y: 78 },
       interaction: 'bounce',
     },
     {
       id: 'swing',
       kind: 'room',
       price: 3,
-      position: { x: 60, y: 74 },
+      position: { x: 10, y: 74 },
       interaction: 'swing',
     },
   ],
@@ -213,20 +214,31 @@ describe('wandering', () => {
     }
   });
 
+  it('keeps targets inside dynamic room bounds when given', () => {
+    const bounds = { minX: -80, maxX: 90, minY: 70, maxY: 92 };
+    for (let i = 0; i < 30; i++) {
+      const target = petWanderTarget(bounds);
+      expect(target.x).toBeGreaterThanOrEqual(bounds.minX);
+      expect(target.x).toBeLessThanOrEqual(bounds.maxX);
+      expect(target.y).toBeGreaterThanOrEqual(bounds.minY);
+      expect(target.y).toBeLessThanOrEqual(bounds.maxY);
+    }
+  });
+
   it('moves toward a target without overshooting', () => {
     const state = grownState();
-    pet(state).position = { x: 50, y: 60 };
-    movePetToward(pet(state), { x: 60, y: 60 }, 0.5, 8);
-    expect(pet(state).position.x).toBe(54);
-    movePetToward(pet(state), { x: 60, y: 60 }, 10, 8);
-    expect(pet(state).position.x).toBe(60);
+    pet(state).position = { x: 0, y: 80 };
+    movePetToward(pet(state), { x: 10, y: 80 }, 0.5, 8);
+    expect(pet(state).position.x).toBe(4);
+    movePetToward(pet(state), { x: 10, y: 80 }, 10, 8);
+    expect(pet(state).position.x).toBe(10);
   });
 
   it('clamps the pet to the floor bounds when the target is out of bounds', () => {
     const state = grownState();
-    pet(state).position = { x: 50, y: 80 };
+    pet(state).position = { x: 0, y: 80 };
     // Target is on the wall (y=20), well above the floor min y.
-    movePetToward(pet(state), { x: 50, y: 20 }, 1000, 8);
+    movePetToward(pet(state), { x: 0, y: 20 }, 1000, 8);
     expect(pet(state).position.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
     expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
     expect(pet(state).position.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
@@ -236,28 +248,39 @@ describe('wandering', () => {
   it('clamps a stale out-of-bounds save position into the floor area', () => {
     const state = grownState();
     // Simulate a stale save that placed the kitten on the wall (y=30).
-    pet(state).position = { x: 50, y: 30 };
+    pet(state).position = { x: 0, y: 30 };
     // A small step toward an in-bounds target must snap the stale position up to the floor.
-    movePetToward(pet(state), { x: 50, y: 80 }, 0.5, 8);
+    movePetToward(pet(state), { x: 0, y: 80 }, 0.5, 8);
     expect(pet(state).position.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
     expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
+  });
+
+  it('clamps to dynamic room bounds when given', () => {
+    const state = grownState();
+    const bounds = { minX: -80, maxX: 90, minY: 70, maxY: 92 };
+    pet(state).position = { x: -70, y: 80 };
+    movePetToward(pet(state), { x: 95, y: 80 }, 1000, 8, bounds);
+    expect(pet(state).position.x).toBe(90);
+    pet(state).position = { x: -70, y: 80 };
+    movePetToward(pet(state), { x: -85, y: 80 }, 1000, 8, bounds);
+    expect(pet(state).position.x).toBe(-80);
   });
 
   it('lets a drag place the pet anywhere, ignoring the floor bounds', () => {
     const state = grownState();
     // Dropped on the sofa, which sits above the walkable floor (y=66 < ROOM_MIN_Y).
-    dragPetTo(pet(state), 74, 66);
-    expect(pet(state).position).toEqual({ x: 74, y: 66 });
+    dragPetTo(pet(state), 30, 66);
+    expect(pet(state).position).toEqual({ x: 30, y: 66 });
     // Even the wall is allowed while dragging.
-    dragPetTo(pet(state), 50, 20);
-    expect(pet(state).position).toEqual({ x: 50, y: 20 });
+    dragPetTo(pet(state), 0, 20);
+    expect(pet(state).position).toEqual({ x: 0, y: 20 });
   });
 
   it('brings the pet back inside the floor bounds when it starts wandering again', () => {
     const state = grownState();
-    dragPetTo(pet(state), 74, 66);
+    dragPetTo(pet(state), 30, 66);
     // The first wander step clamps the out-of-bounds position into the floor.
-    movePetToward(pet(state), { x: 74, y: 80 }, 0.5, 8);
+    movePetToward(pet(state), { x: 30, y: 80 }, 0.5, 8);
     expect(pet(state).position.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
     expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
     expect(pet(state).position.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
@@ -300,8 +323,16 @@ describe('item interactions', () => {
     const state = grownWithSofa();
     expect(startPetInteraction(state, pet(state), config, 'sofa', 10)).toBe(true);
     expect(pet(state).interaction?.item).toBe('sofa');
-    expect(pet(state).position).toEqual({ x: 74, y: 58 });
+    expect(pet(state).position).toEqual({ x: 30, y: 58 });
     expect(isPetInteracting(pet(state), 10.5)).toBe(true);
+  });
+
+  it('derives approach spots from placements clamped to dynamic Room bounds', () => {
+    const narrowBounds = { minX: -10, maxX: 10, minY: 70, maxY: 92 };
+    expect(interactionApproachSpot(config, 'sofa', narrowBounds)).toEqual({ x: 10, y: 70 });
+    expect(interactionApproachSpot(config, 'trampoline', narrowBounds)).toEqual({ x: -10, y: 70 });
+    expect(interactionApproachSpot(config, 'sofa')).toEqual({ x: 30, y: 70 });
+    expect(interactionApproachSpot(config, 'unknown')).toBeNull();
   });
 
   it('ends after a short window and wandering resumes', () => {
@@ -471,7 +502,7 @@ describe('autonomous item use', () => {
       random.mockRestore();
     }
     expect(pet(state).interaction?.item).toBe('sofa');
-    expect(pet(state).position).toEqual({ x: 74, y: 58 });
+    expect(pet(state).position).toEqual({ x: 30, y: 58 });
     expect(isPetInteracting(pet(state), 10.5)).toBe(true);
     expect(endPetInteractionIfDue(pet(state), 12.1)).toBe(true);
     expect(pet(state).interaction).toBeNull();
@@ -1070,7 +1101,7 @@ describe('room fixtures', () => {
     ...config,
     starterFurniture: ['rug', 'wardrobe'],
     catalog: [
-      { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 86, y: 76 }, interaction: 'closet' },
+      { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 18.44, y: 62 }, interaction: 'closet' },
       ...config.catalog,
     ],
   };

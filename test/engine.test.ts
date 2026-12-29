@@ -82,8 +82,8 @@ const config: Config = {
     heartsSeconds: 3,
   },
   catalog: [
-    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
-    { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
+    { id: 'sofa', kind: 'room', price: 2, position: { x: 86.04, y: 66 }, interaction: 'nap' },
+    { id: 'trampoline', kind: 'room', price: 3, position: { x: -83.63, y: 78 }, interaction: 'bounce' },
     { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'sunglasses' },
     { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'shoes' },
   ],
@@ -176,7 +176,7 @@ describe('fresh save', () => {
       ...config,
       starterFurniture: ['rug', 'wardrobe'],
       catalog: [
-        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 86, y: 76 }, interaction: 'closet' },
+        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 18.44, y: 62 }, interaction: 'closet' },
         ...config.catalog,
       ],
     };
@@ -347,6 +347,8 @@ describe('storage', () => {
     expect(loaded?.coins).toBe(7);
     expect(loaded?.pets[0].name).toBe('Luna');
     expect(loaded?.pets[0].stage).toBe('grown');
+    // The full migration chain ends in center-relative v5 Pet positions.
+    expect(loaded?.pets[0].position).toEqual({ x: -30, y: 80 });
   });
 
   it('persists the cookie inventory across a save round-trip', () => {
@@ -581,7 +583,7 @@ describe('pets in the save', () => {
       id: 'kitten',
       name: 'Luna',
       stage: 'hatchling',
-      position: { x: 40, y: 80 },
+      position: { x: -30, y: 80 },
       babyElapsedSeconds: 30,
       babyDurationSeconds: 100,
       babyFeedTarget: 3,
@@ -595,6 +597,37 @@ describe('pets in the save', () => {
     expect(restored.coins).toBe(4);
     expect(restored.cookies).toBe(2);
     expect(restored.interactedItems).toEqual(['sofa']);
+  });
+
+  it('migrates a v4 save to center-relative Pet positions without losing Pets or items', () => {
+    const storage = makeStorage();
+    const state = withRandom(0, () => createEngine(twoPetConfig, null));
+    const base = toSave(state);
+    const v4 = {
+      ...base,
+      version: 4,
+      pets: [
+        { ...base.pets[0], stage: 'grown', name: 'Luna', position: { x: 50, y: 60 } },
+        { ...base.pets[0], id: 'puppy', stage: 'grown', name: 'Rex', position: { x: 40, y: 80 } },
+      ],
+      ownedItems: ['sofa'],
+      placedFurniture: ['rug', 'sofa'],
+    };
+    storage.setItem('kitten-game-save', JSON.stringify(v4));
+
+    const loaded = loadSave(storage, twoPetConfig);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.version).toBe(5);
+    expect(loaded?.pets.map((entry) => [entry.id, entry.name])).toEqual([
+      ['kitten', 'Luna'],
+      ['puppy', 'Rex'],
+    ]);
+    expect(loaded?.pets.map((entry) => entry.position)).toEqual([
+      { x: 0, y: 60 },
+      { x: -30, y: 80 },
+    ]);
+    expect(loaded?.ownedItems).toEqual(['sofa']);
+    expect(loaded?.placedFurniture).toEqual(['rug', 'sofa']);
   });
 
   it('round-trips several pets through a save', () => {

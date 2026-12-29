@@ -10,8 +10,8 @@ import type {
 
 export const MIN_TAP_INTERVAL_SECONDS = 1;
 
-/** Where a Pet sits in the Room until it starts wandering. */
-const START_POSITION = { x: 50, y: 60 };
+/** Where a Pet sits in the Room until it starts wandering (center-relative cqw x). */
+const START_POSITION = { x: 0, y: 60 };
 
 export function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
@@ -145,7 +145,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
 
 export function toSave(state: EngineState): SaveState {
   return {
-    version: 4,
+    version: 5,
     pets: state.pets.map(petToSave),
     coins: state.coins,
     cookies: state.cookies,

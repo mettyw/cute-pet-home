@@ -84,9 +84,9 @@ const config: Config = {
     heartsSeconds: 3,
   },
   catalog: [
-    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
-    { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
-    { id: 'swing', kind: 'room', price: 3, position: { x: 60, y: 74 }, interaction: 'swing' },
+    { id: 'sofa', kind: 'room', price: 2, position: { x: 86.04, y: 66 }, interaction: 'nap' },
+    { id: 'trampoline', kind: 'room', price: 3, position: { x: -83.63, y: 78 }, interaction: 'bounce' },
+    { id: 'swing', kind: 'room', price: 3, position: { x: -151, y: 74 }, interaction: 'swing' },
     { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'sunglasses' },
     { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'shoes' },
     { id: 'hat-beanie', kind: 'outfit', price: 3, position: { x: 0, y: 0 }, interaction: null, category: 'hat' },
@@ -182,7 +182,7 @@ describe('removing and re-placing', () => {
       ...config,
       catalog: [
         ...config.catalog,
-        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 86, y: 76 }, interaction: 'closet' },
+        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 18.44, y: 62 }, interaction: 'closet' },
       ],
     };
     const state = stateWithCoins(0);
@@ -192,18 +192,18 @@ describe('removing and re-placing', () => {
   });
 });
 
-describe('overlapping positions', () => {
-  it('allows two items at the same configured position', () => {
-    const overlappingConfig: Config = {
+describe('independent centered placements', () => {
+  it('places two bought items at their configured center-relative positions', () => {
+    const placedConfig: Config = {
       ...config,
       catalog: [
-        { id: 'lamp', kind: 'room', price: 1, position: { x: 50, y: 50 }, interaction: null },
-        { id: 'plant', kind: 'room', price: 1, position: { x: 50, y: 50 }, interaction: null },
+        { id: 'lamp', kind: 'room', price: 1, position: { x: -30, y: 50 }, interaction: null },
+        { id: 'plant', kind: 'room', price: 1, position: { x: 30, y: 50 }, interaction: null },
       ],
     };
     const state = stateWithCoins(2);
-    expect(buyRoomItem(state, overlappingConfig, 'lamp')).toBe(true);
-    expect(buyRoomItem(state, overlappingConfig, 'plant')).toBe(true);
+    expect(buyRoomItem(state, placedConfig, 'lamp')).toBe(true);
+    expect(buyRoomItem(state, placedConfig, 'plant')).toBe(true);
     expect(state.placedFurniture).toContain('lamp');
     expect(state.placedFurniture).toContain('plant');
   });

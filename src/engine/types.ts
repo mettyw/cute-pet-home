@@ -51,6 +51,7 @@ export interface CatalogItem {
   kind: 'room' | 'outfit' | 'fixture';
   /** Fixtures are never for sale and cost 0. */
   price: number;
+  /** Center-relative placement: `x` is the signed cqw offset from the hatch center, `y` is Room-height percent. Outfits ignore it. */
   position: { x: number; y: number };
   /** Rendered width as a multiple of the Grown Pet's sprite width (`--pet-size`); defaults to 1× pet size. */
   width?: number;
@@ -153,7 +154,7 @@ export interface PetState {
   id: string;
   name: string;
   stage: PetStage;
-  /** Room position in percent. */
+  /** Center-relative horizontal offset in cqw from the hatch center and top-down Room-height percent. */
   position: { x: number; y: number };
   // Egg stage
   eggTapsDone: number;
@@ -203,7 +204,7 @@ export type PetSessionFields =
 export type SavedPet = Omit<PetState, PetSessionFields>;
 
 export interface SaveState {
-  version: 4;
+  version: 5;
   pets: SavedPet[];
   coins: number;
   cookies: number;
