@@ -20,6 +20,10 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
    normalised **Pet Name** — 1–16 lowercase letters `a–z` (umlauts spelled out, other
    non-letters dropped) — and rendered capitalised, so choose defaults that still read
    well after normalisation.
+   - Append the new definition at the end of `pets.list`: an **Exchange Code** identifies a
+     **Pet** by its zero-based index in that list. The list holds at most 100 definitions,
+     and each definition allows at most 8 palettes and 8 patterns (the **Exchange Code**
+     format's capacity); the config shape test enforces these limits.
    - Done when `npm test -- test/config.test.ts` passes.
 
 2. **Author the species palette definition asset.** Add
@@ -70,8 +74,8 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
 
 ## Guidelines
 
-- Use the glossary's vocabulary: **Pet**, **Pet Definition**, **Grown Pet**,
-  **Hatchling**, **Starter Egg**.
+- Use the glossary's vocabulary: **Pet**, **Pet Name**, **Pet Definition**, **Grown Pet**,
+  **Hatchling**, **Starter Egg**, **Coat**, **Pet Exchange**.
 - Respect ADR-0002 (config-driven content), ADR-0003 (layered SVG assets), ADR-0015
   (dynamic center-relative Room layout and coordinates; supersedes ADR-0004's
   fixed-canvas horizontal scheme), ADR-0006 (versioned save migration), and ADR-0007

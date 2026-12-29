@@ -31,6 +31,7 @@ const config: Config = {
     targetRadius: 6,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  exchange: { thankYouCoins: 3 },
   pets: {
     list: [
       {
