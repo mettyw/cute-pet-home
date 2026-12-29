@@ -1,0 +1,38 @@
+{
+  "snow": {
+    "furLight": "#fffdf8",
+    "furMid": "#f1ede4",
+    "furDark": "#d6cfc1",
+    "bellyLight": "#ffffff",
+    "bellyDark": "#f6f2ea",
+    "marking": "#34302e",
+    "outline": "#b0a795"
+  },
+  "savanna": {
+    "furLight": "#faead0",
+    "furMid": "#ecd3aa",
+    "furDark": "#cfae7e",
+    "bellyLight": "#fff9ef",
+    "bellyDark": "#f3e3c8",
+    "marking": "#4a3525",
+    "outline": "#a58356"
+  },
+  "dusk": {
+    "furLight": "#e3ded6",
+    "furMid": "#c6beb1",
+    "furDark": "#a09586",
+    "bellyLight": "#f8f5ef",
+    "bellyDark": "#ded7cb",
+    "marking": "#3c3631",
+    "outline": "#7f7566"
+  },
+  "dun": {
+    "furLight": "#e9d8c0",
+    "furMid": "#d0b694",
+    "furDark": "#ae8e68",
+    "bellyLight": "#fbf2e3",
+    "bellyDark": "#e8d5b8",
+    "marking": "#44301f",
+    "outline": "#8a6b48"
+  }
+}

@@ -70,6 +70,20 @@
           "egg": "assets/reindeer-egg.svg",
           "palettes": "assets/reindeer-palettes.json"
         }
+      },
+      {
+        "id": "zebra",
+        "displayName": { "de": "Zebra", "en": "Zebra" },
+        "defaultNames": ["Ziggy", "Zara", "Zuri", "Stella", "Pepper", "Domino"],
+        "palettes": ["snow", "savanna", "dusk", "dun"],
+        "patterns": ["plain", "stripes", "socks", "dorsal"],
+        "eggPrice": 5,
+        "assets": {
+          "sprite": "assets/zebra.svg",
+          "hatchling": "assets/zebra-hatchling.svg",
+          "egg": "assets/zebra-egg.svg",
+          "palettes": "assets/zebra-palettes.json"
+        }
       }
     ]
   },

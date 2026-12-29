@@ -27,7 +27,7 @@ Every **Pet** gets a random **Coat** (a **Palette** plus a **Pattern**), so ever
 ### Palette authoring
 
 - Each palette defines the seven coat roles: `furLight`, `furMid`, `furDark`, `bellyLight`, `bellyDark`, `marking`, and `outline`.
-- Palettes are curated per animal from natural fur colors, never from a shared pool: kitten warm creams, gingers, smoke greys, and tuxedo charcoal — **no blue cats** or other unnatural hues; capybara golden tan, tawny, cocoa, and warm ash browns; reindeer fawn (default), chestnut, pale cream, and dark walnut browns.
+- Palettes are curated per animal from natural fur colors, never from a shared pool: kitten warm creams, gingers, smoke greys, and tuxedo charcoal — **no blue cats** or other unnatural hues; capybara golden tan, tawny, cocoa, and warm ash browns; reindeer fawn (default), chestnut, pale cream, and dark walnut browns; zebra snow white (default), savanna cream, dusk grey, and warm dun with dark charcoal-to-umber markings.
 - `furLight` is the soft highlight, `furMid` the main coat, `furDark` the shaded underside: the three get progressively darker.
 - `outline` is always a darker shade of that palette's own coat (darker than `furDark`, with readable contrast against `furLight`), never pure `#000`.
 - `marking` must read clearly against `furMid` (roughly 1.6:1 contrast or more) because every pattern — stripes, patches, socks, dapples, saddle, dark legs — paints in that one role. Choose a tone that works for all of that animal's patterns: a deeper fur shade on light coats, a warm cream on the dark tuxedo coat.
