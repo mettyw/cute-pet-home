@@ -500,6 +500,7 @@ async function main(): Promise<void> {
     onAutonomousTarget: (pet, target) => {
       motionFor(pet).autonomousTarget = target;
     },
+    panRoomBy: panBy,
     // The Wardrobe and any future fixture open a Pet's Closet on drop.
     onDropOnObject: (pet, itemId) => {
       const item = config.catalog.find((entry) => entry.id === itemId);
@@ -538,6 +539,12 @@ async function main(): Promise<void> {
     const layer = roomLayer();
     if (!layer) return;
     layer.style.transform = `translateX(${-panX}px)`;
+  }
+
+  function panBy(deltaX: number): void {
+    panX += deltaX;
+    clampPanX();
+    applyPan();
   }
 
   /** Shows the middle of the room, where a new egg appears. */

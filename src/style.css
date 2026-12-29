@@ -1174,6 +1174,12 @@ textarea {
   pointer-events: auto;
 }
 
+/* A dragged Pet follows the pointer directly (including while the room
+   autoscrolls at a screen edge) instead of lagging behind its CSS transition. */
+.pet-wrap[data-dragging='true'] {
+  transition: none;
+}
+
 .pet-layer {
   position: relative;
   width: 100%;

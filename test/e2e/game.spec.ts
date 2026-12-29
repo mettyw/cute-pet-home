@@ -1788,6 +1788,125 @@ test('mouse dragging the room background pans the room too', async ({ page }) =>
   expect(translateX(after)).toBeCloseTo(translateX(before) - 100, 0);
 });
 
+test('dragging a pet to the right edge autoscrolls the room and stops when released', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+  });
+  const pet = page.getByTestId('pet');
+  await expect(pet).toBeVisible();
+
+  const roomLayer = page.locator('.room');
+  const roomBox = (await page.locator('#room').boundingBox())!;
+  const petBox = (await pet.boundingBox())!;
+  const before = translateX(await roomLayer.evaluate((el) => getComputedStyle(el).transform));
+
+  const edgeX = roomBox.x + roomBox.width - 6;
+  const startY = petBox.y + petBox.height / 2;
+  await page.mouse.move(petBox.x + petBox.width / 2, startY);
+  await page.mouse.down();
+  await page.mouse.move(edgeX, startY, { steps: 10 });
+
+  // Holding the pet at the edge keeps panning the room to the right.
+  await expect
+    .poll(
+      async () =>
+        translateX(await roomLayer.evaluate((el) => getComputedStyle(el).transform)),
+      { timeout: 2000 },
+    )
+    .toBeLessThan(before - 30);
+
+  // The pet follows the pointer and stays at the edge while the room pans underneath.
+  const petAtEdge = (await pet.boundingBox())!;
+  expect(petAtEdge.x + petAtEdge.width / 2).toBeGreaterThan(edgeX - 12);
+
+  await page.mouse.up();
+  const afterRelease = translateX(await roomLayer.evaluate((el) => getComputedStyle(el).transform));
+  await page.waitForTimeout(300);
+  const later = translateX(await roomLayer.evaluate((el) => getComputedStyle(el).transform));
+  expect(Math.abs(later - afterRelease)).toBeLessThan(1);
+});
+
+test('dragging a pet to the left edge autoscrolls the room the other way', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+  });
+  const pet = page.getByTestId('pet');
+  await expect(pet).toBeVisible();
+
+  const roomLayer = page.locator('.room');
+  const roomBox = (await page.locator('#room').boundingBox())!;
+  const petBox = (await pet.boundingBox())!;
+  const before = translateX(await roomLayer.evaluate((el) => getComputedStyle(el).transform));
+
+  const edgeX = roomBox.x + 6;
+  const startY = petBox.y + petBox.height / 2;
+  await page.mouse.move(petBox.x + petBox.width / 2, startY);
+  await page.mouse.down();
+  await page.mouse.move(edgeX, startY, { steps: 10 });
+
+  // Holding the pet at the left edge pans the room back to the left.
+  await expect
+    .poll(
+      async () =>
+        translateX(await roomLayer.evaluate((el) => getComputedStyle(el).transform)),
+      { timeout: 2000 },
+    )
+    .toBeGreaterThan(before + 30);
+
+  const petAtEdge = (await pet.boundingBox())!;
+  expect(petAtEdge.x + petAtEdge.width / 2).toBeLessThan(edgeX + 12);
+
+  await page.mouse.up();
+  const afterRelease = translateX(await roomLayer.evaluate((el) => getComputedStyle(el).transform));
+  await page.waitForTimeout(300);
+  const later = translateX(await roomLayer.evaluate((el) => getComputedStyle(el).transform));
+  expect(Math.abs(later - afterRelease)).toBeLessThan(1);
+});
+
+test('touch dragging a pet to the edge autoscrolls the room on a phone', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+  });
+  const pet = page.getByTestId('pet');
+  await expect(pet).toBeVisible();
+
+  const roomLayer = page.locator('.room');
+  const roomBox = (await page.locator('#room').boundingBox())!;
+  const petBox = (await pet.boundingBox())!;
+  const before = translateX(await roomLayer.evaluate((el) => getComputedStyle(el).transform));
+
+  const startX = petBox.x + petBox.width / 2;
+  const startY = petBox.y + petBox.height / 2;
+  const edgeX = roomBox.x + roomBox.width - 6;
+  const client = await context.newCDPSession(page);
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: startX, y: startY, id: 1 }],
+  });
+  for (let step = 1; step <= 10; step++) {
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: startX + ((edgeX - startX) * step) / 10, y: startY, id: 1 }],
+    });
+  }
+
+  // Touch events must not be cancelled by the browser while the finger holds
+  // still at the edge; the room keeps scrolling.
+  await expect
+    .poll(
+      async () =>
+        translateX(await roomLayer.evaluate((el) => getComputedStyle(el).transform)),
+      { timeout: 2000 },
+    )
+    .toBeLessThan(before - 30);
+
+  const petAtEdge = (await pet.boundingBox())!;
+  expect(petAtEdge.x + petAtEdge.width / 2).toBeGreaterThan(edgeX - 12);
+
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+});
+
 test('the cookie jar stays fixed bottom-left while the room pans', async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';

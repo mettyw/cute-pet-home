@@ -14,11 +14,34 @@ export interface PetDragHandlers {
   onDrop: () => void;
   onWanderTarget: (pet: PetState, target: { x: number; y: number } | null) => void;
   onAutonomousTarget: (pet: PetState, target: string | null) => void;
+  /** Pans the room horizontally by deltaX pixels; positive pans right. */
+  panRoomBy: (deltaX: number) => void;
   /**
    * A Pet was dropped on a room object that is not a play interaction (e.g. the
    * Wardrobe). Returns whether the drop was handled.
    */
   onDropOnObject?: (pet: PetState, itemId: string) => boolean;
+}
+
+// Holding a dragged Pet within this distance of either edge of the room
+// viewport scrolls the room at up to this speed (pixels per second).
+const EDGE_AUTOSCROLL_ZONE_PX = 48;
+const EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND = 600;
+const EDGE_AUTOSCROLL_MAX_FRAME_SECONDS = 0.05;
+
+function edgeAutoscrollVelocity(clientX: number, viewport: DOMRect): number {
+  const zone = Math.min(EDGE_AUTOSCROLL_ZONE_PX, viewport.width / 2);
+  const leftDistance = clientX - viewport.left;
+  const rightDistance = viewport.right - clientX;
+  if (leftDistance < zone) {
+    const intensity = Math.min(Math.max(1 - leftDistance / zone, 0), 1);
+    return -EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND * intensity;
+  }
+  if (rightDistance < zone) {
+    const intensity = Math.min(Math.max(1 - rightDistance / zone, 0), 1);
+    return EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND * intensity;
+  }
+  return 0;
 }
 
 export interface PetDragController {
@@ -45,6 +68,10 @@ export function createPetDragController(
 ): PetDragController {
   let draggingPet: PetState | null = null;
   let highlightedItem: string | null = null;
+  let dragClientX = 0;
+  let dragClientY = 0;
+  let autoScrollFrame: number | null = null;
+  let autoScrollLastTime: number | null = null;
 
   function isInteractableItem(itemId: string): boolean {
     const item = config.catalog.find((entry) => entry.id === itemId);
@@ -103,12 +130,71 @@ export function createPetDragController(
     const pet = petById(state, wrap.dataset.pet ?? '');
     if (!pet || pet.stage !== 'grown') return;
     draggingPet = pet;
+    dragClientX = event.clientX;
+    dragClientY = event.clientY;
     event.preventDefault();
+  }
+
+  function updateDraggedPet(target: EventTarget | null): void {
+    if (!draggingPet) return;
+    const position = petPositionAtPoint(dragClientX, dragClientY);
+    dragPetTo(draggingPet, position.x, position.y);
+    const pet = petElement(roomRoot, draggingPet);
+    if (pet) {
+      pet.dataset.dragging = 'true';
+      pet.style.left = `${draggingPet.position.x}%`;
+      pet.style.top = `${draggingPet.position.y}%`;
+    }
+    const hovered = placedItemAtPoint(target, dragClientX, dragClientY);
+    setDragOverHighlight(hovered);
+  }
+
+  function stopEdgeAutoscroll(): void {
+    if (autoScrollFrame !== null) {
+      cancelAnimationFrame(autoScrollFrame);
+      autoScrollFrame = null;
+    }
+    autoScrollLastTime = null;
+  }
+
+  function stepEdgeAutoscroll(timestamp: number): void {
+    autoScrollFrame = null;
+    if (!draggingPet) {
+      autoScrollLastTime = null;
+      return;
+    }
+    const velocity = edgeAutoscrollVelocity(dragClientX, roomRoot.getBoundingClientRect());
+    if (velocity === 0) {
+      autoScrollLastTime = null;
+      return;
+    }
+    const elapsedSeconds = autoScrollLastTime === null
+      ? 0
+      : Math.min(
+          Math.max((timestamp - autoScrollLastTime) / 1000, 0),
+          EDGE_AUTOSCROLL_MAX_FRAME_SECONDS,
+        );
+    autoScrollLastTime = timestamp;
+    if (elapsedSeconds > 0) {
+      handlers.panRoomBy(velocity * elapsedSeconds);
+      updateDraggedPet(null);
+    }
+    autoScrollFrame = requestAnimationFrame(stepEdgeAutoscroll);
+  }
+
+  function startEdgeAutoscrollIfNeeded(): void {
+    if (autoScrollFrame !== null || !draggingPet) return;
+    if (edgeAutoscrollVelocity(dragClientX, roomRoot.getBoundingClientRect()) === 0) return;
+    autoScrollLastTime = null;
+    autoScrollFrame = requestAnimationFrame(stepEdgeAutoscroll);
   }
 
   function finishPetDrag(target: EventTarget | null, clientX: number, clientY: number): void {
     const pet = draggingPet;
     if (!pet) return;
+    stopEdgeAutoscroll();
+    const draggedEl = petElement(roomRoot, pet);
+    if (draggedEl) delete draggedEl.dataset.dragging;
     const placedId = placedItemAtPoint(target, clientX, clientY);
     const dropPosition = petPositionAtPoint(clientX, clientY);
     dragPetTo(pet, dropPosition.x, dropPosition.y);
@@ -143,15 +229,10 @@ export function createPetDragController(
   function handlePetPointerMove(event: PointerEvent): void {
     if (!draggingPet) return;
     event.preventDefault();
-    const position = petPositionAtPoint(event.clientX, event.clientY);
-    dragPetTo(draggingPet, position.x, position.y);
-    const pet = petElement(roomRoot, draggingPet);
-    if (pet) {
-      pet.style.left = `${draggingPet.position.x}%`;
-      pet.style.top = `${draggingPet.position.y}%`;
-    }
-    const hovered = placedItemAtPoint(event.target, event.clientX, event.clientY);
-    setDragOverHighlight(hovered);
+    dragClientX = event.clientX;
+    dragClientY = event.clientY;
+    updateDraggedPet(event.target);
+    startEdgeAutoscrollIfNeeded();
   }
 
   function handlePetPointerUp(event: PointerEvent): void {
