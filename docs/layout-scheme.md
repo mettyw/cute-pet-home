@@ -118,3 +118,37 @@ Interactable room objects (sofa, trampoline, swing, wardrobe) are sized relative
 Each interactable's catalog `width` is a multiple of `--pet-size`, rendered in `src/ui/room.ts` as `calc(<width> * var(--pet-size))`. So a catalog `width` of `2.33` renders as `2.33 × pet size` (~64% of the viewport on mobile). Non-interactable fallbacks (rug, window) keep their fixed sizes in `FURNITURE_POSITIONS` in `src/ui/room.ts`.
 
 Catalog `width` semantics changed with ticket 52: it is now a multiple of the Grown Pet's sprite width (sofa `2.33`, trampoline `2.3`, swing `2.4`, wardrobe `2.15`), not a `cqw` viewport percent. See `docs/adr/0012-room-item-scale-reference.md`.
+
+## Depth layering
+
+Grown Pets and interactable placed objects share one vertical floor-depth order inside the panning `.room` layer. Each element's depth line is its rendered ground-contact line: elements lower on screen (closer to the viewer) paint in front of elements farther back. On an exact tie, the Pet paints in front of the object (Pets render after placed furniture in the Room DOM).
+
+### Ground-contact lines
+
+- **Grown Pet**: the bottom of its rendered sprite box — its feet/ground point near the bottom of the sprite. The sprite is center-anchored (`top: y%` with `translate(-50%, -50%)`), so the rendered ground line is `position.y + half rendered sprite height` in room-Y percent.
+- **Interactable object**: the bottom of its rendered art box — its footprint/ground shadow/base near the bottom of the SVG. Because objects are center-anchored too, tall art such as the Wardrobe has a ground line well below its center.
+- Both lines come from rendered layout geometry (CSS position plus rendered height), equivalently the bottom edge of the rendered box, converted to room-Y percent of the `.room` layer height. They are never derived from object centers or config coordinates, so they respect viewport size, aspect ratio, device orientation, and the `--pet-size` breakpoint with no per-item depth tuning or new config fields.
+- The whole Pet wrapper shares one depth: sprite, equipped Accessory overlays, desire bubble, hearts, munching cookie, and crumbs paint together, covered or visible as one unit.
+
+### Interaction-derived object participation
+
+Every placed catalog object whose catalog entry has a non-null `interaction` participates automatically: the Wardrobe fixture (`interaction: "closet"`) and the sofa (`"nap"`), trampoline (`"bounce"`), swing (`"swing"`), plus any future interactable Room Item added to the catalog. Participation comes from the catalog `interaction` field, never from hardcoded item ids. Existing Pet-versus-Pet ordering by vertical position is preserved, and an interactable object can sort between two Pets on opposite sides of its ground line.
+
+### Exclusions and stacking
+
+- Non-interactable decorations (rug, window) do not participate and stay beneath Grown Pets regardless of their rendered position.
+- The egg, Hatchling, minigame scenes, and the Closet stage keep their existing stacking and are not depth-sorted.
+- Depth z-values live inside the `.room` pan layer's own stacking context; fixed viewport UI (HUD, action buttons, prompt cards, snack box, bottle) stays above all Room content.
+- Horizontal panning translates the whole `.room` layer and changes no ground line or paint order.
+
+### Depth updates
+
+Depth order is refreshed:
+
+- as Pets move (each frame while walking, dragging, or interacting),
+- after every Room render (initial render, placement/removal, language change, or any other re-render), and when placed object art finishes loading,
+- when the viewport resizes, the device rotates, or the Room container's layout size changes.
+
+### Viewport geometry note
+
+Whether a Pet can be behind an object depends on the object's rendered bottom ground-contact versus the Pet's rendered bottom within the walkable floor bounds (`ROOM_MIN_Y`–`ROOM_MAX_Y`). The same room-Y position can be in front of an object on a tall portrait viewport and behind it on a short/landscape viewport where rendered heights are larger relative to the room height — for example, the sofa is behind-reachable only on a short landscape viewport. Depth tests therefore assert behind/front where geometrically reachable on phone and desktop viewports and keep the ground-line rule general across objects and viewports.

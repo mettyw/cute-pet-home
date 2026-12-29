@@ -1,6 +1,7 @@
 import { growingPet, grownPets } from '../engine/pet';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { getItemName, getPetEggName, translate, type Language, type TranslationKey } from '../i18n';
+import { updateRoomDepth } from './room-depth';
 
 const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
   window: { x: '70%', y: '12%', width: '18cqw' },
@@ -147,6 +148,7 @@ export function renderRoom(
     if (!position) continue;
     const el = document.createElement('img');
     el.draggable = false;
+    el.addEventListener('load', () => updateRoomDepth(root), { once: true });
     el.src = `assets/items/${item}.svg`;
     el.alt = getItemName(language, item);
     el.className = 'furniture';
@@ -155,6 +157,9 @@ export function renderRoom(
     el.style.width = position.width;
     if (catalogEntry) {
       el.dataset.testid = `placed-${item}`;
+      if (catalogEntry.interaction) {
+        el.dataset.interactable = 'true';
+      }
     }
     room.appendChild(el);
   }
