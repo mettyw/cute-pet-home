@@ -6,6 +6,7 @@
   --z-prompt-cards: 5;
   --z-action-buttons: 6;
   --pet-size: 27.5cqw;
+  --pet-position-transition: 0.2s;
 }
 
 * {
@@ -139,6 +140,8 @@ textarea {
   top: 0;
   width: 300%;
   height: 100%;
+  /* Keep room-depth z-values inside the pan layer's own stacking context. */
+  isolation: isolate;
   background: url('/assets/room.svg') no-repeat left center / cover;
   /* The pan layer is translated horizontally via touch drag; #room clips it.
      pointer-events: none lets fixed UI siblings (snack box, buttons, prompts)
@@ -1170,7 +1173,7 @@ textarea {
   transform: translate(-50%, -50%);
   cursor: pointer;
   touch-action: none;
-  transition: left 0.2s linear, top 0.2s linear;
+  transition: left var(--pet-position-transition) linear, top var(--pet-position-transition) linear;
   pointer-events: auto;
 }
 
@@ -1655,10 +1658,6 @@ textarea {
     width: 4.08rem;
     height: 4.08rem;
     padding: 0.36rem;
-  }
-
-  .pet-wrap {
-    width: 22cqw;
   }
 
   .egg {

@@ -70,3 +70,48 @@ Interactable room objects (sofa, trampoline, swing, wardrobe) are sized relative
 Each interactable's catalog `width` is a multiple of `--pet-size`, rendered in `src/ui/room.ts` as `calc(<width> * var(--pet-size))`. So a catalog `width` of `2.33` renders as `2.33 × pet size` (~64% of the viewport on mobile). Non-interactable fallbacks (rug, window) keep their fixed sizes in `FURNITURE_POSITIONS` in `src/ui/room.ts`.
 
 Catalog `width` semantics changed with ticket 52: it is now a multiple of the Grown Pet's sprite width (sofa `2.33`, trampoline `2.3`, swing `2.4`, wardrobe `2.15`), not a `cqw` viewport percent. See `docs/adr/0012-room-item-scale-reference.md`.
+
+## Depth layering
+
+Grown Pets and interactable placed objects share one vertical floor-depth order inside the panning `.room` layer. Each element's depth line is its rendered ground-contact line: elements lower on screen (closer to the viewer) paint in front of elements farther back. On an exact tie, the Pet paints in front of the object (Pets render after placed objects in the Room DOM). Dragged Pets and Pets playing with an object are bounded exceptions described under **Drag and interaction exceptions** below.
+
+### Ground-contact lines
+
+- **Grown Pet**: the bottom of its rendered sprite box — its feet/ground point near the bottom of the sprite. The sprite is center-anchored (`top: y%` with `translate(-50%, -50%)`), so the rendered ground line is `position.y + half rendered sprite height` in room-Y percent.
+- **Interactable object**: the bottom of its rendered art box — its footprint/ground shadow/base near the bottom of the SVG. Because objects are center-anchored too, tall art such as the Wardrobe has a ground line well below its center.
+- Both lines come from rendered layout geometry (CSS position plus rendered height), equivalently the bottom edge of the rendered box, converted to room-Y percent of the `.room` layer height. They are never derived from object centers or config coordinates, so they respect viewport size, aspect ratio, device orientation, and the `--pet-size` breakpoint with no per-item depth tuning or new config fields.
+- The whole Pet wrapper shares one depth: sprite, equipped Accessory overlays, desire bubble, hearts, munching cookie, and crumbs paint together, covered or visible as one unit.
+
+### Interaction-derived object participation
+
+Every placed catalog object whose catalog entry has a non-null `interaction` participates automatically: the Wardrobe fixture (`interaction: "closet"`) and the sofa (`"nap"`), trampoline (`"bounce"`), swing (`"swing"`), plus any future interactable Room Item added to the catalog. Participation comes from the catalog `interaction` field, never from hardcoded item ids. Existing Pet-versus-Pet ordering by vertical position is preserved, and an interactable object can sort between two Pets on opposite sides of its ground line.
+
+### Drag and interaction exceptions
+
+Two bounded exceptions to the ground-contact order apply inside the same depth values:
+
+- **Dragged Pet.** While a Pet is picked up and dragged (pointer, touch, or the HTML5 drag fallback), the dragged Pet's depth is lifted above every other participant — every interactable object and every other Pet — for the whole drag, so it stays visible and catchable at overlap points. The exception comes from the live drag state, not a DOM attribute, so a Room re-render during a drag keeps the dragged Pet on top, and the drag-over highlight and drop targeting keep working. On drop (or an HTML5 `dragend` cancel) the exception clears. A drop on the floor resumes the normal ground-contact order immediately: behind an interactable object when the Pet's ground line is farther back, in front when it is closer. A drop on a play item starts the interaction and applies the interaction exception below.
+- **Interacting Pet.** While a Pet is interacting with an object (nap on the sofa, bounce on the trampoline, ride on the swing), its depth is its own ground-contact depth raised to at least the interacting object's depth; the Pet stays in front on an exact tie because Pets render after placed objects. It therefore paints above its object even when the interaction spot sits behind the object's ground line. Other Pets and objects keep their own ground-contact depths: anything in front of the object paints above both the object and the interacting Pet, and anything farther back stays behind both. When the interaction ends the raised depth clears, the Pet rejoins the normal floor-depth order, and it emerges from behind the object as it walks in front.
+- **No leakage.** Drag and interaction exceptions are re-derived from live drag/interaction state on every depth update, including after Room re-renders. They apply only to the affected Pet, never leak to other Pets, and leave no stale exception once the drop, drag cancel, or interaction ends.
+
+### Exclusions and stacking
+
+- Non-interactable decorations (rug, window) do not participate and stay beneath Grown Pets regardless of their rendered position.
+- Growth-stage elements — the egg, the Hatchling, and their in-room prompt bubbles (egg hint, bottle prompt) — paint in one uniform growth layer above all floor-depth participants, including interactable objects and Grown Pets, so an overlapping object can never hide them. They are not depth-ordered among themselves and keep their DOM order (art before its prompt bubble). A dragged Pet is lifted above the growth layer as well so it stays visible.
+- Minigame scenes and the Closet stage keep their existing stacking and are not depth-sorted.
+- Depth z-values live inside the `.room` pan layer's own stacking context; fixed viewport UI (HUD, action buttons, prompt cards, snack box, bottle) stays above all Room content.
+- Horizontal panning translates the whole `.room` layer and changes no ground line or paint order.
+
+### Depth updates
+
+Depth order is refreshed:
+
+- as Pets move (while walking, dragging, or settling after movement),
+- on drag start and drag end (drop or cancel),
+- when an interaction starts or ends (a drop starts it; the end triggers a render),
+- after every Room render (initial render, placement/removal, language change, or any other re-render), and when placed object art finishes loading,
+- when the Room container's layout size changes (viewport resize, device rotation, or another layout change), observed with a `ResizeObserver` on the Room viewport.
+
+### Viewport geometry note
+
+Whether a Pet can be behind an object depends on the object's rendered bottom ground-contact versus the Pet's rendered bottom within the walkable floor bounds (`ROOM_MIN_Y`–`ROOM_MAX_Y`). The same room-Y position can be in front of an object on a tall portrait viewport and behind it on a short/landscape viewport where rendered heights are larger relative to the room height — for example, the sofa is behind-reachable only on a short landscape viewport. Depth tests therefore assert behind/front where geometrically reachable on phone and desktop viewports and keep the ground-line rule general across objects and viewports.

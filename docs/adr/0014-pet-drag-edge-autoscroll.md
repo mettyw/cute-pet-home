@@ -10,11 +10,13 @@ under the pointer. Autoscroll starts on `pointermove` into the zone and also on
 `pointerdown` when the drag begins inside it; it stops when the pointer moves back out
 of the zone (more than 48px inside the room) or the drag ends.
 
-Only the pointer that started the drag controls it: additional `pointerdown`s during a
-drag are ignored, and `pointermove`/`pointerup`/`pointercancel` from other pointers are
-ignored. Trusted drag starts call `setPointerCapture` on `#room` (synthetic
-`PointerEvent`s skip capture because they are not active pointers) so mouse and touch
-events continue outside the viewport; capture is released when the drag finishes.
+Only the pointer that started a pointer drag controls it: additional `pointerdown`s
+during an active pointer drag are ignored, and `pointermove`/`pointerup`/`pointercancel`
+from other pointers are ignored. A pointer drag still takes over from an HTML5 drag
+fallback, detaching that fallback's `dragend` listener. Trusted drag starts call
+`setPointerCapture` on `#room` (synthetic `PointerEvent`s skip capture because they are
+not active pointers) so mouse and touch events continue outside the viewport; capture is
+released when the drag finishes.
 Window `blur` and `document` `visibilitychange` (hidden) finish the active drag at the
 last known pointer coordinates so a lost pointer cannot leave autoscroll running.
 Autoscroll uses `requestAnimationFrame` with each frame's elapsed time capped at 0.25s
