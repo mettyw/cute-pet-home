@@ -1,6 +1,7 @@
 import { growingPet, grownPets } from '../engine/pet';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { getItemName, getPetEggName, translate, type Language, type TranslationKey } from '../i18n';
+import { applyPetCoat, type PetPalettes } from './pet-coat';
 import {
   INTERACTABLE_ATTR,
   ITEM_ID_ATTR,
@@ -24,14 +25,19 @@ const PROMPT_DESCRIPTION_KEYS: Record<string, TranslationKey> = {
 };
 
 export interface PetView {
-  /** Path of the Grown Pet sprite, for places that load it as an image. */
-  sprite: string;
-  /** The same sprite, inlined into the page so CSS can animate its parts. */
+  /** The Grown Pet sprite, inlined into the page so CSS can animate its parts. */
   spriteSvg: string;
   egg: string;
   /** The egg SVG inlined so the crack groups can respond to data-cracks. */
   eggSvg: string;
-  hatchling: string;
+  /** The Hatchling SVG inlined so it inherits the coat palette and pattern. */
+  hatchlingSvg: string;
+  /** Palette definition asset keyed by configured palette ID. */
+  palettes: PetPalettes;
+  /** First configured palette ID; fallback for an unknown saved palette. */
+  defaultPalette: string;
+  /** Configured pattern IDs; fallback for an unknown saved pattern is `plain`. */
+  patterns: readonly string[];
   displayName: { de: string; en: string };
 }
 
@@ -43,6 +49,7 @@ function renderGrownPet(pet: PetState, view: PetView, language: Language): HTMLE
   wrap.className = PET_WRAP_CLASS;
   wrap.dataset.testid = 'pet';
   wrap.dataset.pet = pet.id;
+  applyPetCoat(wrap, pet.coat, view);
 
   const layer = document.createElement('div');
   layer.className = 'pet-layer';
@@ -216,12 +223,15 @@ export function renderRoom(
   }
 
   if (growing?.stage === 'hatchling' && growingView) {
-    const hatchling = document.createElement('img');
-    hatchling.draggable = false;
-    hatchling.src = growingView.hatchling;
-    hatchling.alt = translate(language, 'hatchling');
+    const hatchling = document.createElement('div');
     hatchling.className = 'hatchling';
     hatchling.dataset.testid = 'hatchling';
+    hatchling.dataset.pet = growing.id;
+    hatchling.setAttribute('role', 'img');
+    hatchling.setAttribute('aria-label', translate(language, 'hatchling'));
+    hatchling.draggable = false;
+    applyPetCoat(hatchling, growing.coat, growingView);
+    hatchling.innerHTML = growingView.hatchlingSvg;
     room.appendChild(hatchling);
 
     if (growing.babyPromptDue) {

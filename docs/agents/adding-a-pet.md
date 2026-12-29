@@ -80,7 +80,9 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
 - Reference palette roles through `var(--pet-<role>, <default palette color>)`, keep
   structural colors fixed, inherit/hide marking layers through `.coat-pattern`, and give
   every new SVG id (gradients, clips, pattern layers) a per-pet prefix so all inlined
-  pet assets stay collision-free; `test/pet-asset.test.ts` enforces the contract.
+  pet assets stay collision-free; `test/pet-asset.test.ts` enforces the contract. Add a
+  `[data-pattern='<patternId>'] .coat-pattern-<patternId> { display: inline; }` reveal
+  selector to `src/style.css` for each new non-plain pattern ID.
 - Keep the engine species-agnostic: no per-pet branching in game rules. Walkable bounds,
   interaction spots, desires, expressions, and stage rules are shared.
 - Do not add per-pet anchors or outfit scaling; `docs/pet-assets.md` defines the shared

@@ -46,6 +46,7 @@ import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom, type PetView, type PetViews } from './ui/room';
+import type { PetPalettes } from './ui/pet-coat';
 import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
 import { clearSettings, renderSettings } from './ui/settings';
 import { updateRoomDepth } from './ui/room-depth';
@@ -58,21 +59,42 @@ import {
   type Language,
 } from './i18n';
 
+async function loadPetPalettes(petId: string): Promise<PetPalettes> {
+  try {
+    const response = await fetch(`assets/${petId}-palettes.json`);
+    if (!response.ok) return {};
+    return (await response.json()) as PetPalettes;
+  } catch {
+    // Missing or malformed palette art falls back to the SVG defaults.
+    return {};
+  }
+}
+
 // Every Pet's sprite is inlined into the page, so all of them are loaded once
 // at startup and looked up by Pet Definition id.
 async function loadPetViews(config: Config): Promise<PetViews> {
   const entries = await Promise.all(
-    config.pets.list.map(async (definition): Promise<[string, PetView]> => [
-      definition.id,
-      {
-        sprite: definition.assets.sprite,
-        spriteSvg: await fetch(definition.assets.sprite).then((response) => response.text()),
-        egg: definition.assets.egg,
-        eggSvg: await fetch(definition.assets.egg).then((response) => response.text()),
-        hatchling: definition.assets.hatchling,
-        displayName: definition.displayName,
-      },
-    ]),
+    config.pets.list.map(async (definition): Promise<[string, PetView]> => {
+      const [spriteSvg, eggSvg, hatchlingSvg, palettes] = await Promise.all([
+        fetch(definition.assets.sprite).then((response) => response.text()),
+        fetch(definition.assets.egg).then((response) => response.text()),
+        fetch(definition.assets.hatchling).then((response) => response.text()),
+        loadPetPalettes(definition.id),
+      ]);
+      return [
+        definition.id,
+        {
+          spriteSvg,
+          egg: definition.assets.egg,
+          eggSvg,
+          hatchlingSvg,
+          palettes,
+          defaultPalette: definition.palettes[0],
+          patterns: definition.patterns,
+          displayName: definition.displayName,
+        },
+      ];
+    }),
   );
   return Object.fromEntries(entries);
 }
@@ -183,11 +205,13 @@ async function main(): Promise<void> {
         language,
       );
     } else if (round?.kind === 'cookie-jump') {
+      const activePet = grownPets(state)[0] ?? state.pets[0];
       renderCookieJumpGame(
         roomRoot,
         state,
         config,
-        petViews[(grownPets(state)[0] ?? state.pets[0]).id].sprite,
+        activePet,
+        petViews[activePet.id],
         () => {
           if (state.minigame?.kind === 'cookie-jump' && isCookieJumpRoundComplete(state.minigame)) {
             completeCookieJumpRound(state);
@@ -501,7 +525,8 @@ async function main(): Promise<void> {
   });
   roomRoot.addEventListener('drop', (event) => {
     const target = event.target as HTMLElement;
-    if (draggingBottle && target.dataset.testid === 'hatchling') {
+    const hatchling = target.closest?.('[data-testid="hatchling"]');
+    if (draggingBottle && hatchling) {
       event.preventDefault();
       const growing = growingPet(state);
       if (growing) feedHatchling(growing);

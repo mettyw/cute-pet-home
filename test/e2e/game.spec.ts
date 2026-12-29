@@ -888,13 +888,23 @@ test('cookie-jump uses the active pet sprite and stops its loop when left', asyn
   );
   config.pets.list[0].assets.sprite = 'assets/custom-pet.svg';
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  await page.route('**/assets/custom-pet.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g class="custom-pet-marker"></g></svg>',
+    }),
+  );
   await page.addInitScript(() => {
     Math.random = () => 0.99;
   });
   await startFresh(page);
   await page.getByTestId('open-minigame').click();
   await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
-  await expect(page.getByTestId('cookie-jump-pet')).toHaveAttribute('src', 'assets/custom-pet.svg');
+  const cookieJumpPet = page.getByTestId('cookie-jump-pet');
+  await expect(cookieJumpPet.locator('.custom-pet-marker')).toHaveCount(1);
+  await expect(cookieJumpPet).toHaveAttribute('data-pet', 'kitten');
+  await expect(cookieJumpPet).toHaveAttribute('data-palette', 'tuxedo');
+  await expect(cookieJumpPet).toHaveAttribute('data-pattern', 'calico');
 
   await page.evaluate(() => {
     const scene = document.querySelector<HTMLElement>('[data-testid="cookie-jump-scene"]')!;
@@ -1460,7 +1470,8 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   await egg.click();
 
   const hatchling = page.getByTestId('hatchling');
-  await expect(hatchling).toHaveAttribute('src', 'assets/capybara-hatchling.svg');
+  await expect(hatchling).toHaveAttribute('data-pet', 'capybara');
+  await expect(hatchling.locator('svg #capybara-hatch-shell')).toHaveCount(1);
   expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
   expect(capybaraNames).toContain(prompt.defaultValue);
   await expect.poll(() => savedPetName(page, 'capybara')).toBe(prompt.defaultValue);
@@ -1555,7 +1566,8 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect.poll(() => savedPetName(page, 'reindeer')).toBe(reindeerChosenName);
 
   const hatchling = page.getByTestId('hatchling');
-  await expect(hatchling).toHaveAttribute('src', reindeerDefinition.assets.hatchling);
+  await expect(hatchling).toHaveAttribute('data-pet', 'reindeer');
+  await expect(hatchling.locator('svg #rd-hatch-shell')).toHaveCount(1);
   await feedHatchling(page);
 
   const reindeer = page.locator('[data-testid="pet"][data-pet="reindeer"]');
@@ -3129,16 +3141,180 @@ test('the Starter Egg and Hatchling use the active pet assets from config', asyn
       body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><g class="egg-body"><g class="custom-egg-marker"></g></g></svg>',
     }),
   );
+  await page.route('**/assets/custom-hatchling.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><g class="hatch"><g class="custom-hatchling-marker"></g></g></svg>',
+    }),
+  );
 
   await startFresh(page);
   await expect(page.getByTestId('egg').locator('.custom-egg-marker')).toHaveCount(1);
+  const savedCoat = await page.evaluate((key) => {
+    const save = JSON.parse(localStorage.getItem(key)!) as {
+      pets: { coat: { palette: string; pattern: string } }[];
+    };
+    return save.pets[0].coat;
+  }, SAVE_KEY);
 
   await page.goto('/?debug');
   page.once('dialog', (dialog) => {
     void dialog.dismiss();
   });
   await page.getByTestId('debug-instant-hatch').click();
-  await expect(page.getByTestId('hatchling')).toHaveAttribute('src', 'assets/custom-hatchling.svg');
+  const hatchling = page.getByTestId('hatchling');
+  await expect(hatchling.locator('.custom-hatchling-marker')).toHaveCount(1);
+  await expect(hatchling).toHaveAttribute('data-palette', savedCoat.palette);
+  await expect(hatchling).toHaveAttribute('data-pattern', savedCoat.pattern);
+});
+
+test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cookie Jump and survives reload', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  ) as Config;
+  config.egg = { tapCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
+  freezePets(config);
+  config.pet.expressionCooldownSeconds = 999;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  const kittenPalettes = JSON.parse(
+    readFileSync(new URL('../../public/assets/kitten-palettes.json', import.meta.url), 'utf-8'),
+  ) as Record<string, Record<string, string>>;
+
+  // Fresh save draws: starter 0 → kitten, palette 0.25 → ginger, pattern 0.6 → socks.
+  // Everything after that deterministically falls back to 0.99 (cookie-jump selection).
+  await page.addInitScript(
+    ({ key, flag, initialQueue }) => {
+      const fresh = !localStorage.getItem(flag);
+      if (fresh) {
+        localStorage.setItem(flag, '1');
+        localStorage.removeItem(key);
+      }
+      const holder = {
+        queue: fresh ? [...initialQueue] : [],
+        fallback: 0.99,
+      };
+      (window as unknown as { __coatRandom?: typeof holder }).__coatRandom = holder;
+      Math.random = () => {
+        const current = (window as unknown as { __coatRandom: typeof holder }).__coatRandom;
+        if (current.queue.length > 0) return current.queue.shift()!;
+        return current.fallback;
+      };
+    },
+    { key: SAVE_KEY, flag: CLEAR_FLAG, initialQueue: [0, 0.25, 0.6, 0, 0] },
+  );
+  await page.goto('/');
+
+  const readSavedCoat = () =>
+    page.evaluate((key) => {
+      const save = JSON.parse(localStorage.getItem(key)!) as {
+        pets: { coat: { palette: string; pattern: string } }[];
+      };
+      return save.pets[0].coat;
+    }, SAVE_KEY);
+  const expectPalette = (state: RenderedCoatState, paletteId: string) => {
+    expect(state.palette).toBe(paletteId);
+    const palette = kittenPalettes[paletteId];
+    for (const role of Object.keys(PALETTE_ROLE_VARS)) {
+      expect(state.customProperties[role], `${role} custom property`).toBe(palette[role]);
+    }
+  };
+
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect.poll(readSavedCoat).toEqual({ palette: 'ginger', pattern: 'socks' });
+
+  // Hatch naturally so the Hatchling renders with the same coat.
+  const egg = page.getByTestId('egg');
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '1');
+  await page.waitForTimeout(1100);
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.dismiss();
+  });
+  await egg.click();
+  await expect(page.getByTestId('hatchling')).toBeVisible({ timeout: 8000 });
+  expect(prompt.defaultValue).not.toBe('');
+
+  const hatchlingState = await renderedCoatState(page, '[data-testid="hatchling"]');
+  expect(hatchlingState.pet).toBe('kitten');
+  expect(hatchlingState.pattern).toBe('socks');
+  expectPalette(hatchlingState, 'ginger');
+  expect(hatchlingState.hasInlineSvg).toBe(true);
+  expect(hatchlingState.visiblePatterns).toEqual(['socks']);
+  expect(hatchlingState.hiddenPatternLayers).toBeGreaterThan(0);
+  const hatchBob = await page
+    .getByTestId('hatchling')
+    .locator('svg .hatch')
+    .evaluate((el) => getComputedStyle(el).animationName);
+  expect(hatchBob).toContain('bob');
+
+  await expect.poll(readSavedCoat).toEqual({ palette: 'ginger', pattern: 'socks' });
+  await feedHatchling(page);
+
+  const roomPet = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(roomPet).toBeVisible({ timeout: 8000 });
+  const roomState = await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]');
+  expect(roomState.pet).toBe('kitten');
+  expect(roomState.pattern).toBe('socks');
+  expectPalette(roomState, 'ginger');
+  expect(roomState.visiblePatterns).toEqual(['socks']);
+  expect(roomState.hiddenPatternLayers).toBeGreaterThan(0);
+
+  // Reload keeps the saved coat and re-renders the same root state.
+  await page.reload();
+  await expect(roomPet).toBeVisible();
+  const reloadedRoomState = await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]');
+  expect(reloadedRoomState).toEqual(roomState);
+  expect(await readSavedCoat()).toEqual({ palette: 'ginger', pattern: 'socks' });
+
+  // Closet close-up shows the same coat.
+  await openCloset(page);
+  const closetState = await renderedCoatState(page, '[data-testid="closet-pet"]');
+  expect(closetState.pet).toBe('kitten');
+  expect(closetState.pattern).toBe('socks');
+  expectPalette(closetState, 'ginger');
+  expect(closetState.visiblePatterns).toEqual(['socks']);
+  expect(closetState.hiddenPatternLayers).toBeGreaterThan(0);
+  await page.getByTestId('leave-closet').click();
+
+  // Cookie Jump renders the same active Pet sprite with its coat.
+  await page.getByTestId('open-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
+  const cookieState = await renderedCoatState(page, '[data-testid="cookie-jump-pet"]');
+  expect(cookieState.pet).toBe('kitten');
+  expect(cookieState.pattern).toBe('socks');
+  expectPalette(cookieState, 'ginger');
+  expect(cookieState.visiblePatterns).toEqual(['socks']);
+  expect(cookieState.hasInlineSvg).toBe(true);
+  await expect(page.getByTestId('cookie-jump-pet').locator('svg #iris')).toHaveCount(1);
+  await page.getByTestId('leave-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeHidden();
+
+  // Reset draws a fresh starter with different randomness and a different coat.
+  await page.keyboard.press('d');
+  await expect(page.getByTestId('debug-menu')).toBeVisible();
+  await page.evaluate((values) => {
+    const holder = (window as unknown as {
+      __coatRandom?: { queue: number[]; fallback: number };
+    }).__coatRandom;
+    if (!holder) throw new Error('random holder missing');
+    holder.queue = values;
+    document.querySelector<HTMLButtonElement>('[data-testid="debug-reset-game"]')!.click();
+  }, [0, 0.5, 0.8, 0, 0]);
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect.poll(readSavedCoat).toEqual({ palette: 'smoke', pattern: 'calico' });
+
+  // The reset hatchling renders the freshly drawn coat.
+  page.once('dialog', (dialog) => {
+    void dialog.dismiss();
+  });
+  await page.getByTestId('debug-instant-hatch').click();
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+  const freshHatchlingState = await renderedCoatState(page, '[data-testid="hatchling"]');
+  expect(freshHatchlingState.pattern).toBe('calico');
+  expectPalette(freshHatchlingState, 'smoke');
+  expect(freshHatchlingState.visiblePatterns).toEqual(['calico']);
 });
 
 test('each interactable is at least ~2× pet sprite width, stays in room, and does not overlap', async ({ page }) => {
@@ -5042,6 +5218,64 @@ test('when an interaction ends the Pet rejoins floor depth and emerges from behi
   expect(emerged.topPet).toBe('kitten');
   expect(emerged.topPlaced).toBeNull();
 });
+
+const PALETTE_ROLE_VARS = {
+  furLight: '--pet-fur-light',
+  furMid: '--pet-fur-mid',
+  furDark: '--pet-fur-dark',
+  bellyLight: '--pet-belly-light',
+  bellyDark: '--pet-belly-dark',
+  marking: '--pet-marking',
+  outline: '--pet-outline',
+} as const;
+
+interface RenderedCoatState {
+  pet: string | undefined;
+  palette: string | undefined;
+  pattern: string | undefined;
+  customProperties: Record<string, string>;
+  visiblePatterns: string[];
+  hiddenPatternLayers: number;
+  hasInlineSvg: boolean;
+}
+
+/** Reads the rendered coat attributes, palette properties, and visible pattern layers on a Pet root. */
+async function renderedCoatState(page: Page, selector: string): Promise<RenderedCoatState> {
+  return page.evaluate(
+    ({ selector, roleVars }) => {
+      const root = document.querySelector<HTMLElement>(selector);
+      if (!root) throw new Error(`No coat root for ${selector}`);
+      const style = getComputedStyle(root);
+      const layers = [...root.querySelectorAll<SVGGElement>('.coat-pattern')];
+      return {
+        pet: root.dataset.pet,
+        palette: root.dataset.palette,
+        pattern: root.dataset.pattern,
+        customProperties: Object.fromEntries(
+          Object.entries(roleVars).map(([role, cssVar]) => [
+            role,
+            style.getPropertyValue(cssVar).trim(),
+          ]),
+        ),
+        visiblePatterns: [
+          ...new Set(
+            layers
+              .filter((layer) => getComputedStyle(layer).display !== 'none')
+              .flatMap((layer) =>
+                [...layer.classList]
+                  .filter((name) => name.startsWith('coat-pattern-'))
+                  .map((name) => name.slice('coat-pattern-'.length)),
+              ),
+          ),
+        ],
+        hiddenPatternLayers: layers.filter((layer) => getComputedStyle(layer).display === 'none')
+          .length,
+        hasInlineSvg: root.querySelector('svg') !== null,
+      };
+    },
+    { selector, roleVars: PALETTE_ROLE_VARS as Record<string, string> },
+  );
+}
 
 /** Returns the computed box-shadow of an element, used to observe the drag-over highlight. */
 async function boxShadowOf(page: Page, selector: string): Promise<string> {

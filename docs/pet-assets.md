@@ -99,8 +99,25 @@ Every configured non-plain pattern ID has named, clipped marking layer groups in
 - **Clipping.** Each `clipPath` in `<defs>` (`<petId>-clip-<part>` for the Grown Pet, `<petId>-hatch-clip-<part>` for the Hatchling) repeats the matching coat silhouette shape (`circle` for the head, `ellipse` for body/paws, ear or tail outline `path`), so markings stay inside the coat and never leak outside the animal.
 - **Color.** Marking layer shapes use only `var(--pet-marking, <default marking>)` for fill/stroke, so every palette works with every pattern.
 - **Layering and motion.** Head layers sit inside `.head` beneath blush, nose, whisker lines, and the four `.face.face-*` expression groups; ear layers sit inside `.ear-l`/`.ear-r` beneath the ear interior; tail layers sit inside `.tail` beneath the white tip highlight; paw layers sit inside `.paw-l`/`.paw-r` beneath the paw pads. Body layers sit at the sprite root after the belly/cream fill (the body does not animate separately; the whole `.pet-layer` carries walk/facing). Pattern layers never appear inside an expression group, and outfit overlays (positioned above the sprite) always paint over them.
-- **Hidden by default.** Every pattern layer carries `display="none"` so a standalone SVG image shows the plain default animal, and `src/style.css` hides `.coat-pattern` with `display: none`. The renderer reveals only the active pattern's `.coat-pattern-<patternId>` layer (for example `[data-pattern='<patternId>'] .coat-pattern-<patternId> { display: inline; }`); `plain` reveals none.
+- **Hidden by default.** Every pattern layer carries `display="none"` so a standalone SVG image shows the plain default animal, and `src/style.css` hides `.coat-pattern` with `display: none`. The stylesheet carries a reveal selector `[data-pattern='<patternId>'] .coat-pattern-<patternId> { display: inline; }` for every shipped non-plain pattern ID (`tabby`, `socks`, `calico`, `mottled`, `dark-legs`, `dappled`, `saddle`); a new pattern ID needs a matching selector in `src/style.css`. `plain` reveals none.
 - **Unique IDs.** Every pattern layer `id`, clip `id`, and gradient/shell `id` is globally unique across all configured pets' **Grown Pet**, **Hatchling**, and egg assets and is prefixed with the pet `id` (existing species gradient ids such as `iris`, `cy-iris`, and `rd-iris` stay as-is and remain unique). `test/pet-asset.test.ts` enforces uniqueness and the palette/pattern/art alignment.
+
+### Rendered coat roots
+
+At startup the pet view loader fetches each species' palette definition asset (`assets/<petId>-palettes.json`) and **Hatchling** SVG text alongside the sprite and egg assets. Every rendered **Pet** root exposes the same coat contract:
+
+| Root | Where | Existing hook |
+|------|-------|---------------|
+| `.pet-wrap` | **Room** **Grown Pet** | `data-testid="pet"` |
+| `.closet-pet` | **Closet** close-up | `data-testid="closet-pet"` |
+| `.hatchling` | **Room** **Hatchling** wrapper | `data-testid="hatchling"` |
+| `.cookie-jump-pet` | Cookie Jump **Minigame** pet | `data-testid="cookie-jump-pet"` |
+
+- Each root carries `data-pet="<petId>"`, `data-palette="<resolvedPaletteId>"`, and `data-pattern="<resolvedPatternId>"`.
+- The renderer sets the active palette's seven role colors as inline `--pet-fur-light`, `--pet-fur-mid`, `--pet-fur-dark`, `--pet-belly-light`, `--pet-belly-dark`, `--pet-marking`, and `--pet-outline` custom properties on the rendered root, so its inlined SVG inherits them and the matching `.coat-pattern-<resolvedPatternId>` layer becomes visible through the stylesheet's `data-pattern` selector.
+- An unknown stored palette falls back to the species default palette (the first configured palette ID) and an unknown pattern falls back to `plain`; when a palette asset is missing or lacks the resolved ID, the SVG's own fallback role colors still draw the species default look.
+- **Hatchling structure.** The **Room** renders the **Hatchling** as a wrapper `<div class="hatchling" data-testid="hatchling" data-pet="<petId>" data-palette="…" data-pattern="…" role="img" aria-label="…">` containing the inlined Hatchling SVG. The wrapper stays a direct child of `.room` (the growth-layer stacking selector `:scope > .hatchling` and its sizing/position still apply, as before), and its inner SVG fills the wrapper (`display: block; width: 100%; height: auto`) with `pointer-events: none`, so bottle drag/drop, touch feeding, drag/pan exclusions, and depth hit-tests target the wrapper. The SVG's internal `.hatch` bob animation is preserved when inlined.
+- **Cookie Jump.** The minigame pet is a `.cookie-jump-pet` wrapper containing the active **Pet**'s inlined sprite SVG with the same coat attributes and palette custom properties; its existing `data-state` animations and positioning stay on the wrapper. Standalone image rendering of any sprite or **Hatchling** (for example `<img src="assets/kitten.svg">`) still draws a complete plain animal in the species default palette through the SVG fallbacks.
 
 ## Hatchling and egg constraints
 
