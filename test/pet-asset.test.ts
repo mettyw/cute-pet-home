@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Config } from '../src/engine/types';
+import { PALETTE_CSS_VARS, PALETTE_ROLES, type PaletteRole } from '../src/ui/pet-coat';
 
 const config = JSON.parse(
   readFileSync(new URL('../public/config/game.json', import.meta.url), 'utf-8'),
@@ -149,37 +150,18 @@ function readAsset(assetPath: string): string {
   return readFileSync(new URL(`../public/${assetPath}`, import.meta.url), 'utf-8');
 }
 
-const PALETTE_ROLES = [
-  'furLight',
-  'furMid',
-  'furDark',
-  'bellyLight',
-  'bellyDark',
-  'marking',
-  'outline',
-] as const;
-
-type PaletteRole = (typeof PALETTE_ROLES)[number];
 type Palette = Record<PaletteRole, string>;
 
-const ROLE_VARIABLES: Record<PaletteRole, string> = {
-  furLight: 'fur-light',
-  furMid: 'fur-mid',
-  furDark: 'fur-dark',
-  bellyLight: 'belly-light',
-  bellyDark: 'belly-dark',
-  marking: 'marking',
-  outline: 'outline',
-};
+const ROLE_VARIABLES = Object.fromEntries(
+  PALETTE_ROLES.map((role) => [role, PALETTE_CSS_VARS[role].replace(/^--pet-/, '')]),
+) as Record<PaletteRole, string>;
 
 const VARIABLE_ROLES = Object.fromEntries(
   Object.entries(ROLE_VARIABLES).map(([role, variable]) => [variable, role as PaletteRole]),
 ) as Record<string, PaletteRole>;
 
-function readPalettes(petId: string): Record<string, Palette> {
-  return JSON.parse(
-    readFileSync(new URL(`../public/assets/${petId}-palettes.json`, import.meta.url), 'utf-8'),
-  ) as Record<string, Palette>;
+function readPalettes(assetPath: string): Record<string, Palette> {
+  return JSON.parse(readAsset(assetPath)) as Record<string, Palette>;
 }
 
 function hexChannels(hex: string): [number, number, number] {
@@ -562,7 +544,7 @@ describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
   'pet palette definition contract: %s',
   (_petId, pet) => {
     it('defines every configured palette with all seven coat roles as valid colors', () => {
-      const palettes = readPalettes(pet.id);
+      const palettes = readPalettes(pet.assets.palettes);
       expect(Object.keys(palettes).sort()).toEqual([...pet.palettes].sort());
       for (const paletteId of pet.palettes) {
         const palette = palettes[paletteId];
@@ -608,7 +590,7 @@ describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
       ['Grown Pet', readSprite(pet.assets.sprite)],
       ['Hatchling', readSprite(pet.assets.hatchling)],
     ];
-    const defaultPalette = (): Palette => readPalettes(pet.id)[pet.palettes[0]];
+    const defaultPalette = (): Palette => readPalettes(pet.assets.palettes)[pet.palettes[0]];
 
     it('drives coat colors through palette role variables with the default palette as fallback', () => {
       const fallbackPalette = defaultPalette();
@@ -926,6 +908,17 @@ describe('coat pattern layers are hidden by default', () => {
       expect(start, `reveal selector for pattern "${pattern}"`).toBeGreaterThanOrEqual(0);
       const rule = styleCss.slice(start, styleCss.indexOf('}', start));
       expect(rule, `reveal rule for pattern "${pattern}"`).toMatch(/display:\s*inline/);
+    }
+  });
+});
+
+describe('inline pet sprite animation CSS', () => {
+  it('scopes expression visibility and eye blinking to every inlined pet root', () => {
+    for (const root of ['.pet', '.closet-pet', '.cookie-jump-pet']) {
+      expect(styleCss, `${root} hides non-matching faces`).toContain(`${root} svg .face`);
+    }
+    for (const root of ['.pet', '.closet-pet', '.hatchling', '.cookie-jump-pet']) {
+      expect(styleCss, `${root} blinks eyes`).toContain(`${root} svg .eye`);
     }
   });
 });

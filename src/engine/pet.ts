@@ -40,24 +40,38 @@ export function drawCoat(definition: PetDefinition): Coat {
 }
 
 /**
- * Restores a saved Coat, replacing only a missing, malformed, or unknown half
- * with the deterministic default (first palette; `plain`). Never draws randomly.
+ * Resolves a saved Coat one axis at a time against the allowed palette and
+ * pattern IDs, replacing only a missing, malformed, or unknown half with the
+ * deterministic default (first palette; `plain`). Never draws randomly.
+ * Shared by engine restore and the UI renderer so both apply the same rule.
  */
-export function resolveCoat(definition: PetDefinition, saved: unknown): Coat {
+export function resolveCoatParts(
+  saved: unknown,
+  palettes: readonly string[],
+  patterns: readonly string[],
+  defaultPalette?: string,
+): Coat {
+  const paletteIds = Array.isArray(palettes) ? palettes : [];
+  const patternIds = Array.isArray(patterns) ? patterns : [];
   const coat = (typeof saved === 'object' && saved !== null ? saved : {}) as {
     palette?: unknown;
     pattern?: unknown;
   };
   return {
     palette:
-      typeof coat.palette === 'string' && definition.palettes.includes(coat.palette)
+      typeof coat.palette === 'string' && paletteIds.includes(coat.palette)
         ? coat.palette
-        : definition.palettes[0],
+        : (defaultPalette ?? paletteIds[0] ?? ''),
     pattern:
-      typeof coat.pattern === 'string' && definition.patterns.includes(coat.pattern)
+      typeof coat.pattern === 'string' && patternIds.includes(coat.pattern)
         ? coat.pattern
         : DEFAULT_PATTERN,
   };
+}
+
+/** Restores a saved Coat against the Pet Definition's allowed lists. */
+export function resolveCoat(definition: PetDefinition, saved: unknown): Coat {
+  return resolveCoatParts(saved, definition.palettes, definition.patterns);
 }
 
 /** Every Grown Pet, in the order the Pets were acquired. */

@@ -39,7 +39,8 @@
         "assets": {
           "sprite": "assets/kitten.svg",
           "hatchling": "assets/hatchling.svg",
-          "egg": "assets/egg.svg"
+          "egg": "assets/egg.svg",
+          "palettes": "assets/kitten-palettes.json"
         }
       },
       {
@@ -52,20 +53,22 @@
         "assets": {
           "sprite": "assets/capybara.svg",
           "hatchling": "assets/capybara-hatchling.svg",
-          "egg": "assets/capybara-egg.svg"
+          "egg": "assets/capybara-egg.svg",
+          "palettes": "assets/capybara-palettes.json"
         }
       },
       {
         "id": "reindeer",
         "displayName": { "de": "Rentier", "en": "Reindeer" },
         "defaultNames": ["Maple", "Snowy", "Pine", "Clover", "Juniper", "Cocoa"],
-        "palettes": ["chestnut", "fawn", "pale", "walnut"],
+        "palettes": ["fawn", "chestnut", "pale", "walnut"],
         "patterns": ["plain", "dappled", "saddle", "dark-legs"],
         "eggPrice": 5,
         "assets": {
           "sprite": "assets/reindeer.svg",
           "hatchling": "assets/reindeer-hatchling.svg",
-          "egg": "assets/reindeer-egg.svg"
+          "egg": "assets/reindeer-egg.svg",
+          "palettes": "assets/reindeer-palettes.json"
         }
       }
     ]

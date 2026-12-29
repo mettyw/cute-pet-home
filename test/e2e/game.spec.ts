@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Dialog, type Page } from '@playwright/test';
 import { STORAGE_KEY } from '../../src/engine/storage';
 import type { Config, PetDefinition, SavedPet } from '../../src/engine/types';
+import { PALETTE_CSS_VARS, PALETTE_ROLES } from '../../src/ui/pet-coat';
 
 const SAVE_KEY = STORAGE_KEY;
 const CLEAR_FLAG = 'kitten-game-e2e-cleared';
@@ -3179,7 +3180,10 @@ test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cooki
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
 
   const kittenPalettes = JSON.parse(
-    readFileSync(new URL('../../public/assets/kitten-palettes.json', import.meta.url), 'utf-8'),
+    readFileSync(
+      new URL(`../../public/${config.pets.list[0].assets.palettes}`, import.meta.url),
+      'utf-8',
+    ),
   ) as Record<string, Record<string, string>>;
 
   // Fresh save draws: starter 0 → kitten, palette 0.25 → ginger, pattern 0.6 → socks.
@@ -3216,7 +3220,7 @@ test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cooki
   const expectPalette = (state: RenderedCoatState, paletteId: string) => {
     expect(state.palette).toBe(paletteId);
     const palette = kittenPalettes[paletteId];
-    for (const role of Object.keys(PALETTE_ROLE_VARS)) {
+    for (const role of PALETTE_ROLES) {
       expect(state.customProperties[role], `${role} custom property`).toBe(palette[role]);
     }
   };
@@ -3248,6 +3252,12 @@ test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cooki
     .locator('svg .hatch')
     .evaluate((el) => getComputedStyle(el).animationName);
   expect(hatchBob).toContain('bob');
+  const hatchEyeAnimation = await page
+    .getByTestId('hatchling')
+    .locator('svg .eye')
+    .first()
+    .evaluate((el) => getComputedStyle(el).animationName);
+  expect(hatchEyeAnimation).toContain('eye-blink');
 
   await expect.poll(readSavedCoat).toEqual({ palette: 'ginger', pattern: 'socks' });
   await feedHatchling(page);
@@ -3288,6 +3298,19 @@ test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cooki
   expect(cookieState.visiblePatterns).toEqual(['socks']);
   expect(cookieState.hasInlineSvg).toBe(true);
   await expect(page.getByTestId('cookie-jump-pet').locator('svg #iris')).toHaveCount(1);
+  const cookieJumpPet = page.getByTestId('cookie-jump-pet');
+  await expect(cookieJumpPet).toHaveAttribute('aria-label', /.+/);
+  const cookieFaces = await cookieJumpPet.evaluate((root) =>
+    [...root.querySelectorAll<SVGGElement>('svg .face')]
+      .filter((face) => getComputedStyle(face).display !== 'none')
+      .map((face) => [...face.classList].find((name) => name.startsWith('face-'))),
+  );
+  expect(cookieFaces).toEqual(['face-neutral']);
+  const cookieEyeAnimation = await cookieJumpPet
+    .locator('svg .eye')
+    .first()
+    .evaluate((el) => getComputedStyle(el).animationName);
+  expect(cookieEyeAnimation).toContain('eye-blink');
   await page.getByTestId('leave-minigame').click();
   await expect(page.getByTestId('cookie-jump-scene')).toBeHidden();
 
@@ -3315,6 +3338,56 @@ test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cooki
   expect(freshHatchlingState.pattern).toBe('calico');
   expectPalette(freshHatchlingState, 'smoke');
   expect(freshHatchlingState.visiblePatterns).toEqual(['calico']);
+});
+
+test('a malformed palette asset resolves from the configured Pet asset path and keeps SVG fallbacks', async ({ page }) => {
+  await routeConfig(page, (config) => {
+    config.pets.list[0].assets.palettes = 'assets/custom-kitten-palettes.json';
+  });
+  await page.route('**/assets/custom-kitten-palettes.json', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ginger: { furLight: '#112233', furMid: null, outline: 'not-a-color' },
+        broken: 5,
+      }),
+    }),
+  );
+  await startWithSave(page, (save) => {
+    growPet(save, { coat: { palette: 'ginger', pattern: 'plain' } });
+  });
+
+  const roomPet = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(roomPet).toBeVisible();
+  const state = await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]');
+  expect(state.palette).toBe('ginger');
+  expect(state.pattern).toBe('plain');
+  expect(state.customProperties.furLight).toBe('#112233');
+  for (const role of PALETTE_ROLES) {
+    if (role === 'furLight') continue;
+    expect(state.customProperties[role], `${role} stays unset for SVG fallback`).toBe('');
+  }
+  expect(state.visiblePatterns).toEqual([]);
+  const furStops = await roomPet.evaluate((root) =>
+    [...root.querySelectorAll<SVGStopElement>('svg #fur stop')]
+      .slice(0, 2)
+      .map((stop) => getComputedStyle(stop).stopColor),
+  );
+  expect(furStops).toEqual(['rgb(17, 34, 51)', 'rgb(255, 220, 174)']);
+
+  await page.unroute('**/assets/custom-kitten-palettes.json');
+  await page.route('**/assets/custom-kitten-palettes.json', (route) =>
+    route.fulfill({ contentType: 'application/json', body: 'null' }),
+  );
+  await page.reload();
+  await expect(roomPet).toBeVisible();
+  const nullAssetState = await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]');
+  expect(nullAssetState.palette).toBe('cream');
+  expect(nullAssetState.pattern).toBe('plain');
+  for (const role of PALETTE_ROLES) {
+    expect(nullAssetState.customProperties[role], `${role} unset`).toBe('');
+  }
+  expect(nullAssetState.visiblePatterns).toEqual([]);
 });
 
 test('each interactable is at least ~2× pet sprite width, stays in room, and does not overlap', async ({ page }) => {
@@ -5219,16 +5292,6 @@ test('when an interaction ends the Pet rejoins floor depth and emerges from behi
   expect(emerged.topPlaced).toBeNull();
 });
 
-const PALETTE_ROLE_VARS = {
-  furLight: '--pet-fur-light',
-  furMid: '--pet-fur-mid',
-  furDark: '--pet-fur-dark',
-  bellyLight: '--pet-belly-light',
-  bellyDark: '--pet-belly-dark',
-  marking: '--pet-marking',
-  outline: '--pet-outline',
-} as const;
-
 interface RenderedCoatState {
   pet: string | undefined;
   palette: string | undefined;
@@ -5273,7 +5336,7 @@ async function renderedCoatState(page: Page, selector: string): Promise<Rendered
         hasInlineSvg: root.querySelector('svg') !== null,
       };
     },
-    { selector, roleVars: PALETTE_ROLE_VARS as Record<string, string> },
+    { selector, roleVars: PALETTE_CSS_VARS as Record<string, string> },
   );
 }
 

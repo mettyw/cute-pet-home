@@ -58,7 +58,12 @@ export function renderCookieJumpGame(
   pet.className = 'cookie-jump-pet';
   pet.dataset.testid = 'cookie-jump-pet';
   pet.dataset.pet = activePet.id;
+  pet.dataset.expression = 'neutral';
   pet.setAttribute('role', 'img');
+  pet.setAttribute(
+    'aria-label',
+    activePet.name || petView.displayName[language] || translate(language, 'pet'),
+  );
   applyPetCoat(pet, activePet.coat, petView);
   pet.innerHTML = petView.spriteSvg;
   scene.appendChild(pet);
