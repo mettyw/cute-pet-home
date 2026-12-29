@@ -4,10 +4,10 @@
       <stop offset="0" stop-color="#fde8f0"/>
       <stop offset="1" stop-color="#f9d7e4"/>
     </linearGradient>
-    <pattern id="dots" width="46" height="46" patternUnits="userSpaceOnUse">
+    <pattern id="dots" width="48" height="48" patternUnits="userSpaceOnUse">
       <circle cx="12" cy="12" r="3.5" fill="#fff" opacity="0.28"/>
-      <circle cx="34" cy="30" r="2.5" fill="#f3c3d3" opacity="0.3"/>
-      <path d="M23 20 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6 Z" fill="#fff" opacity="0.22"/>
+      <circle cx="36" cy="32" r="2.5" fill="#f3c3d3" opacity="0.3"/>
+      <path d="M24 20 l1.6 4.4 4.4 1.6 -4.4 1.6 -1.6 4.4 -1.6 -4.4 -4.4 -1.6 4.4 -1.6 Z" fill="#fff" opacity="0.22"/>
     </pattern>
     <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#f7c8d8"/>
@@ -17,9 +17,18 @@
   <rect width="1200" height="600" fill="url(#wall)"/>
   <rect width="1200" height="600" fill="url(#dots)"/>
   <rect x="0" y="340" width="1200" height="34" fill="#f6e3ea"/>
-  <rect x="0" y="340" width="1200" height="34" fill="none" stroke="#e9cdd8" stroke-width="2"/>
+  <line x1="0" y1="340" x2="1200" y2="340" stroke="#e9cdd8" stroke-width="2"/>
+  <line x1="0" y1="374" x2="1200" y2="374" stroke="#e9cdd8" stroke-width="2"/>
   <line x1="0" y1="357" x2="1200" y2="357" stroke="#e9cdd8" stroke-width="1.5" stroke-dasharray="6 6"/>
   <rect x="0" y="374" width="1200" height="226" fill="url(#floor)"/>
   <path d="M0 374 Q100 364 200 374 T400 374 T600 374 T800 374 T1000 374 T1200 374 L1200 388 L0 388 Z" fill="#e3b3c6"/>
-  <path d="M40 410 L120 410 M200 398 L290 398 M120 440 L230 440 M300 420 L370 420 M60 470 L180 470 M250 460 L340 460 M150 500 L260 500 M80 540 L200 540 M240 570 L360 570 M420 410 L520 410 M560 398 L660 398 M480 440 L600 440 M640 420 L740 420 M430 470 L560 470 M600 460 L710 460 M520 500 L640 500 M450 540 L580 540 M620 570 L750 570 M800 410 L900 410 M940 398 L1040 398 M860 440 L980 440 M1020 420 L1120 420 M810 470 L940 470 M980 460 L1090 460 M900 500 L1020 500 M830 540 L960 540 M1000 570 L1130 570" stroke="#d9a9bb" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+  <line x1="0" y1="400" x2="1200" y2="400" stroke="#d9a9bb" stroke-width="3" stroke-dasharray="58 62" opacity="0.35"/>
+  <line x1="0" y1="424" x2="1200" y2="424" stroke="#d9a9bb" stroke-width="3" stroke-dasharray="72 48" stroke-dashoffset="30" opacity="0.35"/>
+  <line x1="0" y1="448" x2="1200" y2="448" stroke="#d9a9bb" stroke-width="3" stroke-dasharray="44 76" stroke-dashoffset="96" opacity="0.35"/>
+  <line x1="0" y1="472" x2="1200" y2="472" stroke="#d9a9bb" stroke-width="3" stroke-dasharray="66 54" stroke-dashoffset="12" opacity="0.35"/>
+  <line x1="0" y1="496" x2="1200" y2="496" stroke="#d9a9bb" stroke-width="3" stroke-dasharray="52 68" stroke-dashoffset="70" opacity="0.35"/>
+  <line x1="0" y1="520" x2="1200" y2="520" stroke="#d9a9bb" stroke-width="3" stroke-dasharray="80 40" stroke-dashoffset="24" opacity="0.35"/>
+  <line x1="0" y1="544" x2="1200" y2="544" stroke="#d9a9bb" stroke-width="3" stroke-dasharray="48 72" stroke-dashoffset="88" opacity="0.35"/>
+  <line x1="0" y1="568" x2="1200" y2="568" stroke="#d9a9bb" stroke-width="3" stroke-dasharray="64 56" stroke-dashoffset="40" opacity="0.35"/>
+  <line x1="0" y1="592" x2="1200" y2="592" stroke="#d9a9bb" stroke-width="3" stroke-dasharray="70 50" stroke-dashoffset="10" opacity="0.35"/>
 </svg>

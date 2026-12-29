@@ -18,6 +18,7 @@ import {
   petWanderTarget,
   pickAutonomousInteraction,
   setPetName,
+  setPetPosition,
   startPetInteraction,
   updatePetDesire,
   updatePetExpression,
@@ -34,6 +35,12 @@ import {
   tickCookieJump,
 } from './engine/minigame';
 import { isDebugEnabled } from './engine/debug';
+import {
+  calculateRoomLayout,
+  roomXToPercent,
+  type RoomLayout,
+  type WalkBounds,
+} from './engine/room-layout';
 import { loadSave, persistSave } from './engine/storage';
 import { buyCookies, buyOutfit, buyPetEgg, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
 import { checkPrompts, recordInteraction } from './engine/prompts';
@@ -45,7 +52,14 @@ import { renderHud } from './ui/hud';
 import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
-import { renderRoom, type PetView, type PetViews } from './ui/room';
+import {
+  applyRoomLayout,
+  readPetSizeCqw,
+  readRoomHeightCqw,
+  renderRoom,
+  type PetView,
+  type PetViews,
+} from './ui/room';
 import { sanitizePetPalettes, type PetPalettes } from './ui/pet-coat';
 import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
 import { clearSettings, renderSettings } from './ui/settings';
@@ -141,6 +155,8 @@ async function main(): Promise<void> {
   const debugEnabled = isDebugEnabled(window.location.search);
   let debugVisible = debugEnabled;
   let language: Language = getStoredLanguage(localStorage);
+  /** The shared layout and the viewport width it was computed for. */
+  let roomView: { layout: RoomLayout; viewportWidth: number } | null = null;
 
   let showCatalog = false;
   let showCloset = false;
@@ -301,15 +317,18 @@ async function main(): Promise<void> {
         language,
       );
     } else {
+      const { previous, previousViewportWidth, layout } = refreshRoomLayout();
       renderRoom(roomRoot, state, config, petViews, {
         language,
         snackBoxSvg,
         showPrompts,
+        layout,
         onRoomGeometryChange: refreshRoomDepth,
       });
-      // renderRoom recreates the .room pan layer, so re-apply the current pan
-      // after every render to keep the viewport position stable.
-      applyPan();
+      // renderRoom recreates the .room pan layer, so synchronize the pan to
+      // the new layout (preserving the hatch center's place in the view) after
+      // every render to keep the viewport stable.
+      syncPanToLayout(previous, previousViewportWidth, layout);
       refreshRoomDepth();
     }
     renderHud(hudRoot, state, promptPetName, openSettings, language);
@@ -455,6 +474,59 @@ async function main(): Promise<void> {
     }
   }
 
+  function boundsChanged(a: WalkBounds, b: WalkBounds): boolean {
+    return (
+      Math.abs(a.minX - b.minX) > 1e-6 ||
+      Math.abs(a.maxX - b.maxX) > 1e-6 ||
+      Math.abs(a.minY - b.minY) > 1e-6 ||
+      Math.abs(a.maxY - b.maxY) > 1e-6
+    );
+  }
+
+  /** Keeps restored and wandering Grown Pets inside the current walkable floor. */
+  function clampGrownPetsToBounds(bounds: WalkBounds): void {
+    for (const pet of grownPets(state)) {
+      if (pet.interaction) continue;
+      setPetPosition(pet, pet.position.x, pet.position.y, bounds);
+    }
+  }
+
+  function computeRoomLayout(): RoomLayout {
+    return calculateRoomLayout(
+      config,
+      state.placedFurniture,
+      readPetSizeCqw(),
+      readRoomHeightCqw(roomRoot),
+    );
+  }
+
+  /**
+   * Recomputes the shared layout for the current placed set and viewport, stores
+   * it with the viewport width, and clamps Pets when the walkable bounds change.
+   */
+  function refreshRoomLayout(): {
+    previous: RoomLayout | null;
+    previousViewportWidth: number;
+    layout: RoomLayout;
+  } {
+    const previous = roomView;
+    const layout = computeRoomLayout();
+    if (!previous || boundsChanged(previous.layout.bounds, layout.bounds)) {
+      clampGrownPetsToBounds(layout.bounds);
+    }
+    roomView = { layout, viewportWidth: roomRoot.getBoundingClientRect().width };
+    return {
+      previous: previous?.layout ?? null,
+      previousViewportWidth: previous?.viewportWidth ?? 0,
+      layout,
+    };
+  }
+
+  function activeLayout(): RoomLayout {
+    if (!roomView) refreshRoomLayout();
+    return roomView!.layout;
+  }
+
   function feedHatchling(pet: PetState): void {
     giveBottle(pet);
     if (pet.stage === 'grown') ensureDefaultName(config, pet);
@@ -582,6 +654,7 @@ async function main(): Promise<void> {
   });
 
   const petDrag = createPetDragController(roomRoot, state, config, {
+    getLayout: () => activeLayout(),
     getElapsed: () => elapsed,
     onInteraction: () => checkAndCelebrate(),
     onDrop: () => {
@@ -614,8 +687,9 @@ async function main(): Promise<void> {
   }
 
   // Horizontal pan state: touch drag on the room background only. The .room
-  // layer is 3× the viewport wide and is translated within #room (which clips
-  // it and stays fixed, so HUD/buttons never scroll).
+  // layer is as wide as the placed objects require (at least the viewport) and
+  // is translated within #room (which clips it and stays fixed, so HUD/buttons
+  // never scroll).
   let panX = 0;
   let isPanning = false;
   let panStartClientX = 0;
@@ -632,13 +706,35 @@ async function main(): Promise<void> {
   }
 
   function clampPanX(): void {
+    if (!roomLayer()) return;
     panX = Math.min(Math.max(panX, 0), maxPan());
   }
 
   function applyPan(): void {
+    clampPanX();
     const layer = roomLayer();
     if (!layer) return;
     layer.style.transform = `translateX(${-panX}px)`;
+  }
+
+  /**
+   * Adapts the pan when the layout changes so the hatch center keeps its place
+   * in the view (centered stays centered, a panned view does not jump), then
+   * clamps to the new pan bounds.
+   */
+  function syncPanToLayout(
+    previous: RoomLayout | null,
+    previousViewportWidth: number,
+    next: RoomLayout,
+  ): void {
+    const viewportWidth = roomRoot.getBoundingClientRect().width;
+    if (viewportWidth > 0 && previous && previousViewportWidth > 0) {
+      const oldHatchPx = (previousViewportWidth * -previous.left) / 100;
+      const oldHatchScreenFraction = (oldHatchPx - panX) / previousViewportWidth;
+      const newHatchPx = (viewportWidth * -next.left) / 100;
+      panX = newHatchPx - oldHatchScreenFraction * viewportWidth;
+    }
+    applyPan();
   }
 
   function panBy(deltaX: number): void {
@@ -647,9 +743,15 @@ async function main(): Promise<void> {
     applyPan();
   }
 
-  /** Shows the middle of the room, where a new egg appears. */
+  /** Centers the hatch center axis in the viewport. */
   function centerRoom(): void {
-    panX = maxPan() / 2;
+    const layout = activeLayout();
+    const layer = roomLayer();
+    if (!layer) return;
+    const layerWidth = layer.getBoundingClientRect().width;
+    const viewportWidth = roomRoot.getBoundingClientRect().width;
+    const hatchPx = (layerWidth * layout.centerPercent) / 100;
+    panX = Math.min(Math.max(hatchPx - viewportWidth / 2, 0), maxPan());
     applyPan();
   }
 
@@ -662,7 +764,6 @@ async function main(): Promise<void> {
   function movePan(clientX: number): void {
     if (!isPanning || petDrag.isDragging() || draggingBottle || draggingSnack) return;
     panX = panStartPanX + (clientX - panStartClientX);
-    clampPanX();
     applyPan();
   }
 
@@ -696,10 +797,20 @@ async function main(): Promise<void> {
   window.addEventListener('pointerup', endPan);
   window.addEventListener('pointercancel', endPan);
 
-  // Depth lines depend on rendered layout geometry, so re-apply them when the
-  // Room container's layout size changes. The observer also covers viewport
-  // resizes and orientation changes, so no separate window listeners are needed.
-  new ResizeObserver(() => refreshRoomDepth()).observe(roomRoot);
+  // The Room container's size drives both the dynamic layout (pet-size
+  // breakpoint, canvas width) and rendered floor-depth geometry. The observer
+  // covers viewport resizes and orientation changes, so no separate window
+  // listeners are needed.
+  new ResizeObserver(() => {
+    const viewportWidth = roomRoot.getBoundingClientRect().width;
+    if (viewportWidth <= 0) return;
+    const { previous, previousViewportWidth, layout } = refreshRoomLayout();
+    if (roomLayer()) {
+      applyRoomLayout(roomRoot, state, layout);
+      syncPanToLayout(previous, previousViewportWidth, layout);
+    }
+    refreshRoomDepth();
+  }).observe(roomRoot);
 
   // Last known pointer positions, used to slow a Pet while the mouse or a
   // finger is over it. A mouse or pen stays tracked while it hovers; a touch
@@ -759,9 +870,11 @@ async function main(): Promise<void> {
     endPetEatingIfDue(pet, elapsed);
     endPetHeartsIfDue(pet, elapsed);
 
+    const layout = activeLayout();
+    const bounds = layout.bounds;
     if (pet.interaction) {
       if (endPetInteractionIfDue(pet, elapsed)) {
-        motion.wanderTarget = petWanderTarget();
+        motion.wanderTarget = petWanderTarget(bounds);
         motion.autonomousTarget = null;
       }
       return;
@@ -779,7 +892,7 @@ async function main(): Promise<void> {
           motion.autonomousTarget = picked;
           motion.wanderTarget = null;
         } else {
-          motion.wanderTarget = petWanderTarget();
+          motion.wanderTarget = petWanderTarget(bounds);
         }
       }
     }
@@ -788,19 +901,29 @@ async function main(): Promise<void> {
       const approachable =
         state.placedFurniture.includes(motion.autonomousTarget) &&
         !isItemInUseByOtherPet(state, pet, motion.autonomousTarget);
-      const spot = approachable ? interactionApproachSpot(config, motion.autonomousTarget) : null;
+      const spot = approachable
+        ? interactionApproachSpot(config, motion.autonomousTarget, bounds, layout)
+        : null;
       if (!spot) {
         motion.autonomousTarget = null;
       } else {
-        movePetToward(pet, spot, delta, speed);
+        movePetToward(pet, spot, delta, speed, bounds);
         if (Math.hypot(spot.x - pet.position.x, spot.y - pet.position.y) < 1) {
-          startPetInteraction(state, pet, config, motion.autonomousTarget, elapsed, false);
+          startPetInteraction(
+            state,
+            pet,
+            config,
+            motion.autonomousTarget,
+            elapsed,
+            false,
+            layout,
+          );
           motion.autonomousTarget = null;
           motion.wanderTarget = null;
         }
       }
     } else if (motion.wanderTarget) {
-      movePetToward(pet, motion.wanderTarget, delta, speed);
+      movePetToward(pet, motion.wanderTarget, delta, speed, bounds);
     }
   }
 
@@ -814,7 +937,7 @@ async function main(): Promise<void> {
 
     const el = petElement(roomRoot, pet);
     if (el) {
-      el.style.left = `${pet.position.x}%`;
+      el.style.left = `${roomXToPercent(pet.position.x, activeLayout())}%`;
       el.style.top = `${pet.position.y}%`;
       el.dataset.expression = pet.expression;
       el.dataset.facing = motion.facing;
@@ -903,13 +1026,21 @@ async function main(): Promise<void> {
     requestAnimationFrame(frame);
   }
 
+  // A restored or fresh Grown Pet is clamped into the walkable floor once the
+  // current dynamic Room bounds are known; interacting Pets keep their spots.
+  const initialLayout = computeRoomLayout();
+  clampGrownPetsToBounds(initialLayout.bounds);
+  roomView = {
+    layout: initialLayout,
+    viewportWidth: roomRoot.getBoundingClientRect().width,
+  };
+
   render();
   save();
 
-  // Start the viewport centered on the room so the egg/pet at room 50% is
-  // visible on load instead of off-screen at pan 0.
+  // Start the viewport centered on the hatch center so the egg/new egg sits in
+  // the middle of the screen instead of off-screen at pan 0.
   requestAnimationFrame(() => {
-    clampPanX();
     centerRoom();
   });
 

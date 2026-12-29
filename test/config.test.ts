@@ -114,6 +114,17 @@ describe('game config shape', () => {
       expect(item.position).toHaveProperty('x');
       expect(item.position).toHaveProperty('y');
     }
+    const placed = config.catalog.filter((item) => item.kind !== 'outfit');
+    for (const item of placed) {
+      // Center-relative placements: signed cqw horizontal offset from the hatch
+      // center, Room-height percent vertical placement.
+      expect(Number.isFinite(item.position.x)).toBe(true);
+      expect(Number.isFinite(item.position.y)).toBe(true);
+      expect(item.position.y).toBeGreaterThan(0);
+      expect(item.position.y).toBeLessThanOrEqual(100);
+    }
+    expect(placed.some((item) => item.position.x < 0)).toBe(true);
+    expect(placed.some((item) => item.position.x > 0)).toBe(true);
     const wardrobe = config.catalog.find((item) => item.id === 'wardrobe');
     expect(wardrobe).toMatchObject({ kind: 'fixture', interaction: 'closet' });
     for (const prompt of config.roomPrompts) {

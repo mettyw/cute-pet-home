@@ -32,6 +32,10 @@ _Avoid_: Adult stage (when referring to an ongoing lifecycle)
 The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, allowed **Palette** and **Pattern** ID lists, and `assets` references for its **Grown Pet** sprite, **Hatchling**, egg, and **Palette** definition asset (`assets.palettes`). A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop once that **Pet** is not owned; a fresh save's randomly chosen starting **Pet** hatches from the free **Starter Egg** and is not sold. Adding a **Pet** is one **Pet Definition** plus its SVG assets and palette definition asset.
 _Avoid_: Pet type, species config
 
+**Hatch Center**:
+The horizontal origin of the dynamic **Room** layout: the x position where the egg and **Hatchling** appear (center-relative cqw coordinate 0, positive right). Placements are defined relative to it, collision resolution shifts colliding objects away from it, and the initial view keeps it centered in the viewport.
+_Avoid_: Room center, spawn point
+
 **Coat**:
 An individual **Pet**'s look: a **Palette** plus a **Pattern**, drawn independently and uniformly from its **Pet Definition**'s allowed lists when the **Pet** is created, and stored with the **Pet** in the save for the life of the save. A **Coat** is immutable once drawn and purely cosmetic.
 _Avoid_: Skin, variant, skin color, color scheme
@@ -45,7 +49,7 @@ The named set of markings on a **Pet**'s base art, including `plain` for no mark
 _Avoid_: Marking, variant
 
 **Room**:
-The pet's home space that the player decorates with **Cosmetics**.
+The pet's home space that the player decorates with **Cosmetics**. Its canvas is dynamic and anchored at the **Hatch Center**: it is one viewport wide with the starter furniture on the reference portrait phone and grows left and right as **Room Items** are placed, with no two placed objects overlapping.
 _Avoid_: House (when referring to the customizable play space)
 
 **Minigame**:
@@ -69,7 +73,7 @@ The always-present room object (**Wardrobe**) that opens a **Pet**'s **Closet** 
 _Avoid_: Closet button
 
 **Room Item**:
-A room **Cosmetic** that appears at its predefined position when purchased, can be removed back to owned inventory without cost, and may trigger a short pet animation.
+A room **Cosmetic** that appears at its defined center-relative placement when purchased: `x` is a signed cqw horizontal offset from the **Hatch Center** and `y` is a Room-height percent. An interactable Room Item (one with a pet interaction, such as the sofa, trampoline, or swing) stays in the Room permanently and cannot be removed or re-placed once bought; a non-interactable Room Item can be removed back to owned inventory without cost. The shared layout resolves rendered footprints so placed objects never overlap, shifting colliding objects outward and growing the Room canvas to fit them. Interactable Room Items may trigger a short pet animation.
 _Avoid_: Furniture (when referring to every kind of room cosmetic)
 
 **Room Prompt**:

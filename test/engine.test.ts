@@ -86,8 +86,8 @@ const config: Config = {
     heartsSeconds: 3,
   },
   catalog: [
-    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
-    { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
+    { id: 'sofa', kind: 'room', price: 2, position: { x: 86.04, y: 66 }, interaction: 'nap' },
+    { id: 'trampoline', kind: 'room', price: 3, position: { x: -83.63, y: 78 }, interaction: 'bounce' },
     { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'sunglasses' },
     { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'shoes' },
   ],
@@ -206,7 +206,7 @@ describe('fresh save', () => {
       ...config,
       starterFurniture: ['rug', 'wardrobe'],
       catalog: [
-        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 86, y: 76 }, interaction: 'closet' },
+        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 18.44, y: 62 }, interaction: 'closet' },
         ...config.catalog,
       ],
     };
@@ -215,6 +215,33 @@ describe('fresh save', () => {
     save.placedFurniture = ['rug'];
     const restored = createEngine(withFixture, save);
     expect(restored.placedFurniture).toEqual(['rug', 'wardrobe']);
+  });
+
+  it('places owned interactable room items that a save did not list as placed', () => {
+    const state = createEngine(config, null);
+    const save = toSave(state);
+    save.ownedItems = ['sofa', 'trampoline'];
+    save.placedFurniture = ['rug'];
+    const restored = createEngine(config, save);
+    expect(restored.ownedItems).toEqual(['sofa', 'trampoline']);
+    expect(restored.placedFurniture).toEqual(['rug', 'sofa', 'trampoline']);
+  });
+
+  it('keeps owned non-interactable room items unplaced when a save had them removed', () => {
+    const withDecoration: Config = {
+      ...config,
+      catalog: [
+        ...config.catalog,
+        { id: 'lamp', kind: 'room', price: 1, position: { x: -30, y: 50 }, interaction: null },
+      ],
+    };
+    const state = createEngine(withDecoration, null);
+    const save = toSave(state);
+    save.ownedItems = ['sofa', 'lamp'];
+    save.placedFurniture = ['rug'];
+    const restored = createEngine(withDecoration, save);
+    expect(restored.ownedItems).toEqual(['sofa', 'lamp']);
+    expect(restored.placedFurniture).toEqual(['rug', 'sofa']);
   });
 
   it('draws the tap target within the configured range', () => {
@@ -340,10 +367,10 @@ describe('save round-trip', () => {
     expect(pet(restored).eggTapTarget).toBe(pet(state).eggTapTarget);
   });
 
-  it('writes save version 5', () => {
+  it('writes save version 6', () => {
     const save = toSave(createEngine(config, null));
-    expect(CURRENT_SAVE_VERSION).toBe(5);
-    expect(save.version).toBe(5);
+    expect(CURRENT_SAVE_VERSION).toBe(6);
+    expect(save.version).toBe(6);
   });
 });
 
@@ -514,7 +541,7 @@ describe('storage', () => {
 
   it('rejects saves with an unknown version', () => {
     const storage = makeStorage();
-    for (const version of [6, 99]) {
+    for (const version of [7, 99]) {
       storage.setItem('kitten-game-save', JSON.stringify({ version }));
       expect(loadSave(storage, config), `version ${version}`).toBeNull();
     }
@@ -533,6 +560,8 @@ describe('storage', () => {
     expect(loaded?.coins).toBe(7);
     expect(loaded?.pets[0].name).toBe('Luna');
     expect(loaded?.pets[0].stage).toBe('grown');
+    // The full migration chain ends in center-relative v6 Pet positions.
+    expect(loaded?.pets[0].position).toEqual({ x: -30, y: 80 });
   });
 
   it('persists the cookie inventory across a save round-trip', () => {
@@ -800,7 +829,7 @@ describe('pets in the save', () => {
       id: 'kitten',
       name: 'Luna',
       stage: 'hatchling',
-      position: { x: 40, y: 80 },
+      position: { x: -30, y: 80 },
       babyFeedTarget: 3,
       babyFeedsDone: 1,
       babyPromptDue: true,
@@ -815,6 +844,41 @@ describe('pets in the save', () => {
     expect(restored.coins).toBe(4);
     expect(restored.cookies).toBe(2);
     expect(restored.interactedItems).toEqual(['sofa']);
+  });
+
+  it('migrates a v4 save to center-relative Pet positions without losing Pets or items', () => {
+    const storage = makeStorage();
+    const state = withRandom(0, () => createEngine(twoPetConfig, null));
+    const base = toSave(state);
+    const v4 = {
+      ...base,
+      version: 4,
+      pets: [
+        { ...base.pets[0], stage: 'grown', name: 'Luna', position: { x: 50, y: 60 } },
+        { ...base.pets[0], id: 'puppy', stage: 'grown', name: 'Rex', position: { x: 40, y: 80 } },
+      ],
+      ownedItems: ['sofa'],
+      placedFurniture: ['rug', 'sofa'],
+    };
+    storage.setItem('kitten-game-save', JSON.stringify(v4));
+
+    const loaded = loadSave(storage, twoPetConfig);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.version).toBe(6);
+    expect(loaded?.pets.map((entry) => [entry.id, entry.name])).toEqual([
+      ['kitten', 'Luna'],
+      ['puppy', 'Rex'],
+    ]);
+    expect(loaded?.pets.map((entry) => entry.position)).toEqual([
+      { x: 0, y: 60 },
+      { x: -30, y: 80 },
+    ]);
+    expect(loaded?.pets.map((entry) => entry.coat)).toEqual([
+      expect.objectContaining({ palette: expect.any(String), pattern: expect.any(String) }),
+      expect.objectContaining({ palette: expect.any(String), pattern: expect.any(String) }),
+    ]);
+    expect(loaded?.ownedItems).toEqual(['sofa']);
+    expect(loaded?.placedFurniture).toEqual(['rug', 'sofa']);
   });
 
   it('round-trips several pets through a save', () => {
@@ -879,7 +943,34 @@ describe('coat migration', () => {
     };
   }
 
-  it('migrates a v4 save to v5 with one coat per Pet and leaves everything else unchanged', () => {
+  it('migrates a v5 coat save to v6 center-relative Pet positions', () => {
+    const storage = makeStorage();
+    const v5 = {
+      ...v4Save(),
+      version: 5,
+      pets: v4Save().pets.map((entry, index) => ({
+        ...entry,
+        coat: index === 0 ? { palette: 'smoke', pattern: 'tabby' } : { palette: 'brown', pattern: 'spots' },
+      })),
+    };
+    storage.setItem('kitten-game-save', JSON.stringify(v5));
+
+    const loaded = withoutRandom(() => loadSave(storage, twoPetConfig));
+    expect(loaded).not.toBeNull();
+    expect(loaded?.version).toBe(6);
+    expect(loaded?.pets.map((entry) => entry.position)).toEqual([
+      { x: -30, y: 80 },
+      { x: 60, y: 82 },
+    ]);
+    expect(loaded?.pets.map((entry) => entry.coat)).toEqual([
+      { palette: 'smoke', pattern: 'tabby' },
+      { palette: 'brown', pattern: 'spots' },
+    ]);
+    expect(loaded?.pets.map((entry) => entry.name)).toEqual(['Mimi', 'Rex']);
+  });
+
+
+  it('migrates a v4 save through v5 coats to v6 with center-relative positions', () => {
     const storage = makeStorage();
     storage.setItem('kitten-game-save', JSON.stringify(v4Save()));
 
@@ -889,7 +980,7 @@ describe('coat migration', () => {
       loadSave(storage, twoPetConfig),
     );
     expect(loaded).not.toBeNull();
-    expect(loaded!.version).toBe(5);
+    expect(loaded!.version).toBe(6);
     expect(loaded!.pets.map((entry) => entry.coat)).toEqual([
       { palette: 'ginger', pattern: 'socks' },
       { palette: 'brown', pattern: 'spots' },
@@ -906,7 +997,7 @@ describe('coat migration', () => {
       id: 'kitten',
       name: 'Mimi',
       stage: 'hatchling',
-      position: { x: 40, y: 80 },
+      position: { x: -30, y: 80 },
       eggTapsDone: 4,
       eggTapTarget: 4,
       babyFeedTarget: 3,
@@ -919,7 +1010,7 @@ describe('coat migration', () => {
       id: 'puppy',
       name: 'Rex',
       stage: 'grown',
-      position: { x: 70, y: 82 },
+      position: { x: 60, y: 82 },
       eggTapsDone: 2,
       eggTapTarget: 2,
       babyFeedTarget: 2,
@@ -939,7 +1030,7 @@ describe('coat migration', () => {
 
     const restored = withoutRandom(() => createEngine(twoPetConfig, loaded));
     const resaved = withoutRandom(() => toSave(restored));
-    expect(resaved.version).toBe(5);
+    expect(resaved.version).toBe(6);
     const coats = resaved.pets.map((entry) => entry.coat);
     expect(coats).toEqual([
       { palette: 'ginger', pattern: 'socks' },
@@ -948,7 +1039,7 @@ describe('coat migration', () => {
 
     persistSave(storage, resaved);
     const reloaded = withoutRandom(() => loadSave(storage, twoPetConfig));
-    expect(reloaded!.version).toBe(5);
+    expect(reloaded!.version).toBe(6);
     expect(reloaded!.pets.map((entry) => entry.coat)).toEqual(coats);
     const restoredAgain = withoutRandom(() => createEngine(twoPetConfig, reloaded));
     expect(restoredAgain.pets.map((entry) => entry.coat)).toEqual(coats);
@@ -971,7 +1062,7 @@ describe('coat migration', () => {
     expect(pet(restored).coat).toEqual(loaded?.pets[0].coat);
   });
 
-  it('migrates v1, v2, and v3 saves through to v5 with a drawn coat', () => {
+  it('migrates v1, v2, and v3 saves through to v6 with a drawn coat and center-relative position', () => {
     for (const version of [1, 2, 3]) {
       const storage = makeStorage();
       const legacy = { ...legacySave(), version } as Record<string, unknown>;
@@ -982,13 +1073,14 @@ describe('coat migration', () => {
       const loaded = withRandomSequence([0.3, 0.6], () =>
         loadSave(storage, twoPetConfig),
       );
-      expect(loaded?.version, `v${version}`).toBe(5);
+      expect(loaded?.version, `v${version}`).toBe(6);
       expect(loaded?.pets[0].id, `v${version}`).toBe('kitten');
       expect(loaded?.pets[0].name, `v${version}`).toBe('Luna');
       expect(loaded?.pets[0].coat, `v${version}`).toEqual({
         palette: 'ginger',
         pattern: 'socks',
       });
+      expect(loaded?.pets[0].position, `v${version}`).toEqual({ x: -30, y: 80 });
     }
   });
 });

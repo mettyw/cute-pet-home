@@ -1,21 +1,66 @@
 import { growingPet, grownPets } from '../engine/pet';
+import {
+  DEFAULT_PET_SIZE_CQW,
+  DEFAULT_ROOM_HEIGHT_CQW,
+  roomXToPercent,
+  type ResolvedRoomItem,
+  type RoomLayout,
+} from '../engine/room-layout';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { getItemName, getPetEggName, translate, type Language, type TranslationKey } from '../i18n';
 import { applyPetCoat, type PetPalettes } from './pet-coat';
 import {
   INTERACTABLE_ATTR,
   ITEM_ID_ATTR,
+  LAYOUT_ITEM_ATTR,
+  LAYOUT_ITEM_SELECTOR,
   PET_WRAP_CLASS,
+  PET_WRAP_SELECTOR,
   PLACED_ITEM_CLASS,
   ROOM_LAYER_CLASS,
+  ROOM_LAYER_SELECTOR,
 } from './room-contract';
 
-const FURNITURE_POSITIONS: Record<string, { x: string; y: string; width: string }> = {
-  window: { x: '70%', y: '12%', width: '18cqw' },
-  rug: { x: '30%', y: '82%', width: '40cqw' },
-};
-
 const EGG_CRACK_STAGES = 6;
+
+/** Reads the current Grown Pet sprite width (`--pet-size`) in cqw units. */
+export function readPetSizeCqw(): number {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--pet-size');
+  const value = Number.parseFloat(raw);
+  return Number.isFinite(value) && value > 0 ? value : DEFAULT_PET_SIZE_CQW;
+}
+
+/** Reads the current Room height in cqw units so layout footprints use its aspect ratio. */
+export function readRoomHeightCqw(roomRoot: HTMLElement): number {
+  const width = roomRoot.clientWidth;
+  const height = roomRoot.clientHeight;
+  return width > 0 && height > 0 ? (height / width) * 100 : DEFAULT_ROOM_HEIGHT_CQW;
+}
+
+function applyItemGeometry(el: HTMLElement, item: ResolvedRoomItem): void {
+  el.style.left = `${item.leftPercent}%`;
+  el.style.top = `${item.y}%`;
+  el.style.width = `${item.widthCqw}cqw`;
+}
+
+/** Applies a resolved dynamic layout to an already-rendered Room layer. */
+export function applyRoomLayout(roomRoot: HTMLElement, state: EngineState, layout: RoomLayout): void {
+  const room = roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
+  if (!room) return;
+  room.style.width = `${layout.width}%`;
+  room.style.setProperty('--hatch-x', `${layout.centerPercent}%`);
+
+  const itemsById = new Map(layout.items.map((item) => [item.id, item]));
+  for (const el of room.querySelectorAll<HTMLElement>(LAYOUT_ITEM_SELECTOR)) {
+    const id = el.getAttribute(LAYOUT_ITEM_ATTR);
+    const item = id ? itemsById.get(id) : undefined;
+    if (item) applyItemGeometry(el, item);
+  }
+  for (const el of room.querySelectorAll<HTMLElement>(PET_WRAP_SELECTOR)) {
+    const pet = state.pets.find((entry) => entry.id === el.dataset.pet);
+    if (pet) el.style.left = `${roomXToPercent(pet.position.x, layout)}%`;
+  }
+}
 
 const PROMPT_DESCRIPTION_KEYS: Record<string, TranslationKey> = {
   'try-trampoline': 'promptTryTrampoline',
@@ -44,7 +89,12 @@ export interface PetView {
 /** The loaded assets of every configured Pet, by Pet Definition id. */
 export type PetViews = Readonly<Record<string, PetView>>;
 
-function renderGrownPet(pet: PetState, view: PetView, language: Language): HTMLElement {
+function renderGrownPet(
+  pet: PetState,
+  view: PetView,
+  language: Language,
+  layout: RoomLayout,
+): HTMLElement {
   const wrap = document.createElement('div');
   wrap.className = PET_WRAP_CLASS;
   wrap.dataset.testid = 'pet';
@@ -74,7 +124,7 @@ function renderGrownPet(pet: PetState, view: PetView, language: Language): HTMLE
     layer.appendChild(overlay);
   }
 
-  wrap.style.left = `${pet.position.x}%`;
+  wrap.style.left = `${roomXToPercent(pet.position.x, layout)}%`;
   wrap.style.top = `${pet.position.y}%`;
   wrap.dataset.expression = pet.expression;
   wrap.dataset.facing = 'right';
@@ -135,6 +185,8 @@ export interface RenderRoomOptions {
   language: Language;
   snackBoxSvg: string;
   showPrompts: boolean;
+  /** Resolved dynamic Room layout for the currently placed objects. */
+  layout: RoomLayout;
   /** Called when placed item art has loaded and its rendered geometry is known. */
   onRoomGeometryChange: () => void;
 }
@@ -146,28 +198,26 @@ export function renderRoom(
   petViews: PetViews,
   options: RenderRoomOptions,
 ): void {
-  const { language, snackBoxSvg, showPrompts, onRoomGeometryChange } = options;
+  const { language, snackBoxSvg, showPrompts, layout, onRoomGeometryChange } = options;
   root.innerHTML = '';
 
   const room = document.createElement('div');
   room.className = ROOM_LAYER_CLASS;
+  room.dataset.testid = 'room-canvas';
   room.setAttribute('role', 'img');
   room.setAttribute('aria-label', translate(language, 'petRoom'));
+  room.style.width = `${layout.width}%`;
+  room.style.setProperty('--hatch-x', `${layout.centerPercent}%`);
   // The pan layer is the bottom layer: fixed UI (cookie jar, bottle, buttons,
   // prompt cards) is appended to the viewport root afterwards so it paints on
   // top of the room background.
   root.appendChild(room);
 
+  const layoutItems = new Map(layout.items.map((item) => [item.id, item]));
   for (const item of state.placedFurniture) {
     const catalogEntry = config.catalog.find((entry) => entry.id === item);
-    const position = catalogEntry
-      ? {
-          x: `${catalogEntry.position.x}%`,
-          y: `${catalogEntry.position.y}%`,
-          width: `calc(${catalogEntry.width ?? 1} * var(--pet-size))`,
-        }
-      : FURNITURE_POSITIONS[item];
-    if (!position) continue;
+    const placement = layoutItems.get(item);
+    if (!placement) continue;
     const el = document.createElement('img');
     el.draggable = false;
     // Item art defines the rendered height used for floor depth, so the host
@@ -178,11 +228,10 @@ export function renderRoom(
     el.src = `assets/items/${item}.svg`;
     el.alt = getItemName(language, item);
     el.className = PLACED_ITEM_CLASS;
-    el.style.left = position.x;
-    el.style.top = position.y;
-    el.style.width = position.width;
+    applyItemGeometry(el, placement);
+    el.setAttribute(LAYOUT_ITEM_ATTR, item);
+    el.dataset.testid = `placed-${item}`;
     if (catalogEntry) {
-      el.dataset.testid = `placed-${item}`;
       // Real data attribute for production logic; data-testid stays for tests.
       el.setAttribute(ITEM_ID_ATTR, item);
       if (catalogEntry.interaction) {
@@ -259,7 +308,7 @@ export function renderRoom(
 
   for (const pet of grownPets(state)) {
     const view = petViews[pet.id];
-    if (view) room.appendChild(renderGrownPet(pet, view, language));
+    if (view) room.appendChild(renderGrownPet(pet, view, language, layout));
   }
 
   if (grownPets(state).length > 0) {

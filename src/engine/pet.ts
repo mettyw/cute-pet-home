@@ -1,14 +1,22 @@
+import { catalogItem, isInteractableRoomItem } from './catalog';
+import {
+  DEFAULT_WALK_BOUNDS,
+  interactionSpotAt,
+  MIN_ROOM_WIDTH_CQW,
+  ROOM_MAX_Y,
+  ROOM_MIN_Y,
+  type RoomLayout,
+  type WalkBounds,
+} from './room-layout';
 import type { Coat, Config, EngineState, PetDefinition, PetState } from './types';
 
-// Walkable floor bounds derived from public/assets/room.svg (viewBox 0 0 1200 600).
-// The floor rect runs y=374–600 px → 62.33–100% room Y, full width x=0–1200 px → 0–100%.
-// The bounds are for the pet sprite's CENTER (the wrapper is anchored with
-// translate(-50%, -50%) and is 22% of the room wide), so they are inset by the
-// sprite's half-extent: the pet stays fully on the floor artwork and on-screen.
-export const ROOM_MIN_X = 5;
-export const ROOM_MAX_X = 95;
-export const ROOM_MIN_Y = 70;
-export const ROOM_MAX_Y = 92;
+// Default walkable floor bounds for a one-viewport canvas centered on the hatch
+// center. Live bounds derive from the current dynamic Room layout: the canvas
+// horizontal extent inset by the Pet's half-width, and the floor artwork's
+// vertical region (the floor starts below y=62.33% of room height).
+export const ROOM_MIN_X = DEFAULT_WALK_BOUNDS.minX;
+export const ROOM_MAX_X = DEFAULT_WALK_BOUNDS.maxX;
+export { ROOM_MAX_Y, ROOM_MIN_Y };
 
 /** The Pet that hatches from the free Starter Egg: a random configured Pet. */
 export function pickStartingPet(config: Config): PetDefinition {
@@ -99,28 +107,46 @@ export function ensureDefaultName(config: Config, pet: PetState): void {
   if (!pet.name) pet.name = pickDefaultName(config, pet);
 }
 
-export function setPetPosition(pet: PetState, x: number, y: number): void {
+export function setPetPosition(
+  pet: PetState,
+  x: number,
+  y: number,
+  bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
+): void {
   pet.position = {
-    x: Math.min(Math.max(x, ROOM_MIN_X), ROOM_MAX_X),
-    y: Math.min(Math.max(y, ROOM_MIN_Y), ROOM_MAX_Y),
+    x: Math.min(Math.max(x, bounds.minX), bounds.maxX),
+    y: Math.min(Math.max(y, bounds.minY), bounds.maxY),
   };
 }
+
+/** Horizontal extent of the default one-viewport Room canvas in center-relative cqw. */
+const DEFAULT_DRAG_BOUNDS = {
+  minX: -MIN_ROOM_WIDTH_CQW / 2,
+  maxX: MIN_ROOM_WIDTH_CQW / 2,
+  minY: 0,
+  maxY: 100,
+};
 
 // Dragging is a direct player action: the pet goes where it is dropped, even
-// outside the walkable floor (e.g. onto the sofa), but is clamped to room
-// bounds [0, 100] so dropping the pointer outside the viewport cannot store an
+// outside the walkable floor (e.g. onto the sofa), but is clamped to the Room
+// canvas bounds so dropping the pointer outside the viewport cannot store an
 // off-room position. The floor bounds apply again as soon as the pet starts
 // wandering (movePetToward clamps).
-export function dragPetTo(pet: PetState, x: number, y: number): void {
+export function dragPetTo(
+  pet: PetState,
+  x: number,
+  y: number,
+  bounds: WalkBounds = DEFAULT_DRAG_BOUNDS,
+): void {
   pet.position = {
-    x: Math.min(Math.max(x, 0), 100),
-    y: Math.min(Math.max(y, 0), 100),
+    x: Math.min(Math.max(x, bounds.minX), bounds.maxX),
+    y: Math.min(Math.max(y, bounds.minY), bounds.maxY),
   };
 }
 
-export function petWanderTarget(): { x: number; y: number } {
-  const x = ROOM_MIN_X + Math.random() * (ROOM_MAX_X - ROOM_MIN_X);
-  const y = ROOM_MIN_Y + Math.random() * (ROOM_MAX_Y - ROOM_MIN_Y);
+export function petWanderTarget(bounds: WalkBounds = DEFAULT_WALK_BOUNDS): { x: number; y: number } {
+  const x = bounds.minX + Math.random() * (bounds.maxX - bounds.minX);
+  const y = bounds.minY + Math.random() * (bounds.maxY - bounds.minY);
   return { x, y };
 }
 
@@ -135,6 +161,7 @@ export function movePetToward(
   target: { x: number; y: number },
   seconds: number,
   speed: number,
+  bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
 ): void {
   const dx = target.x - pet.position.x;
   const dy = target.y - pet.position.y;
@@ -145,7 +172,7 @@ export function movePetToward(
   const nextY = pet.position.y + (dy / distance) * step;
   // Clamp to the walkable floor area so the pet never wanders onto the wall,
   // including when recovering from a stale save with an out-of-bounds position.
-  setPetPosition(pet, nextX, nextY);
+  setPetPosition(pet, nextX, nextY, bounds);
 }
 
 export function petReaction(pet: PetState, config: Config, nowSeconds: number): void {
@@ -173,8 +200,7 @@ export function showSuperHappy(pet: PetState, config: Config, nowSeconds: number
 function itemDesireCandidates(state: EngineState, config: Config): string[] {
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
-    const item = config.catalog.find((entry) => entry.id === id);
-    return Boolean(item && item.kind === 'room' && item.interaction);
+    return isInteractableRoomItem(catalogItem(config, id));
   });
 }
 
@@ -330,10 +356,13 @@ export function setPetName(pet: PetState, name: string): void {
 function interactionSpot(
   config: Config,
   itemId: string,
+  layout?: RoomLayout,
 ): { x: number; y: number } | null {
-  const item = config.catalog.find((entry) => entry.id === itemId);
-  if (!item || item.kind !== 'room' || !item.interaction) return null;
-  return { x: item.position.x, y: item.position.y - 8 };
+  const item = catalogItem(config, itemId);
+  if (!item || !isInteractableRoomItem(item)) return null;
+  const resolved = layout?.interactionSpots[itemId];
+  if (resolved) return resolved;
+  return interactionSpotAt(item.position);
 }
 
 // Where a pet can actually walk to on the floor before playing with an
@@ -343,12 +372,14 @@ function interactionSpot(
 export function interactionApproachSpot(
   config: Config,
   itemId: string,
+  bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
+  layout?: RoomLayout,
 ): { x: number; y: number } | null {
-  const spot = interactionSpot(config, itemId);
+  const spot = interactionSpot(config, itemId, layout);
   if (!spot) return null;
   return {
-    x: Math.min(Math.max(spot.x, ROOM_MIN_X), ROOM_MAX_X),
-    y: Math.min(Math.max(spot.y, ROOM_MIN_Y), ROOM_MAX_Y),
+    x: Math.min(Math.max(spot.x, bounds.minX), bounds.maxX),
+    y: Math.min(Math.max(spot.y, bounds.minY), bounds.maxY),
   };
 }
 
@@ -368,11 +399,12 @@ export function startPetInteraction(
   itemId: string,
   nowSeconds: number,
   byPlayer = true,
+  layout?: RoomLayout,
 ): boolean {
   if (pet.stage !== 'grown') return false;
   if (!state.ownedItems.includes(itemId)) return false;
   if (!state.placedFurniture.includes(itemId)) return false;
-  const spot = interactionSpot(config, itemId);
+  const spot = interactionSpot(config, itemId, layout);
   if (!spot) return false;
   pet.position = spot;
   pet.interaction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
@@ -388,9 +420,8 @@ export function startPetInteraction(
 function autonomousInteractionCandidates(state: EngineState, pet: PetState, config: Config): string[] {
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
-    const item = config.catalog.find((entry) => entry.id === id);
     // Pets never crowd onto an item another Pet is playing with.
-    return Boolean(item && item.kind === 'room' && item.interaction) &&
+    return isInteractableRoomItem(catalogItem(config, id)) &&
       !isItemInUseByOtherPet(state, pet, id);
   });
 }

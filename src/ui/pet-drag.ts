@@ -6,10 +6,13 @@ import {
   startPetInteraction,
 } from '../engine/pet';
 import { recordInteraction } from '../engine/prompts';
+import { roomXAtClientX, roomXToPercent, type RoomLayout } from '../engine/room-layout';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { ITEM_ID_ATTR, PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './room-contract';
 
 export interface PetDragHandlers {
+  /** The current dynamic Room layout, used to map pointer positions and re-render Pet left offsets. */
+  getLayout: () => RoomLayout;
   getElapsed: () => number;
   onInteraction: (itemId: string) => void;
   onDrop: () => void;
@@ -102,14 +105,28 @@ export function createPetDragController(
     }
   }
 
-  function petPositionAtPoint(clientX: number, clientY: number): { x: number; y: number } {
+  function petPositionAtPoint(
+    clientX: number,
+    clientY: number,
+    layout: RoomLayout = handlers.getLayout(),
+  ): { x: number; y: number } {
     const room = roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
-    if (!room) return { x: 50, y: 84 };
+    if (!room) return { x: 0, y: 84 };
     const bounds = room.getBoundingClientRect();
     return {
-      x: ((clientX - bounds.left) / bounds.width) * 100,
+      x: roomXAtClientX(clientX, bounds, layout),
       y: ((clientY - bounds.top) / bounds.height) * 100,
     };
+  }
+
+  /** Room canvas drag bounds: the full dynamic canvas width and Room-height percent. */
+  function dragBounds(layout: RoomLayout): {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+  } {
+    return { minX: layout.left, maxX: layout.right, minY: 0, maxY: 100 };
   }
 
   function placedItemAtPoint(target: EventTarget | null, clientX: number, clientY: number): string | null {
@@ -155,12 +172,13 @@ export function createPetDragController(
 
   function updateDraggedPet(target: EventTarget | null): void {
     if (!draggingPet) return;
-    const position = petPositionAtPoint(dragClientX, dragClientY);
-    dragPetTo(draggingPet, position.x, position.y);
+    const layout = handlers.getLayout();
+    const position = petPositionAtPoint(dragClientX, dragClientY, layout);
+    dragPetTo(draggingPet, position.x, position.y, dragBounds(layout));
     const pet = petElement(roomRoot, draggingPet);
     if (pet) {
       pet.dataset.dragging = 'true';
-      pet.style.left = `${draggingPet.position.x}%`;
+      pet.style.left = `${roomXToPercent(draggingPet.position.x, layout)}%`;
       pet.style.top = `${draggingPet.position.y}%`;
     }
     const hovered = placedItemAtPoint(target, dragClientX, dragClientY);
@@ -255,9 +273,10 @@ export function createPetDragController(
   function finishPetDrag(target: EventTarget | null, clientX: number, clientY: number): void {
     const pet = draggingPet;
     if (!pet) return;
+    const layout = handlers.getLayout();
     const placedId = placedItemAtPoint(target, clientX, clientY);
-    const dropPosition = petPositionAtPoint(clientX, clientY);
-    dragPetTo(pet, dropPosition.x, dropPosition.y);
+    const dropPosition = petPositionAtPoint(clientX, clientY, layout);
+    dragPetTo(pet, dropPosition.x, dropPosition.y, dragBounds(layout));
 
     clearDragState(pet);
 
@@ -267,13 +286,13 @@ export function createPetDragController(
     if (
       placedId &&
       !handledAsObject &&
-      startPetInteraction(state, pet, config, placedId, handlers.getElapsed())
+      startPetInteraction(state, pet, config, placedId, handlers.getElapsed(), true, layout)
     ) {
       recordInteraction(state, placedId);
       handlers.onInteraction(placedId);
       handlers.onWanderTarget(pet, null);
     } else {
-      handlers.onWanderTarget(pet, petWanderTarget());
+      handlers.onWanderTarget(pet, petWanderTarget(layout.bounds));
     }
     handlers.onDrop();
   }

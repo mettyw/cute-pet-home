@@ -68,8 +68,9 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
 
 - Use the glossary's vocabulary: **Pet**, **Pet Definition**, **Grown Pet**,
   **Hatchling**, **Starter Egg**.
-- Respect ADR-0002 (config-driven content), ADR-0003 (layered SVG assets), ADR-0004
-  (room-percentage coordinates), ADR-0006 (versioned save migration), and ADR-0007
+- Respect ADR-0002 (config-driven content), ADR-0003 (layered SVG assets), ADR-0015
+  (dynamic center-relative Room layout and coordinates; supersedes ADR-0004's
+  fixed-canvas horizontal scheme), ADR-0006 (versioned save migration), and ADR-0007
   (i18n key table).
 - Resolve each **Pet**'s assets through its **Pet Definition** (`resolvePet` /
   `petDefinition`); never hard-code a pet asset path. The palette definition asset path

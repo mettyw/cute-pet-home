@@ -1,9 +1,6 @@
+import { catalogItem, isInteractableRoomItem } from './catalog';
 import { createEgg } from './engine';
-import type { CatalogItem, Config, EngineState, PetState } from './types';
-
-export function catalogItem(config: Config, id: string): CatalogItem | undefined {
-  return config.catalog.find((item) => item.id === id);
-}
+import type { Config, EngineState, PetState } from './types';
 
 function spendCoins(state: EngineState, price: number): boolean {
   if (state.coins < price) return false;
@@ -75,9 +72,15 @@ export function equipOutfit(pet: PetState, config: Config, id: string): boolean 
   return true;
 }
 
-/** Removes a placed room item; fixtures such as the Wardrobe are never removable. */
+/**
+ * Removes a placed non-interactable room item. Fixtures, starter furniture and
+ * interactable room items are permanent and never removable.
+ */
 export function removeRoomItem(state: EngineState, config: Config, id: string): boolean {
-  if (catalogItem(config, id)?.kind === 'fixture') return false;
+  const item = catalogItem(config, id);
+  if (!item || item.kind !== 'room') return false;
+  if (config.starterFurniture.includes(id)) return false;
+  if (isInteractableRoomItem(item)) return false;
   const index = state.placedFurniture.indexOf(id);
   if (index === -1) return false;
   state.placedFurniture.splice(index, 1);

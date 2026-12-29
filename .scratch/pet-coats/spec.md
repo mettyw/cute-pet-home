@@ -17,7 +17,7 @@ Give every **Pet** its own **Coat**: a **Palette** (colors that fit the animal) 
 - **The colors fit the animal.** Each **Pet Definition** declares its own allowed palettes, so only animal-appropriate color themes are reachable: warm cream, ginger, smoke grey, and tuxedo tones for the kitten; tans and browns for the capybara; fawn, chestnut, pale cream, and dark brown for the reindeer. There is no shared global palette pool, so a blue cat simply cannot be drawn.
 - **Patterns are built on the base image.** Each species' base **Grown Pet** sprite and **Hatchling** sprite carry named, clipped marking layers (for example tabby stripes, white socks and bib, calico patches; mottled capybara patches and dark legs; reindeer dapples and pale saddle), plus a plain option. Any allowed pattern works with any allowed palette, because the pattern takes its color from the palette's marking role. Patterns paint over the fur and under the face features, expressions, and outfits, and move with the animated parts.
 - **The coat follows the Pet everywhere.** The **Hatchling**, the **Grown Pet** in the **Room**, the close-up in the **Closet**, and the pet in the Cookie Jump **Minigame** all show the same coat. The egg keeps its species-standard shell and the shop egg preview stays unchanged, so the color is revealed when the **Hatchling** emerges.
-- **Existing saves keep everything and gain a coat.** A version 4 save migrates to version 5 once, giving each existing **Pet** a random coat that is then stored. Names, stages, outfits, positions, coins, and room state are untouched.
+- **Existing saves keep everything and gain a coat.** A version 4 save passes through the combined migration chain to version 6: the v4 → v5 step gives each existing **Pet** a random coat once, and the v5 → v6 room-layout step converts saved Pet positions to center-relative cqw. Names, stages, outfits, converted positions, coins, and room state are preserved. A save already at version 5 keeps its stored Coats and migrates its positions to v6.
 
 ## User Stories
 
@@ -96,9 +96,10 @@ Introduce **Coat** as the domain term for an individual **Pet**'s look: a **Pale
 
 ### Persistence and migration
 
-- The save version becomes 5. Each saved **Pet** carries its coat.
-- A version 4 save migrates one step to version 5: each saved **Pet** receives a random coat drawn once from the **Pet Definition** it resolves to (the existing unknown/missing-pet-id fallback applies first), and the drawn coat is persisted. All other saved fields, pets, coins, cookies, items, furniture, and prompts stay unchanged.
-- Older versions continue through the existing chain (v1 → v2 → v3 → v4 → v5), so any save older than v4 also ends up with one random coat per **Pet** at the v4 → v5 step.
+- The final save version is 6 (combining the Coat migration with the room-layout center-relative position migration). Each saved **Pet** carries its coat.
+- The v4 → v5 step gives each saved **Pet** a random coat drawn once from the **Pet Definition** it resolves to (the existing unknown/missing-pet-id fallback applies first), and the drawn coat is persisted. All other saved fields, pets, coins, cookies, items, furniture, and prompts stay unchanged.
+- The v5 → v6 step converts each Pet's stored fixed-canvas x position to the center-relative cqw offset `(x - 50) * 3` and leaves y, Coats, pets, and items unchanged; a save already at v5 (e.g. from the Coat feature before the room-layout merge) keeps its Coats and gets only this position conversion.
+- Older versions continue through the existing chain (v1 → v2 → v3 → v4 → v5 → v6), so any save older than v4 also ends up with one random coat per **Pet** at the v4 → v5 step and center-relative positions at v5 → v6.
 - Saves with an unknown/future version are still rejected and start a fresh game, per ADR-0006.
 - Save round-tripping preserves the coat; a restored **Pet** never redraws a coat that is already valid.
 
@@ -116,7 +117,7 @@ Introduce **Coat** as the domain term for an individual **Pet**'s look: a **Pale
 ### Impact analysis
 
 - **Engine and types.** `PetDefinition` gains allowed palette/pattern ID lists; `PetState`/`SavedPet` gain a coat. Pet creation (starter and bought egg) draws the coat; restore validates/falls back; save serialization persists it; reset draws fresh; the engine remains species-agnostic with no per-animal branches.
-- **Storage and migration.** Save version bumps to 5 with a new migration step that draws one random coat per saved **Pet**; older migration chains pass through it; rejection of unknown versions and corrupt-save behavior unchanged. Existing tests building v4 save fixtures and asserting save shape need the new version/field; new migration tests are added.
+- **Storage and migration.** Save version is 6 with the combined chain: the v4 → v5 step draws one random coat per saved **Pet**, and the v5 → v6 step converts Pet positions to center-relative cqw; older migration chains pass through both, and rejection of unknown versions and corrupt-save behavior stay unchanged. Existing tests building v4/v5 save fixtures and asserting save shape use version 6 and cover both steps; new migration tests are added.
 - **UI rendering.** The pet view loader also loads each Pet Definition's `assets.palettes` palette asset and **Hatchling** SVG text. The Room renderer applies coat state to the Grown Pet and Hatchling; the **Closet** renderer applies it to the close-up; the Cookie Jump minigame receives a palette-applied pet sprite. Stylesheet gains palette custom properties/pattern visibility and the inline Hatchling wrapping rules. Name chips, HUD, outfits, dialogs, settings, and i18n need no changes.
 - **Pet artwork.** All three **Grown Pet** sprites are refactored to palette roles and gain pattern layers; all three **Hatchling** SVGs do the same; a palette definition asset is added (per species or combined, with the shared role schema). Existing gradients retain their globally unique IDs (tests reference them), and new pattern/clip IDs are prefixed. Egg SVGs are untouched. Outfits and room items are untouched.
 - **Config and tests.** The shipped config gains palette/pattern lists for all three pets. Every hand-written **Config** fixture across the engine, pet, shop, prompts, debug, and minigame tests gains the new fields (and fixtures/snapshots of saved pets gain a coat). The config shape test and pet asset contract test are extended. The browser e2e suite needs its **Hatchling** assertions updated from the `img[src]` form to the inline-SVG form, and any test that feeds a fixed `Math.random` sequence or asserts exact draw order must account for the additional coat draws; the existing starter-draw pinning stays valid for the first draw. A focused e2e test covers coat visibility, persistence, and reset. Tests that use a custom test pet/hatchling SVG must still render without crashing when the custom art lacks coat layers (rendering is tolerant; the asset contract applies only to shipped configured pets).
@@ -138,7 +139,7 @@ Record the **Coat** definition in the glossary. Extend the pet asset contract wi
   - the coat round-trips through save/restore and is never redrawn when restoring;
   - reset draws a fresh starting **Pet** with a coat from its definition (and a new random draw);
   - deterministic fallback replaces only a missing/unknown palette or only a missing/unknown pattern while keeping the valid half;
-  - migrating a version 4 save fills one coat per saved **Pet** once from the resolved definition, persists it, and leaves every other field, pet, outfit, coin, item, and prompt unchanged; older chains (v1/v2/v3) still migrate through to v5;
+  - migrating a version 4 save fills one coat per saved **Pet** once from the resolved definition, persists it, and leaves every other field, pet, outfit, coin, item, and prompt unchanged while the v5 → v6 step converts positions (and a version 5 save keeps its coats while converting positions); older chains (v1/v2/v3) still migrate through to v6;
   - unknown future versions are still rejected;
   - config-driven behavior: changing a test **Pet Definition**'s palette/pattern lists changes the draw domain;
   - existing draws (starting **Pet**, default names, egg taps, feeds) still produce values within their configured ranges.
@@ -158,7 +159,7 @@ Record the **Coat** definition in the glossary. Extend the pet asset contract wi
 - New **Pets**, new species-specific gameplay, or species-specific coat rules.
 - Cloud sync, accounts, cross-device coat identity, or save export/import; the coat lives only in the local save.
 - User-supplied colors, custom pattern drawing, or arbitrary markup.
-- Backward migration (downgrading v5 saves) or any change to corrupt/unknown-save recovery beyond the existing rules.
+- Backward migration (downgrading v6 saves) or any change to corrupt/unknown-save recovery beyond the existing rules.
 
 ## Further Notes
 
@@ -178,7 +179,7 @@ Sections of `.scratch/kitten-game-v1/spec.md` this feature changes:
 
 - **Solution**: each **Pet** gets a random, device-local, species-appropriate **Coat** (palette + pattern) shown on its **Hatchling**, in the **Room**, and in the **Closet**.
 - **User Stories**: append the coat stories above.
-- **Implementation Decisions — Persistence**: save version becomes 5; each **Pet** stores its coat; v4 saves migrate with one random coat per **Pet** drawn and persisted; reloads never redraw it.
+- **Implementation Decisions — Persistence**: final save version is 6; each **Pet** stores its coat; v4 → v5 migrates with one random coat per **Pet** drawn and persisted, v5 → v6 converts saved Pet positions to center-relative cqw; reloads never redraw the coat.
 - **Implementation Decisions — Graphics and animation**: pet sprites and **Hatchlings** use palette roles and pattern layers from the asset layer; the renderer applies the palette as CSS custom properties and selects the pattern layer via data attributes; **Hatchling** renders inline; eggs stay species-standard; Cookie Jump shows the **Pet**'s coat or the default-palette fallback.
 - **Implementation Decisions — Configuration**: **Pet Definition** gains allowed palette and pattern ID lists (no colors or artwork in config).
 - **Implementation Decisions — Domain language**: add **Coat** (and Palette/Pattern) to the glossary vocabulary list.

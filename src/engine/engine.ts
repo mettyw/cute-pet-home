@@ -1,3 +1,4 @@
+import { isInteractableRoomItem } from './catalog';
 import { drawCoat, fallbackPet, pickStartingPet, resolveCoat, resolvePet } from './pet';
 import type {
   Config,
@@ -10,8 +11,8 @@ import type {
 
 export const MIN_TAP_INTERVAL_SECONDS = 1;
 
-/** Where a Pet sits in the Room until it starts wandering. */
-const START_POSITION = { x: 50, y: 60 };
+/** Where a Pet sits in the Room until it starts wandering (center-relative cqw x). */
+const START_POSITION = { x: 0, y: 60 };
 
 export function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
@@ -117,12 +118,20 @@ function petToSave(pet: PetState): SavedPet {
   };
 }
 
-/** Fixtures (the Wardrobe) are always in the Room, even in saves made before they existed. */
-function withFixtures(config: Config, placed: string[]): string[] {
-  const fixtures = config.catalog
-    .filter((item) => item.kind === 'fixture')
+/**
+ * Fixtures (the Wardrobe) are always in the Room, even in saves made before
+ * they existed, and owned interactable Room Items are permanent, so older saves
+ * that owned one without listing it as placed get it placed again.
+ */
+function withRequiredRoomItems(config: Config, placed: string[], owned: string[]): string[] {
+  const required = config.catalog
+    .filter(
+      (item) =>
+        item.kind === 'fixture' ||
+        (isInteractableRoomItem(item) && owned.includes(item.id)),
+    )
     .map((item) => item.id);
-  return [...placed, ...fixtures.filter((id) => !placed.includes(id))];
+  return [...placed, ...required.filter((id) => !placed.includes(id))];
 }
 
 export function createEngine(config: Config, save: SaveState | null): EngineState {
@@ -142,7 +151,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       coins: save.coins,
       cookies: save.cookies,
       ownedItems: [...save.ownedItems],
-      placedFurniture: withFixtures(config, [...save.placedFurniture]),
+      placedFurniture: withRequiredRoomItems(config, [...save.placedFurniture], save.ownedItems),
       completedPrompts: [...save.completedPrompts],
       interactedItems: [...save.interactedItems],
       paused: false,
@@ -155,7 +164,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     coins: config.startingCoins,
     cookies: config.cookies.startingCookies,
     ownedItems: [],
-    placedFurniture: withFixtures(config, [...config.starterFurniture]),
+    placedFurniture: withRequiredRoomItems(config, [...config.starterFurniture], []),
     completedPrompts: [],
     interactedItems: [],
     paused: false,
@@ -165,7 +174,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
 
 export function toSave(state: EngineState): SaveState {
   return {
-    version: 5,
+    version: 6,
     pets: state.pets.map(petToSave),
     coins: state.coins,
     cookies: state.cookies,

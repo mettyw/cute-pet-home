@@ -1,7 +1,8 @@
 # ADR-0014: Pet drag edge autoscroll
 
-The room is three times the viewport width and is panned by dragging the background
-(ADR-0009), so a Pet cannot be carried across the whole room in one drag. While a Pet
+The dynamic Room canvas can be wider than the viewport and is panned by dragging the
+background (ADR-0009, ADR-0015), so a Pet cannot be carried across the whole room in one
+drag. While a Pet
 drag is active, holding the pointer within 48px inside either horizontal edge of
 `#room` — or at/beyond the edge — autoscrolls (pans) the room in that direction,
 ramping from 0 at the zone's inner boundary up to 600px/s at and beyond the edge. The
@@ -21,9 +22,10 @@ Window `blur` and `document` `visibilitychange` (hidden) finish the active drag 
 last known pointer coordinates so a lost pointer cannot leave autoscroll running.
 Autoscroll uses `requestAnimationFrame` with each frame's elapsed time capped at 0.25s
 (matching the game frame clamp) so low frame rates still reach the 600px/s ceiling while
-preventing a large jump after a pause. Dropped positions are clamped to room bounds
-[0, 100], though dragging may still place the Pet outside the walkable floor (e.g. on
-the sofa).
+preventing a large jump after a pause. Dropped positions are clamped to the current
+dynamic Room canvas bounds — the center-relative cqw horizontal extent `[left, right]`
+and Room-height percent `[0, 100]` — though dragging may still place the Pet outside the
+walkable floor (e.g. on the sofa).
 
 This amends ADR-0009: interactive elements still never start a background room pan, but
 an active Pet drag now pans the room through edge autoscroll.

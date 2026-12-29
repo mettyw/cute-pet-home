@@ -7,7 +7,7 @@ Shared anchors and SVG structure for every **Pet**'s **Grown Pet** sprite, **Hat
 Each **Pet Definition** references its sprite via `assets.sprite`.
 `test/pet-asset.test.ts` validates every configured pet automatically against this contract. The kitten (`public/assets/kitten.svg`) is the reference example.
 
-`viewBox="0 0 120 120"`. The sprite is center-anchored (`translate(-50%, -50%)`), so its center (60, 60 SVG units) sits on `state.pets[].position`. To convert SVG units to room percentages: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the room).
+`viewBox="0 0 120 120"`. The sprite is center-anchored (`translate(-50%, -50%)`), so its center (60, 60 SVG units) sits on `state.pets[].position`. To convert SVG units to percentages of the sprite box: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the Room; the Pet's horizontal Room coordinate is a center-relative cqw offset, see `docs/layout-scheme.md`).
 
 The Grown Pet's rendered sprite width (`--pet-size`) is also the sizing unit for interactable room objects; see `docs/layout-scheme.md`.
 
