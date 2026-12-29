@@ -6635,6 +6635,57 @@ for (const subset of NON_OVERLAP_SUBSETS) {
   });
 }
 
+test('the exchange scanner explains camera failures and leaves typed entry usable', async ({ page }) => {
+  await page.addInitScript(() => {
+    let mode: 'missing' | 'denied' = 'missing';
+    (window as unknown as { __setCameraMode: (next: 'missing' | 'denied') => void }).__setCameraMode =
+      (next) => {
+        mode = next;
+      };
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      get() {
+        if (mode === 'missing') return undefined;
+        return {
+          getUserMedia: () =>
+            Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' })),
+        };
+      },
+    });
+  });
+  await startWithSave(page, (save) => {
+    growPet(save, { position: { x: -20, y: 82 } });
+    addSecondPet(save, { stage: 'grown', position: { x: 20, y: 82 } });
+  });
+
+  await openExchange(page);
+  await page.getByTestId('exchange-send-action').click();
+  await page.getByTestId('exchange-pet').first().click();
+  await expect(page.getByTestId('exchange-thankyou-input')).toBeVisible();
+
+  await page.getByTestId('exchange-scan').click();
+  await expect(page.getByTestId('exchange-scanner-error')).toHaveText(
+    'Auf diesem Gerät gibt es keine Kamera.',
+  );
+  // Typed entry keeps working after the camera failure.
+  await page.getByTestId('exchange-thankyou-input').fill('NOPE');
+  await page.getByTestId('exchange-redeem').click();
+  await expect(page.getByTestId('exchange-error')).toHaveText(
+    'Dieser Dankeschön-Code passt nicht.',
+  );
+
+  await page.evaluate(() => {
+    (window as unknown as { __setCameraMode: (next: 'missing' | 'denied') => void }).__setCameraMode(
+      'denied',
+    );
+  });
+  await page.getByTestId('exchange-scan').click();
+  await expect(page.getByTestId('exchange-scanner-error')).toHaveText(
+    'Die Kamera ist nicht erlaubt. Du kannst den Code auch eintippen.',
+  );
+  await expect(page.getByTestId('exchange-thankyou-input')).toBeVisible();
+});
+
 test('a Pet Exchange sends a Grown Pet between two devices with typed codes', async ({ browser }) => {
   const baseURL = test.info().project.use.baseURL;
   const contextA = await browser.newContext({ baseURL });
@@ -6709,6 +6760,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with typed codes', as
     const exchangeCode = (await codeText.textContent())!;
     await expect(pageA.getByTestId('exchange-qr').locator('svg')).toHaveCount(1);
     await expect(pageA.getByTestId('exchange-qr')).toHaveAttribute('data-code', exchangeCode);
+    await expect(pageA.getByTestId('exchange-scan')).toBeVisible();
 
     // Receiver B has only one Pet: the send screen explains why it cannot be sent.
     await pageB.getByTestId('open-settings').click();
@@ -6724,6 +6776,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with typed codes', as
     // Receiver B mistypes the code first: rejected without changing state.
     await pageB.getByTestId('exchange-menu').click();
     await pageB.getByTestId('exchange-receive-action').click();
+    await expect(pageB.getByTestId('exchange-scan')).toBeVisible();
     const typo = `${exchangeCode.slice(0, -1)}${exchangeCode.endsWith('0') ? '1' : '0'}`;
     await pageB.getByTestId('exchange-code-input').fill(typo);
     await pageB.getByTestId('exchange-receive').click();

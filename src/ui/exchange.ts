@@ -14,6 +14,7 @@ import {
 } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
 import { renderQrSvg } from './qr-code';
+import { startQrScanner, type ScannerErrorReason } from './qr-scanner';
 
 export type ExchangeViewError = RedeemThankYouRejection | ExchangeCodeRejection | 'already-owned';
 
@@ -39,6 +40,28 @@ export interface ExchangeHandlers {
   onRedeem: (petId: string, exchangeCode: string, input: string) => void;
   onReceive: (input: string) => void;
   onDone: () => void;
+}
+
+let activeScanner: { stop(): void } | null = null;
+
+/** Stops any running camera scanner (dialog close, reset, or screen change). */
+export function stopExchangeScanner(): void {
+  const session = activeScanner;
+  activeScanner = null;
+  session?.stop();
+}
+
+function scannerErrorMessageKey(reason: ScannerErrorReason): TranslationKey {
+  switch (reason) {
+    case 'unavailable':
+      return 'exchangeScannerUnavailable';
+    case 'denied':
+      return 'exchangeScannerDenied';
+    case 'no-camera':
+      return 'exchangeScannerNoCamera';
+    case 'failed':
+      return 'exchangeScannerFailed';
+  }
 }
 
 function errorMessage(language: Language, error: ExchangeViewError): string {
@@ -170,6 +193,83 @@ function backToMenuButton(
   );
 }
 
+function scanControl(language: Language, onDetected: (raw: string) => void): HTMLElement {
+  const container = document.createElement('div');
+  container.className = 'exchange-scan-control';
+
+  let scannerPanel: HTMLDivElement | null = null;
+
+  const scanButton = actionButton(
+    translate(language, 'exchangeScan'),
+    'exchange-scan',
+    'exchange-secondary',
+    () => {
+      stopExchangeScanner();
+      scannerPanel?.remove();
+
+      const panel = document.createElement('div');
+      panel.className = 'exchange-scanner';
+      panel.dataset.testid = 'exchange-scanner';
+      scannerPanel = panel;
+
+      const video = document.createElement('video');
+      video.className = 'exchange-scanner-video';
+      video.dataset.testid = 'exchange-scanner-video';
+      video.playsInline = true;
+      video.muted = true;
+      video.setAttribute('playsinline', '');
+      video.setAttribute('aria-label', translate(language, 'exchangeScannerVideoLabel'));
+
+      const scannerHint = hint(translate(language, 'exchangeScannerHint'));
+
+      const scannerError = document.createElement('p');
+      scannerError.className = 'exchange-error';
+      scannerError.dataset.testid = 'exchange-scanner-error';
+      scannerError.setAttribute('role', 'alert');
+      scannerError.hidden = true;
+
+      const stopButton = actionButton(
+        translate(language, 'exchangeStopScan'),
+        'exchange-scan-stop',
+        'exchange-secondary',
+        () => {
+          stopExchangeScanner();
+          panel.remove();
+          scannerPanel = null;
+          scanButton.hidden = false;
+        },
+      );
+
+      panel.append(video, scannerHint, stopButton, scannerError);
+      container.appendChild(panel);
+      scanButton.hidden = true;
+
+      const session = startQrScanner(video, {
+        onDetected: (raw) => {
+          activeScanner = null;
+          scannerPanel = null;
+          panel.remove();
+          scanButton.hidden = false;
+          onDetected(raw);
+        },
+        onError: (reason) => {
+          activeScanner = null;
+          video.remove();
+          scannerHint.remove();
+          stopButton.remove();
+          scannerError.hidden = false;
+          scannerError.textContent = translate(language, scannerErrorMessageKey(reason));
+          scanButton.hidden = false;
+        },
+      });
+      activeScanner = session;
+    },
+  );
+
+  container.appendChild(scanButton);
+  return container;
+}
+
 function renderMenu(panel: HTMLElement, language: Language, handlers: ExchangeHandlers): void {
   const actions = document.createElement('div');
   actions.className = 'exchange-actions';
@@ -283,6 +383,10 @@ function renderSendCode(
     }),
   );
 
+  panel.appendChild(
+    scanControl(language, (raw) => handlers.onRedeem(view.petId, view.code, raw)),
+  );
+
   if (view.error) panel.appendChild(errorNotice(language, view.error));
   panel.appendChild(backToMenuButton(language, handlers));
 }
@@ -309,6 +413,8 @@ function renderReceive(
       onSubmit: handlers.onReceive,
     }),
   );
+
+  panel.appendChild(scanControl(language, (raw) => handlers.onReceive(raw)));
 
   if (view.error) panel.appendChild(errorNotice(language, view.error));
   panel.appendChild(backToMenuButton(language, handlers));
@@ -362,6 +468,7 @@ export function renderExchange(
   handlers: ExchangeHandlers,
   language: Language,
 ): void {
+  stopExchangeScanner();
   const { content } = renderDialogLayout(root, {
     language,
     title: translate(language, SCREEN_TITLES[view.screen]),

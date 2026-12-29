@@ -6,15 +6,17 @@
 
 **Blocked by:** 03: Pet Exchange dialogs with QR display and typed codes.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Both the Receive screen (**Exchange Code**) and the Send screen (**Thank-you Code**) offer a scan action that starts the camera only on explicit player action and stops all media tracks on stop, dialog close, and flow completion.
-- [ ] Scanning uses `BarcodeDetector` for `qr_code` where supported and falls back to a bundled QR decoder over video frames otherwise; both paths hand the raw decoded string to the shared normalised decode path.
-- [ ] Missing camera APIs, denied permission, and no camera all show a clear player-facing message in German and English while the typed field continues to work.
-- [ ] Decoded codes produce the same receive/redeem results and rejections as typed codes, with no state change on invalid codes.
-- [ ] The decoder library is added to the manifest as a bundled UI-layer dependency; the engine remains dependency-free.
-- [ ] Scanner orchestration and fallback are unit-tested with fakes where practical (availability detection, decoder choice, stream cleanup on stop/close); automated e2e does not require a real camera, and the typed-code e2e path remains the flow coverage.
-- [ ] `docs/specs/pet-exchange.md` and `docs/architecture.md` are updated for the scanner adapter and dependencies in the same commit.
-- [ ] The ticket file's `Status:` flips to `done` with an implementation note under `## Comments` in the same commit, and `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass.
+- [x] Both the Receive screen (**Exchange Code**) and the Send screen (**Thank-you Code**) offer a scan action that starts the camera only on explicit player action and stops all media tracks on stop, dialog close, and flow completion.
+- [x] Scanning uses `BarcodeDetector` for `qr_code` where supported and falls back to a bundled QR decoder over video frames otherwise; both paths hand the raw decoded string to the shared normalised decode path.
+- [x] Missing camera APIs, denied permission, and no camera all show a clear player-facing message in German and English while the typed field continues to work.
+- [x] Decoded codes produce the same receive/redeem results and rejections as typed codes, with no state change on invalid codes.
+- [x] The decoder library is added to the manifest as a bundled UI-layer dependency; the engine remains dependency-free.
+- [x] Scanner orchestration and fallback are unit-tested with fakes where practical (availability detection, decoder choice, stream cleanup on stop/close); automated e2e does not require a real camera, and the typed-code e2e path remains the flow coverage.
+- [x] `docs/specs/pet-exchange.md` and `docs/architecture.md` are updated for the scanner adapter and dependencies in the same commit.
+- [x] The ticket file's `Status:` flips to `done` with an implementation note under `## Comments` in the same commit, and `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass.
 
 ## Comments
+
+- 2026-12-29: Implemented in-game camera QR scanning in a new UI adapter (`src/ui/qr-scanner.ts`) using `jsqr` as the bundled decoder fallback. The Send and Receive screens both offer a scan action that opens the rear-preferred camera (`getUserMedia` `facingMode` ideal `environment`) only on explicit click, streams frames from a `<video>` element, uses `BarcodeDetector` when `qr_code` is supported and otherwise the bundled `jsqr` decoder over a scaled canvas, and feeds the raw decoded string into the same submit/decode path as the typed field (identical results and rejections). The scanner stops all media tracks, cancels the frame loop, and clears the video source on detection, on the stop action, on every exchange re-render, on dialog close, and on reset; unavailable API, denied permission, no camera, and failed start show localized German/English messages while the typed field stays usable. Added scanner i18n strings and styles, updated `docs/specs/pet-exchange.md`, `docs/architecture.md`, `docs/specs/index.md`, `docs/specs/game-overview.md`, and the main spec **Testing Decisions**. Added unit tests for camera availability, error mapping, BarcodeDetector support/decoder choice, jsQR decoding of a rendered QR image, and orchestration cleanup/races with fake environments, plus browser tests for the scan actions and stubbed missing/denied camera failures. Verified `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e`.
