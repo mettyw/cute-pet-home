@@ -47,7 +47,9 @@ textarea {
 
 #hud {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* The outer columns get room for the counters and settings button, while
+     the middle column shrinks so long names ellipsize instead of overlapping. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr) minmax(max-content, 1fr);
   align-items: center;
   gap: 1rem;
   padding: 0.75rem 1rem;
@@ -72,7 +74,6 @@ textarea {
   gap: 0.4rem;
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
 }
 
 #hud .pet-name,

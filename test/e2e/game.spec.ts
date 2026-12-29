@@ -713,24 +713,36 @@ test('the HUD shows a small cookie indicator to the right of the coin indicator'
   expect(hudBox.x + hudBox.width - (settingsBox.x + settingsBox.width)).toBeLessThan(30);
 });
 
-test('the cookie indicator leaves room for a long Pet Name on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('the cookie indicator leaves room for a long Pet Name and large counts on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
     startingPet(save).name = 'wwwwwwwwwwwwwwww';
-    save.coins = 12;
-    save.cookies = 27;
+    save.coins = 123;
+    save.cookies = 456;
   });
 
   const hud = page.locator('#hud');
   const name = hud.getByTestId('pet-name');
-  const cookiesBox = (await hud.getByTestId('cookie-indicator').boundingBox())!;
-  const nameBox = (await name.boundingBox())!;
-  const settingsBox = (await hud.getByTestId('open-settings').boundingBox())!;
-  expect(cookiesBox.x + cookiesBox.width).toBeLessThanOrEqual(nameBox.x);
-  expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(settingsBox.x);
-  // The long name shrinks inside the centered middle column with an ellipsis.
-  expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  for (const width of [320, 360, 375, 390]) {
+    await page.setViewportSize({ width, height: 640 });
+    const hudBox = (await hud.boundingBox())!;
+    const cookiesBox = (await hud.getByTestId('cookie-indicator').boundingBox())!;
+    const nameBox = (await name.boundingBox())!;
+    const settingsBox = (await hud.getByTestId('open-settings').boundingBox())!;
+
+    expect(
+      cookiesBox.x + cookiesBox.width,
+      `cookie indicator overlaps the name at ${width}px`,
+    ).toBeLessThanOrEqual(nameBox.x);
+    expect(
+      nameBox.x + nameBox.width,
+      `name overlaps the settings button at ${width}px`,
+    ).toBeLessThanOrEqual(settingsBox.x);
+    expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(hudBox.x + hudBox.width);
+    // The long name shrinks inside the middle column with an ellipsis.
+    expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  }
 });
 
 test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
