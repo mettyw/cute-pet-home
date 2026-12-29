@@ -33,14 +33,14 @@ A **Pet Exchange** is a one-way move of one **Grown Pet** between two devices:
   the last remaining **Pet** cannot be sent). The device shows an **Exchange Code** as a QR
   code and as readable text. Nothing has left the device yet.
 - **Receive** on the receiving device. The player opens the same flow and scans the QR
-  code with the in-game camera or types the code. The game validates the code against its
+  code with the in-game camera (the code entry form stays in the DOM but hidden). The game validates the code against its
   own config and rejects it if the code is malformed or unsupported, or if the device
   already owns a **Pet** of that **Pet Definition** in any stage. On success, the **Pet**
   arrives as a **Grown Pet** at the **Hatch Center** with the same **Pet Definition**,
   **Coat**, and name, with no outfits. The receiving device then shows the **Thank-you
   Code** (the same code string) as a QR code and text.
 - **Redeem** on the sending device. While the **Exchange Code** for that **Pet** is still
-  on screen, the sending device scans or types the **Thank-you Code**. If it matches
+  on screen, the sending device scans the **Thank-you Code**. If it matches
   exactly, the **Pet** leaves the sending device and a small thank-you bonus (3 **Coins**)
   is added, atomically. If the sender never redeems, the **Pet** stays on the sending
   device as well (the protocol is cooperative; nothing is lost if a scan fails).
@@ -61,7 +61,7 @@ save version 7 to enforce that rule.
 1. As a player, I want to send one of my **Grown Pets** to another device, so that I can keep playing with that **Pet** there.
 2. As a player, I want to choose which **Grown Pet** to send when I have several, so that only the chosen **Pet** leaves.
 3. As a player, I want to see my **Pet**'s **Exchange Code** as a QR code, so that the other device can read it with its camera.
-4. As a player, I want the **Exchange Code** shown as readable text too, so that I can read it out when scanning is awkward.
+4. As a player, I want the **Exchange Code** shown as readable text too, so that the code is readable alongside the QR code.
 5. As a player, I want the arriving **Pet** to keep its animal kind, **Coat**, and name, so that it is recognisably the same **Pet**.
 6. As a player, I want the arriving **Pet** to appear at the center of the **Room** as a **Grown Pet**, so that I find it immediately.
 7. As a player, I want the sent **Pet**'s outfits to stay on the sending device, so that outfits remain owned per device and no free outfits travel.
@@ -158,7 +158,7 @@ The engine owns the codec and all exchange state changes; the UI only renders an
 
 - **QR display.** The canonical code string is rendered as a QR code (alphanumeric mode, uppercase) on the send screen and on the receiving device's **Thank-you Code** screen. A small bundled QR encoder library provides the QR matrix/image; rendering stays in the UI layer.
 - **Camera scanning.** The scanner uses `getUserMedia` (rear camera preferred where the device exposes camera choice) and reads frames from a `<video>` element. Where `BarcodeDetector` supports `qr_code`, it is the fast path; otherwise the small bundled `jsqr` decoder decodes frames. The camera stream starts only when the player activates scanning and stops when scanning stops, the dialog closes, or the flow completes. Pointing the camera at a QR code and decoding it feeds the same normalised decode path as the code input path.
-- **Camera fallback.** If the browser has no camera APIs, permission is denied, no camera is present, or the camera cannot be started, the scanner explains this in the player's language; the hidden code entry form stays in the DOM and functional.
+- **Camera fallback.** If the browser has no camera APIs, permission is denied, no camera is present, or the camera cannot be started, the scanner explains this in the player's language; the hidden code entry form stays in the DOM and functional. Devices without a camera therefore cannot complete an exchange in the current UI; the hidden code path is retained for a later typed-entry offer.
 - **Dependencies.** This adds the project's first runtime dependencies: a QR encoder and a QR decoder, both small and dependency-free, confined to UI adapters so the engine remains pure and dependency-free.
 
 ### UI

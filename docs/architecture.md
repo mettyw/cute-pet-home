@@ -101,7 +101,7 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0013 | Random starting Pet and every Pet purchasable |
 | 0014 | Pet drag edge autoscroll (amends 0009) |
 | 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
-| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake |
+| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden) |
 
 ## 4. Data model
 
@@ -256,7 +256,9 @@ A new Pet is pure content: a Pet Definition in `public/config/game.json` plus SV
 - **Pet asset contract test**: validates every configured pet's SVG against
   `docs/pet-assets.md`.
 - **Browser e2e tests** (Playwright): observable DOM behavior through visible state and
-  test ids.
+  test ids. The Pet Exchange tests also drive the hidden code-entry forms through their
+  test ids (setting the value and submitting) so code entry stays covered while hidden
+  from players.
 
 Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any change.
 

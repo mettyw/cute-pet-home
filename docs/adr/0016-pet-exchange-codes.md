@@ -2,7 +2,14 @@
 
 ## Status
 
-Accepted
+Accepted; amended 2026-12-29 (manual code entry hidden in the UI while the codec and
+code input path remain functional).
+
+The code input path is still normalised and typeable in the engine and the code entry
+forms stay in the DOM, but the player-facing fields are hidden; scanning is the visible
+way to supply a code, so devices without a camera cannot complete an exchange in the
+current UI. The Context and Decision below describe the original design and the retained
+code-input capability; see ticket 06 and `docs/specs/pet-exchange.md`.
 
 ## Context
 

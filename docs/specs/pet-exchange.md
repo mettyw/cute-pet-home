@@ -89,7 +89,8 @@ track, its frame loop, and the video source, and resetting the scan controls —
 code is detected, the stop action is used, the dialog closes, Settings opens, or the
 exchange flow completes. When camera APIs are missing, permission is denied, no camera
 is found, or the camera cannot be started, the scanner shows a localised explanation;
-the hidden code entry form stays functional but is not offered to players.
+the hidden code entry form stays functional but is not offered to players, so devices
+without a camera cannot complete an exchange in the current UI.
 
 ## Out of scope
 
