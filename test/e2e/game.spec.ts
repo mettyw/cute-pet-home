@@ -614,6 +614,91 @@ test('fresh save shows the room with the starter egg', async ({ page }) => {
   await expect(page.locator('[data-testid^="placed-"]')).toHaveCount(2);
 });
 
+test('the egg hint is anchored at the egg top-right and stays in the viewport at phone and desktop sizes', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await startWithSave(page, (save) => {
+    save.ownedItems = ['sofa', 'swing'];
+    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'swing'];
+  });
+
+  const measure = async () => {
+    await expect(page.getByTestId('egg-hint')).toBeVisible();
+    return page.evaluate(() => {
+      const egg = document.querySelector<HTMLElement>('[data-testid="egg"]')!;
+      const hint = document.querySelector<HTMLElement>('[data-testid="egg-hint"]')!;
+      hint.style.animation = 'none';
+      const eggRect = egg.getBoundingClientRect();
+      const hintRect = hint.getBoundingClientRect();
+      const tail = getComputedStyle(hint, '::after');
+      return {
+        egg: {
+          left: eggRect.left,
+          right: eggRect.right,
+          top: eggRect.top,
+          bottom: eggRect.bottom,
+          width: eggRect.width,
+          height: eggRect.height,
+        },
+        hint: {
+          left: hintRect.left,
+          right: hintRect.right,
+          top: hintRect.top,
+          bottom: hintRect.bottom,
+          width: hintRect.width,
+          height: hintRect.height,
+        },
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        inEggWrap:
+          egg.parentElement?.classList.contains('egg-wrap') === true &&
+          egg.parentElement.contains(hint),
+        tailBorderRight: tail.borderRightWidth,
+        tailBorderBottom: tail.borderBottomWidth,
+      };
+    });
+  };
+
+  const expectAnchored = async () => {
+    const m = await measure();
+    expect(m.inEggWrap).toBe(true);
+    expect(m.hint.left).toBeGreaterThanOrEqual(0);
+    expect(m.hint.top).toBeGreaterThanOrEqual(0);
+    expect(m.hint.right).toBeLessThanOrEqual(m.viewport.width);
+    expect(m.hint.bottom).toBeLessThanOrEqual(m.viewport.height);
+    expect(m.hint.left).toBeGreaterThanOrEqual(m.egg.left + m.egg.width * 0.5);
+    expect(m.hint.left).toBeLessThan(m.egg.right);
+    expect(m.hint.bottom).toBeLessThanOrEqual(m.egg.top + 0.5);
+    expect(m.egg.top - m.hint.bottom).toBeLessThanOrEqual(24);
+    expect(m.tailBorderRight).toBe('3px');
+    expect(m.tailBorderBottom).toBe('3px');
+    return m;
+  };
+
+  // Phone in German and English.
+  const phoneBeforePan = await expectAnchored();
+  await panRoomToCqw(page, 20);
+  await waitForLayoutFrames(page);
+  const phoneAfterPan = await measure();
+  expect(phoneAfterPan.hint.left - phoneAfterPan.egg.left).toBeCloseTo(
+    phoneBeforePan.hint.left - phoneBeforePan.egg.left,
+    1,
+  );
+  expect(phoneAfterPan.hint.top - phoneAfterPan.egg.top).toBeCloseTo(
+    phoneBeforePan.hint.top - phoneBeforePan.egg.top,
+    1,
+  );
+  await switchLanguage(page, 'en');
+  await expectAnchored();
+
+  // Desktop in English and German.
+  await page.setViewportSize(DESKTOP_VIEWPORT);
+  await waitForLayoutFrames(page);
+  await expectAnchored();
+  await switchLanguage(page, 'de');
+  await expectAnchored();
+});
+
 test('each counted egg tap reveals one more crack stage', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),

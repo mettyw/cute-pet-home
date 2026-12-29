@@ -197,12 +197,17 @@ textarea {
   }
 }
 
-.egg {
+.egg-wrap {
   position: absolute;
   left: var(--hatch-x, 50%);
   top: 52%;
   width: 37.5cqw;
   transform: translate(-50%, -50%);
+}
+
+.egg {
+  position: relative;
+  width: 100%;
   cursor: pointer;
   transition: transform 0.1s ease;
   animation: egg-tease 4.2s ease-in-out infinite;
@@ -210,7 +215,7 @@ textarea {
 }
 
 .egg:active {
-  transform: translate(-50%, -50%) scale(0.96);
+  transform: scale(0.96);
 }
 
 .egg svg {
@@ -229,40 +234,40 @@ textarea {
   0%,
   82%,
   100% {
-    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+    transform: rotate(0deg) scale(1);
   }
   86% {
-    transform: translate(-50%, -50%) rotate(3deg) scale(1.02);
+    transform: rotate(3deg) scale(1.02);
   }
   90% {
-    transform: translate(-50%, -50%) rotate(-3deg) scale(1.02);
+    transform: rotate(-3deg) scale(1.02);
   }
   94% {
-    transform: translate(-50%, -50%) rotate(2deg) scale(1.01);
+    transform: rotate(2deg) scale(1.01);
   }
 }
 
 @keyframes egg-shake {
   0% {
-    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+    transform: rotate(0deg) scale(1);
   }
   15% {
-    transform: translate(-50%, -50%) rotate(-9deg) scale(1.08);
+    transform: rotate(-9deg) scale(1.08);
   }
   30% {
-    transform: translate(-50%, -50%) rotate(9deg) scale(1.08);
+    transform: rotate(9deg) scale(1.08);
   }
   45% {
-    transform: translate(-50%, -50%) rotate(-7deg) scale(1.06);
+    transform: rotate(-7deg) scale(1.06);
   }
   60% {
-    transform: translate(-50%, -50%) rotate(7deg) scale(1.06);
+    transform: rotate(7deg) scale(1.06);
   }
   75% {
-    transform: translate(-50%, -50%) rotate(-4deg) scale(1.03);
+    transform: rotate(-4deg) scale(1.03);
   }
   100% {
-    transform: translate(-50%, -50%) rotate(0deg) scale(1);
+    transform: rotate(0deg) scale(1);
   }
 }
 
@@ -499,7 +504,9 @@ textarea {
 }
 
 .egg-hint {
-  top: 26%;
+  left: 72%;
+  top: auto;
+  bottom: calc(100% + 0.72rem);
   padding: 0.5rem 0.8rem;
   font-size: 0.9rem;
   font-weight: 700;
@@ -510,14 +517,14 @@ textarea {
 .egg-hint::after {
   content: '';
   position: absolute;
-  left: -0.55rem;
-  top: 50%;
+  left: 0.85rem;
+  bottom: -0.55rem;
   width: 0.8rem;
   height: 0.8rem;
   background: #fff;
-  border-left: 3px solid #ffb3c6;
+  border-right: 3px solid #ffb3c6;
   border-bottom: 3px solid #ffb3c6;
-  transform: translateY(-50%) rotate(45deg);
+  transform: rotate(45deg);
 }
 
 @keyframes bubble-bounce {
@@ -1847,7 +1854,7 @@ textarea {
     padding: 0.36rem;
   }
 
-  .egg {
+  .egg-wrap {
     width: 30cqw;
   }
 

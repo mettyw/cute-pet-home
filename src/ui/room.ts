@@ -11,6 +11,7 @@ import type { Config, EngineState, PetState } from '../engine/types';
 import { getItemName, getPetEggName, translate, type Language, type TranslationKey } from '../i18n';
 import { applyPetCoat, type PetPalettes } from './pet-coat';
 import {
+  EGG_WRAP_CLASS,
   INTERACTABLE_ATTR,
   ITEM_ID_ATTR,
   LAYOUT_ITEM_ATTR,
@@ -313,6 +314,8 @@ export function renderRoom(
   const growingView = growing ? petViews[growing.id] : undefined;
 
   if (growing?.stage === 'egg' && growingView) {
+    const wrap = document.createElement('div');
+    wrap.className = EGG_WRAP_CLASS;
     const egg = document.createElement('div');
     egg.className = 'egg';
     egg.dataset.testid = 'egg';
@@ -328,15 +331,16 @@ export function renderRoom(
     // One additional crack layer per counted tap.
     const crackStage = Math.min(growing.eggTapsDone, EGG_CRACK_STAGES);
     if (crackStage > 0) egg.dataset.cracks = String(crackStage);
-    room.appendChild(egg);
+    wrap.appendChild(egg);
 
     if (growing.eggTapsDone < growing.eggTapTarget) {
       const hint = document.createElement('div');
       hint.className = 'prompt-bubble egg-hint';
       hint.dataset.testid = 'egg-hint';
       hint.textContent = translate(language, 'eggHint');
-      room.appendChild(hint);
+      wrap.appendChild(hint);
     }
+    room.appendChild(wrap);
   }
 
   if (growing?.stage === 'hatchling' && growingView) {
