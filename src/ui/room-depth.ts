@@ -6,12 +6,18 @@
  * its rendered ground-contact line: the bottom of its center-anchored layout
  * box. Elements lower on the floor paint in front of elements farther back; on
  * an exact tie the Pet stays in front because Pets are appended after placed
- * furniture in the Room DOM.
+ * objects in the Room DOM.
  */
 
 // Ground-contact percentages are quantized so every participant gets a stable
 // integer z-index while preserving their relative floor order.
 const DEPTH_SCALE = 100;
+
+// Growth-stage elements (egg, Hatchling, and their in-room prompt bubbles) sit
+// in one uniform layer above all floor-depth participants without being
+// depth-ordered themselves. A dragged Pet is lifted above that layer too.
+const GROWTH_LAYER_OFFSET = 1;
+const DRAGGED_PET_OFFSET = 2;
 
 function groundContactZ(el: HTMLElement, roomHeight: number): number {
   // offsetTop/offsetHeight are layout values, so animations (walk bob, bounce,
@@ -23,25 +29,11 @@ function groundContactZ(el: HTMLElement, roomHeight: number): number {
   return Math.round(groundPercent * DEPTH_SCALE);
 }
 
-export interface RoomDepthOptions {
-  /** Id of the Pet currently picked up and dragged by the player, if any. */
-  draggedPetId?: string | null;
-}
-
-// Image-load refreshes have no drag context, so each Room root remembers the
-// latest dragged Pet reported by its owner.
-const draggedPetByRoot = new WeakMap<HTMLElement, string | null>();
-
 /**
- * Applies the shared floor-depth order to the current Room DOM. Called after
- * renders, while Pets move, and when the viewport or layout size changes.
+ * Applies the shared floor-depth order to the current Room DOM. `draggedPetId`
+ * is the Pet currently picked up and dragged by the player, if any.
  */
-export function updateRoomDepth(roomRoot: HTMLElement, options?: RoomDepthOptions): void {
-  if (options && 'draggedPetId' in options) {
-    draggedPetByRoot.set(roomRoot, options.draggedPetId ?? null);
-  }
-  const draggedPetId = draggedPetByRoot.get(roomRoot) ?? null;
-
+export function updateRoomDepth(roomRoot: HTMLElement, draggedPetId: string | null): void {
   const room = roomRoot.querySelector<HTMLElement>('.room');
   if (!room || room.clientHeight === 0) return;
   const roomHeight = room.clientHeight;
@@ -52,8 +44,8 @@ export function updateRoomDepth(roomRoot: HTMLElement, options?: RoomDepthOption
   // renderRoom; non-interactable decorations keep their default low stacking.
   for (const el of room.querySelectorAll<HTMLElement>('.furniture[data-interactable]')) {
     const z = groundContactZ(el, roomHeight);
-    el.style.zIndex = String(z);
-    const itemId = el.dataset.testid?.replace('placed-', '');
+    if (el.style.zIndex !== String(z)) el.style.zIndex = String(z);
+    const itemId = el.dataset.itemId;
     if (itemId) objectZ.set(itemId, z);
     if (z > maxZ) maxZ = z;
   }
@@ -70,8 +62,18 @@ export function updateRoomDepth(roomRoot: HTMLElement, options?: RoomDepthOption
     petZ.set(el, z);
     if (z > maxZ) maxZ = z;
   }
+
+  // Growth-stage elements share one layer and keep their relative DOM order.
+  const growthZ = String(maxZ + GROWTH_LAYER_OFFSET);
+  for (const el of room.querySelectorAll<HTMLElement>(
+    ':scope > .egg, :scope > .hatchling, :scope > .prompt-bubble',
+  )) {
+    if (el.style.zIndex !== growthZ) el.style.zIndex = growthZ;
+  }
+
+  const draggedZ = String(maxZ + DRAGGED_PET_OFFSET);
   for (const el of pets) {
-    const z = el.dataset.pet === draggedPetId ? maxZ + 1 : petZ.get(el)!;
-    el.style.zIndex = String(z);
+    const z = el.dataset.pet === draggedPetId ? draggedZ : String(petZ.get(el)!);
+    if (el.style.zIndex !== z) el.style.zIndex = z;
   }
 }

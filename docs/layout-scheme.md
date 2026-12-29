@@ -121,7 +121,7 @@ Catalog `width` semantics changed with ticket 52: it is now a multiple of the Gr
 
 ## Depth layering
 
-Grown Pets and interactable placed objects share one vertical floor-depth order inside the panning `.room` layer. Each element's depth line is its rendered ground-contact line: elements lower on screen (closer to the viewer) paint in front of elements farther back. On an exact tie, the Pet paints in front of the object (Pets render after placed furniture in the Room DOM). Dragged Pets and Pets playing with an object are bounded exceptions described under **Drag and interaction exceptions** below.
+Grown Pets and interactable placed objects share one vertical floor-depth order inside the panning `.room` layer. Each element's depth line is its rendered ground-contact line: elements lower on screen (closer to the viewer) paint in front of elements farther back. On an exact tie, the Pet paints in front of the object (Pets render after placed objects in the Room DOM). Dragged Pets and Pets playing with an object are bounded exceptions described under **Drag and interaction exceptions** below.
 
 ### Ground-contact lines
 
@@ -139,13 +139,14 @@ Every placed catalog object whose catalog entry has a non-null `interaction` par
 Two bounded exceptions to the ground-contact order apply inside the same depth values:
 
 - **Dragged Pet.** While a Pet is picked up and dragged (pointer, touch, or the HTML5 drag fallback), the dragged Pet's depth is lifted above every other participant — every interactable object and every other Pet — for the whole drag, so it stays visible and catchable at overlap points. The exception comes from the live drag state, not a DOM attribute, so a Room re-render during a drag keeps the dragged Pet on top, and the drag-over highlight and drop targeting keep working. On drop (or an HTML5 `dragend` cancel) the exception clears. A drop on the floor resumes the normal ground-contact order immediately: behind an interactable object when the Pet's ground line is farther back, in front when it is closer. A drop on a play item starts the interaction and applies the interaction exception below.
-- **Interacting Pet.** While a Pet is interacting with an object (nap on the sofa, bounce on the trampoline, ride on the swing), its depth is its own ground-contact depth raised to at least the interacting object's depth; the Pet stays in front on an exact tie because Pets render after furniture. It therefore paints above its object even when the interaction spot sits behind the object's ground line. Other Pets and objects keep their own ground-contact depths: anything in front of the object paints above both the object and the interacting Pet, and anything farther back stays behind both. When the interaction ends the raised depth clears, the Pet rejoins the normal floor-depth order, and it emerges from behind the object as it walks in front.
+- **Interacting Pet.** While a Pet is interacting with an object (nap on the sofa, bounce on the trampoline, ride on the swing), its depth is its own ground-contact depth raised to at least the interacting object's depth; the Pet stays in front on an exact tie because Pets render after placed objects. It therefore paints above its object even when the interaction spot sits behind the object's ground line. Other Pets and objects keep their own ground-contact depths: anything in front of the object paints above both the object and the interacting Pet, and anything farther back stays behind both. When the interaction ends the raised depth clears, the Pet rejoins the normal floor-depth order, and it emerges from behind the object as it walks in front.
 - **No leakage.** Drag and interaction exceptions are re-derived from live drag/interaction state on every depth update, including after Room re-renders. They apply only to the affected Pet, never leak to other Pets, and leave no stale exception once the drop, drag cancel, or interaction ends.
 
 ### Exclusions and stacking
 
 - Non-interactable decorations (rug, window) do not participate and stay beneath Grown Pets regardless of their rendered position.
-- The egg, Hatchling, minigame scenes, and the Closet stage keep their existing stacking and are not depth-sorted.
+- Growth-stage elements — the egg, the Hatchling, and their in-room prompt bubbles (egg hint, bottle prompt) — paint in one uniform growth layer above all floor-depth participants, including interactable objects and Grown Pets, so an overlapping object can never hide them. They are not depth-ordered among themselves and keep their DOM order (art before its prompt bubble). A dragged Pet is lifted above the growth layer as well so it stays visible.
+- Minigame scenes and the Closet stage keep their existing stacking and are not depth-sorted.
 - Depth z-values live inside the `.room` pan layer's own stacking context; fixed viewport UI (HUD, action buttons, prompt cards, snack box, bottle) stays above all Room content.
 - Horizontal panning translates the whole `.room` layer and changes no ground line or paint order.
 
@@ -153,10 +154,11 @@ Two bounded exceptions to the ground-contact order apply inside the same depth v
 
 Depth order is refreshed:
 
-- as Pets move (each frame while walking, dragging, or interacting),
+- as Pets move (while walking, dragging, or settling after movement),
 - on drag start and drag end (drop or cancel),
+- when an interaction starts or ends (a drop starts it; the end triggers a render),
 - after every Room render (initial render, placement/removal, language change, or any other re-render), and when placed object art finishes loading,
-- when the viewport resizes, the device rotates, or the Room container's layout size changes.
+- when the Room container's layout size changes (viewport resize, device rotation, or another layout change), observed with a `ResizeObserver` on the Room viewport.
 
 ### Viewport geometry note
 

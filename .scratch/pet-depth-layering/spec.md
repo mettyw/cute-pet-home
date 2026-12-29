@@ -1,6 +1,6 @@
 # Spec: Pets move behind interactable room objects
 
-**Status:** ready-for-agent
+**Status:** implemented
 
 > Every ticket that changes behaviour must name the spec section it changes and ship the
 > spec update in the same commit (see `docs/agents/issue-tracker.md`).
@@ -21,7 +21,7 @@ draws over the Pet; when the Pet is closer to the viewer, the Pet draws over the
 The layering flips smoothly as the Pet crosses the object's floor line, so Pets can pass
 behind the Wardrobe, sofa, trampoline, and swing and emerge in front of them again.
 
-A Pet that the player is dragging stays visible above all room objects, and a Pet that
+A Pet that the player is dragging stays visible above all room objects and other Pets, and a Pet that
 is playing with an object (napping on the sofa, bouncing on the trampoline, riding the
 swing) stays visible above the object it is interacting with. Non-interactable
 decorations such as the rug and window stay beneath Pets, and existing Pet-versus-Pet
@@ -39,7 +39,7 @@ ordering and fixed UI stacking are unchanged.
 8. As a player, I want my Pet to remain drawn above the sofa while napping on it, so that the nap animation stays visible.
 9. As a player, I want my Pet to remain drawn above the trampoline while bouncing on it, so that the bounce animation stays visible.
 10. As a player, I want my Pet to remain drawn above the swing while riding it, so that the swing animation stays visible.
-11. As a player, I want a Pet I am picking up and dragging to stay above all room objects, so that I can always see where it is and where I will drop it.
+11. As a player, I want a Pet I am picking up and dragging to stay above all room objects and other Pets, so that I can always see where it is and where I will drop it.
 12. As a player, I want the drag-over highlight on an interactable object to remain visible while I drag a Pet over it, so that I still know the object is interactive.
 13. As a player, I want a Pet dropped on the floor behind an object to settle behind it, so that the depth order is consistent after dropping.
 14. As a player, I want the Pet's equipped accessories (sunglasses, hat, scarf, shoes) to move behind an object together with the Pet, so that they stay part of the Pet.
@@ -76,7 +76,7 @@ ordering and fixed UI stacking are unchanged.
   - An interactable object's depth line is its footprint/ground-contact near the bottom of its rendered art (its ground shadow/base).
   The values are computed from rendered layout geometry (position plus rendered height), so they respect viewport size and aspect ratio, keep working across phone and desktop layouts, and need no per-item depth tuning or new config fields. On an exact tie, the Pet paints in front for a deterministic result.
 - **Interacting Pets stay on top of their object.** While a Pet is playing with an interactable object (nap on the sofa, bounce on the trampoline, ride on the swing), that Pet paints above the object it is interacting with regardless of its position, because interaction spots sit inside or above the object. Other Pets and objects still sort relative to the interacting Pet and the object by depth.
-- **Dragged Pets stay on top of everything.** While a Pet is picked up and dragged, it paints above all interactable objects so it stays visible and catchable and the drag-over highlight and drop targeting stay usable. On drop, normal depth ordering resumes, or the interaction exception applies if the drop starts a play interaction.
+- **Dragged Pets stay on top of everything.** While a Pet is picked up and dragged, it paints above all interactable objects and above every other Pet so it stays visible and catchable and the drag-over highlight and drop targeting stay usable. On drop, normal depth ordering resumes, or the interaction exception applies if the drop starts a play interaction.
 - **Whole Pet wrapper shares one depth.** The sprite, equipped Accessory overlays, and attached visuals (desire bubble, hearts, munching cookie and crumbs) are all part of the same Pet element, so they are covered together when the Pet is behind an object and stay together when the Pet is in front.
 - **Extend the existing stacking mechanism.** Use the Room layer's existing position-based stacking to add interactable objects to the depth order; do not restructure the Room's DOM layers, roles, labels, or introduce a stacking context that changes fixed UI layering. All Room depth values stay inside the panning room layer, which remains below the fixed viewport UI (HUD, action buttons, prompt cards, snack box, bottle).
 - **Update lifecycle.** Depth order is updated as Pets move (including during drags and interactions), when the Room re-renders after placement/removal, and when the viewport resizes or the layout otherwise changes, so ordering never lags behind position and survives orientation changes.
@@ -88,7 +88,7 @@ ordering and fixed UI stacking are unchanged.
 - **Good tests assert observable paint order, not implementation details.** Tests should place a Pet and an interactable object at known overlapping positions and prove which element the browser actually paints on top using real hit-testing in the browser, such as `document.elementFromPoint` or `document.elementsFromPoint` at an overlap point. Tests must not assert numeric z-index values, CSS class names, or DOM ordering, so the implementation can change without breaking tests while regressions are still caught.
 - **Single seam: the existing Playwright e2e suite.** This feature is purely presentational and tied to rendered layout and browser stacking, so the highest and only test seam is the browser-level e2e suite, using the existing save-seeding helper, drag helpers, and room geometry measurements. No new unit-test seam is added.
 - **Behaviours to cover at that seam:**
-  - A Pet positioned behind the Wardrobe (and behind each of the sofa, trampoline, and swing) is painted beneath the object at an overlap point.
+  - A Pet positioned behind the Wardrobe (and behind each of the sofa, trampoline, and swing, with sofa-behind covered on a short/landscape viewport where it is reachable) is painted beneath the object at an overlap point.
   - A Pet positioned closer to the viewer, in front of an object's ground line, is painted above that object at an overlap point.
   - Moving the Pet across an object's ground line flips the paint order (above vs. below) as expected.
   - While interacting with an object (nap, bounce, swing ride), the Pet is painted above the object it is interacting with.
@@ -96,7 +96,7 @@ ordering and fixed UI stacking are unchanged.
   - A Pet on the rug is never covered by the rug.
   - Pet-versus-Pet depth ordering is preserved, and an interactable object sorts between two Pets positioned on opposite sides of it.
   - Fixed UI such as the snack box and action buttons stays above all objects and Pets, and the existing panning tests stay green.
-  - The behind/front assertions hold at both a phone-sized viewport and the default desktop viewport, proving the geometry-based depth key handles different aspect ratios.
+  - The behind/front assertions hold at both a phone-sized viewport and the default desktop viewport wherever the layout makes that state reachable, proving the geometry-based depth key handles different aspect ratios. The sofa's ground line sits behind the walkable floor band on tall phone and desktop viewports, so its behind case is structurally unreachable there and is covered on a short landscape viewport instead.
 - **Prior art:** the existing cookie-jar paint-order e2e test that uses `document.elementFromPoint`, the existing walking/interaction/drag e2e tests and save-seeding helper, and the existing interactable sizing/layout e2e test that measures room geometry via bounding boxes.
 
 ## Out of Scope
@@ -114,3 +114,5 @@ ordering and fixed UI stacking are unchanged.
 - This builds on the existing Pet-versus-Pet depth ordering, ADR-0004 (room percentage coordinates), ADR-0012 (room items sized from the Pet), ADR-0003 (layered SVG assets), and ADR-0009 (touch-drag room panning).
 - The main game spec's **Room** and **Pet behavior** sections are the living contract for this behaviour; the layout and constraint scheme should document the ground-contact depth rule for future art and UI work.
 - The room is wider than the viewport and panned by translation; depth ordering must remain unaffected by the pan offset and must stay inside the room layer's stacking context.
+- Viewport coverage follows rendered geometry, not hardcoded per-item cases: on tall phone and desktop viewports every interactable except the sofa can be both behind and in front of a Pet; the sofa's behind case is only reachable on a short/landscape viewport because its ground line sits behind the walkable floor band. Tests cover phone and desktop for all reachable behind/front states and a short landscape viewport for the sofa-behind state, while the ground-line rule itself stays generic across objects and viewports.
+- Growth-stage elements (egg, Hatchling, and their in-room prompt bubbles) are not depth-ordered; they paint in a uniform growth layer above all floor-depth participants so interactable objects cannot hide them, and a dragged Pet is lifted above that layer.
