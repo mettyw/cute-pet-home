@@ -19,4 +19,6 @@
 
 Implementation note: Added `src/ui/settings.ts` rendering the overlay through the shared dialog layout, moved the language selector from `src/ui/hud.ts` into it, added the `assets/icons/settings.svg` hamburger icon anchored right in the HUD grid, added a confirmed reset-game button backed by `resetGame` moved to `src/engine/engine.ts`, and updated local styling, i18n strings, README, and the main spec. E2E coverage verifies the right-anchored icon, dialog overlay semantics, language switching and persistence, cancel/accept reset flows, and mid-drag/persistence behavior.
 
+- 2026-12-29: Code-review fixes: debug reset now delegates to the shared reset handler so the fresh engine is drawn once; ADR-0008 updated for `resetGame` living in `src/engine/engine.ts`; shared icon-button CSS merged between minigame and settings buttons; settings overlay now focuses the dialog, marks the background inert, keeps focus on the chosen language across re-renders, and restores focus to the settings icon on close/reset; e2e assertions cover focus and inert behavior.
+
 Spec sections changed: **User Stories** (103), **Implementation Decisions** → **Settings** (new) and **Localization** (language chosen from settings).

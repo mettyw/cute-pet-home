@@ -314,6 +314,7 @@ async function main(): Promise<void> {
     } else {
       clearSettings(settingsRoot);
     }
+    setBackgroundInert(showSettings);
     promptNewHatchlings();
   }
 
@@ -324,6 +325,9 @@ async function main(): Promise<void> {
         language = selectedLanguage;
         setStoredLanguage(localStorage, selectedLanguage);
         render();
+        settingsRoot
+          .querySelector<HTMLElement>(`[data-testid="language-${selectedLanguage}"]`)
+          ?.focus();
       },
       onResetGame: resetGameToFreshState,
     });
@@ -332,14 +336,29 @@ async function main(): Promise<void> {
   function openSettings(): void {
     showSettings = true;
     mountSettings();
+    setBackgroundInert(true);
+    settingsRoot.querySelector<HTMLElement>('[data-testid="leave-settings"]')?.focus();
   }
 
   function closeSettings(): void {
     showSettings = false;
     clearSettings(settingsRoot);
+    setBackgroundInert(false);
+    focusSettingsButton();
+  }
+
+  function setBackgroundInert(inert: boolean): void {
+    for (const element of [hudRoot, roomRoot, debugRoot]) {
+      element.inert = inert;
+    }
+  }
+
+  function focusSettingsButton(): void {
+    hudRoot.querySelector<HTMLElement>('[data-testid="open-settings"]')?.focus();
   }
 
   function resetGameToFreshState(): void {
+    const settingsWasOpen = showSettings;
     resetGame(state, config);
     motions.clear();
     showCatalog = false;
@@ -350,6 +369,7 @@ async function main(): Promise<void> {
     save();
     render();
     centerRoom();
+    if (settingsWasOpen) focusSettingsButton();
   }
 
   // Every egg → Hatchling transition (egg tap, tick, or debug instant hatch)

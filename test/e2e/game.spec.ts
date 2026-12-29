@@ -285,6 +285,8 @@ test('the language selector in settings shows flag icons and switches language',
   await expect(overlay.getByTestId('language-en')).toHaveAttribute('aria-pressed', 'true');
   await expect(overlay.getByTestId('language-de')).toHaveAttribute('aria-pressed', 'false');
   await expect(overlay.getByTestId('language-en')).toHaveAttribute('aria-label', 'English');
+  // Re-rendering the dialog keeps keyboard focus on the chosen language.
+  await expect(overlay.getByTestId('language-en')).toBeFocused();
 
   await page.reload();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tap the egg!');
@@ -295,6 +297,11 @@ test('the language selector in settings shows flag icons and switches language',
   await page.getByTestId('language-de').click();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tippe auf das Ei!');
   await expect(page.getByTestId('language-de')).toHaveAttribute('aria-pressed', 'true');
+
+  // Escape closes the overlay and restores focus to the settings icon.
+  await page.keyboard.press('Escape');
+  await expect(overlay).toHaveCount(0);
+  await expect(page.getByTestId('open-settings')).toBeFocused();
 });
 
 test('the settings icon sits at the right of the HUD and opens a dialog overlay that resets the game', async ({ page }) => {
@@ -324,10 +331,16 @@ test('the settings icon sits at the right of the HUD and opens a dialog overlay 
   await expect(overlay.locator('.dialog-title')).toHaveText('Einstellungen');
   await expect(overlay.getByTestId('language-selector')).toBeVisible();
   await expect(overlay.getByTestId('reset-game')).toHaveText('Spiel zurücksetzen');
+  // The modal receives focus and makes the game behind it inert.
+  await expect(overlay.getByTestId('leave-settings')).toBeFocused();
+  await expect(page.locator('#hud')).toHaveJSProperty('inert', true);
+  await expect(page.locator('#room')).toHaveJSProperty('inert', true);
 
   // The back button closes the overlay without touching the game state.
   await overlay.getByTestId('leave-settings').click();
   await expect(overlay).toHaveCount(0);
+  await expect(page.locator('#room')).toHaveJSProperty('inert', false);
+  await expect(settingsButton).toBeFocused();
   await expect(page.locator('.coins')).toHaveText('🪙 9');
 
   // Cancelling the confirmation keeps the game untouched and the dialog open.
@@ -348,6 +361,8 @@ test('the settings icon sits at the right of the HUD and opens a dialog overlay 
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 1');
   await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.locator('#room')).toHaveJSProperty('inert', false);
+  await expect(settingsButton).toBeFocused();
 
   await page.reload();
   await expect(page.getByTestId('egg')).toBeVisible();
