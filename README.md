@@ -35,6 +35,14 @@ npm run dev
 
 Open <http://localhost:5173>. Append `?debug` to the URL to open the Debug Menu.
 
+### Dev Container (VS Code)
+
+The repository ships a [Dev Container](https://containers.dev/) with Node.js 24 and the Chromium browser Playwright needs for the end-to-end tests, so the full test suite runs without installing anything on the host.
+
+Open a checkout in VS Code and run **Dev Containers: Reopen in Container**. The container runs `npm ci` on creation and forwards port 5173 for `npm run dev`.
+
+For a linked Git worktree, create the worktree with relative Git paths (`git worktree add --relative-paths …`, or set `git config worktree.useRelativePaths true` once) and enable **Dev Containers: Experimental: Mount Git Worktree Common Dir** (`"dev.containers.experimentalMountGitWorktreeCommonDir": true`) in your VS Code user settings, so Git inside the container can use the shared repository directory.
+
 ## Scripts
 
 | Command | What it does |
