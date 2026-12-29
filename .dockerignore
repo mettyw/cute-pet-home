@@ -1,0 +1,9 @@
+.git
+.worktrees
+node_modules
+dist
+coverage
+test-results
+playwright-report
+.vitest
+.scratch
