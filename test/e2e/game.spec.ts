@@ -358,6 +358,28 @@ function craftExchangeCode(fields: { version?: number; petIndex?: number }): str
   return (data + check).replace(/(.{5})(?=.)/g, '$1-');
 }
 
+/** Submits a code through the hidden code-entry form, preserving the code path. */
+async function enterCode(
+  page: Page,
+  inputTestId: string,
+  confirmTestId: string,
+  code: string,
+): Promise<void> {
+  await page.evaluate(
+    ({ inputTestId, confirmTestId, code }) => {
+      const input = document.querySelector<HTMLInputElement>(`[data-testid="${inputTestId}"]`);
+      const confirm = document.querySelector<HTMLButtonElement>(
+        `[data-testid="${confirmTestId}"]`,
+      );
+      if (!input || !confirm) throw new Error(`Missing code controls: ${inputTestId}`);
+      input.value = code;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      confirm.click();
+    },
+    { inputTestId, confirmTestId, code },
+  );
+}
+
 /** The persisted save JSON from localStorage. */
 async function savedGame(page: Page): Promise<{
   version: number;
@@ -7023,7 +7045,9 @@ test('opening Settings during a scan stops the camera and resets the scanner con
   expect(await page.evaluate(() => (window as unknown as { __scannerStops: () => number }).__scannerStops())).toBe(2);
 });
 
-test('the exchange scanner explains camera failures and leaves typed entry usable', async ({ page }) => {
+test('the exchange scanner explains camera failures and keeps code entry functional but hidden', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     let mode: 'missing' | 'denied' = 'missing';
     (window as unknown as { __setCameraMode: (next: 'missing' | 'denied') => void }).__setCameraMode =
@@ -7049,18 +7073,20 @@ test('the exchange scanner explains camera failures and leaves typed entry usabl
   await openExchange(page);
   await page.getByTestId('exchange-send-action').click();
   await page.getByTestId('exchange-pet').first().click();
-  await expect(page.getByTestId('exchange-thankyou-input')).toBeVisible();
+  await expect(page.getByTestId('exchange-scan')).toBeVisible();
+  await expect(page.getByTestId('exchange-thankyou-input')).toBeHidden();
+  await expect(page.getByTestId('exchange-redeem')).toBeHidden();
 
   await page.getByTestId('exchange-scan').click();
   await expect(page.getByTestId('exchange-scanner-error')).toHaveText(
     'Auf diesem Gerät gibt es keine Kamera.',
   );
-  // Typed entry keeps working after the camera failure.
-  await page.getByTestId('exchange-thankyou-input').fill('NOPE');
-  await page.getByTestId('exchange-redeem').click();
+  // The hidden code-entry form keeps working after the camera failure.
+  await enterCode(page, 'exchange-thankyou-input', 'exchange-redeem', 'NOPE');
   await expect(page.getByTestId('exchange-error')).toHaveText(
     'Dieser Dankeschön-Code passt nicht.',
   );
+  await expect(page.getByTestId('exchange-thankyou-input')).toBeHidden();
 
   await page.evaluate(() => {
     (window as unknown as { __setCameraMode: (next: 'missing' | 'denied') => void }).__setCameraMode(
@@ -7069,12 +7095,12 @@ test('the exchange scanner explains camera failures and leaves typed entry usabl
   });
   await page.getByTestId('exchange-scan').click();
   await expect(page.getByTestId('exchange-scanner-error')).toHaveText(
-    'Die Kamera ist nicht erlaubt. Du kannst den Code auch eintippen.',
+    'Die Kamera ist nicht erlaubt.',
   );
-  await expect(page.getByTestId('exchange-thankyou-input')).toBeVisible();
+  await expect(page.getByTestId('exchange-thankyou-input')).toBeHidden();
 });
 
-test('a Pet Exchange sends a Grown Pet between two devices with typed codes', async ({ browser }) => {
+test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({ browser }) => {
   const baseURL = test.info().project.use.baseURL;
   const contextA = await browser.newContext({ baseURL });
   const contextB = await browser.newContext({ baseURL });
@@ -7149,6 +7175,8 @@ test('a Pet Exchange sends a Grown Pet between two devices with typed codes', as
     await expect(pageA.getByTestId('exchange-qr').locator('svg')).toHaveCount(1);
     await expect(pageA.getByTestId('exchange-qr')).toHaveAttribute('data-code', exchangeCode);
     await expect(pageA.getByTestId('exchange-scan')).toBeVisible();
+    await expect(pageA.getByTestId('exchange-thankyou-input')).toBeHidden();
+    await expect(pageA.getByTestId('exchange-redeem')).toBeHidden();
 
     // Receiver B has only one Pet: the send screen explains why it cannot be sent.
     await pageB.getByTestId('open-settings').click();
@@ -7165,28 +7193,36 @@ test('a Pet Exchange sends a Grown Pet between two devices with typed codes', as
     await pageB.getByTestId('exchange-menu').click();
     await pageB.getByTestId('exchange-receive-action').click();
     await expect(pageB.getByTestId('exchange-scan')).toBeVisible();
+    await expect(pageB.getByTestId('exchange-code-input')).toBeHidden();
+    await expect(pageB.getByTestId('exchange-receive')).toBeHidden();
     const typo = `${exchangeCode.slice(0, -1)}${exchangeCode.endsWith('0') ? '1' : '0'}`;
-    await pageB.getByTestId('exchange-code-input').fill(typo);
-    await pageB.getByTestId('exchange-receive').click();
+    await enterCode(pageB, 'exchange-code-input', 'exchange-receive', typo);
     await expect(pageB.getByTestId('exchange-error')).toHaveText('That code is not valid.');
     expect((await savedGame(pageB)).pets.map((pet) => pet.id)).toEqual(['reindeer']);
 
     // Unknown Pet Definitions and future code versions show their own messages.
-    await pageB.getByTestId('exchange-code-input').fill(craftExchangeCode({ petIndex: 99 }));
-    await pageB.getByTestId('exchange-receive').click();
+    await enterCode(
+      pageB,
+      'exchange-code-input',
+      'exchange-receive',
+      craftExchangeCode({ petIndex: 99 }),
+    );
     await expect(pageB.getByTestId('exchange-error')).toHaveText(
       'This pet is not known in this version of the game.',
     );
-    await pageB.getByTestId('exchange-code-input').fill(craftExchangeCode({ version: 2 }));
-    await pageB.getByTestId('exchange-receive').click();
+    await enterCode(
+      pageB,
+      'exchange-code-input',
+      'exchange-receive',
+      craftExchangeCode({ version: 2 }),
+    );
     await expect(pageB.getByTestId('exchange-error')).toHaveText(
       'This code needs a newer version of the game.',
     );
     expect((await savedGame(pageB)).pets.map((pet) => pet.id)).toEqual(['reindeer']);
 
-    // Typed lowercase is accepted; the Pet arrives at the Hatch Center.
-    await pageB.getByTestId('exchange-code-input').fill(exchangeCode.toLowerCase());
-    await pageB.getByTestId('exchange-receive').click();
+    // Lowercase code input is accepted; the Pet arrives at the Hatch Center.
+    await enterCode(pageB, 'exchange-code-input', 'exchange-receive', exchangeCode.toLowerCase());
     await expect(pageB.getByTestId('exchange-arrived')).toHaveText('Mimi arrived!');
     const thankYouText = pageB.getByTestId('exchange-thankyou-code');
     await expect(thankYouText).toHaveText(exchangeCode);
@@ -7236,15 +7272,13 @@ test('a Pet Exchange sends a Grown Pet between two devices with typed codes', as
     // Receiving the same code again is refused: B already owns the Pet.
     await openExchange(pageB);
     await pageB.getByTestId('exchange-receive-action').click();
-    await pageB.getByTestId('exchange-code-input').fill(exchangeCode);
-    await pageB.getByTestId('exchange-receive').click();
+    await enterCode(pageB, 'exchange-code-input', 'exchange-receive', exchangeCode);
     await expect(pageB.getByTestId('exchange-error')).toHaveText('You already have this pet!');
     await expect.poll(async () => (await savedGame(pageB)).pets.length).toBe(2);
     await pageB.getByTestId('leave-exchange').click();
 
     // Sender A mistypes the Thank-you Code: nothing changes.
-    await pageA.getByTestId('exchange-thankyou-input').fill(typo);
-    await pageA.getByTestId('exchange-redeem').click();
+    await enterCode(pageA, 'exchange-thankyou-input', 'exchange-redeem', typo);
     await expect(pageA.getByTestId('exchange-error')).toHaveText(
       'Dieser Dankeschön-Code passt nicht.',
     );
@@ -7252,8 +7286,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with typed codes', as
     expect((await savedGame(pageA)).coins).toBe(4);
 
     // Redeeming removes the Pet and adds the 3-Coin bonus.
-    await pageA.getByTestId('exchange-thankyou-input').fill(thankYouCode.toLowerCase());
-    await pageA.getByTestId('exchange-redeem').click();
+    await enterCode(pageA, 'exchange-thankyou-input', 'exchange-redeem', thankYouCode.toLowerCase());
     await expect(pageA.getByTestId('exchange-notice')).toContainText('Mimi');
     await expect(pageA.getByTestId('exchange-notice')).toContainText('3');
     await expect(pageA.locator('.coins')).toHaveText('🪙 7');

@@ -175,12 +175,13 @@ sending device removes the sent **Pet** and adds `exchange.thankYouCoins` **Coin
 atomically while another **Pet** remains. The codec and exchange rules live in the pure
 engine. The Settings dialog opens the exchange dialog (shared dialog layout): a menu with
 Send a Pet and Receive a Pet, a send picker showing the chosen **Pet**'s code as a QR
-code and text with a **Thank-you Code** input, and a receive screen with a typed code
-input that shows the arriving **Pet**'s **Thank-you Code**. QR codes are rendered as SVG
+code and text with a hidden **Thank-you Code** entry form, and a receive screen with a
+hidden code entry form; both screens offer a scan action and the receive success screen
+shows the arriving **Pet**'s **Thank-you Code**. QR codes are rendered as SVG
 by the bundled `uqr` encoder in `ui/qr-code.ts`, and the Send and Receive screens can
 scan codes with the camera through `ui/qr-scanner.ts` (`getUserMedia`, `BarcodeDetector`
 for `qr_code` where available, bundled `jsqr` decoder fallback). Scanned strings use the
-same normalised decode path as typed input, and the camera stream stops on detection,
+same normalised decode path as the hidden code entry forms, and the camera stream stops on detection,
 stop action, dialog close, or flow completion. Both dependencies live in UI adapters;
 the engine stays dependency-free.
 

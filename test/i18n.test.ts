@@ -106,6 +106,18 @@ describe('language selection', () => {
     expect(translate('en', 'exchangeErrorAlreadyOwned')).toBe('You already have this pet!');
     expect(translate('de', 'exchangeErrorMismatch')).toBe('Dieser Dankeschön-Code passt nicht.');
     expect(translate('en', 'exchangeErrorMismatch')).toBe('That thank-you code does not match.');
+    expect(translate('de', 'exchangeEnterCode')).toBe(
+      'Scanne den Tausch-Code, den dir das andere Gerät zeigt.',
+    );
+    expect(translate('en', 'exchangeEnterCode')).toBe(
+      'Scan the exchange code shown on the other device.',
+    );
+    expect(translate('de', 'exchangeEnterThankYou')).toBe(
+      'Scanne den Dankeschön-Code vom anderen Gerät.',
+    );
+    expect(translate('en', 'exchangeEnterThankYou')).toBe(
+      'Scan the thank-you code from the other device.',
+    );
     expect(getExchangeSentNotice('de', 'Mimi', 3)).toBe(
       'Mimi ist umgezogen! Du hast 3 Münzen bekommen.',
     );
@@ -132,11 +144,13 @@ describe('language selection', () => {
     expect(translate('en', 'exchangeScannerUnavailable')).toBe(
       'There is no camera on this device.',
     );
-    expect(translate('de', 'exchangeScannerDenied')).toContain('nicht erlaubt');
-    expect(translate('en', 'exchangeScannerDenied')).toContain('not allowed');
-    expect(translate('de', 'exchangeScannerNoCamera')).toContain('Keine Kamera gefunden');
-    expect(translate('en', 'exchangeScannerNoCamera')).toContain('No camera found');
-    expect(translate('de', 'exchangeScannerFailed')).toContain('nicht gestartet');
-    expect(translate('en', 'exchangeScannerFailed')).toContain('could not be started');
+    expect(translate('de', 'exchangeScannerDenied')).toBe('Die Kamera ist nicht erlaubt.');
+    expect(translate('en', 'exchangeScannerDenied')).toBe('Camera access is not allowed.');
+    expect(translate('de', 'exchangeScannerNoCamera')).toBe('Keine Kamera gefunden.');
+    expect(translate('en', 'exchangeScannerNoCamera')).toBe('No camera found.');
+    expect(translate('de', 'exchangeScannerFailed')).toBe(
+      'Die Kamera konnte nicht gestartet werden.',
+    );
+    expect(translate('en', 'exchangeScannerFailed')).toBe('The camera could not be started.');
   });
 });
