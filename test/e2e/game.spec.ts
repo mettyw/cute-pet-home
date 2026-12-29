@@ -294,6 +294,17 @@ async function openCloset(page: Page, petId = 'kitten'): Promise<void> {
   await expect(page.getByTestId('closet-stage')).toBeVisible();
 }
 
+/** Sends a real touch tap through CDP so the browser synthesizes the trailing click. */
+async function touchTap(page: Page, context: BrowserContext, testId: string): Promise<void> {
+  const box = (await page.getByTestId(testId).boundingBox())!;
+  const client = await context.newCDPSession(page);
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  await page.waitForTimeout(40);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await client.detach();
+}
+
 /** The starting Pet of a seeded save. */
 function startingPet(save: Record<string, unknown>): SavedPet {
   return (save.pets as SavedPet[])[0];
@@ -1080,17 +1091,7 @@ test('touch taps open the minigame and shop dialogs without a ghost tap closing 
   });
   await startFresh(page);
 
-  async function touchTap(testId: string): Promise<void> {
-    const box = (await page.getByTestId(testId).boundingBox())!;
-    const client = await context.newCDPSession(page);
-    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
-    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-    await page.waitForTimeout(40);
-    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await client.detach();
-  }
-
-  await touchTap('open-minigame');
+  await touchTap(page, context, 'open-minigame');
   await page.waitForTimeout(150);
   await expect(page.getByTestId('memory-grid')).toBeVisible();
   await expect(page.getByTestId('leave-minigame')).toBeVisible();
@@ -1098,9 +1099,25 @@ test('touch taps open the minigame and shop dialogs without a ghost tap closing 
   await page.getByTestId('leave-minigame').click();
   await expect(page.getByTestId('open-minigame')).toBeVisible();
 
-  await touchTap('open-catalog');
+  await touchTap(page, context, 'open-catalog');
   await page.waitForTimeout(150);
   await expect(page.getByTestId('leave-catalog')).toBeVisible();
+});
+
+test('a touch tap on the closet back button returns to the room without opening a dialog', async ({
+  page,
+  context,
+}) => {
+  await startFrozenRoom(page, PHONE_VIEWPORT, (save) => {
+    growPet(save);
+  });
+  await openCloset(page);
+
+  await touchTap(page, context, 'leave-closet');
+  await page.waitForTimeout(150);
+  await expect(page.getByTestId('closet-stage')).toBeHidden();
+  await expect(page.getByTestId('open-minigame')).toBeVisible();
+  await expect(page.getByTestId('leave-minigame')).toHaveCount(0);
 });
 
 test('completing the memory minigame awards one coin', async ({ page }) => {

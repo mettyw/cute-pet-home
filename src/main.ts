@@ -287,6 +287,12 @@ async function main(): Promise<void> {
           save();
           render();
         },
+        () => {
+          showCloset = false;
+          closetPetId = null;
+          save();
+          render();
+        },
         language,
       );
     } else if (showCatalog) {
@@ -663,12 +669,6 @@ async function main(): Promise<void> {
     }
     if (target.dataset.testid === 'toggle-prompts') {
       showPrompts = !showPrompts;
-      render();
-    }
-    if (target.dataset.testid === 'leave-closet') {
-      showCloset = false;
-      closetPetId = null;
-      save();
       render();
     }
   });
