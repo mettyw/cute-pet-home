@@ -7,6 +7,10 @@ import {
 } from '../engine/pet';
 import { recordInteraction } from '../engine/prompts';
 import type { Config, EngineState, PetState } from '../engine/types';
+import {
+  EDGE_AUTOSCROLL_MAX_FRAME_SECONDS,
+  edgeAutoscrollVelocity,
+} from './edge-autoscroll';
 import { ITEM_ID_ATTR, PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './room-contract';
 
 export interface PetDragHandlers {
@@ -24,27 +28,6 @@ export interface PetDragHandlers {
   onDropOnObject?: (pet: PetState, itemId: string) => boolean;
   /** The Pet being dragged changed (drag started or ended). */
   onDragStateChange?: () => void;
-}
-
-// Holding a dragged Pet within this distance of either edge of the room
-// viewport scrolls the room at up to this speed (pixels per second).
-const EDGE_AUTOSCROLL_ZONE_PX = 48;
-const EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND = 600;
-const EDGE_AUTOSCROLL_MAX_FRAME_SECONDS = 0.25;
-
-function edgeAutoscrollVelocity(clientX: number, viewport: DOMRect): number {
-  const zone = Math.min(EDGE_AUTOSCROLL_ZONE_PX, viewport.width / 2);
-  const leftDistance = clientX - viewport.left;
-  const rightDistance = viewport.right - clientX;
-  if (leftDistance < zone) {
-    const intensity = Math.min(Math.max(1 - leftDistance / zone, 0), 1);
-    return -EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND * intensity;
-  }
-  if (rightDistance < zone) {
-    const intensity = Math.min(Math.max(1 - rightDistance / zone, 0), 1);
-    return EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND * intensity;
-  }
-  return 0;
 }
 
 export interface PetDragController {

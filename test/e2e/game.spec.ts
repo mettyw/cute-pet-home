@@ -275,6 +275,19 @@ async function waitForRoomCentered(page: Page): Promise<void> {
   await expect.poll(() => roomTranslateX(page), { timeout: 2000 }).toBeLessThan(-1);
 }
 
+/** Presses the mouse at a fraction of the room viewport width and holds it. */
+async function holdRoomPointWithMouse(
+  page: Page,
+  xRatio: number,
+): Promise<{ x: number; y: number }> {
+  const roomBox = (await page.locator('#room').boundingBox())!;
+  const x = roomBox.x + roomBox.width * xRatio;
+  const y = roomBox.y + roomBox.height * 0.5;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  return { x, y };
+}
+
 // Starts dragging the grown Pet with the mouse and holds it 6px from the given
 // edge of the room viewport, polling until the room autoscrolls that way.
 async function dragPetToEdgeWithMouse(
@@ -2020,6 +2033,171 @@ test('mouse dragging the room background pans the room too', async ({ page }) =>
   const { before, after } = await panRoomWithMouse(page, 100);
   // Dragging right translates the room layer left by the drag distance.
   expect(translateX(after)).toBeCloseTo(translateX(before) - 100, 0);
+});
+
+test('holding the last 8% of the right room edge autoscrolls the room right and stops when released', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 50, y: 84 } });
+  });
+  await waitForRoomCentered(page);
+  const before = await roomTranslateX(page);
+
+  await holdRoomPointWithMouse(page, 0.98);
+  await expect
+    .poll(() => roomTranslateX(page), { timeout: 2000 })
+    .toBeLessThan(before - 30);
+
+  await page.mouse.up();
+  await assertAutoscrollStops(page);
+});
+
+test('holding the last 8% of the left room edge autoscrolls the room left', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 50, y: 84 } });
+  });
+  await waitForRoomCentered(page);
+  const before = await roomTranslateX(page);
+
+  await holdRoomPointWithMouse(page, 0.02);
+  await expect
+    .poll(() => roomTranslateX(page), { timeout: 2000 })
+    .toBeGreaterThan(before + 30);
+
+  await page.mouse.up();
+  await assertAutoscrollStops(page);
+});
+
+test('room edge autoscroll only starts inside the last 8% of the room edge', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 50, y: 84 } });
+  });
+  await waitForRoomCentered(page);
+
+  // 10% from the right edge is outside the last 8%: holding does not scroll.
+  const beforeOutside = await roomTranslateX(page);
+  await holdRoomPointWithMouse(page, 0.9);
+  await page.waitForTimeout(300);
+  expect(Math.abs((await roomTranslateX(page)) - beforeOutside)).toBeLessThan(1);
+  await page.mouse.up();
+
+  // 6% from the right edge is inside the last 8%: holding scrolls right.
+  const beforeInside = await roomTranslateX(page);
+  await holdRoomPointWithMouse(page, 0.94);
+  await expect
+    .poll(() => roomTranslateX(page), { timeout: 2000 })
+    .toBeLessThan(beforeInside - 20);
+  await page.mouse.up();
+  await assertAutoscrollStops(page);
+});
+
+test('leaving the last 8% edge stops room edge autoscroll while still pressed', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 50, y: 84 } });
+  });
+  await waitForRoomCentered(page);
+  const roomBox = (await page.locator('#room').boundingBox())!;
+  const holdY = roomBox.y + roomBox.height * 0.5;
+  const before = await roomTranslateX(page);
+
+  await holdRoomPointWithMouse(page, 0.98);
+  await expect
+    .poll(() => roomTranslateX(page), { timeout: 2000 })
+    .toBeLessThan(before - 30);
+
+  // Move straight out of the edge zone so the drag rebase adds no pan.
+  await page.mouse.move(roomBox.x + roomBox.width * 0.6, holdY);
+  await assertAutoscrollStops(page);
+
+  // Re-entering the edge zone resumes autoscroll while the pointer is held.
+  await page.mouse.move(roomBox.x + roomBox.width * 0.98, holdY);
+  const beforeReenter = await roomTranslateX(page);
+  await expect
+    .poll(() => roomTranslateX(page), { timeout: 2000 })
+    .toBeLessThan(beforeReenter - 30);
+  await page.mouse.up();
+  await assertAutoscrollStops(page);
+});
+
+test('touch holding the last 8% of the room edge autoscrolls the room on a phone', async ({ page, context }) => {
+  await startFrozenRoom(page, PHONE_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 50, y: 84 } });
+  });
+  await waitForRoomCentered(page);
+  const roomBox = (await page.locator('#room').boundingBox())!;
+  const before = await roomTranslateX(page);
+  const edgeX = roomBox.x + roomBox.width * 0.96;
+  const holdY = roomBox.y + roomBox.height * 0.5;
+  const client = await context.newCDPSession(page);
+
+  await client.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: edgeX, y: holdY, id: 1 }],
+  });
+  await expect
+    .poll(() => roomTranslateX(page), { timeout: 2000 })
+    .toBeLessThan(before - 30);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await assertAutoscrollStops(page);
+});
+
+test('pointercancel or window blur stops room edge autoscroll', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 50, y: 84 } });
+  });
+  await waitForRoomCentered(page);
+  await page.evaluate(() => {
+    window.addEventListener(
+      'pointerdown',
+      (event) => {
+        (window as unknown as { __roomPanPointerId?: number }).__roomPanPointerId =
+          event.pointerId;
+      },
+      { capture: true },
+    );
+  });
+
+  const before = await roomTranslateX(page);
+  await holdRoomPointWithMouse(page, 0.98);
+  await expect
+    .poll(() => roomTranslateX(page), { timeout: 2000 })
+    .toBeLessThan(before - 30);
+  const pointerId = await page.evaluate(
+    () => (window as unknown as { __roomPanPointerId?: number }).__roomPanPointerId,
+  );
+  expect(pointerId).toBeGreaterThanOrEqual(0);
+  await page.evaluate((id) => {
+    window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, bubbles: true }));
+  }, pointerId);
+  await assertAutoscrollStops(page);
+  await page.mouse.up();
+
+  const beforeBlur = await roomTranslateX(page);
+  await holdRoomPointWithMouse(page, 0.02);
+  await expect
+    .poll(() => roomTranslateX(page), { timeout: 2000 })
+    .toBeGreaterThan(beforeBlur + 30);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await assertAutoscrollStops(page);
+  await page.mouse.up();
+});
+
+test('holding an interactive control inside the edge zone does not scroll the room', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 50, y: 84 } });
+  });
+  await waitForRoomCentered(page);
+
+  const tasksBox = (await page.getByTestId('toggle-prompts').boundingBox())!;
+  const before = await roomTranslateX(page);
+  // Part of the tasks button lies inside the last 8% of the right room edge.
+  await page.mouse.move(tasksBox.x + tasksBox.width - 4, tasksBox.y + tasksBox.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  expect(Math.abs((await roomTranslateX(page)) - before)).toBeLessThan(1);
+  await page.mouse.up();
+
+  await expect(page.getByTestId('toggle-prompts')).toHaveAttribute('data-active', 'true');
+  await expect(page.locator('.prompt-cards')).toBeVisible();
 });
 
 test('dragging a pet to the right edge autoscrolls the room and stops when released', async ({ page }) => {
