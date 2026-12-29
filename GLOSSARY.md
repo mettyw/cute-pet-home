@@ -29,11 +29,43 @@ A **Pet**'s permanent fully grown form, which wanders around the **Room** and ha
 _Avoid_: Adult stage (when referring to an ongoing lifecycle)
 
 **Pet Definition**:
-The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, and `assets` references for its **Grown Pet** sprite, **Hatchling**, and egg. A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop once that **Pet** is not owned; a fresh save's randomly chosen starting **Pet** hatches from the free **Starter Egg** and is not sold. Adding a **Pet** is one **Pet Definition** plus its SVG assets.
+The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, allowed **Palette** and **Pattern** ID lists, and `assets` references for its **Grown Pet** sprite, **Hatchling**, egg, and **Palette** definition asset (`assets.palettes`). A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop once that **Pet** is not owned; a fresh save's randomly chosen starting **Pet** hatches from the free **Starter Egg** and is not sold. Adding a **Pet** is one **Pet Definition** plus its SVG assets and palette definition asset.
 _Avoid_: Pet type, species config
 
+**Pet Name**:
+A **Pet**'s name: 1–16 letters `a–z`, stored lowercase and rendered with its first letter capitalised. Every **Grown Pet** has one, so every **Grown Pet** fits an **Exchange Code**.
+_Avoid_: Nickname, label
+
+**Hatch Center**:
+The horizontal origin of the dynamic **Room** layout: the x position where the egg and **Hatchling** appear (center-relative cqw coordinate 0, positive right). Placements are defined relative to it, collision resolution shifts colliding objects away from it, and the initial view keeps it centered in the viewport.
+_Avoid_: Room center, spawn point
+
+**Coat**:
+An individual **Pet**'s look: a **Palette** plus a **Pattern**, drawn independently and uniformly from its **Pet Definition**'s allowed lists when the **Pet** is created, and stored with the **Pet** in the save for the life of the save. A **Coat** is immutable once drawn and purely cosmetic.
+_Avoid_: Skin, variant, skin color, color scheme
+
+**Palette**:
+The named, species-appropriate color theme of a **Coat**, declared as a lowercase kebab-case ID in its **Pet Definition** and colored in the art layer. The first listed palette of a **Pet Definition** is its deterministic fallback default.
+_Avoid_: Skin color, color set
+
+**Pattern**:
+The named set of markings on a **Pet**'s base art, including `plain` for no markings, declared as a lowercase kebab-case ID and paired independently with a **Palette** to form a **Coat**. `plain` is the deterministic fallback default.
+_Avoid_: Marking, variant
+
+**Pet Exchange**:
+The one-way move of one **Grown Pet** from one device's save to another's. The sending device shows the **Exchange Code**, the receiving device reads it (by scanning the QR code, opening its game link with a normal QR scanner, or entering the code) and receives the **Pet** at the center of its **Room**, and the sending device redeems the **Thank-you Code** to let the **Pet** leave and collect the coin bonus. Outfits stay on the sending device.
+_Avoid_: Sharing (when it implies a copy), swap, trade
+
+**Exchange Code**:
+The self-contained code for a **Pet Exchange**, shown as readable text and as a QR code on the send screen whose content is a game link built from the current page URL with the code in its `exchange` query parameter. The code itself carries the **Pet Definition**, **Coat**, and name of the **Pet** being sent; it involves no server and no server-stored or expiring link. Opening the QR's game link launches the game and receives the **Pet** directly.
+_Avoid_: Share link, pet link (when it implies a server-hosted or expiring link)
+
+**Thank-you Code**:
+The code the receiving device shows after receiving a **Pet** in a **Pet Exchange** (as text and as a QR code encoding the same code string). When the sending device redeems it while the **Exchange Code** for that **Pet** is open, the **Pet** leaves the sending device and its **Coins** are topped up by the thank-you bonus.
+_Avoid_: Payment, tip
+
 **Room**:
-The pet's home space that the player decorates with **Cosmetics**.
+The pet's home space that the player decorates with **Cosmetics**. Its canvas is dynamic and anchored at the **Hatch Center**: it is one viewport wide with the starter furniture on the reference portrait phone and grows left and right as **Room Items** are placed, with no two placed objects overlapping.
 _Avoid_: House (when referring to the customizable play space)
 
 **Minigame**:
@@ -57,7 +89,7 @@ The always-present room object (**Wardrobe**) that opens a **Pet**'s **Closet** 
 _Avoid_: Closet button
 
 **Room Item**:
-A room **Cosmetic** that appears at its predefined position when purchased, can be removed back to owned inventory without cost, and may trigger a short pet animation.
+A room **Cosmetic** that appears at its defined center-relative placement when purchased: `x` is a signed cqw horizontal offset from the **Hatch Center** and `y` is a Room-height percent. An interactable Room Item (one with a pet interaction, such as the sofa, trampoline, or swing) stays in the Room permanently and cannot be removed or re-placed once bought; a non-interactable Room Item can be removed back to owned inventory without cost. The shared layout resolves rendered footprints so placed objects never overlap, shifting colliding objects outward and growing the Room canvas to fit them. Interactable Room Items may trigger a short pet animation.
 _Avoid_: Furniture (when referring to every kind of room cosmetic)
 
 **Room Prompt**:

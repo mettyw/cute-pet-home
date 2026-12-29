@@ -1,0 +1,23 @@
+# 03: Coat rendering in Room, Closet, Hatchling, and Cookie Jump with e2e coverage
+
+**What to build:** Render each **Pet**'s stored **Coat** everywhere the **Pet** appears: the **Grown Pet** in the **Room**, the close-up in the **Closet**, the **Hatchling** (inlined so it inherits palette variables), and the Cookie Jump **Minigame** pet. The renderer applies the selected palette's role colors as CSS custom properties and exposes the active palette/pattern on the rendered pet roots so the sprite shows the matching pattern layer. The hatchling keeps its growth-layer position, feeding/dragging behavior, sizing, and bob animation. Add the focused browser e2e test for coat visibility, persistence, reset redraw, and Cookie Jump consistency, and update the existing e2e tests affected by the inline hatchling, palette-applied cookie-jump pet, and random draw ordering.
+
+**Spec:** `.scratch/pet-coats/spec.md` — **Solution**, **Implementation Decisions** (*Art and rendering mechanism*, *Impact analysis*), **Testing Decisions** (Seam 3). Spec delta in `.scratch/kitten-game-v1/spec.md`: **Solution**, **Implementation Decisions — Graphics and animation**, **Testing Decisions**, **Out of Scope**.
+
+**Blocked by:** 01: Coat model, random draw, and save v5 persistence; 02: Species coat art, palette definitions, and asset contract.
+
+**Status:** done
+
+- [x] The pet view loader loads each species' palette definition asset and the **Hatchling** SVG text alongside the existing sprite/egg assets; rendering works if a palette or pattern is unknown by falling back to the species default palette and plain pattern.
+- [x] The **Room** **Grown Pet** root and the **Closet** close-up pet root carry the active palette and pattern data attributes (alongside the existing pet identity) and have the palette role colors applied as CSS custom properties; the sprite displays the matching pattern layer and plain displays none.
+- [x] The **Hatchling** renders as an inline SVG wrapper carrying the same coat attributes and palette variables, keeping the `data-testid="hatchling"` hook, the growth-layer stacking position, bottle-drop and touch feeding, drag/pan exclusions, sizing, and the bob animation (either preserving the SVG's internal animation or moving it into the shared stylesheet).
+- [x] The Cookie Jump minigame shows the active **Pet**'s coat (palette-applied sprite) rather than an unthemed raw file, while standalone image rendering of any pet sprite still displays a complete animal in the species default palette.
+- [x] Patterns remain underneath face features, expression groups, and outfit overlays; outfits, expressions, animations, floor-depth sorting, and HUD behavior are unchanged.
+- [x] A focused browser e2e test with pinned randomness asserts the drawn coat is visible on the **Grown Pet** in the **Room** and in its **Closet** close-up (coat attributes plus applied palette/visible pattern), that the **Hatchling** shows the same coat, that the coat survives reload unchanged, that a fresh draw with different randomness yields a different coat, and that the Cookie Jump pet carries the same coat.
+- [x] Existing e2e tests asserting the **Hatchling** `src` attribute, the Cookie Jump `src` attribute, or exact random draw sequences are updated deliberately for the inline hatchling, palette-applied cookie-jump pet, and additional coat draws; existing custom test-asset tests still pass.
+- [x] `docs/pet-assets.md` and the main game spec sections listed under **Spec delta** are updated for the rendering attributes, inline **Hatchling**, and Cookie Jump rendering in the same commit.
+- [x] The ticket file's `Status:` flips to `done` with an implementation note under `## Comments` in the same commit, and `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass.
+
+## Comments
+
+- 2026-12-29: Implemented coat rendering across Room (`.pet-wrap`), Closet (`.closet-pet`), inline Hatchling (`.hatchling`), and Cookie Jump (`.cookie-jump-pet`). `loadPetViews` loads each species' `assets.palettes` and Hatchling SVG; `applyPetCoat` sets `data-pet`/`data-palette`/`data-pattern` plus only valid palette role custom properties, with shared per-axis fallback and sanitized palette loading. The stylesheet reveals matching pattern layers, hides non-matching faces on the inline Cookie Jump sprite (which carries `data-expression="neutral"` and an accessible label), and blinks `.eye` groups in Hatchling and Cookie Jump. Added pinned-randomness e2e coverage (Hatchling, Room, Closet, reload, reset, Cookie Jump, malformed palette path fallback) and updated affected tests/docs. Verified `npm run test:all`.

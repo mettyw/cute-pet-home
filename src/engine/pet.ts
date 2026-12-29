@@ -1,14 +1,23 @@
-import type { Config, EngineState, PetDefinition, PetState } from './types';
+import { catalogItem, isInteractableRoomItem } from './catalog';
+import {
+  DEFAULT_WALK_BOUNDS,
+  interactionSpotAt,
+  MIN_ROOM_WIDTH_CQW,
+  ROOM_MAX_Y,
+  ROOM_MIN_Y,
+  type ItemBottomBorder,
+  type RoomLayout,
+  type WalkBounds,
+} from './room-layout';
+import type { Coat, Config, EngineState, PetDefinition, PetState } from './types';
 
-// Walkable floor bounds derived from public/assets/room.svg (viewBox 0 0 1200 600).
-// The floor rect runs y=374–600 px → 62.33–100% room Y, full width x=0–1200 px → 0–100%.
-// The bounds are for the pet sprite's CENTER (the wrapper is anchored with
-// translate(-50%, -50%) and is 22% of the room wide), so they are inset by the
-// sprite's half-extent: the pet stays fully on the floor artwork and on-screen.
-export const ROOM_MIN_X = 5;
-export const ROOM_MAX_X = 95;
-export const ROOM_MIN_Y = 70;
-export const ROOM_MAX_Y = 92;
+// Default walkable floor bounds for a one-viewport canvas centered on the hatch
+// center. Live bounds derive from the current dynamic Room layout: the canvas
+// horizontal extent inset by the Pet's half-width, and the floor artwork's
+// vertical region (the floor starts below y=62.33% of room height).
+export const ROOM_MIN_X = DEFAULT_WALK_BOUNDS.minX;
+export const ROOM_MAX_X = DEFAULT_WALK_BOUNDS.maxX;
+export { ROOM_MAX_Y, ROOM_MIN_Y };
 
 /** The Pet that hatches from the free Starter Egg: a random configured Pet. */
 export function pickStartingPet(config: Config): PetDefinition {
@@ -27,6 +36,51 @@ export function resolvePet(config: Config, petId: string): PetDefinition {
 /** The Pet Definition a Pet belongs to. */
 export function petDefinition(config: Config, pet: PetState): PetDefinition {
   return resolvePet(config, pet.id);
+}
+
+const DEFAULT_PATTERN = 'plain';
+
+/** Draws a Coat uniformly and independently from the Pet Definition's allowed lists. */
+export function drawCoat(definition: PetDefinition): Coat {
+  return {
+    palette: definition.palettes[Math.floor(Math.random() * definition.palettes.length)],
+    pattern: definition.patterns[Math.floor(Math.random() * definition.patterns.length)],
+  };
+}
+
+/**
+ * Resolves a saved Coat one axis at a time against the allowed palette and
+ * pattern IDs, replacing only a missing, malformed, or unknown half with the
+ * deterministic default (first palette; `plain`). Never draws randomly.
+ * Shared by engine restore and the UI renderer so both apply the same rule.
+ */
+export function resolveCoatParts(
+  saved: unknown,
+  palettes: readonly string[],
+  patterns: readonly string[],
+  defaultPalette?: string,
+): Coat {
+  const paletteIds = Array.isArray(palettes) ? palettes : [];
+  const patternIds = Array.isArray(patterns) ? patterns : [];
+  const coat = (typeof saved === 'object' && saved !== null ? saved : {}) as {
+    palette?: unknown;
+    pattern?: unknown;
+  };
+  return {
+    palette:
+      typeof coat.palette === 'string' && paletteIds.includes(coat.palette)
+        ? coat.palette
+        : (defaultPalette ?? paletteIds[0] ?? ''),
+    pattern:
+      typeof coat.pattern === 'string' && patternIds.includes(coat.pattern)
+        ? coat.pattern
+        : DEFAULT_PATTERN,
+  };
+}
+
+/** Restores a saved Coat against the Pet Definition's allowed lists. */
+export function resolveCoat(definition: PetDefinition, saved: unknown): Coat {
+  return resolveCoatParts(saved, definition.palettes, definition.patterns);
 }
 
 /** Every Grown Pet, in the order the Pets were acquired. */
@@ -49,33 +103,85 @@ export function pickDefaultName(config: Config, pet: PetState): string {
   return names[Math.floor(Math.random() * names.length)];
 }
 
-/** Gives a nameless Pet its configured default name. */
-export function ensureDefaultName(config: Config, pet: PetState): void {
-  if (!pet.name) pet.name = pickDefaultName(config, pet);
+export const PET_NAME_MAX_LENGTH = 16;
+
+/**
+ * Normalises a Pet Name to the stored form: lowercase letters a–z only, with
+ * umlauts spelled out and at most 16 letters long.
+ */
+export function normalizePetName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .replace(/[^a-z]/g, '')
+    .slice(0, PET_NAME_MAX_LENGTH);
 }
 
-export function setPetPosition(pet: PetState, x: number, y: number): void {
+/** Renders a stored Pet Name with its first letter capitalised. */
+export function displayPetName(name: string): string {
+  return name ? name[0].toUpperCase() + name.slice(1) : '';
+}
+
+/**
+ * Resolves a saved name to the stored form. Empty stays empty (unnamed egg or
+ * Hatchling); a non-empty name that normalises to nothing falls back to the
+ * definition's first default name in lowercase.
+ */
+export function resolvePetName(config: Config, petId: string, savedName: unknown): string {
+  if (typeof savedName !== 'string' || savedName === '') return '';
+  const normalized = normalizePetName(savedName);
+  if (normalized) return normalized;
+  return normalizePetName(resolvePet(config, petId).defaultNames[0] ?? '');
+}
+
+/** Gives a nameless Pet its configured default name, stored in normalised lowercase form. */
+export function ensureDefaultName(config: Config, pet: PetState): void {
+  if (!pet.name) pet.name = normalizePetName(pickDefaultName(config, pet));
+}
+
+export function setPetPosition(
+  pet: PetState,
+  x: number,
+  y: number,
+  bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
+): void {
   pet.position = {
-    x: Math.min(Math.max(x, ROOM_MIN_X), ROOM_MAX_X),
-    y: Math.min(Math.max(y, ROOM_MIN_Y), ROOM_MAX_Y),
+    x: Math.min(Math.max(x, bounds.minX), bounds.maxX),
+    y: Math.min(Math.max(y, bounds.minY), bounds.maxY),
   };
 }
+
+/** Horizontal extent of the default one-viewport Room canvas in center-relative cqw. */
+const DEFAULT_DRAG_BOUNDS = {
+  minX: -MIN_ROOM_WIDTH_CQW / 2,
+  maxX: MIN_ROOM_WIDTH_CQW / 2,
+  minY: 0,
+  maxY: 100,
+};
 
 // Dragging is a direct player action: the pet goes where it is dropped, even
-// outside the walkable floor (e.g. onto the sofa), but is clamped to room
-// bounds [0, 100] so dropping the pointer outside the viewport cannot store an
+// outside the walkable floor (e.g. onto the sofa), but is clamped to the Room
+// canvas bounds so dropping the pointer outside the viewport cannot store an
 // off-room position. The floor bounds apply again as soon as the pet starts
 // wandering (movePetToward clamps).
-export function dragPetTo(pet: PetState, x: number, y: number): void {
+export function dragPetTo(
+  pet: PetState,
+  x: number,
+  y: number,
+  bounds: WalkBounds = DEFAULT_DRAG_BOUNDS,
+): void {
   pet.position = {
-    x: Math.min(Math.max(x, 0), 100),
-    y: Math.min(Math.max(y, 0), 100),
+    x: Math.min(Math.max(x, bounds.minX), bounds.maxX),
+    y: Math.min(Math.max(y, bounds.minY), bounds.maxY),
   };
 }
 
-export function petWanderTarget(): { x: number; y: number } {
-  const x = ROOM_MIN_X + Math.random() * (ROOM_MAX_X - ROOM_MIN_X);
-  const y = ROOM_MIN_Y + Math.random() * (ROOM_MAX_Y - ROOM_MIN_Y);
+export function petWanderTarget(bounds: WalkBounds = DEFAULT_WALK_BOUNDS): { x: number; y: number } {
+  const x = bounds.minX + Math.random() * (bounds.maxX - bounds.minX);
+  const y = bounds.minY + Math.random() * (bounds.maxY - bounds.minY);
   return { x, y };
 }
 
@@ -85,22 +191,201 @@ export function effectiveWanderSpeed(config: Config, pointerOver: boolean): numb
     : config.pet.wanderSpeed;
 }
 
+const BORDER_DETOUR_CLEARANCE_CQW = 0.05;
+// Keeps a blocked Pet strictly on its current side of a bottom border, with
+// enough clearance that integer-pixel depth rounding cannot put the item on
+// top of a Pet stopped just in front of its border (or Pet on top when behind).
+const BORDER_SIDE_EPSILON_PERCENT = 0.25;
+
+interface GroundPoint {
+  x: number;
+  groundY: number;
+}
+
+function segmentCrossesBorder(
+  from: GroundPoint,
+  to: GroundPoint,
+  border: ItemBottomBorder,
+): boolean {
+  const fromSide = from.groundY - border.bottomPercent;
+  const toSide = to.groundY - border.bottomPercent;
+  if (fromSide === 0) return false;
+  if (fromSide > 0 && toSide > 0) return false;
+  if (fromSide < 0 && toSide < 0) return false;
+  if (toSide === 0) return to.x >= border.left && to.x <= border.right;
+  const t = fromSide / (fromSide - toSide);
+  const crossingX = from.x + (to.x - from.x) * t;
+  return crossingX >= border.left && crossingX <= border.right;
+}
+
+function stepTowardGround(
+  from: GroundPoint,
+  to: GroundPoint,
+  maxStep: number,
+): GroundPoint {
+  const dx = to.x - from.x;
+  const dg = to.groundY - from.groundY;
+  const distance = Math.hypot(dx, dg);
+  if (distance === 0) return from;
+  const step = Math.min(distance, maxStep);
+  return {
+    x: from.x + (dx / distance) * step,
+    groundY: from.groundY + (dg / distance) * step,
+  };
+}
+
+function clampGroundPoint(point: GroundPoint, bounds: WalkBounds, offset: number): GroundPoint {
+  return {
+    x: Math.min(Math.max(point.x, bounds.minX), bounds.maxX),
+    groundY: Math.min(
+      Math.max(point.groundY, bounds.minY + offset),
+      bounds.maxY + offset,
+    ),
+  };
+}
+
+function clampAgainstBorders(
+  from: GroundPoint,
+  to: GroundPoint,
+  borders: readonly ItemBottomBorder[],
+): GroundPoint {
+  let point = to;
+  for (let pass = 0; pass <= borders.length; pass++) {
+    let adjusted = false;
+    for (const border of borders) {
+      const fromSide = from.groundY - border.bottomPercent;
+      if (segmentCrossesBorder(from, point, border)) {
+        const side = fromSide >= 0 ? 1 : -1;
+        point = {
+          x: point.x,
+          groundY: border.bottomPercent + side * BORDER_SIDE_EPSILON_PERCENT,
+        };
+        adjusted = true;
+        continue;
+      }
+      if (fromSide === 0) continue;
+      const toSide = point.groundY - border.bottomPercent;
+      if (toSide === 0 || fromSide > 0 !== toSide > 0) continue;
+      if (point.x < border.left || point.x > border.right) continue;
+      const side = fromSide > 0 ? 1 : -1;
+      const clearance = (point.groundY - border.bottomPercent) * side;
+      if (clearance < BORDER_SIDE_EPSILON_PERCENT) {
+        point = {
+          x: point.x,
+          groundY: border.bottomPercent + side * BORDER_SIDE_EPSILON_PERCENT,
+        };
+        adjusted = true;
+      }
+    }
+    if (!adjusted) break;
+  }
+  return point;
+}
+
+function detourAroundBorders(
+  start: GroundPoint,
+  goal: GroundPoint,
+  borders: readonly ItemBottomBorder[],
+  bounds: WalkBounds,
+): GroundPoint {
+  if (!borders.some((border) => segmentCrossesBorder(start, goal, border))) {
+    return goal;
+  }
+
+  const nodes: GroundPoint[] = [start, goal];
+  for (const border of borders) {
+    for (const x of [
+      border.left - BORDER_DETOUR_CLEARANCE_CQW,
+      border.right + BORDER_DETOUR_CLEARANCE_CQW,
+    ]) {
+      const corner = { x, groundY: border.bottomPercent };
+      if (x < bounds.minX || x > bounds.maxX) continue;
+      if (nodes.some((node) => node.x === corner.x && node.groundY === corner.groundY)) {
+        continue;
+      }
+      if (
+        borders.some(
+          (other) =>
+            corner.groundY === other.bottomPercent &&
+            corner.x >= other.left &&
+            corner.x <= other.right,
+        )
+      ) {
+        continue;
+      }
+      nodes.push(corner);
+    }
+  }
+
+  const distances = new Array<number>(nodes.length).fill(Number.POSITIVE_INFINITY);
+  const previous = new Array<number>(nodes.length).fill(-1);
+  const visited = new Array<boolean>(nodes.length).fill(false);
+  distances[0] = 0;
+
+  for (let pass = 0; pass < nodes.length; pass++) {
+    let current = -1;
+    for (let index = 0; index < nodes.length; index++) {
+      if (visited[index] || distances[index] === Number.POSITIVE_INFINITY) continue;
+      if (current === -1 || distances[index] < distances[current]) current = index;
+    }
+    if (current === -1) break;
+    if (current === 1) break;
+    visited[current] = true;
+    for (let next = 0; next < nodes.length; next++) {
+      if (visited[next] || next === current) continue;
+      if (
+        borders.some((border) => segmentCrossesBorder(nodes[current], nodes[next], border))
+      ) {
+        continue;
+      }
+      const cost = Math.hypot(
+        nodes[next].x - nodes[current].x,
+        nodes[next].groundY - nodes[current].groundY,
+      );
+      if (distances[current] + cost < distances[next]) {
+        distances[next] = distances[current] + cost;
+        previous[next] = current;
+      }
+    }
+  }
+
+  if (previous[1] === -1) return goal;
+  let waypoint = 1;
+  while (previous[waypoint] !== 0 && previous[waypoint] !== -1) {
+    waypoint = previous[waypoint];
+  }
+  return nodes[waypoint];
+}
+
 export function movePetToward(
   pet: PetState,
   target: { x: number; y: number },
   seconds: number,
   speed: number,
-): void {
-  const dx = target.x - pet.position.x;
-  const dy = target.y - pet.position.y;
-  const distance = Math.hypot(dx, dy);
-  if (distance === 0) return;
-  const step = Math.min(distance, speed * seconds);
-  const nextX = pet.position.x + (dx / distance) * step;
-  const nextY = pet.position.y + (dy / distance) * step;
+  bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
+  layout?: RoomLayout,
+): boolean {
+  const offset = layout?.petGroundOffsetPercent ?? 0;
+  const borders = layout?.itemBottomBorders ?? [];
+  const from: GroundPoint = { x: pet.position.x, groundY: pet.position.y + offset };
+  const rawGoal: GroundPoint = { x: target.x, groundY: target.y + offset };
+  if (rawGoal.x === from.x && rawGoal.groundY === from.groundY) return false;
+
+  const goal = borders.length > 0 ? clampGroundPoint(rawGoal, bounds, offset) : rawGoal;
+  const waypoint = detourAroundBorders(from, goal, borders, bounds);
+  const rawStep = clampGroundPoint(
+    stepTowardGround(from, waypoint, speed * seconds),
+    bounds,
+    offset,
+  );
+  const safeStep = clampAgainstBorders(from, rawStep, borders);
+  const nextX = safeStep.x;
   // Clamp to the walkable floor area so the pet never wanders onto the wall,
   // including when recovering from a stale save with an out-of-bounds position.
-  setPetPosition(pet, nextX, nextY);
+  const nextY = safeStep.groundY - offset;
+  const moved = nextX !== pet.position.x || nextY !== pet.position.y;
+  pet.position = { x: nextX, y: nextY };
+  return moved;
 }
 
 export function petReaction(pet: PetState, config: Config, nowSeconds: number): void {
@@ -128,8 +413,7 @@ export function showSuperHappy(pet: PetState, config: Config, nowSeconds: number
 function itemDesireCandidates(state: EngineState, config: Config): string[] {
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
-    const item = config.catalog.find((entry) => entry.id === id);
-    return Boolean(item && item.kind === 'room' && item.interaction);
+    return isInteractableRoomItem(catalogItem(config, id));
   });
 }
 
@@ -276,19 +560,22 @@ export function isPetReacting(pet: PetState, nowSeconds: number): boolean {
 }
 
 export function setPetName(pet: PetState, name: string): void {
-  const trimmed = name.trim().slice(0, 20);
-  if (trimmed.length > 0) {
-    pet.name = trimmed;
+  const normalized = normalizePetName(name);
+  if (normalized.length > 0) {
+    pet.name = normalized;
   }
 }
 
 function interactionSpot(
   config: Config,
   itemId: string,
+  layout?: RoomLayout,
 ): { x: number; y: number } | null {
-  const item = config.catalog.find((entry) => entry.id === itemId);
-  if (!item || item.kind !== 'room' || !item.interaction) return null;
-  return { x: item.position.x, y: item.position.y - 8 };
+  const item = catalogItem(config, itemId);
+  if (!item || !isInteractableRoomItem(item)) return null;
+  const resolved = layout?.interactionSpots[itemId];
+  if (resolved) return resolved;
+  return interactionSpotAt(item.position);
 }
 
 // Where a pet can actually walk to on the floor before playing with an
@@ -298,12 +585,14 @@ function interactionSpot(
 export function interactionApproachSpot(
   config: Config,
   itemId: string,
+  bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
+  layout?: RoomLayout,
 ): { x: number; y: number } | null {
-  const spot = interactionSpot(config, itemId);
+  const spot = interactionSpot(config, itemId, layout);
   if (!spot) return null;
   return {
-    x: Math.min(Math.max(spot.x, ROOM_MIN_X), ROOM_MAX_X),
-    y: Math.min(Math.max(spot.y, ROOM_MIN_Y), ROOM_MAX_Y),
+    x: Math.min(Math.max(spot.x, bounds.minX), bounds.maxX),
+    y: Math.min(Math.max(spot.y, bounds.minY), bounds.maxY),
   };
 }
 
@@ -323,11 +612,12 @@ export function startPetInteraction(
   itemId: string,
   nowSeconds: number,
   byPlayer = true,
+  layout?: RoomLayout,
 ): boolean {
   if (pet.stage !== 'grown') return false;
   if (!state.ownedItems.includes(itemId)) return false;
   if (!state.placedFurniture.includes(itemId)) return false;
-  const spot = interactionSpot(config, itemId);
+  const spot = interactionSpot(config, itemId, layout);
   if (!spot) return false;
   pet.position = spot;
   pet.interaction = { item: itemId, until: nowSeconds + config.pet.interactionSeconds };
@@ -343,9 +633,8 @@ export function startPetInteraction(
 function autonomousInteractionCandidates(state: EngineState, pet: PetState, config: Config): string[] {
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
-    const item = config.catalog.find((entry) => entry.id === id);
     // Pets never crowd onto an item another Pet is playing with.
-    return Boolean(item && item.kind === 'room' && item.interaction) &&
+    return isInteractableRoomItem(catalogItem(config, id)) &&
       !isItemInUseByOtherPet(state, pet, id);
   });
 }

@@ -27,39 +27,65 @@
     "bundleSize": 3,
     "startingCookies": 3
   },
+  "exchange": {
+    "thankYouCoins": 3
+  },
   "pets": {
     "list": [
       {
         "id": "kitten",
         "displayName": { "de": "Kätzchen", "en": "Kitten" },
         "defaultNames": ["Mimi", "Luna", "Momo", "Pip", "Coco", "Nala"],
+        "palettes": ["cream", "ginger", "smoke", "tuxedo"],
+        "patterns": ["plain", "tabby", "socks", "calico"],
         "eggPrice": 5,
         "assets": {
           "sprite": "assets/kitten.svg",
           "hatchling": "assets/hatchling.svg",
-          "egg": "assets/egg.svg"
+          "egg": "assets/egg.svg",
+          "palettes": "assets/kitten-palettes.json"
         }
       },
       {
         "id": "capybara",
         "displayName": { "de": "Capybara", "en": "Capybara" },
         "defaultNames": ["Mocha", "Nori", "Bruno", "Chilli", "Yuzu", "Poppy"],
+        "palettes": ["golden", "tawny", "cocoa", "ash"],
+        "patterns": ["plain", "mottled", "dark-legs"],
         "eggPrice": 5,
         "assets": {
           "sprite": "assets/capybara.svg",
           "hatchling": "assets/capybara-hatchling.svg",
-          "egg": "assets/capybara-egg.svg"
+          "egg": "assets/capybara-egg.svg",
+          "palettes": "assets/capybara-palettes.json"
         }
       },
       {
         "id": "reindeer",
         "displayName": { "de": "Rentier", "en": "Reindeer" },
         "defaultNames": ["Maple", "Snowy", "Pine", "Clover", "Juniper", "Cocoa"],
+        "palettes": ["fawn", "chestnut", "pale", "walnut"],
+        "patterns": ["plain", "dappled", "saddle", "dark-legs"],
         "eggPrice": 5,
         "assets": {
           "sprite": "assets/reindeer.svg",
           "hatchling": "assets/reindeer-hatchling.svg",
-          "egg": "assets/reindeer-egg.svg"
+          "egg": "assets/reindeer-egg.svg",
+          "palettes": "assets/reindeer-palettes.json"
+        }
+      },
+      {
+        "id": "zebra",
+        "displayName": { "de": "Zebra", "en": "Zebra" },
+        "defaultNames": ["Ziggy", "Zara", "Zuri", "Stella", "Pepper", "Domino"],
+        "palettes": ["snow", "savanna", "dusk", "dun"],
+        "patterns": ["plain", "stripes", "socks", "dorsal"],
+        "eggPrice": 5,
+        "assets": {
+          "sprite": "assets/zebra.svg",
+          "hatchling": "assets/zebra-hatchling.svg",
+          "egg": "assets/zebra-egg.svg",
+          "palettes": "assets/zebra-palettes.json"
         }
       }
     ]
@@ -88,7 +114,7 @@
       "id": "wardrobe",
       "kind": "fixture",
       "price": 0,
-      "position": { "x": 88, "y": 68 },
+      "position": { "x": 18.4375, "y": 62 },
       "width": 2.15,
       "interaction": "closet"
     },
@@ -96,7 +122,7 @@
       "id": "sofa",
       "kind": "room",
       "price": 2,
-      "position": { "x": 63.7, "y": 66 },
+      "position": { "x": 86.04, "y": 66 },
       "width": 2.33,
       "interaction": "nap"
     },
@@ -104,7 +130,7 @@
       "id": "trampoline",
       "kind": "room",
       "price": 3,
-      "position": { "x": 12.5, "y": 78 },
+      "position": { "x": -83.63, "y": 78 },
       "width": 2.3,
       "interaction": "bounce"
     },
@@ -112,7 +138,7 @@
       "id": "swing",
       "kind": "room",
       "price": 3,
-      "position": { "x": 38, "y": 74 },
+      "position": { "x": -151, "y": 74 },
       "width": 2.4,
       "interaction": "swing"
     },

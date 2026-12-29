@@ -1,8 +1,10 @@
+import { displayPetName } from '../engine/pet';
 import { equipOutfit } from '../engine/shop';
 import type { Config, EngineState, PetState } from '../engine/types';
 import type { PetView } from './room';
 import { getClosetTitle, getItemName, translate, type Language } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
+import { applyPetCoat } from './pet-coat';
 
 type ClosetCategory = 'sunglasses' | 'hats' | 'scarfs' | 'shoes';
 
@@ -39,12 +41,13 @@ export function renderCloset(
   pet: PetState,
   petView: PetView,
   onBuy: (id: string) => void,
+  onEquip: () => void,
   onLeave: () => void,
   language: Language,
 ): void {
   const { content } = renderDialogLayout(root, {
     language,
-    title: getClosetTitle(language, pet.name || translate(language, 'yourPet')),
+    title: getClosetTitle(language, displayPetName(pet.name) || translate(language, 'yourPet')),
     leaveTestId: 'leave-closet',
     onLeave,
   });
@@ -56,11 +59,13 @@ export function renderCloset(
   const petBody = document.createElement('div');
   petBody.className = 'closet-pet';
   petBody.dataset.testid = 'closet-pet';
+  petBody.dataset.pet = pet.id;
   petBody.dataset.expression = pet.expression;
+  applyPetCoat(petBody, pet.coat, petView);
   petBody.setAttribute('role', 'img');
   petBody.setAttribute(
     'aria-label',
-    `${pet.name || petView.displayName[language]} – ${translate(language, 'closetPetAlt')}`,
+    `${displayPetName(pet.name) || petView.displayName[language]} – ${translate(language, 'closetPetAlt')}`,
   );
   petBody.innerHTML = petView.spriteSvg;
   stage.appendChild(petBody);
@@ -137,7 +142,7 @@ export function renderCloset(
       action.textContent = worn ? translate(language, 'takeOff') : translate(language, 'wear');
       action.addEventListener('click', () => {
         equipOutfit(pet, config, item.id);
-        onLeave();
+        onEquip();
       });
     }
   }

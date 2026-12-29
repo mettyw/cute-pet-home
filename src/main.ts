@@ -1,5 +1,7 @@
+import { catalogItem, isClosetFixture } from './engine/catalog';
 import { createEngine, giveBottle, resetGame, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
+  displayPetName,
   effectiveWanderSpeed,
   endPetInteractionIfDue,
   endPetEatingIfDue,
@@ -18,10 +20,19 @@ import {
   petWanderTarget,
   pickAutonomousInteraction,
   setPetName,
+  setPetPosition,
   startPetInteraction,
   updatePetDesire,
   updatePetExpression,
 } from './engine/pet';
+import {
+  canSendPet,
+  encodeExchangeCode,
+  EXCHANGE_LINK_PARAM,
+  exchangeCodeFromSearch,
+  receivePet,
+  redeemThankYouCode,
+} from './engine/exchange';
 import {
   completeCannonRound,
   completeCookieJumpRound,
@@ -34,6 +45,12 @@ import {
   tickCookieJump,
 } from './engine/minigame';
 import { isDebugEnabled } from './engine/debug';
+import {
+  calculateRoomLayout,
+  roomXToPercent,
+  type RoomLayout,
+  type WalkBounds,
+} from './engine/room-layout';
 import { loadSave, persistSave } from './engine/storage';
 import { buyCookies, buyOutfit, buyPetEgg, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
 import { checkPrompts, recordInteraction } from './engine/prompts';
@@ -45,9 +62,28 @@ import { renderHud } from './ui/hud';
 import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
-import { renderRoom, type PetView, type PetViews } from './ui/room';
-import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
+import {
+  applyRoomLayout,
+  readPetSizeCqw,
+  readRoomHeightCqw,
+  renderRoom,
+  type PetView,
+  type PetViews,
+} from './ui/room';
+import { sanitizePetPalettes, type PetPalettes } from './ui/pet-coat';
+import {
+  PET_SELECTOR,
+  PLACED_ITEM_SELECTOR,
+  ROOM_LAYER_SELECTOR,
+  WARDROBE_NAMES_SELECTOR,
+} from './ui/room-contract';
 import { clearSettings, renderSettings } from './ui/settings';
+import {
+  renderExchange,
+  stopExchangeScanner,
+  type ExchangeHandlers,
+  type ExchangeView,
+} from './ui/exchange';
 import { updateRoomDepth } from './ui/room-depth';
 import { createPetDragController, petElement } from './ui/pet-drag';
 import {
@@ -66,21 +102,42 @@ import {
   type Language,
 } from './i18n';
 
+async function loadPetPalettes(assetPath: string): Promise<PetPalettes> {
+  try {
+    const response = await fetch(assetPath);
+    if (!response.ok) return {};
+    return sanitizePetPalettes(await response.json());
+  } catch {
+    // Missing or malformed palette art falls back to the SVG defaults.
+    return {};
+  }
+}
+
 // Every Pet's sprite is inlined into the page, so all of them are loaded once
 // at startup and looked up by Pet Definition id.
 async function loadPetViews(config: Config): Promise<PetViews> {
   const entries = await Promise.all(
-    config.pets.list.map(async (definition): Promise<[string, PetView]> => [
-      definition.id,
-      {
-        sprite: definition.assets.sprite,
-        spriteSvg: await fetch(definition.assets.sprite).then((response) => response.text()),
-        egg: definition.assets.egg,
-        eggSvg: await fetch(definition.assets.egg).then((response) => response.text()),
-        hatchling: definition.assets.hatchling,
-        displayName: definition.displayName,
-      },
-    ]),
+    config.pets.list.map(async (definition): Promise<[string, PetView]> => {
+      const [spriteSvg, eggSvg, hatchlingSvg, palettes] = await Promise.all([
+        fetch(definition.assets.sprite).then((response) => response.text()),
+        fetch(definition.assets.egg).then((response) => response.text()),
+        fetch(definition.assets.hatchling).then((response) => response.text()),
+        loadPetPalettes(definition.assets.palettes),
+      ]);
+      return [
+        definition.id,
+        {
+          spriteSvg,
+          egg: definition.assets.egg,
+          eggSvg,
+          hatchlingSvg,
+          palettes,
+          defaultPalette: definition.palettes[0],
+          patterns: definition.patterns,
+          displayName: definition.displayName,
+        },
+      ];
+    }),
   );
   return Object.fromEntries(entries);
 }
@@ -127,11 +184,15 @@ async function main(): Promise<void> {
   const debugEnabled = isDebugEnabled(window.location.search);
   let debugVisible = debugEnabled;
   let language: Language = getStoredLanguage(localStorage);
+  /** The shared layout and the viewport width it was computed for. */
+  let roomView: { layout: RoomLayout; viewportWidth: number } | null = null;
 
   let showCatalog = false;
   let showCloset = false;
   let showPrompts = false;
   let showSettings = false;
+  let showExchange = false;
+  let exchangeView: ExchangeView = { screen: 'menu' };
   let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
   /** Centre the Room on the new egg when the shop closes. */
@@ -144,7 +205,9 @@ async function main(): Promise<void> {
     const closetPet = showCloset
       ? (petById(state, closetPetId ?? '') ?? grownPets(state)[0])
       : undefined;
-    if (round?.kind === 'memory') {
+    if (showExchange) {
+      renderExchange(roomRoot, state, config, exchangeView, exchangeHandlers(), language);
+    } else if (round?.kind === 'memory') {
       renderMemoryGame(
         roomRoot,
         state,
@@ -191,11 +254,13 @@ async function main(): Promise<void> {
         language,
       );
     } else if (round?.kind === 'cookie-jump') {
+      const activePet = grownPets(state)[0] ?? state.pets[0];
       renderCookieJumpGame(
         roomRoot,
         state,
         config,
-        petViews[(grownPets(state)[0] ?? state.pets[0]).id].sprite,
+        activePet,
+        petViews[activePet.id],
         () => {
           if (state.minigame?.kind === 'cookie-jump' && isCookieJumpRoundComplete(state.minigame)) {
             completeCookieJumpRound(state);
@@ -229,6 +294,12 @@ async function main(): Promise<void> {
           render();
         },
         () => {
+          save();
+          render();
+        },
+        () => {
+          showCloset = false;
+          closetPetId = null;
           save();
           render();
         },
@@ -285,18 +356,22 @@ async function main(): Promise<void> {
         language,
       );
     } else {
+      const { previous, previousViewportWidth, layout } = refreshRoomLayout();
       renderRoom(roomRoot, state, config, petViews, {
         language,
         snackBoxSvg,
         showPrompts,
+        layout,
         onRoomGeometryChange: refreshRoomDepth,
+        onRenamePet: promptPetName,
       });
-      // renderRoom recreates the .room pan layer, so re-apply the current pan
-      // after every render to keep the viewport position stable.
-      applyPan();
+      // renderRoom recreates the .room pan layer, so synchronize the pan to
+      // the new layout (preserving the hatch center's place in the view) after
+      // every render to keep the viewport stable.
+      syncPanToLayout(previous, previousViewportWidth, layout);
       refreshRoomDepth();
     }
-    renderHud(hudRoot, state, promptPetName, openSettings, language);
+    renderHud(hudRoot, state, openSettings, language);
     if (debugVisible) {
       renderDebugMenu(
         debugRoot,
@@ -330,6 +405,7 @@ async function main(): Promise<void> {
   function mountSettings(): void {
     renderSettings(settingsRoot, language, {
       onClose: closeSettings,
+      onOpenExchange: openExchange,
       onLanguageChange: (selectedLanguage) => {
         language = selectedLanguage;
         setStoredLanguage(localStorage, selectedLanguage);
@@ -343,6 +419,7 @@ async function main(): Promise<void> {
   }
 
   function openSettings(): void {
+    stopExchangeScanner();
     showSettings = true;
     mountSettings();
     setBackgroundInert(true);
@@ -356,6 +433,111 @@ async function main(): Promise<void> {
     focusSettingsButton();
   }
 
+  function exchangeHandlers(): ExchangeHandlers {
+    return {
+      onClose: closeExchange,
+      onShowMenu: () => {
+        exchangeView = { screen: 'menu' };
+        render();
+      },
+      onShowSend: () => {
+        exchangeView = { screen: 'send-list', notice: null };
+        render();
+      },
+      onShowReceive: () => {
+        exchangeView = { screen: 'receive', input: '', error: null };
+        render();
+      },
+      onChoosePet: (petId) => {
+        const pet = state.pets.find((entry) => entry.id === petId);
+        if (!pet || !canSendPet(state, config, petId)) return;
+        exchangeView = {
+          screen: 'send-code',
+          petId,
+          code: encodeExchangeCode(config, pet),
+          input: '',
+          error: null,
+        };
+        render();
+      },
+      onRedeem: (petId, exchangeCode, input) => {
+        const sent = state.pets.find((entry) => entry.id === petId);
+        const sentName = sent?.name ?? '';
+        const result = redeemThankYouCode(state, config, petId, exchangeCode, input);
+        if (result.ok) {
+          save();
+          exchangeView = {
+            screen: 'send-list',
+            notice: { petName: sentName, coins: config.exchange.thankYouCoins },
+          };
+        } else {
+          exchangeView = {
+            screen: 'send-code',
+            petId,
+            code: exchangeCode,
+            input,
+            error: result.reason,
+          };
+        }
+        render();
+      },
+      onReceive: (input) => {
+        const result = receivePet(state, config, input);
+        if (result.ok) {
+          save();
+          exchangeView = {
+            screen: 'received',
+            petName: result.pet.name,
+            code: encodeExchangeCode(config, result.pet),
+          };
+        } else {
+          exchangeView = { screen: 'receive', input, error: result.reason };
+        }
+        render();
+      },
+      onDone: closeExchange,
+    };
+  }
+
+  function openExchange(): void {
+    showSettings = false;
+    clearSettings(settingsRoot);
+    showExchange = true;
+    exchangeView = { screen: 'menu' };
+    render();
+  }
+
+  function closeExchange(): void {
+    stopExchangeScanner();
+    showExchange = false;
+    exchangeView = { screen: 'menu' };
+    render();
+  }
+
+  /** Takes an Exchange Code from the page URL and removes it from the address bar. */
+  function takeExchangeLinkCode(): string | null {
+    const url = new URL(window.location.href);
+    const code = exchangeCodeFromSearch(url.search);
+    if (code === null) return null;
+    url.searchParams.delete(EXCHANGE_LINK_PARAM);
+    window.history.replaceState(window.history.state, '', url.toString());
+    return code;
+  }
+
+  function applyExchangeLink(rawCode: string): void {
+    const result = receivePet(state, config, rawCode);
+    showSettings = false;
+    clearSettings(settingsRoot);
+    showExchange = true;
+    exchangeView = result.ok
+      ? {
+          screen: 'received',
+          petName: result.pet.name,
+          code: encodeExchangeCode(config, result.pet),
+        }
+      : { screen: 'receive', input: rawCode, error: result.reason };
+  }
+
   function setBackgroundInert(inert: boolean): void {
     for (const element of [hudRoot, roomRoot, debugRoot]) {
       element.inert = inert;
@@ -367,12 +549,15 @@ async function main(): Promise<void> {
   }
 
   function resetGameToFreshState(): void {
+    stopExchangeScanner();
     const settingsWasOpen = showSettings;
     resetGame(state, config);
     motions.clear();
     showCatalog = false;
     showCloset = false;
     showSettings = false;
+    showExchange = false;
+    exchangeView = { screen: 'menu' };
     closetPetId = null;
     centerRoomOnLeave = false;
     save();
@@ -405,6 +590,10 @@ async function main(): Promise<void> {
       closeSettings();
       return;
     }
+    if (event.key === 'Escape' && showExchange) {
+      closeExchange();
+      return;
+    }
     if (event.repeat) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key.toLowerCase() !== 'd') return;
@@ -426,7 +615,7 @@ async function main(): Promise<void> {
   }
 
   function promptPetName(pet: PetState): void {
-    const name = window.prompt(translate(language, 'renamePrompt'), pet.name);
+    const name = window.prompt(translate(language, 'renamePrompt'), displayPetName(pet.name));
     if (name !== null) setPetName(pet, name);
     save();
     render();
@@ -437,6 +626,59 @@ async function main(): Promise<void> {
     if (completed.length > 0) {
       showCelebration();
     }
+  }
+
+  function boundsChanged(a: WalkBounds, b: WalkBounds): boolean {
+    return (
+      Math.abs(a.minX - b.minX) > 1e-6 ||
+      Math.abs(a.maxX - b.maxX) > 1e-6 ||
+      Math.abs(a.minY - b.minY) > 1e-6 ||
+      Math.abs(a.maxY - b.maxY) > 1e-6
+    );
+  }
+
+  /** Keeps restored and wandering Grown Pets inside the current walkable floor. */
+  function clampGrownPetsToBounds(bounds: WalkBounds): void {
+    for (const pet of grownPets(state)) {
+      if (pet.interaction) continue;
+      setPetPosition(pet, pet.position.x, pet.position.y, bounds);
+    }
+  }
+
+  function computeRoomLayout(): RoomLayout {
+    return calculateRoomLayout(
+      config,
+      state.placedFurniture,
+      readPetSizeCqw(),
+      readRoomHeightCqw(roomRoot),
+    );
+  }
+
+  /**
+   * Recomputes the shared layout for the current placed set and viewport, stores
+   * it with the viewport width, and clamps Pets when the walkable bounds change.
+   */
+  function refreshRoomLayout(): {
+    previous: RoomLayout | null;
+    previousViewportWidth: number;
+    layout: RoomLayout;
+  } {
+    const previous = roomView;
+    const layout = computeRoomLayout();
+    if (!previous || boundsChanged(previous.layout.bounds, layout.bounds)) {
+      clampGrownPetsToBounds(layout.bounds);
+    }
+    roomView = { layout, viewportWidth: roomRoot.getBoundingClientRect().width };
+    return {
+      previous: previous?.layout ?? null,
+      previousViewportWidth: previous?.viewportWidth ?? 0,
+      layout,
+    };
+  }
+
+  function activeLayout(): RoomLayout {
+    if (!roomView) refreshRoomLayout();
+    return roomView!.layout;
   }
 
   function feedHatchling(pet: PetState): void {
@@ -463,6 +705,13 @@ async function main(): Promise<void> {
       showPrompts = !showPrompts;
       render();
     }
+  });
+
+  // Screen-opening buttons activate on click, after the tap has finished:
+  // re-rendering the Room on pointerdown lets the tap's trailing click land
+  // on the new dialog's back button and dismiss it immediately.
+  roomRoot.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
     if (target.dataset.testid === 'open-minigame') {
       startRandomMinigame(state, config);
       save();
@@ -470,12 +719,6 @@ async function main(): Promise<void> {
     }
     if (target.dataset.testid === 'open-catalog') {
       showCatalog = true;
-      render();
-    }
-    if (target.dataset.testid === 'leave-closet') {
-      showCloset = false;
-      closetPetId = null;
-      save();
       render();
     }
   });
@@ -509,7 +752,8 @@ async function main(): Promise<void> {
   });
   roomRoot.addEventListener('drop', (event) => {
     const target = event.target as HTMLElement;
-    if (draggingBottle && target.dataset.testid === 'hatchling') {
+    const hatchling = target.closest?.('[data-testid="hatchling"]');
+    if (draggingBottle && hatchling) {
       event.preventDefault();
       const growing = growingPet(state);
       if (growing) feedHatchling(growing);
@@ -565,6 +809,7 @@ async function main(): Promise<void> {
   });
 
   const petDrag = createPetDragController(roomRoot, state, config, {
+    getLayout: () => activeLayout(),
     getElapsed: () => elapsed,
     onInteraction: () => checkAndCelebrate(),
     onDrop: () => {
@@ -580,8 +825,8 @@ async function main(): Promise<void> {
     panRoomBy: panBy,
     // The Wardrobe and any future fixture open a Pet's Closet on drop.
     onDropOnObject: (pet, itemId) => {
-      const item = config.catalog.find((entry) => entry.id === itemId);
-      if (!item || item.kind !== 'fixture' || item.interaction !== 'closet') return false;
+      const item = catalogItem(config, itemId);
+      if (!isClosetFixture(item)) return false;
       showCloset = true;
       closetPetId = pet.id;
       recordInteraction(state, itemId);
@@ -597,10 +842,11 @@ async function main(): Promise<void> {
   }
 
   // Horizontal pan state: drag or tap-hold on the room background. The .room
-  // layer is 3× the viewport wide and is translated within #room (which clips
-  // it and stays fixed, so HUD/buttons never scroll). Tapping and holding the
-  // last 8% of either side edge autoscrolls the room continuously; drags that
-  // start outside the edge zones stay a direct 1:1 pan.
+  // layer is as wide as the placed objects require (at least the viewport) and
+  // is translated within #room (which clips it and stays fixed, so HUD/buttons
+  // never scroll). Tapping and holding the last 8% of either side edge
+  // autoscrolls the room continuously; drags that start outside the edge zones
+  // stay a direct 1:1 pan.
   let panX = 0;
   let panPointerId: number | null = null;
   let panStartClientX = 0;
@@ -620,13 +866,35 @@ async function main(): Promise<void> {
   }
 
   function clampPanX(): void {
+    if (!roomLayer()) return;
     panX = Math.min(Math.max(panX, 0), maxPan());
   }
 
   function applyPan(): void {
+    clampPanX();
     const layer = roomLayer();
     if (!layer) return;
     layer.style.transform = `translateX(${-panX}px)`;
+  }
+
+  /**
+   * Adapts the pan when the layout changes so the hatch center keeps its place
+   * in the view (centered stays centered, a panned view does not jump), then
+   * clamps to the new pan bounds.
+   */
+  function syncPanToLayout(
+    previous: RoomLayout | null,
+    previousViewportWidth: number,
+    next: RoomLayout,
+  ): void {
+    const viewportWidth = roomRoot.getBoundingClientRect().width;
+    if (viewportWidth > 0 && previous && previousViewportWidth > 0) {
+      const oldHatchPx = (previousViewportWidth * -previous.left) / 100;
+      const oldHatchScreenFraction = (oldHatchPx - panX) / previousViewportWidth;
+      const newHatchPx = (viewportWidth * -next.left) / 100;
+      panX = newHatchPx - oldHatchScreenFraction * viewportWidth;
+    }
+    applyPan();
   }
 
   function panBy(deltaX: number): void {
@@ -635,9 +903,15 @@ async function main(): Promise<void> {
     applyPan();
   }
 
-  /** Shows the middle of the room, where a new egg appears. */
+  /** Centers the hatch center axis in the viewport. */
   function centerRoom(): void {
-    panX = maxPan() / 2;
+    const layout = activeLayout();
+    const layer = roomLayer();
+    if (!layer) return;
+    const layerWidth = layer.getBoundingClientRect().width;
+    const viewportWidth = roomRoot.getBoundingClientRect().width;
+    const hatchPx = (layerWidth * layout.centerPercent) / 100;
+    panX = Math.min(Math.max(hatchPx - viewportWidth / 2, 0), maxPan());
     applyPan();
   }
 
@@ -695,7 +969,6 @@ async function main(): Promise<void> {
       return;
     }
     panX = panStartPanX + (clientX - panStartClientX);
-    clampPanX();
     applyPan();
   }
 
@@ -715,8 +988,8 @@ async function main(): Promise<void> {
   }
 
   // Drag or tap-hold panning of the room background. Interactive elements
-  // (buttons, pets, bottle, snack-box, egg, prompt cards, hatchling) never
-  // start a pan or edge autoscroll.
+  // (buttons, pets, bottle, snack-box, egg, prompt cards, hatchling, wardrobe
+  // name labels) never start a pan or edge autoscroll.
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     const interactive =
@@ -726,6 +999,7 @@ async function main(): Promise<void> {
       target.closest('[data-testid="egg"]') ||
       target.closest('[data-testid="hatchling"]') ||
       target.closest(PLACED_ITEM_SELECTOR) ||
+      target.closest(WARDROBE_NAMES_SELECTOR) ||
       target.closest('.minigame-button') ||
       target.closest('.tasks-button') ||
       target.closest('.prompt-card') ||
@@ -742,10 +1016,20 @@ async function main(): Promise<void> {
     if (document.hidden) clearPan();
   });
 
-  // Depth lines depend on rendered layout geometry, so re-apply them when the
-  // Room container's layout size changes. The observer also covers viewport
-  // resizes and orientation changes, so no separate window listeners are needed.
-  new ResizeObserver(() => refreshRoomDepth()).observe(roomRoot);
+  // The Room container's size drives both the dynamic layout (pet-size
+  // breakpoint, canvas width) and rendered floor-depth geometry. The observer
+  // covers viewport resizes and orientation changes, so no separate window
+  // listeners are needed.
+  new ResizeObserver(() => {
+    const viewportWidth = roomRoot.getBoundingClientRect().width;
+    if (viewportWidth <= 0) return;
+    const { previous, previousViewportWidth, layout } = refreshRoomLayout();
+    if (roomLayer()) {
+      applyRoomLayout(roomRoot, state, layout);
+      syncPanToLayout(previous, previousViewportWidth, layout);
+    }
+    refreshRoomDepth();
+  }).observe(roomRoot);
 
   // Last known pointer positions, used to slow a Pet while the mouse or a
   // finger is over it. A mouse or pen stays tracked while it hovers; a touch
@@ -805,9 +1089,11 @@ async function main(): Promise<void> {
     endPetEatingIfDue(pet, elapsed);
     endPetHeartsIfDue(pet, elapsed);
 
+    const layout = activeLayout();
+    const bounds = layout.bounds;
     if (pet.interaction) {
       if (endPetInteractionIfDue(pet, elapsed)) {
-        motion.wanderTarget = petWanderTarget();
+        motion.wanderTarget = petWanderTarget(bounds);
         motion.autonomousTarget = null;
       }
       return;
@@ -825,7 +1111,7 @@ async function main(): Promise<void> {
           motion.autonomousTarget = picked;
           motion.wanderTarget = null;
         } else {
-          motion.wanderTarget = petWanderTarget();
+          motion.wanderTarget = petWanderTarget(bounds);
         }
       }
     }
@@ -834,19 +1120,35 @@ async function main(): Promise<void> {
       const approachable =
         state.placedFurniture.includes(motion.autonomousTarget) &&
         !isItemInUseByOtherPet(state, pet, motion.autonomousTarget);
-      const spot = approachable ? interactionApproachSpot(config, motion.autonomousTarget) : null;
+      const spot = approachable
+        ? interactionApproachSpot(config, motion.autonomousTarget, bounds, layout)
+        : null;
       if (!spot) {
         motion.autonomousTarget = null;
       } else {
-        movePetToward(pet, spot, delta, speed);
+        const moved = movePetToward(pet, spot, delta, speed, bounds, layout);
         if (Math.hypot(spot.x - pet.position.x, spot.y - pet.position.y) < 1) {
-          startPetInteraction(state, pet, config, motion.autonomousTarget, elapsed, false);
+          startPetInteraction(
+            state,
+            pet,
+            config,
+            motion.autonomousTarget,
+            elapsed,
+            false,
+            layout,
+          );
           motion.autonomousTarget = null;
           motion.wanderTarget = null;
+        } else if (!moved && speed * delta > 0) {
+          motion.autonomousTarget = null;
+          motion.wanderTarget = petWanderTarget(bounds);
         }
       }
     } else if (motion.wanderTarget) {
-      movePetToward(pet, motion.wanderTarget, delta, speed);
+      const moved = movePetToward(pet, motion.wanderTarget, delta, speed, bounds, layout);
+      if (!moved && speed * delta > 0) {
+        motion.wanderTarget = petWanderTarget(bounds);
+      }
     }
   }
 
@@ -860,7 +1162,7 @@ async function main(): Promise<void> {
 
     const el = petElement(roomRoot, pet);
     if (el) {
-      el.style.left = `${pet.position.x}%`;
+      el.style.left = `${roomXToPercent(pet.position.x, activeLayout())}%`;
       el.style.top = `${pet.position.y}%`;
       el.dataset.expression = pet.expression;
       el.dataset.facing = motion.facing;
@@ -941,7 +1243,8 @@ async function main(): Promise<void> {
 
     if (mustRender) {
       save();
-      render();
+      // The exchange dialog hides the Room; keep code entry and focus intact.
+      if (!showExchange) render();
     } else if (mustSave) {
       lastWanderSaveAt = elapsed;
       save();
@@ -949,13 +1252,24 @@ async function main(): Promise<void> {
     requestAnimationFrame(frame);
   }
 
+  // A restored or fresh Grown Pet is clamped into the walkable floor once the
+  // current dynamic Room bounds are known; interacting Pets keep their spots.
+  const initialLayout = computeRoomLayout();
+  clampGrownPetsToBounds(initialLayout.bounds);
+  roomView = {
+    layout: initialLayout,
+    viewportWidth: roomRoot.getBoundingClientRect().width,
+  };
+
+  const linkedExchangeCode = takeExchangeLinkCode();
+  if (linkedExchangeCode !== null) applyExchangeLink(linkedExchangeCode);
+
   render();
   save();
 
-  // Start the viewport centered on the room so the egg/pet at room 50% is
-  // visible on load instead of off-screen at pan 0.
+  // Start the viewport centered on the hatch center so the egg/new egg sits in
+  // the middle of the screen instead of off-screen at pan 0.
   requestAnimationFrame(() => {
-    clampPanX();
     centerRoom();
   });
 

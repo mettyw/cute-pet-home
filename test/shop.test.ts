@@ -38,28 +38,35 @@ const config: Config = {
     targetRadius: 6,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  exchange: { thankYouCoins: 3 },
   pets: {
     list: [
       {
         id: 'kitten',
         displayName: { de: 'Kätzchen', en: 'Kitten' },
         defaultNames: ['Mimi', 'Luna', 'Momo'],
+        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
+        patterns: ['plain', 'tabby', 'socks', 'calico'],
         eggPrice: 2,
         assets: {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+          palettes: 'assets/kitten-palettes.json',
         },
       },
       {
         id: 'puppy',
         displayName: { de: 'Welpe', en: 'Puppy' },
         defaultNames: ['Rex', 'Bello'],
+        palettes: ['tan', 'brown'],
+        patterns: ['plain', 'spots'],
         eggPrice: 2,
         assets: {
           sprite: 'assets/puppy.svg',
           hatchling: 'assets/puppy-hatchling.svg',
           egg: 'assets/puppy-egg.svg',
+          palettes: 'assets/puppy-palettes.json',
         },
       },
     ],
@@ -84,9 +91,9 @@ const config: Config = {
     heartsSeconds: 3,
   },
   catalog: [
-    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
-    { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
-    { id: 'swing', kind: 'room', price: 3, position: { x: 60, y: 74 }, interaction: 'swing' },
+    { id: 'sofa', kind: 'room', price: 2, position: { x: 86.04, y: 66 }, interaction: 'nap' },
+    { id: 'trampoline', kind: 'room', price: 3, position: { x: -83.63, y: 78 }, interaction: 'bounce' },
+    { id: 'swing', kind: 'room', price: 3, position: { x: -151, y: 74 }, interaction: 'swing' },
     { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'sunglasses' },
     { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'shoes' },
     { id: 'hat-beanie', kind: 'outfit', price: 3, position: { x: 0, y: 0 }, interaction: null, category: 'hat' },
@@ -147,23 +154,45 @@ describe('buying room items', () => {
   });
 });
 
+const decorConfig: Config = {
+  ...config,
+  catalog: [
+    ...config.catalog,
+    { id: 'lamp', kind: 'room', price: 1, position: { x: -30, y: 60 }, interaction: null },
+  ],
+};
+
 describe('removing and re-placing', () => {
-  it('removes a placed item back to owned inventory for free', () => {
+  it('refuses to remove an interactable room item once bought', () => {
     const state = stateWithCoins(10);
-    buyRoomItem(state, config, 'sofa');
+    for (const id of ['sofa', 'trampoline', 'swing']) {
+      expect(buyRoomItem(state, config, id)).toBe(true);
+    }
     const coinsBefore = state.coins;
-    expect(removeRoomItem(state, config, 'sofa')).toBe(true);
-    expect(state.placedFurniture).not.toContain('sofa');
-    expect(state.ownedItems).toContain('sofa');
+    for (const id of ['sofa', 'trampoline', 'swing']) {
+      expect(removeRoomItem(state, config, id)).toBe(false);
+      expect(state.placedFurniture).toContain(id);
+      expect(state.ownedItems).toContain(id);
+    }
     expect(state.coins).toBe(coinsBefore);
   });
 
-  it('re-places an owned item for free', () => {
+  it('removes a placed non-interactable room item back to owned inventory for free', () => {
     const state = stateWithCoins(10);
-    buyRoomItem(state, config, 'sofa');
-    removeRoomItem(state, config, 'sofa');
-    expect(placeRoomItem(state, 'sofa')).toBe(true);
-    expect(state.placedFurniture).toContain('sofa');
+    expect(buyRoomItem(state, decorConfig, 'lamp')).toBe(true);
+    const coinsBefore = state.coins;
+    expect(removeRoomItem(state, decorConfig, 'lamp')).toBe(true);
+    expect(state.placedFurniture).not.toContain('lamp');
+    expect(state.ownedItems).toContain('lamp');
+    expect(state.coins).toBe(coinsBefore);
+  });
+
+  it('re-places an owned non-interactable room item for free', () => {
+    const state = stateWithCoins(10);
+    buyRoomItem(state, decorConfig, 'lamp');
+    removeRoomItem(state, decorConfig, 'lamp');
+    expect(placeRoomItem(state, 'lamp')).toBe(true);
+    expect(state.placedFurniture).toContain('lamp');
   });
 
   it('cannot place an unowned item', () => {
@@ -173,8 +202,8 @@ describe('removing and re-placing', () => {
 
   it('cannot remove starter furniture', () => {
     const state = stateWithCoins(10);
-    expect(removeRoomItem(state, config, 'rug')).toBe(true);
-    expect(state.placedFurniture).not.toContain('rug');
+    expect(removeRoomItem(state, config, 'rug')).toBe(false);
+    expect(state.placedFurniture).toContain('rug');
   });
 
   it('never removes a fixture such as the Wardrobe', () => {
@@ -182,7 +211,7 @@ describe('removing and re-placing', () => {
       ...config,
       catalog: [
         ...config.catalog,
-        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 86, y: 76 }, interaction: 'closet' },
+        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 18.44, y: 62 }, interaction: 'closet' },
       ],
     };
     const state = stateWithCoins(0);
@@ -192,18 +221,18 @@ describe('removing and re-placing', () => {
   });
 });
 
-describe('overlapping positions', () => {
-  it('allows two items at the same configured position', () => {
-    const overlappingConfig: Config = {
+describe('independent centered placements', () => {
+  it('places two bought items at their configured center-relative positions', () => {
+    const placedConfig: Config = {
       ...config,
       catalog: [
-        { id: 'lamp', kind: 'room', price: 1, position: { x: 50, y: 50 }, interaction: null },
-        { id: 'plant', kind: 'room', price: 1, position: { x: 50, y: 50 }, interaction: null },
+        { id: 'lamp', kind: 'room', price: 1, position: { x: -30, y: 50 }, interaction: null },
+        { id: 'plant', kind: 'room', price: 1, position: { x: 30, y: 50 }, interaction: null },
       ],
     };
     const state = stateWithCoins(2);
-    expect(buyRoomItem(state, overlappingConfig, 'lamp')).toBe(true);
-    expect(buyRoomItem(state, overlappingConfig, 'plant')).toBe(true);
+    expect(buyRoomItem(state, placedConfig, 'lamp')).toBe(true);
+    expect(buyRoomItem(state, placedConfig, 'plant')).toBe(true);
     expect(state.placedFurniture).toContain('lamp');
     expect(state.placedFurniture).toContain('plant');
   });
@@ -213,10 +242,9 @@ describe('persistence', () => {
   it('owned and placed items survive a save round-trip', () => {
     const state = stateWithCoins(5);
     buyRoomItem(state, config, 'sofa');
-    removeRoomItem(state, config, 'sofa');
     const restored = createEngine(config, toSave(state));
     expect(restored.ownedItems).toEqual(['sofa']);
-    expect(restored.placedFurniture).not.toContain('sofa');
+    expect(restored.placedFurniture).toContain('sofa');
   });
 });
 
@@ -237,6 +265,12 @@ describe('outfits', () => {
     expect(pet(state).equippedOutfits).toEqual(['sunglasses']);
     expect(equipOutfit(pet(state), config, 'sunglasses')).toBe(true);
     expect(pet(state).equippedOutfits).toEqual([]);
+    expect(pet(state).ownedOutfits).toEqual(['sunglasses']);
+    expect(state.coins).toBe(coinsBefore);
+    // A taken-off outfit stays owned and can be worn again for free.
+    expect(equipOutfit(pet(state), config, 'sunglasses')).toBe(true);
+    expect(pet(state).equippedOutfits).toEqual(['sunglasses']);
+    expect(pet(state).ownedOutfits).toEqual(['sunglasses']);
     expect(state.coins).toBe(coinsBefore);
   });
 

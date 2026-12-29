@@ -13,6 +13,7 @@ const translations = {
     buy: 'Kaufen',
     remove: 'Entfernen',
     place: 'Platzieren',
+    inRoom: 'Im Zimmer',
     backToRoom: 'Zurück zum Zimmer',
     memoryTitle: 'Finde die Spielzeugpaare!',
     cookieJumpTitle: 'Springe von Keks zu Keks!',
@@ -72,12 +73,46 @@ const translations = {
     debugResetPurchases: 'Käufe zurücksetzen',
     debugResetGame: 'Spiel zurücksetzen',
     debugHide: 'Debug-Menü ausblenden',
+    exchangeTitle: 'Haustier-Tausch',
+    exchangeSend: 'Haustier versenden',
+    exchangeReceive: 'Haustier empfangen',
+    exchangeChoosePet: 'Welches Haustier möchtest du versenden?',
+    exchangeOnlyGrown: 'Nur ausgewachsene Haustiere können reisen.',
+    exchangeNeedTwoPets:
+      'Du brauchst mindestens zwei Haustiere, um eines zu versenden. Mindestens eines bleibt immer bei dir.',
+    exchangeShowCode: 'Zeige diesen Code auf dem anderen Gerät.',
+    exchangeExchangeCode: 'Tausch-Code',
+    exchangeThankYouCode: 'Dankeschön-Code',
+    exchangeEnterThankYou: 'Scanne den Dankeschön-Code vom anderen Gerät.',
+    exchangeEnterCode: 'Scanne den Tausch-Code, den dir das andere Gerät zeigt.',
+    exchangeRedeem: 'Einlösen',
+    exchangeReceiveConfirm: 'Empfangen',
+    exchangeDone: 'Fertig',
+    exchangeShowThankYou: 'Zeige diesen Dankeschön-Code auf dem sendenden Gerät.',
+    exchangeBackToMenu: 'Zurück zur Auswahl',
+    exchangeQrLabel: 'QR-Code',
+    exchangeErrorInvalidCode: 'Dieser Code ist ungültig.',
+    exchangeErrorUnsupportedVersion: 'Dieser Code braucht eine neuere Version des Spiels.',
+    exchangeErrorUnknownPet: 'Dieses Haustier ist in dieser Spielversion unbekannt.',
+    exchangeErrorAlreadyOwned: 'Dieses Haustier hast du schon!',
+    exchangeErrorMismatch: 'Dieser Dankeschön-Code passt nicht.',
+    exchangeErrorPetMissing: 'Dieses Haustier ist nicht mehr auf diesem Gerät.',
+    exchangeErrorLastPet: 'Mindestens ein Haustier muss bei dir bleiben.',
+    exchangeScan: 'Scannen',
+    exchangeStopScan: 'Stoppen',
+    exchangeScannerHint: 'Richte die Kamera auf den QR-Code.',
+    exchangeScannerVideoLabel: 'Kamerabild',
+    exchangeScannerUnavailable: 'Auf diesem Gerät gibt es keine Kamera.',
+    exchangeScannerDenied: 'Die Kamera ist nicht erlaubt.',
+    exchangeScannerNoCamera: 'Keine Kamera gefunden.',
+    exchangeScannerFailed: 'Die Kamera konnte nicht gestartet werden.',
   },
   en: {
     shop: 'Shop',
     buy: 'Buy',
     remove: 'Remove',
     place: 'Place',
+    inRoom: 'In the room',
     backToRoom: 'Back to room',
     memoryTitle: 'Find the toy pairs!',
     cookieJumpTitle: 'Jump from cookie to cookie!',
@@ -137,6 +172,39 @@ const translations = {
     debugResetPurchases: 'Reset purchases',
     debugResetGame: 'Reset game',
     debugHide: 'Hide debug menu',
+    exchangeTitle: 'Pet exchange',
+    exchangeSend: 'Send a pet',
+    exchangeReceive: 'Receive a pet',
+    exchangeChoosePet: 'Which pet do you want to send?',
+    exchangeOnlyGrown: 'Only grown pets can travel.',
+    exchangeNeedTwoPets:
+      'You need at least two pets to send one. At least one always stays with you.',
+    exchangeShowCode: 'Show this code on the other device.',
+    exchangeExchangeCode: 'Exchange code',
+    exchangeThankYouCode: 'Thank-you code',
+    exchangeEnterThankYou: 'Scan the thank-you code from the other device.',
+    exchangeEnterCode: 'Scan the exchange code shown on the other device.',
+    exchangeRedeem: 'Redeem',
+    exchangeReceiveConfirm: 'Receive',
+    exchangeDone: 'Done',
+    exchangeShowThankYou: 'Show this thank-you code on the sending device.',
+    exchangeBackToMenu: 'Back to choices',
+    exchangeQrLabel: 'QR code',
+    exchangeErrorInvalidCode: 'That code is not valid.',
+    exchangeErrorUnsupportedVersion: 'This code needs a newer version of the game.',
+    exchangeErrorUnknownPet: 'This pet is not known in this version of the game.',
+    exchangeErrorAlreadyOwned: 'You already have this pet!',
+    exchangeErrorMismatch: 'That thank-you code does not match.',
+    exchangeErrorPetMissing: 'That pet is no longer on this device.',
+    exchangeErrorLastPet: 'At least one pet must stay with you.',
+    exchangeScan: 'Scan',
+    exchangeStopScan: 'Stop',
+    exchangeScannerHint: 'Point the camera at the QR code.',
+    exchangeScannerVideoLabel: 'Camera preview',
+    exchangeScannerUnavailable: 'There is no camera on this device.',
+    exchangeScannerDenied: 'Camera access is not allowed.',
+    exchangeScannerNoCamera: 'No camera found.',
+    exchangeScannerFailed: 'The camera could not be started.',
   },
 } as const;
 
@@ -215,4 +283,15 @@ export function getClosetTitle(language: Language, petName: string): string {
 
 export function getPetEggName(language: Language, petName: string): string {
   return language === 'de' ? `${petName}-Ei` : `${petName} egg`;
+}
+
+export function getExchangeSentNotice(language: Language, petName: string, coins: number): string {
+  if (language === 'de') {
+    return `${petName} ist umgezogen! Du hast ${coins} ${coins === 1 ? 'Münze' : 'Münzen'} bekommen.`;
+  }
+  return `${petName} moved to another device! You got ${coins} ${coins === 1 ? 'coin' : 'coins'}.`;
+}
+
+export function getExchangeArrivedNotice(language: Language, petName: string): string {
+  return language === 'de' ? `${petName} ist angekommen!` : `${petName} arrived!`;
 }

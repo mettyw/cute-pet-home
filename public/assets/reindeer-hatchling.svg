@@ -1,9 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <defs>
     <radialGradient id="rd-hatch-fur" cx="0.38" cy="0.28" r="1.05">
-      <stop offset="0" stop-color="#fbe8cd"/>
-      <stop offset="0.5" stop-color="#ecc89b"/>
-      <stop offset="1" stop-color="#c99462"/>
+      <stop offset="0" stop-color="var(--pet-fur-light, #fbe8cd)"/>
+      <stop offset="0.5" stop-color="var(--pet-fur-mid, #ecc89b)"/>
+      <stop offset="1" stop-color="var(--pet-fur-dark, #c99462)"/>
+    </radialGradient>
+    <radialGradient id="rd-hatch-cream" cx="0.5" cy="0.4" r="0.75">
+      <stop offset="0" stop-color="var(--pet-belly-light, #fffaf0)"/>
+      <stop offset="1" stop-color="var(--pet-belly-dark, #f1dcba)"/>
     </radialGradient>
     <radialGradient id="rd-hatch-shell" cx="0.4" cy="0.2" r="1.1">
       <stop offset="0" stop-color="#fffaf1"/>
@@ -17,6 +21,9 @@
       <stop offset="0" stop-color="#7a5438"/>
       <stop offset="1" stop-color="#3a271b"/>
     </linearGradient>
+    <clipPath id="reindeer-hatch-clip-head">
+      <ellipse cx="60" cy="48" rx="34" ry="32"/>
+    </clipPath>
   </defs>
   <style>
     .hatch { animation: bob 2.2s ease-in-out infinite; }
@@ -38,13 +45,26 @@
       <path d="M86 30 C88 24 85 20 81 20 C77 20 76 24 78 29 Z" fill="#f2b7a4"/>
     </g>
     <ellipse cx="60" cy="48" rx="34" ry="32" fill="url(#rd-hatch-fur)"/>
-    <path d="M27 44 Q32 22 60 16 Q88 22 93 44 Q60 33 27 44 Z" fill="#c78f5b" opacity="0.32"/>
-    <path d="M52 20 Q55 26 52 30 M61 18 Q64 24 61 28 M70 20 Q67 26 70 30" stroke="#d8a26c" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.6"/>
-    <path d="M30 46 q-3 4 0 8 M32 56 q-3 3 -1 6" stroke="#d29b64" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <path d="M90 46 q3 4 0 8 M88 56 q3 3 1 6" stroke="#d29b64" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M27 44 Q32 22 60 16 Q88 22 93 44 Q60 33 27 44 Z" fill="var(--pet-outline, #b57c4a)" opacity="0.32"/>
+    <path d="M52 20 Q55 26 52 30 M61 18 Q64 24 61 28 M70 20 Q67 26 70 30" stroke="var(--pet-outline, #b57c4a)" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.6"/>
+    <path d="M30 46 q-3 4 0 8 M32 56 q-3 3 -1 6" stroke="var(--pet-outline, #b57c4a)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M90 46 q3 4 0 8 M88 56 q3 3 1 6" stroke="var(--pet-outline, #b57c4a)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="60" cy="64.5" rx="13" ry="8" fill="url(#rd-hatch-cream)"/>
+    <g id="reindeer-hatch-pattern-dappled-head" class="coat-pattern coat-pattern-dappled" clip-path="url(#reindeer-hatch-clip-head)" display="none">
+      <ellipse cx="46" cy="32" rx="4" ry="3" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+      <ellipse cx="68" cy="28" rx="3.5" ry="2.8" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+      <ellipse cx="78" cy="40" rx="3" ry="2.5" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+      <ellipse cx="40" cy="44" rx="2.8" ry="2.3" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+      <ellipse cx="62" cy="40" rx="2.6" ry="2.2" fill="var(--pet-marking, #a06a41)" opacity="0.75"/>
+    </g>
+    <g id="reindeer-hatch-pattern-saddle-head" class="coat-pattern coat-pattern-saddle" clip-path="url(#reindeer-hatch-clip-head)" display="none">
+      <path d="M30 40 Q36 20 60 16 Q84 20 90 40 Q74 30 60 30 Q46 30 30 40 Z" fill="var(--pet-marking, #a06a41)" opacity="0.65"/>
+    </g>
+    <g id="reindeer-hatch-pattern-dark-legs-head" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#reindeer-hatch-clip-head)" display="none">
+      <ellipse cx="60" cy="65.5" rx="11" ry="6.5" fill="var(--pet-marking, #a06a41)" opacity="0.8"/>
+    </g>
     <ellipse cx="38" cy="61" rx="8" ry="5" fill="url(#rd-hatch-blush)"/>
     <ellipse cx="82" cy="61" rx="8" ry="5" fill="url(#rd-hatch-blush)"/>
-    <ellipse cx="60" cy="64.5" rx="13" ry="8" fill="#fff8ea"/>
     <g class="eye">
       <ellipse cx="48" cy="50" rx="6" ry="7" fill="url(#rd-hatch-iris)"/>
       <circle cx="50.5" cy="47" r="2.2" fill="#fff"/>
@@ -62,7 +82,7 @@
     <ellipse cx="60" cy="58.5" rx="4.2" ry="3.3" fill="#ff8fab"/>
     <circle cx="58.7" cy="57.4" r="1" fill="#ffd6e2"/>
     <path d="M60 62 Q60 64.5 57.8 65.5 M60 62 Q60 64.5 62.2 65.5" stroke="#5a3a28" stroke-width="1.7" fill="none" stroke-linecap="round"/>
-    <path d="M46 61 L42 60 M46 64 L42.5 65 M74 61 L78 60 M74 64 L77.5 65" stroke="#c08a55" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>
+    <path d="M46 61 L42 60 M46 64 L42.5 65 M74 61 L78 60 M74 64 L77.5 65" stroke="var(--pet-outline, #b57c4a)" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
     <path d="M22 34 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z" fill="#ffd93d" opacity="0.9"/>
     <path d="M98 34 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z" fill="#ffd93d" opacity="0.9"/>
   </g>

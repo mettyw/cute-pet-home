@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <radialGradient id="zb-hatch-fur" cx="0.38" cy="0.28" r="1.05">
+      <stop offset="0" stop-color="var(--pet-fur-light, #fffdf8)"/>
+      <stop offset="0.5" stop-color="var(--pet-fur-mid, #f1ede4)"/>
+      <stop offset="1" stop-color="var(--pet-fur-dark, #d6cfc1)"/>
+    </radialGradient>
+    <radialGradient id="zb-hatch-cream" cx="0.5" cy="0.4" r="0.75">
+      <stop offset="0" stop-color="var(--pet-belly-light, #ffffff)"/>
+      <stop offset="1" stop-color="var(--pet-belly-dark, #f6f2ea)"/>
+    </radialGradient>
+    <radialGradient id="zb-hatch-shell" cx="0.4" cy="0.2" r="1.1">
+      <stop offset="0" stop-color="#fffdf7"/>
+      <stop offset="0.6" stop-color="#f1e8d6"/>
+      <stop offset="1" stop-color="#d8c6a8"/>
+    </radialGradient>
+    <radialGradient id="zb-hatch-blush" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff8fb3" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ff8fb3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="zb-hatch-iris" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a5a3a"/>
+      <stop offset="1" stop-color="#3a271b"/>
+    </linearGradient>
+    <clipPath id="zebra-hatch-clip-head">
+      <ellipse cx="60" cy="48" rx="34" ry="32"/>
+    </clipPath>
+    <clipPath id="zebra-hatch-clip-ear-l">
+      <path d="M32 32 C28 23 32 14 39 15 C46 16 48 24 45 32 Z"/>
+    </clipPath>
+    <clipPath id="zebra-hatch-clip-ear-r">
+      <path d="M88 32 C92 23 88 14 81 15 C74 16 72 24 75 32 Z"/>
+    </clipPath>
+  </defs>
+  <style>
+    .hatch { animation: bob 2.2s ease-in-out infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  </style>
+  <ellipse cx="60" cy="114" rx="40" ry="4.5" fill="#e8a8c0" opacity="0.3"/>
+  <path d="M20 112 L30 78 L52 96 L72 68 L92 96 L102 112 Z" fill="url(#zb-hatch-shell)" stroke="#b9a583" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 78 L36 98 M52 96 L50 110 M72 68 L76 92 M92 96 L96 110" stroke="#b9a583" stroke-width="2" stroke-linecap="round"/>
+  <path d="M35 85 Q41 89 47 85" stroke="#4a423d" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.28"/>
+  <path d="M66 79 Q72 82 77 78" stroke="#4a423d" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.28"/>
+  <path d="M34 100 q4 -3 8 0 M78 100 q4 -3 8 0" stroke="#e9dcc3" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <g class="hatch">
+    <g class="ear-l">
+      <path d="M32 32 C28 23 32 14 39 15 C46 16 48 24 45 32 Z" fill="url(#zb-hatch-fur)"/>
+      <g id="zebra-hatch-pattern-stripes-ear-l" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-hatch-clip-ear-l)" display="none">
+        <path d="M33 26 Q39 29 45 26" stroke="var(--pet-marking, #34302e)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
+      </g>
+      <g id="zebra-hatch-pattern-socks-ear-l" class="coat-pattern coat-pattern-socks" clip-path="url(#zebra-hatch-clip-ear-l)" display="none">
+        <ellipse cx="39" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #34302e)" opacity="0.85"/>
+      </g>
+      <g id="zebra-hatch-pattern-dorsal-ear-l" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-hatch-clip-ear-l)" display="none">
+        <path d="M30 29 Q37 23 40 15" stroke="var(--pet-marking, #34302e)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.75"/>
+      </g>
+      <path d="M35 29 C33 24 35 19 39 19 C43 19 44 24 43 28 Z" fill="#f2b7a4"/>
+    </g>
+    <g class="ear-r">
+      <path d="M88 32 C92 23 88 14 81 15 C74 16 72 24 75 32 Z" fill="url(#zb-hatch-fur)"/>
+      <g id="zebra-hatch-pattern-stripes-ear-r" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-hatch-clip-ear-r)" display="none">
+        <path d="M87 26 Q81 29 75 26" stroke="var(--pet-marking, #34302e)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
+      </g>
+      <g id="zebra-hatch-pattern-socks-ear-r" class="coat-pattern coat-pattern-socks" clip-path="url(#zebra-hatch-clip-ear-r)" display="none">
+        <ellipse cx="81" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #34302e)" opacity="0.85"/>
+      </g>
+      <g id="zebra-hatch-pattern-dorsal-ear-r" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-hatch-clip-ear-r)" display="none">
+        <path d="M90 29 Q83 23 80 15" stroke="var(--pet-marking, #34302e)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.75"/>
+      </g>
+      <path d="M85 29 C87 24 85 19 81 19 C77 19 76 24 77 28 Z" fill="#f2b7a4"/>
+    </g>
+    <path d="M50 20 C49 13 53 10 56 13 C58 7 63 8 64 12 C67 7 72 10 71 15 C74 14 74 19 71 22 Z" fill="var(--pet-marking, #34302e)"/>
+    <ellipse cx="60" cy="48" rx="34" ry="32" fill="url(#zb-hatch-fur)"/>
+    <path d="M27 44 Q32 22 60 16 Q88 22 93 44 Q60 33 27 44 Z" fill="var(--pet-outline, #b0a795)" opacity="0.32"/>
+    <g id="zebra-hatch-pattern-stripes-head" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-hatch-clip-head)" display="none">
+      <path d="M53 17 Q56 25 53 34" stroke="var(--pet-marking, #34302e)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M60 16 Q57 26 60 37" stroke="var(--pet-marking, #34302e)" stroke-width="4.4" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M67 17 Q64 25 67 34" stroke="var(--pet-marking, #34302e)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M28 44 Q34 46 37 51" stroke="var(--pet-marking, #34302e)" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M92 44 Q86 46 83 51" stroke="var(--pet-marking, #34302e)" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g id="zebra-hatch-pattern-dorsal-head" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-hatch-clip-head)" display="none">
+      <path d="M60 18 Q57 30 60 42 Q60.5 47 60 51" stroke="var(--pet-marking, #34302e)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <ellipse cx="60" cy="64.5" rx="13" ry="8" fill="url(#zb-hatch-cream)"/>
+    <ellipse cx="55.5" cy="65.2" rx="1.4" ry="1" fill="#9c8b7a" opacity="0.6"/>
+    <ellipse cx="64.5" cy="65.2" rx="1.4" ry="1" fill="#9c8b7a" opacity="0.6"/>
+    <ellipse cx="38" cy="61" rx="8" ry="5" fill="url(#zb-hatch-blush)"/>
+    <ellipse cx="82" cy="61" rx="8" ry="5" fill="url(#zb-hatch-blush)"/>
+    <g class="eye">
+      <ellipse cx="48" cy="50" rx="6" ry="7" fill="url(#zb-hatch-iris)"/>
+      <circle cx="50.5" cy="47" r="2.2" fill="#fff"/>
+      <circle cx="46" cy="53.5" r="1" fill="#fff" opacity="0.85"/>
+      <circle cx="50.5" cy="53" r="0.7" fill="#fff" opacity="0.6"/>
+      <path d="M42.5 43.5 Q48 41 53.5 43.5" stroke="#5a3a28" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.65"/>
+    </g>
+    <g class="eye">
+      <ellipse cx="72" cy="50" rx="6" ry="7" fill="url(#zb-hatch-iris)"/>
+      <circle cx="74.5" cy="47" r="2.2" fill="#fff"/>
+      <circle cx="70" cy="53.5" r="1" fill="#fff" opacity="0.85"/>
+      <circle cx="74.5" cy="53" r="0.7" fill="#fff" opacity="0.6"/>
+      <path d="M66.5 43.5 Q72 41 77.5 43.5" stroke="#5a3a28" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.65"/>
+    </g>
+    <ellipse cx="60" cy="58.5" rx="4.2" ry="3.3" fill="#ff8fab"/>
+    <circle cx="58.7" cy="57.4" r="1" fill="#ffd6e2"/>
+    <path d="M60 62 Q60 64.5 57.8 65.5 M60 62 Q60 64.5 62.2 65.5" stroke="#5a3a28" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+    <path d="M46 61 L42 60 M46 64 L42.5 65 M74 61 L78 60 M74 64 L77.5 65" stroke="var(--pet-outline, #b0a795)" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
+    <path d="M22 34 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z" fill="#ffd93d" opacity="0.9"/>
+    <path d="M98 34 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z" fill="#ffd93d" opacity="0.9"/>
+  </g>
+  <path d="M24 112 Q30 96 44 100 Q56 92 66 100 Q80 94 96 100 L102 112 Z" fill="url(#zb-hatch-shell)" stroke="#b9a583" stroke-width="2.5"/>
+  <path d="M46 103 Q52 106 58 103" stroke="#4a423d" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.3"/>
+  <path d="M68 102 Q74 104 80 101" stroke="#4a423d" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.3"/>
+  <circle cx="40" cy="106" r="2.5" fill="#e9dcc3"/>
+  <circle cx="70" cy="104" r="2" fill="#e9dcc3"/>
+  <path d="M50 108 q4 -2 8 0" stroke="#e9dcc3" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>

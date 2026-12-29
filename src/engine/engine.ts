@@ -1,4 +1,5 @@
-import { fallbackPet, pickStartingPet, resolvePet } from './pet';
+import { isInteractableRoomItem } from './catalog';
+import { drawCoat, fallbackPet, pickStartingPet, resolveCoat, resolvePet, resolvePetName } from './pet';
 import type {
   Config,
   EngineState,
@@ -10,8 +11,8 @@ import type {
 
 export const MIN_TAP_INTERVAL_SECONDS = 1;
 
-/** Where a Pet sits in the Room until it starts wandering. */
-const START_POSITION = { x: 50, y: 60 };
+/** Where a Pet sits in the Room until it starts wandering (center-relative cqw x). */
+export const START_POSITION = { x: 0, y: 60 };
 
 export function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
@@ -23,7 +24,7 @@ export function randomIntBetween(min: number, max: number): number {
 
 // Moods, reactions and the tap clock belong to a single session and start
 // fresh every time the game loads.
-function freshPetSession(config: Config): Pick<PetState, PetSessionFields> {
+export function freshPetSession(config: Config): Pick<PetState, PetSessionFields> {
   return {
     lastTapAtSeconds: -MIN_TAP_INTERVAL_SECONDS,
     reactionUntil: 0,
@@ -44,14 +45,16 @@ function freshPetSession(config: Config): Pick<PetState, PetSessionFields> {
   };
 }
 
-/** A Pet in its egg, with freshly drawn tap and baby ranges. */
+/** A Pet in its egg, with a freshly drawn coat and tap and baby ranges. */
 export function createEgg(config: Config, petId: string): PetState {
   const [minTaps, maxTaps] = config.egg.tapCountRange;
   const [minFeeds, maxFeeds] = config.baby.feedCountRange;
+  const definition = resolvePet(config, petId);
 
   return {
-    id: resolvePet(config, petId).id,
+    id: definition.id,
     name: '',
+    coat: drawCoat(definition),
     stage: 'egg',
     position: { ...START_POSITION },
     eggTapsDone: 0,
@@ -66,9 +69,11 @@ export function createEgg(config: Config, petId: string): PetState {
 }
 
 function restorePet(config: Config, saved: SavedPet): PetState {
+  const definition = resolvePet(config, saved.id);
   const pet: PetState = {
-    id: resolvePet(config, saved.id).id,
-    name: saved.name,
+    id: definition.id,
+    name: resolvePetName(config, saved.id, saved.name),
+    coat: resolveCoat(definition, saved.coat),
     stage: saved.stage,
     position: { ...saved.position },
     eggTapsDone: saved.eggTapsDone,
@@ -100,6 +105,7 @@ function petToSave(pet: PetState): SavedPet {
   return {
     id: pet.id,
     name: pet.name,
+    coat: { ...pet.coat },
     stage: pet.stage,
     position: { ...pet.position },
     eggTapsDone: pet.eggTapsDone,
@@ -112,12 +118,20 @@ function petToSave(pet: PetState): SavedPet {
   };
 }
 
-/** Fixtures (the Wardrobe) are always in the Room, even in saves made before they existed. */
-function withFixtures(config: Config, placed: string[]): string[] {
-  const fixtures = config.catalog
-    .filter((item) => item.kind === 'fixture')
+/**
+ * Fixtures (the Wardrobe) are always in the Room, even in saves made before
+ * they existed, and owned interactable Room Items are permanent, so older saves
+ * that owned one without listing it as placed get it placed again.
+ */
+function withRequiredRoomItems(config: Config, placed: string[], owned: string[]): string[] {
+  const required = config.catalog
+    .filter(
+      (item) =>
+        item.kind === 'fixture' ||
+        (isInteractableRoomItem(item) && owned.includes(item.id)),
+    )
     .map((item) => item.id);
-  return [...placed, ...fixtures.filter((id) => !placed.includes(id))];
+  return [...placed, ...required.filter((id) => !placed.includes(id))];
 }
 
 export function createEngine(config: Config, save: SaveState | null): EngineState {
@@ -137,7 +151,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       coins: save.coins,
       cookies: save.cookies,
       ownedItems: [...save.ownedItems],
-      placedFurniture: withFixtures(config, [...save.placedFurniture]),
+      placedFurniture: withRequiredRoomItems(config, [...save.placedFurniture], save.ownedItems),
       completedPrompts: [...save.completedPrompts],
       interactedItems: [...save.interactedItems],
       paused: false,
@@ -150,7 +164,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     coins: config.startingCoins,
     cookies: config.cookies.startingCookies,
     ownedItems: [],
-    placedFurniture: withFixtures(config, [...config.starterFurniture]),
+    placedFurniture: withRequiredRoomItems(config, [...config.starterFurniture], []),
     completedPrompts: [],
     interactedItems: [],
     paused: false,
@@ -160,7 +174,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
 
 export function toSave(state: EngineState): SaveState {
   return {
-    version: 4,
+    version: 7,
     pets: state.pets.map(petToSave),
     coins: state.coins,
     cookies: state.cookies,

@@ -1,5 +1,5 @@
 // Tuning shared by Pet drag edge autoscroll (ADR-0014) and room tap-hold edge
-// autoscroll (ADR-0015).
+// autoscroll (ADR-0017).
 const EDGE_AUTOSCROLL_ZONE_RATIO = 0.08;
 const EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND = 600;
 const EDGE_AUTOSCROLL_MAX_FRAME_SECONDS = 0.25;

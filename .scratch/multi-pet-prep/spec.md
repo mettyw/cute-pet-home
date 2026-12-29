@@ -121,7 +121,7 @@ the same constraints automatically.
 79. As a developer, I want the **Pet**'s **Accessory Category** rules to remain species-agnostic, so that all **Pets** follow the same outfit rules.
 80. As a developer, I want the **Pet**'s **Room Item** interactions to remain species-agnostic, so that all **Pets** can play with **Room Items**.
 81. As a developer, I want the **Pet**'s **Room Prompt** cards to remain species-agnostic, so that all **Pets** see the same prompts.
-82. As a developer, I want the **Pet**'s **HUD** name display to remain species-agnostic, so that all **Pets** can be named and renamed.
+82. As a developer, I want the **Pet**'s **Wardrobe** name labels to remain species-agnostic, so that all **Pets** can be named and renamed.
 83. As a developer, I want the **Pet**'s language switching to remain species-agnostic, so that all **Pets**' names translate.
 84. As a developer, I want the **Pet**'s save/restore to remain species-agnostic, so that all **Pets** persist correctly.
 85. As a developer, I want the **Pet**'s pause behaviour to remain species-agnostic, so that all **Pets** pause when the page is hidden.
@@ -174,6 +174,6 @@ the same constraints automatically.
 
 ## Further Notes
 
-- This work respects ADR-0002 (config-driven content), ADR-0003 (layered SVG assets), ADR-0004 (room-percentage coordinates), ADR-0006 (versioned save migration), ADR-0007 (i18n key table), and ADR-0009 (touch-drag panning).
-- The layout scheme documents the shared sprite width as 27.5% of the room width on mobile and 22% at desktop widths (`min-width: 720px`), matching `.pet-wrap` in `src/style.css`; the walkable bounds are inset for the desktop width.
+- This work respects ADR-0002 (config-driven content), ADR-0003 (layered SVG assets), ADR-0015 (dynamic center-relative Room layout and coordinates; supersedes ADR-0004's fixed-canvas horizontal scheme), ADR-0006 (versioned save migration), ADR-0007 (i18n key table), and ADR-0009 (touch-drag panning).
+- The layout scheme documents the shared sprite width as 27.5% of the viewport width on mobile (`27.5cqw`) and 22% at desktop widths (`22cqw`, `min-width: 720px`), matching `.pet-wrap` in `src/style.css`; the walkable bounds are inset for the desktop width.
 - The glossary defines **Grown Pet** species-neutrally and includes **Pet Definition** for the config-driven pet content.

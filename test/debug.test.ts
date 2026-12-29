@@ -39,16 +39,20 @@ const config: Config = {
     targetRadius: 6,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  exchange: { thankYouCoins: 3 },
   pets: {
     list: [
       {
         id: 'kitten',
         displayName: { de: 'Kätzchen', en: 'Kitten' },
         defaultNames: ['Mimi', 'Luna', 'Momo'],
+        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
+        patterns: ['plain', 'tabby', 'socks', 'calico'],
         assets: {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+          palettes: 'assets/kitten-palettes.json',
         },
       },
     ],
@@ -73,7 +77,7 @@ const config: Config = {
     heartsSeconds: 3,
   },
   catalog: [
-    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
+    { id: 'sofa', kind: 'room', price: 2, position: { x: 86.04, y: 66 }, interaction: 'nap' },
     { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'sunglasses' },
   ],
   roomPrompts: [],
@@ -124,7 +128,9 @@ describe('debug actions', () => {
     growUp(state, config);
     expect(pet(state).stage).toBe('grown');
     expect(pet(state).name).not.toBe('');
-    expect(config.pets.list[0].defaultNames).toContain(pet(state).name);
+    expect(config.pets.list[0].defaultNames.map((name) => name.toLowerCase())).toContain(
+      pet(state).name,
+    );
     expect(pet(state).babyPromptDue).toBe(false);
   });
 

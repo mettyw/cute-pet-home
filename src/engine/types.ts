@@ -51,6 +51,7 @@ export interface CatalogItem {
   kind: 'room' | 'outfit' | 'fixture';
   /** Fixtures are never for sale and cost 0. */
   price: number;
+  /** Center-relative placement: `x` is the signed cqw offset from the hatch center, `y` is Room-height percent. Outfits ignore it. */
   position: { x: number; y: number };
   /** Rendered width as a multiple of the Grown Pet's sprite width (`--pet-size`); defaults to 1× pet size. */
   width?: number;
@@ -70,12 +71,24 @@ export interface PetAssets {
   sprite: string;
   hatchling: string;
   egg: string;
+  /** Palette definition asset mapping configured palette IDs to coat role colors. */
+  palettes: string;
+}
+
+/** An individual Pet's look: a palette ID plus a pattern ID, both scoped to its Pet Definition. */
+export interface Coat {
+  palette: string;
+  pattern: string;
 }
 
 export interface PetDefinition {
   id: string;
   displayName: { de: string; en: string };
   defaultNames: string[];
+  /** Allowed Coat palette IDs; the first is the deterministic default palette. */
+  palettes: string[];
+  /** Allowed Coat pattern IDs, including `plain` (the deterministic default pattern). */
+  patterns: string[];
   assets: PetAssets;
   /** Price of this Pet's egg in the shop in Coins; a Pet without a price is not for sale. */
   eggPrice?: number;
@@ -122,6 +135,10 @@ export interface Config {
     bundleSize: number;
     startingCookies: number;
   };
+  exchange: {
+    /** Coins added to the sending device when it redeems a Thank-you Code. */
+    thankYouCoins: number;
+  };
   pets: PetsConfig;
   pet: {
     wanderSpeed: number;
@@ -151,8 +168,10 @@ export interface PetState {
   /** Id of the Pet Definition. */
   id: string;
   name: string;
+  /** Drawn at Pet creation from the Pet Definition's allowed palettes and patterns; immutable. */
+  coat: Coat;
   stage: PetStage;
-  /** Room position in percent. */
+  /** Center-relative horizontal offset in cqw from the hatch center and top-down Room-height percent. */
   position: { x: number; y: number };
   // Egg stage
   eggTapsDone: number;
@@ -200,7 +219,7 @@ export type PetSessionFields =
 export type SavedPet = Omit<PetState, PetSessionFields>;
 
 export interface SaveState {
-  version: 4;
+  version: 7;
   pets: SavedPet[];
   coins: number;
   cookies: number;
@@ -212,7 +231,7 @@ export interface SaveState {
 }
 
 export interface EngineState {
-  /** The starting Pet first, then every Pet bought as an egg, in purchase order. */
+  /** The starting Pet first, then every Pet bought as an egg or received in a Pet Exchange, in acquisition order. */
   pets: PetState[];
   coins: number;
   cookies: number;

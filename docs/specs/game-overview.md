@@ -1,0 +1,68 @@
+# Spec: Game overview
+
+**Status:** current
+
+> This document consolidates the Problem Statement, Solution, and core principles from
+> the living game spec (`.scratch/kitten-game-v1/spec.md`) and all implemented feature
+> specs. It is the entry point for understanding what the game is and what it is not.
+
+## Problem Statement
+
+A child wants a cozy browser game where they hatch and care for a cute pet, play short
+games, and decorate its home. Most similar games are built around monetization: energy
+timers, premium currency, ads, and social pressure. The player (an elementary-school
+child) wants a game that is simply fun, safe, and theirs — with no accounts, no chat, no
+purchases, and no punishment for stepping away.
+
+## Solution
+
+A solo, kawaii 2D browser game. The player receives a free starter egg containing a pet
+chosen at random from all available pets — the kitten, capybara, or reindeer — feeds the
+hatchling a few bottles, and then keeps a permanently grown pet that wanders a cozy
+room. Outfits are bought for a pet in its Closet, which opens when the pet is dropped on
+the always-present Wardrobe. The shop sells eggs for every pet the player does not own
+yet for coins (including the kitten if another pet was drawn as the starter); bought pets
+hatch and grow up the same way, and every grown pet lives in the room together. Two short,
+no-pressure minigames (memory and cannon) each award exactly one coin per completed round.
+Coins buy stable, always-available cosmetics: pet outfits (sunglasses, shoes, hats,
+scarfs), room items (sofa, trampoline, swing) that appear at defined center-relative
+placements in a Room that grows to fit them without overlap, pet eggs, and cookies that a
+pet can eat. The grown pet shows facial expressions, occasionally develops a snack or
+item desire, and becomes super happy with hearts when a desire is fulfilled. The game is
+available in German (default) and English, saves automatically in the browser, collects no
+data, and never nags. All gameplay numbers and content data live in one
+developer-maintained JSON config loaded at startup. Every Pet also has a random,
+device-local Coat — an animal-appropriate Palette plus a Pattern — drawn when the Pet is
+created and stored in the save; the Coat shows on its Hatchling, its Grown Pet in the
+Room, its Closet close-up, and the Cookie Jump Minigame, while eggs keep their
+species-standard shell. The Settings dialog also hosts a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as readable text and as a QR code encoding a game link built from the current page URL, so a normal QR scanner opens the game with the **Pet** received directly (the in-game camera can scan it too), and redeeming the **Thank-you Code** shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. A debug menu is available only with the `?debug` GET parameter.
+
+## Core principles
+
+- **No monetization pressure:** no decay, streaks, scarcity, caps, ads, or paid currency.
+  Every mechanic that would normally extract engagement or money is deliberately excluded.
+- **Active-play time only:** timers advance only while the page is visible; closing the
+  game loses nothing. The egg and Baby Stage have no timers.
+- **Species-agnostic engine:** game rules never branch on pet species. New pets are pure
+  content (a Pet Definition plus SVG assets).
+- **Config-driven content:** all gameplay numbers and content live in
+  `public/config/game.json`, loaded at startup and not editable in-game.
+- **Local-first persistence:** saves live in browser `localStorage`; no server, no
+  accounts, no general export/import. One **Grown Pet** can move between two devices
+  through a **Pet Exchange** using a self-contained **Exchange Code** (ADR-0016); the send
+  QR encodes a client-built game link carrying that code, and no server stores it.
+
+## Out of scope
+
+- Breeding or more pet types beyond the kitten, capybara, and reindeer.
+- Additional rooms and room-unlock milestones.
+- General save export/import (QR code, file, or text) — the only cross-device transfer is the one-way **Pet Exchange** carrying a single **Grown Pet** via an **Exchange Code** (its send QR is a client-built game link carrying that code; server-backed share links remain out of scope).
+- Accounts, cloud sync, chat, or other user-to-user features — the **Pet Exchange** is the single, deliberate device-to-device transfer and needs no server; two-way swaps are out of scope.
+- Ads, in-app purchases, subscriptions, paid currency, or any monetization.
+- Analytics, telemetry, or personal data collection.
+- Daily caps, login streaks, timed offers, loot boxes, or any time-limited content.
+- Sound design and music.
+- Additional languages beyond German and English.
+- Choosing a specific starting Pet for a new save or rerolling the starting Pet.
+- A Coat picker, reroll, color editor, or display of palette/pattern names.
+- Coat inheritance or breeding, a shared global or cross-species palette pool.

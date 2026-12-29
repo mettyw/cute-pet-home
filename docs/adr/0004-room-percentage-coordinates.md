@@ -2,7 +2,11 @@
 
 ## Status
 
-Accepted
+Superseded by ADR-0015.
+
+The vertical Room-height percentage convention (0–100% on the y axis) remains; the
+fixed-canvas horizontal room-percentage scheme described below is historical and was
+replaced by center-relative cqw coordinates in ADR-0015.
 
 ## Context
 

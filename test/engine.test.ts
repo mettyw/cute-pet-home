@@ -4,15 +4,17 @@ import {
   createEngine,
   giveBottle,
   randomIntBetween,
+  resetGame,
   setPaused,
   tapEgg,
   tick,
   toSave,
 } from '../src/engine/engine';
+import { buyPetEgg } from '../src/engine/shop';
 import { CURRENT_SAVE_VERSION, loadSave, persistSave } from '../src/engine/storage';
 import { pickDefaultName, petDefinition, resolvePet } from '../src/engine/pet';
 import { pet } from './helpers';
-import type { Config } from '../src/engine/types';
+import type { Config, PetState, SavedPet } from '../src/engine/types';
 
 const config: Config = {
   startingCoins: 1,
@@ -47,16 +49,20 @@ const config: Config = {
     targetRadius: 6,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  exchange: { thankYouCoins: 3 },
   pets: {
     list: [
       {
         id: 'kitten',
         displayName: { de: 'Kätzchen', en: 'Kitten' },
         defaultNames: ['Mimi', 'Luna', 'Momo'],
+        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
+        patterns: ['plain', 'tabby', 'socks', 'calico'],
         assets: {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+          palettes: 'assets/kitten-palettes.json',
         },
       },
     ],
@@ -81,8 +87,8 @@ const config: Config = {
     heartsSeconds: 3,
   },
   catalog: [
-    { id: 'sofa', kind: 'room', price: 2, position: { x: 74, y: 66 }, interaction: 'nap' },
-    { id: 'trampoline', kind: 'room', price: 3, position: { x: 40, y: 78 }, interaction: 'bounce' },
+    { id: 'sofa', kind: 'room', price: 2, position: { x: 86.04, y: 66 }, interaction: 'nap' },
+    { id: 'trampoline', kind: 'room', price: 3, position: { x: -83.63, y: 78 }, interaction: 'bounce' },
     { id: 'sunglasses', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'sunglasses' },
     { id: 'shoes', kind: 'outfit', price: 1, position: { x: 0, y: 0 }, interaction: null, category: 'shoes' },
   ],
@@ -98,10 +104,14 @@ const twoPetConfig: Config = {
         id: 'puppy',
         displayName: { de: 'Welpe', en: 'Puppy' },
         defaultNames: ['Rex', 'Bello'],
+        palettes: ['tan', 'brown'],
+        patterns: ['plain', 'spots'],
+        eggPrice: 5,
         assets: {
           sprite: 'assets/puppy.svg',
           hatchling: 'assets/puppy-hatchling.svg',
           egg: 'assets/puppy-egg.svg',
+          palettes: 'assets/puppy-palettes.json',
         },
       },
     ],
@@ -144,6 +154,28 @@ function withRandom<T>(value: number, run: () => T): T {
   }
 }
 
+function withRandomSequence<T>(values: number[], run: () => T): T {
+  const random = vi.spyOn(Math, 'random');
+  for (const value of values) random.mockReturnValueOnce(value);
+  random.mockReturnValue(0.5);
+  try {
+    return run();
+  } finally {
+    random.mockRestore();
+  }
+}
+
+function withoutRandom<T>(run: () => T): T {
+  const random = vi.spyOn(Math, 'random').mockImplementation(() => {
+    throw new Error('unexpected random draw');
+  });
+  try {
+    return run();
+  } finally {
+    random.mockRestore();
+  }
+}
+
 function makeStorage(): Storage {
   const map = new Map<string, string>();
   return {
@@ -175,7 +207,7 @@ describe('fresh save', () => {
       ...config,
       starterFurniture: ['rug', 'wardrobe'],
       catalog: [
-        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 86, y: 76 }, interaction: 'closet' },
+        { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 18.44, y: 62 }, interaction: 'closet' },
         ...config.catalog,
       ],
     };
@@ -184,6 +216,33 @@ describe('fresh save', () => {
     save.placedFurniture = ['rug'];
     const restored = createEngine(withFixture, save);
     expect(restored.placedFurniture).toEqual(['rug', 'wardrobe']);
+  });
+
+  it('places owned interactable room items that a save did not list as placed', () => {
+    const state = createEngine(config, null);
+    const save = toSave(state);
+    save.ownedItems = ['sofa', 'trampoline'];
+    save.placedFurniture = ['rug'];
+    const restored = createEngine(config, save);
+    expect(restored.ownedItems).toEqual(['sofa', 'trampoline']);
+    expect(restored.placedFurniture).toEqual(['rug', 'sofa', 'trampoline']);
+  });
+
+  it('keeps owned non-interactable room items unplaced when a save had them removed', () => {
+    const withDecoration: Config = {
+      ...config,
+      catalog: [
+        ...config.catalog,
+        { id: 'lamp', kind: 'room', price: 1, position: { x: -30, y: 50 }, interaction: null },
+      ],
+    };
+    const state = createEngine(withDecoration, null);
+    const save = toSave(state);
+    save.ownedItems = ['sofa', 'lamp'];
+    save.placedFurniture = ['rug'];
+    const restored = createEngine(withDecoration, save);
+    expect(restored.ownedItems).toEqual(['sofa', 'lamp']);
+    expect(restored.placedFurniture).toEqual(['rug', 'sofa']);
   });
 
   it('draws the tap target within the configured range', () => {
@@ -308,6 +367,160 @@ describe('save round-trip', () => {
     const restored = createEngine(config, save);
     expect(pet(restored).eggTapTarget).toBe(pet(state).eggTapTarget);
   });
+
+  it('writes save version 7', () => {
+    const save = toSave(createEngine(config, null));
+    expect(CURRENT_SAVE_VERSION).toBe(7);
+    expect(save.version).toBe(7);
+  });
+});
+
+describe('coats', () => {
+  const kitten = config.pets.list[0];
+  const puppy = twoPetConfig.pets.list[1];
+
+  function restoreWithCoat(coat: unknown): PetState {
+    const state = withRandomSequence([0, 0, 0, 0, 0], () => createEngine(config, null));
+    const save = toSave(state);
+    const restored = withoutRandom(() =>
+      createEngine(config, {
+        ...save,
+        pets: [{ ...save.pets[0], coat } as unknown as SavedPet],
+      }),
+    );
+    return pet(restored);
+  }
+
+  it('draws a starting Pet\'s coat from its definition\'s allowed lists', () => {
+    for (let i = 0; i < 20; i++) {
+      const state = createEngine(config, null);
+      expect(kitten.palettes).toContain(pet(state).coat.palette);
+      expect(kitten.patterns).toContain(pet(state).coat.pattern);
+    }
+  });
+
+  it('gives a bought egg a coat from its own definition without changing the starter', () => {
+    const state = withRandomSequence([0, 0.3, 0.6, 0, 0], () => createEngine(twoPetConfig, null));
+    pet(state).stage = 'grown';
+    state.coins = 10;
+    const starterCoat = { ...pet(state).coat };
+    expect(buyPetEgg(state, twoPetConfig, 'puppy')).toBe(true);
+    expect(puppy.palettes).toContain(pet(state, 1).coat.palette);
+    expect(puppy.patterns).toContain(pet(state, 1).coat.pattern);
+    expect(pet(state).coat).toEqual(starterCoat);
+  });
+
+  it('samples every allowed palette and pattern independently under mocked random values', () => {
+    for (const [paletteIndex, palette] of kitten.palettes.entries()) {
+      for (const [patternIndex, pattern] of kitten.patterns.entries()) {
+        const paletteRoll = (paletteIndex + 0.5) / kitten.palettes.length;
+        const patternRoll = (patternIndex + 0.5) / kitten.patterns.length;
+        const state = withRandomSequence([0, paletteRoll, patternRoll, 0, 0], () =>
+          createEngine(config, null),
+        );
+        expect(pet(state).coat).toEqual({ palette, pattern });
+      }
+    }
+  });
+
+  it('maps the ends of the mocked random range to the first and last entries', () => {
+    const first = withRandomSequence([0, 0, 0, 0, 0], () => createEngine(config, null));
+    expect(pet(first).coat).toEqual({
+      palette: kitten.palettes[0],
+      pattern: kitten.patterns[0],
+    });
+    const last = withRandomSequence([0, 0.999999, 0.999999, 0, 0], () =>
+      createEngine(config, null),
+    );
+    expect(pet(last).coat).toEqual({
+      palette: kitten.palettes[kitten.palettes.length - 1],
+      pattern: kitten.patterns[kitten.patterns.length - 1],
+    });
+  });
+
+  it('draws only from the lists of the Pet Definition being created', () => {
+    const customConfig: Config = {
+      ...twoPetConfig,
+      pets: {
+        list: twoPetConfig.pets.list.map((definition) =>
+          definition.id === 'puppy'
+            ? { ...definition, palettes: ['only-palette'], patterns: ['plain', 'custom-spots'] }
+            : definition,
+        ),
+      },
+    };
+    const plain = withRandomSequence([0, 0], () => createEgg(customConfig, 'puppy'));
+    expect(plain.coat).toEqual({ palette: 'only-palette', pattern: 'plain' });
+    const spotted = withRandomSequence([0, 0.99], () => createEgg(customConfig, 'puppy'));
+    expect(spotted.coat).toEqual({ palette: 'only-palette', pattern: 'custom-spots' });
+  });
+
+  it('round-trips the coat through a save and never redraws it on restore', () => {
+    const state = withRandomSequence([0, 0.26, 0.6, 0, 0], () => createEngine(config, null));
+    const coat = { palette: 'ginger', pattern: 'socks' };
+    expect(pet(state).coat).toEqual(coat);
+    const save = toSave(state);
+    expect(save.pets[0].coat).toEqual(coat);
+
+    const restored = withoutRandom(() => createEngine(config, save));
+    expect(pet(restored).coat).toEqual(coat);
+  });
+
+  it('round-trips each Pet\'s own coat independently', () => {
+    const state = withRandomSequence([0, 0.3, 0.6, 0, 0], () => createEngine(twoPetConfig, null));
+    pet(state).stage = 'grown';
+    state.coins = 10;
+    buyPetEgg(state, twoPetConfig, 'puppy');
+    const coats = state.pets.map((entry) => ({ ...entry.coat }));
+    expect(coats).toEqual([
+      { palette: 'ginger', pattern: 'socks' },
+      { palette: expect.any(String), pattern: expect.any(String) },
+    ]);
+    const restored = withoutRandom(() => createEngine(twoPetConfig, toSave(state)));
+    expect(restored.pets.map((entry) => entry.coat)).toEqual(coats);
+  });
+
+  it('draws a fresh starting Pet with a freshly drawn coat on reset', () => {
+    const state = withRandomSequence([0, 0, 0, 0, 0], () => createEngine(config, null));
+    expect(pet(state).coat).toEqual({ palette: 'cream', pattern: 'plain' });
+
+    withRandomSequence([0, 0.99, 0.99, 0, 0], () => resetGame(state, config));
+    expect(pet(state).coat).toEqual({ palette: 'tuxedo', pattern: 'calico' });
+  });
+
+  it('keeps a valid saved coat', () => {
+    expect(restoreWithCoat({ palette: 'smoke', pattern: 'tabby' }).coat).toEqual({
+      palette: 'smoke',
+      pattern: 'tabby',
+    });
+  });
+
+  it('falls back only the invalid half of a saved coat to the deterministic default', () => {
+    expect(restoreWithCoat({ palette: 'smoke', pattern: 'bogus' }).coat).toEqual({
+      palette: 'smoke',
+      pattern: 'plain',
+    });
+    expect(restoreWithCoat({ palette: 'blue', pattern: 'calico' }).coat).toEqual({
+      palette: 'cream',
+      pattern: 'calico',
+    });
+  });
+
+  it('falls back both halves when the saved coat is missing or malformed', () => {
+    for (const coat of [undefined, null, 'smoke', 42, [], { palette: 7, pattern: null }]) {
+      expect(restoreWithCoat(coat).coat, JSON.stringify(coat)).toEqual({
+        palette: 'cream',
+        pattern: 'plain',
+      });
+    }
+    const state = withRandomSequence([0, 0, 0, 0, 0], () => createEngine(config, null));
+    const save = toSave(state);
+    const { coat: _coat, ...withoutCoat } = save.pets[0];
+    const restored = withoutRandom(() =>
+      createEngine(config, { ...save, pets: [withoutCoat as SavedPet] }),
+    );
+    expect(pet(restored).coat).toEqual({ palette: 'cream', pattern: 'plain' });
+  });
 });
 
 describe('storage', () => {
@@ -329,8 +542,10 @@ describe('storage', () => {
 
   it('rejects saves with an unknown version', () => {
     const storage = makeStorage();
-    storage.setItem('kitten-game-save', JSON.stringify({ version: 99 }));
-    expect(loadSave(storage, config)).toBeNull();
+    for (const version of [8, 99]) {
+      storage.setItem('kitten-game-save', JSON.stringify({ version }));
+      expect(loadSave(storage, config), `version ${version}`).toBeNull();
+    }
   });
 
   it('migrates a v1 save to the current version with default cookies', () => {
@@ -344,8 +559,10 @@ describe('storage', () => {
     expect(loaded?.version).toBe(CURRENT_SAVE_VERSION);
     expect(loaded?.cookies).toBe(0);
     expect(loaded?.coins).toBe(7);
-    expect(loaded?.pets[0].name).toBe('Luna');
+    expect(loaded?.pets[0].name).toBe('luna');
     expect(loaded?.pets[0].stage).toBe('grown');
+    // The full migration chain ends in center-relative v6 Pet positions and v7 names.
+    expect(loaded?.pets[0].position).toEqual({ x: -30, y: 80 });
   });
 
   it('persists the cookie inventory across a save round-trip', () => {
@@ -389,7 +606,7 @@ describe('pet definitions', () => {
     expect(loaded).not.toBeNull();
     expect(loaded?.version).toBe(CURRENT_SAVE_VERSION);
     expect(loaded?.pets[0].id).toBe('kitten');
-    expect(loaded?.pets[0].name).toBe('Luna');
+    expect(loaded?.pets[0].name).toBe('luna');
   });
 
   it('falls back to the first configured pet for an unknown pet id on load', () => {
@@ -611,9 +828,9 @@ describe('pets in the save', () => {
     expect(restored.pets).toHaveLength(1);
     expect(pet(restored)).toMatchObject({
       id: 'kitten',
-      name: 'Luna',
+      name: 'luna',
       stage: 'hatchling',
-      position: { x: 40, y: 80 },
+      position: { x: -30, y: 80 },
       babyFeedTarget: 3,
       babyFeedsDone: 1,
       babyPromptDue: true,
@@ -630,9 +847,44 @@ describe('pets in the save', () => {
     expect(restored.interactedItems).toEqual(['sofa']);
   });
 
+  it('migrates a v4 save to center-relative Pet positions without losing Pets or items', () => {
+    const storage = makeStorage();
+    const state = withRandom(0, () => createEngine(twoPetConfig, null));
+    const base = toSave(state);
+    const v4 = {
+      ...base,
+      version: 4,
+      pets: [
+        { ...base.pets[0], stage: 'grown', name: 'Luna', position: { x: 50, y: 60 } },
+        { ...base.pets[0], id: 'puppy', stage: 'grown', name: 'Rex', position: { x: 40, y: 80 } },
+      ],
+      ownedItems: ['sofa'],
+      placedFurniture: ['rug', 'sofa'],
+    };
+    storage.setItem('kitten-game-save', JSON.stringify(v4));
+
+    const loaded = loadSave(storage, twoPetConfig);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.version).toBe(7);
+    expect(loaded?.pets.map((entry) => [entry.id, entry.name])).toEqual([
+      ['kitten', 'luna'],
+      ['puppy', 'rex'],
+    ]);
+    expect(loaded?.pets.map((entry) => entry.position)).toEqual([
+      { x: 0, y: 60 },
+      { x: -30, y: 80 },
+    ]);
+    expect(loaded?.pets.map((entry) => entry.coat)).toEqual([
+      expect.objectContaining({ palette: expect.any(String), pattern: expect.any(String) }),
+      expect.objectContaining({ palette: expect.any(String), pattern: expect.any(String) }),
+    ]);
+    expect(loaded?.ownedItems).toEqual(['sofa']);
+    expect(loaded?.placedFurniture).toEqual(['rug', 'sofa']);
+  });
+
   it('round-trips several pets through a save', () => {
     const state = withRandom(0, () => createEngine(twoPetConfig, null));
-    pet(state).name = 'Luna';
+    pet(state).name = 'luna';
     state.pets.push(createEgg(twoPetConfig, 'puppy'));
     pet(state, 1).name = '';
     pet(state, 1).expression = 'happy';
@@ -640,11 +892,305 @@ describe('pets in the save', () => {
     const restored = createEngine(twoPetConfig, toSave(state));
 
     expect(restored.pets.map((entry) => [entry.id, entry.name, entry.stage])).toEqual([
-      ['kitten', 'Luna', 'egg'],
+      ['kitten', 'luna', 'egg'],
       ['puppy', '', 'egg'],
     ]);
     // Moods are session-only and start fresh.
     expect(restored.pets.map((entry) => entry.expression)).toEqual(['neutral', 'neutral']);
+  });
+});
+
+describe('coat migration', () => {
+  const kitten = config.pets.list[0];
+  const puppy = twoPetConfig.pets.list[1];
+
+  function v4Save() {
+    return {
+      version: 4,
+      pets: [
+        {
+          id: 'kitten',
+          name: 'Mimi',
+          stage: 'hatchling',
+          position: { x: 40, y: 80 },
+          eggTapsDone: 4,
+          eggTapTarget: 4,
+          babyFeedTarget: 3,
+          babyFeedsDone: 1,
+          babyPromptDue: true,
+          ownedOutfits: ['sunglasses'],
+          equippedOutfits: ['sunglasses'],
+        },
+        {
+          id: 'puppy',
+          name: 'Rex',
+          stage: 'grown',
+          position: { x: 70, y: 82 },
+          eggTapsDone: 2,
+          eggTapTarget: 2,
+          babyFeedTarget: 2,
+          babyFeedsDone: 2,
+          babyPromptDue: false,
+          ownedOutfits: ['shoes'],
+          equippedOutfits: [],
+        },
+      ],
+      coins: 7,
+      cookies: 4,
+      ownedItems: ['sofa', 'sunglasses', 'shoes'],
+      placedFurniture: ['rug', 'sofa'],
+      completedPrompts: ['cozy-corner'],
+      interactedItems: ['sofa'],
+    };
+  }
+
+  it('migrates a v5 coat save to v6 positions and v7 names', () => {
+    const storage = makeStorage();
+    const v5 = {
+      ...v4Save(),
+      version: 5,
+      pets: v4Save().pets.map((entry, index) => ({
+        ...entry,
+        coat: index === 0 ? { palette: 'smoke', pattern: 'tabby' } : { palette: 'brown', pattern: 'spots' },
+      })),
+    };
+    storage.setItem('kitten-game-save', JSON.stringify(v5));
+
+    const loaded = withoutRandom(() => loadSave(storage, twoPetConfig));
+    expect(loaded).not.toBeNull();
+    expect(loaded?.version).toBe(7);
+    expect(loaded?.pets.map((entry) => entry.position)).toEqual([
+      { x: -30, y: 80 },
+      { x: 60, y: 82 },
+    ]);
+    expect(loaded?.pets.map((entry) => entry.coat)).toEqual([
+      { palette: 'smoke', pattern: 'tabby' },
+      { palette: 'brown', pattern: 'spots' },
+    ]);
+    expect(loaded?.pets.map((entry) => entry.name)).toEqual(['mimi', 'rex']);
+  });
+
+
+  it('migrates a v4 save through v5 coats to v6 positions and v7 names', () => {
+    const storage = makeStorage();
+    storage.setItem('kitten-game-save', JSON.stringify(v4Save()));
+
+    // Kitten: palette ginger (index 1 of 4), pattern socks (index 2 of 4).
+    // Puppy: palette brown (index 1 of 2), pattern spots (index 1 of 2).
+    const loaded = withRandomSequence([0.3, 0.6, 0.75, 0.9], () =>
+      loadSave(storage, twoPetConfig),
+    );
+    expect(loaded).not.toBeNull();
+    expect(loaded!.version).toBe(7);
+    expect(loaded!.pets.map((entry) => entry.coat)).toEqual([
+      { palette: 'ginger', pattern: 'socks' },
+      { palette: 'brown', pattern: 'spots' },
+    ]);
+    expect(loaded).toMatchObject({
+      coins: 7,
+      cookies: 4,
+      ownedItems: ['sofa', 'sunglasses', 'shoes'],
+      placedFurniture: ['rug', 'sofa'],
+      completedPrompts: ['cozy-corner'],
+      interactedItems: ['sofa'],
+    });
+    expect(loaded!.pets[0]).toMatchObject({
+      id: 'kitten',
+      name: 'mimi',
+      stage: 'hatchling',
+      position: { x: -30, y: 80 },
+      eggTapsDone: 4,
+      eggTapTarget: 4,
+      babyFeedTarget: 3,
+      babyFeedsDone: 1,
+      babyPromptDue: true,
+      ownedOutfits: ['sunglasses'],
+      equippedOutfits: ['sunglasses'],
+    });
+    expect(loaded!.pets[1]).toMatchObject({
+      id: 'puppy',
+      name: 'rex',
+      stage: 'grown',
+      position: { x: 60, y: 82 },
+      eggTapsDone: 2,
+      eggTapTarget: 2,
+      babyFeedTarget: 2,
+      babyFeedsDone: 2,
+      babyPromptDue: false,
+      ownedOutfits: ['shoes'],
+      equippedOutfits: [],
+    });
+  });
+
+  it('persists the migrated coat and never redraws it on later loads', () => {
+    const storage = makeStorage();
+    storage.setItem('kitten-game-save', JSON.stringify(v4Save()));
+    const loaded = withRandomSequence([0.3, 0.6, 0.75, 0.9], () =>
+      loadSave(storage, twoPetConfig),
+    )!;
+
+    const restored = withoutRandom(() => createEngine(twoPetConfig, loaded));
+    const resaved = withoutRandom(() => toSave(restored));
+    expect(resaved.version).toBe(7);
+    const coats = resaved.pets.map((entry) => entry.coat);
+    expect(coats).toEqual([
+      { palette: 'ginger', pattern: 'socks' },
+      { palette: 'brown', pattern: 'spots' },
+    ]);
+
+    persistSave(storage, resaved);
+    const reloaded = withoutRandom(() => loadSave(storage, twoPetConfig));
+    expect(reloaded!.version).toBe(7);
+    expect(reloaded!.pets.map((entry) => entry.coat)).toEqual(coats);
+    const restoredAgain = withoutRandom(() => createEngine(twoPetConfig, reloaded));
+    expect(restoredAgain.pets.map((entry) => entry.coat)).toEqual(coats);
+  });
+
+  it('resolves an unknown pet id before drawing the v4 migration coat', () => {
+    const storage = makeStorage();
+    const save = v4Save();
+    save.pets = [{ ...save.pets[0], id: 'dragon' }];
+    storage.setItem('kitten-game-save', JSON.stringify(save));
+
+    const loaded = withRandomSequence([0.99, 0.99], () => loadSave(storage, twoPetConfig));
+    expect(loaded?.pets[0].id).toBe('dragon');
+    expect(loaded?.pets[0].coat).toEqual({
+      palette: kitten.palettes[kitten.palettes.length - 1],
+      pattern: kitten.patterns[kitten.patterns.length - 1],
+    });
+    const restored = withoutRandom(() => createEngine(twoPetConfig, loaded));
+    expect(pet(restored).id).toBe('kitten');
+    expect(pet(restored).coat).toEqual(loaded?.pets[0].coat);
+  });
+
+  it('migrates v1, v2, and v3 saves through to v7 with a drawn coat, center-relative position, and lowercased name', () => {
+    for (const version of [1, 2, 3]) {
+      const storage = makeStorage();
+      const legacy = { ...legacySave(), version } as Record<string, unknown>;
+      if (version === 1) delete legacy.cookies;
+      if (version <= 2) delete legacy.petId;
+      storage.setItem('kitten-game-save', JSON.stringify(legacy));
+
+      const loaded = withRandomSequence([0.3, 0.6], () =>
+        loadSave(storage, twoPetConfig),
+      );
+      expect(loaded?.version, `v${version}`).toBe(7);
+      expect(loaded?.pets[0].id, `v${version}`).toBe('kitten');
+      expect(loaded?.pets[0].name, `v${version}`).toBe('luna');
+      expect(loaded?.pets[0].coat, `v${version}`).toEqual({
+        palette: 'ginger',
+        pattern: 'socks',
+      });
+      expect(loaded?.pets[0].position, `v${version}`).toEqual({ x: -30, y: 80 });
+    }
+  });
+});
+
+describe('name migration', () => {
+  function v6Save() {
+    return {
+      version: 6,
+      pets: [
+        {
+          id: 'kitten',
+          name: 'Mümmel 2!',
+          stage: 'grown',
+          position: { x: 0, y: 60 },
+          coat: { palette: 'cream', pattern: 'plain' },
+          eggTapsDone: 2,
+          eggTapTarget: 2,
+          babyFeedTarget: 2,
+          babyFeedsDone: 2,
+          babyPromptDue: false,
+          ownedOutfits: ['sunglasses'],
+          equippedOutfits: ['sunglasses'],
+        },
+        {
+          id: 'puppy',
+          name: '123 !!',
+          stage: 'hatchling',
+          position: { x: -10, y: 75 },
+          coat: { palette: 'brown', pattern: 'spots' },
+          eggTapsDone: 1,
+          eggTapTarget: 1,
+          babyFeedTarget: 2,
+          babyFeedsDone: 1,
+          babyPromptDue: true,
+          ownedOutfits: ['shoes'],
+          equippedOutfits: [],
+        },
+      ],
+      coins: 9,
+      cookies: 4,
+      ownedItems: ['sofa'],
+      placedFurniture: ['rug', 'sofa'],
+      completedPrompts: ['cozy-corner'],
+      interactedItems: ['sofa'],
+    };
+  }
+
+  it('migrates v6 Pet names to lowercase a-z and falls back to the first default name', () => {
+    const storage = makeStorage();
+    storage.setItem('kitten-game-save', JSON.stringify(v6Save()));
+
+    const loaded = loadSave(storage, twoPetConfig);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.version).toBe(7);
+    expect(loaded?.pets.map((entry) => entry.name)).toEqual(['muemmel', 'rex']);
+    expect(loaded?.pets.map((entry) => entry.stage)).toEqual(['grown', 'hatchling']);
+    expect(loaded?.pets.map((entry) => entry.position)).toEqual([
+      { x: 0, y: 60 },
+      { x: -10, y: 75 },
+    ]);
+    expect(loaded?.pets.map((entry) => entry.coat)).toEqual([
+      { palette: 'cream', pattern: 'plain' },
+      { palette: 'brown', pattern: 'spots' },
+    ]);
+    expect(loaded?.pets.map((entry) => entry.ownedOutfits)).toEqual([['sunglasses'], ['shoes']]);
+    expect(loaded?.pets.map((entry) => entry.equippedOutfits)).toEqual([['sunglasses'], []]);
+    expect(loaded?.pets[1]).toMatchObject({
+      babyFeedTarget: 2,
+      babyFeedsDone: 1,
+      babyPromptDue: true,
+    });
+    expect(loaded).toMatchObject({
+      coins: 9,
+      cookies: 4,
+      ownedItems: ['sofa'],
+      placedFurniture: ['rug', 'sofa'],
+      completedPrompts: ['cozy-corner'],
+      interactedItems: ['sofa'],
+    });
+  });
+
+  it('leaves empty Pet names empty in the v6 -> v7 migration', () => {
+    const storage = makeStorage();
+    const save = v6Save();
+    save.pets[0].name = '';
+    save.pets[1].name = '';
+    storage.setItem('kitten-game-save', JSON.stringify(save));
+
+    const loaded = loadSave(storage, twoPetConfig);
+    expect(loaded?.version).toBe(7);
+    expect(loaded?.pets.map((entry) => entry.name)).toEqual(['', '']);
+  });
+
+  it('normalises a saved Pet name when restoring any save', () => {
+    const state = withRandom(0, () => createEngine(twoPetConfig, null));
+    const save = toSave(state);
+    save.pets[0].stage = 'grown';
+    save.pets[0].name = 'Mimi';
+    save.pets.push({
+      ...save.pets[0],
+      id: 'puppy',
+      name: '777',
+      coat: { palette: 'brown', pattern: 'spots' },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
+
+    const restored = createEngine(twoPetConfig, save);
+    expect(restored.pets.map((entry) => entry.name)).toEqual(['mimi', 'rex']);
   });
 });
 

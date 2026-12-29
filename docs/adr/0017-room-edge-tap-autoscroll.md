@@ -1,4 +1,4 @@
-# ADR-0015: Room edge tap autoscroll
+# ADR-0017: Room edge tap autoscroll
 
 ## Status
 

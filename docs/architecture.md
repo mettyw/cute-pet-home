@@ -1,0 +1,293 @@
+# Architecture — cute-pet-home
+
+This document is the single source of truth for the game's architecture. It consolidates
+the ADRs in `docs/adr/`, the design decisions in `.scratch/*/spec.md`, and the domain
+vocabulary in `GLOSSARY.md`. When an ADR or spec changes, this document must be updated
+in the same commit.
+
+## 1. System overview
+
+**cute-pet-home** is a solo, kawaii 2D browser game for children. The player hatches a
+pet from a free starter egg, cares for it through a hatchling stage, then keeps a
+permanently grown pet that wanders a cozy, customizable room. The player earns coins by
+playing short minigames and spends them on cosmetics (pet outfits, room items, pet eggs,
+cookies). There is no monetization, no accounts, no chat, no analytics, and no
+time-limited content.
+
+### Core principles
+
+- **No monetization pressure:** no decay, streaks, scarcity, caps, ads, or paid currency.
+- **Active-play time only:** timers advance only while the page is visible; closing the
+  game loses nothing.
+- **Species-agnostic engine:** game rules never branch on pet species. New pets are pure
+  content (a Pet Definition plus SVG assets).
+- **Config-driven content:** all gameplay numbers and content live in
+  `public/config/game.json`, loaded at startup and not editable in-game.
+- **Local-first persistence:** saves live in browser `localStorage`; no server, no
+  accounts, no general export/import. A **Pet Exchange** moves one **Grown Pet** directly
+  between two devices through a self-contained **Exchange Code** (ADR-0016); the send QR
+  encodes a game link built from the current page URL carrying the code, so opening it
+  receives the **Pet** directly.
+
+## 2. Module structure
+
+```
+src/
+  engine/          Headless, pure game rules (testable without a browser)
+    engine.ts      Engine state, createEngine, tick, resetGame, save/load
+    pet.ts         Pet stage machine, coat, wander, interaction, desire, expression
+    shop.ts        Purchases: room items, pet eggs, outfits, cookies
+    exchange.ts    Exchange Code codec, game-link build/parse, and Pet Exchange rules (send, receive, redeem)
+    minigame.ts    Memory, cannon, cookie-jump round state
+    prompts.ts     Room prompt completion
+    debug.ts       Debug menu actions
+    storage.ts     Save versioning and migration chain
+    catalog.ts     Catalog lookup helpers
+    room-layout.ts Dynamic Room layout, center-relative placement, collision resolution
+    types.ts       Config, SaveState, PetState, Coat, CatalogItem, etc.
+  ui/              Thin DOM adapter over the engine
+    main.ts        Host: loads assets, renders, drives the frame loop
+    room.ts        Room rendering, pet views, layout application
+    room-depth.ts  Floor-depth paint ordering for pets and interactable objects
+    pet-drag.ts    Pet drag controller with edge autoscroll
+    edge-autoscroll.ts Shared edge zone, speed ramp, and RAF autoscroll runner
+    pointer-capture.ts Shared trusted pointer capture helpers
+    pet-coat.ts    Palette loading, coat resolution, CSS custom property application
+    closet.ts      Closet close-up view
+    catalog.ts     Shop and closet catalog rendering
+    hud.ts         HUD (coin and cookie counters, settings button)
+    settings.ts    Settings dialog (language, pet exchange entry, reset)
+    exchange.ts    Pet Exchange dialog screens (menu, send, receive, redeem)
+    qr-code.ts     QR code SVG rendering (uqr adapter)
+    qr-scanner.ts  Camera QR scanning (BarcodeDetector fast path, jsqr fallback)
+    debug.ts       Debug menu UI
+    dialog-layout.ts Shared dialog header/layout
+    cannon.ts      Cannon minigame UI
+    memory.ts      Memory minigame UI
+    cookie-jump.ts Cookie Jump minigame UI
+    reward.ts      Minigame reward animation
+  i18n.ts          German/English translation table
+  style.css        Shared styles, palette custom properties, pattern reveal rules
+```
+
+### Responsibility boundaries
+
+| Layer | Responsibility | Knows about |
+|-------|---------------|-------------|
+| `engine/` | All game rules, state transitions, randomization | `Config`, `SaveState`, `PetState`; never the DOM |
+| `ui/` | DOM rendering, input handling, asset loading | Engine state, `Config`, palette assets |
+| `i18n.ts` | Translation strings | Nothing (pure table) |
+| `style.css` | Visual styling, layout, animations | DOM classes and data attributes |
+
+The engine is **headless and pure with respect to time**: it advances only when the host
+calls `tick(state, seconds)`. The host pauses clock-driven behaviour when the page is
+hidden. Randomness is drawn inside the engine via `Math.random()` and recorded in the
+save where it must survive a reload (tap target, feed target, starting pet, coat).
+
+## 3. Key architectural decisions (ADRs)
+
+All ADRs in `docs/adr/` are **Accepted**. Summary:
+
+| ADR | Decision |
+|-----|----------|
+| 0001 | Pure headless engine with a host-injected clock |
+| 0002 | Config-driven content and balance |
+| 0003 | Layered SVG assets with CSS-driven animation |
+| 0004 | Room percentage coordinates (superseded by 0015) |
+| 0005 | Minigame starter registry |
+| 0006 | Versioned local save with migration |
+| 0007 | i18n key table with German default |
+| 0008 | Debug menu behind a GET parameter |
+| 0009 | Pointer-drag horizontal room panning (amended by 0014 and 0017) |
+| 0010 | Purchasable pet eggs, one of each pet |
+| 0011 | Wardrobe opens a Pet's Closet; outfits bought per Pet |
+| 0012 | Room items sized from the Pet with a 120 cm child reference |
+| 0013 | Random starting Pet and every Pet purchasable |
+| 0014 | Pet drag edge autoscroll (amends 0009, amended by 0017) |
+| 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
+| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open) |
+| 0017 | Room edge tap-and-hold autoscroll and shared 8% edge zone (amends 0009 and 0014) |
+
+## 4. Data model
+
+### Save state (`SaveState`, version 7)
+
+```ts
+interface SaveState {
+  version: 7;
+  pets: SavedPet[];        // one entry per Pet, each with its own Coat
+  coins: number;
+  cookies: number;
+  ownedItems: string[];    // room items only; outfits are per-Pet
+  placedFurniture: string[];
+  completedPrompts: string[];
+  interactedItems: string[];
+}
+```
+
+### Pet state (`PetState`)
+
+Each `PetState` carries: `id`, `name`, `coat` (palette + pattern), `stage`
+(`egg` \| `hatchling` \| `grown`), `position` (center-relative cqw x + Room-height
+percent y), egg/baby progress, grown moods (expression, reaction, desire, interaction,
+eating, hearts), and `ownedOutfits` / `equippedOutfits`. Session-only fields
+(`lastTapAtSeconds`, moods, tap clock) start fresh on every load.
+
+### Config (`Config`)
+
+One JSON file (`public/config/game.json`) holds: `startingCoins`, `starterFurniture`,
+`egg`, `baby`, `memory`, `cookieJump`, `cannon`, `cookies`, `exchange` (`thankYouCoins`
+bonus for redeeming a **Thank-you Code**), `pets` (list of `PetDefinition`), `pet`
+(movement/desire/expression tuning), `catalog` (room items, outfits, fixtures),
+`roomPrompts`, `cookieJump`.
+
+The **Exchange Code** format caps the config: at most 100 **Pet Definitions**, and at
+most 8 palettes and 8 patterns per definition.
+
+
+### Pet Definition
+
+```ts
+interface PetDefinition {
+  id: string;
+  displayName: { de: string; en: string };
+  defaultNames: string[];
+  palettes: string[];   // allowed Coat palette IDs (first = default)
+  patterns: string[];   // allowed Coat pattern IDs (plain first = default)
+  assets: PetAssets;    // sprite, hatchling, egg, palettes
+  eggPrice?: number;    // price in Coins; absent = not for sale
+}
+```
+
+### Coat
+
+A `Coat` is `{ palette: string; pattern: string }`, drawn independently and uniformly
+from the Pet Definition's allowed lists at Pet creation, stored with the Pet, and
+immutable for the life of the save.
+
+### Pet Exchange
+
+A one-way move of one **Grown Pet** between two devices (ADR-0016). The **Exchange Code**
+is a self-contained, versioned string: 25 base-36 characters (`0-9 A-Z`) in five groups
+of five separated by hyphens, packing the version, the zero-based **Pet Definition**
+index, five base-8 colour digits (palette index, pattern index, three reserved), a
+16-letter **Pet Name**, and a 3-character checksum. The sending device shows the code as
+text and as a QR code encoding a game link built at runtime from the current page URL
+with `?exchange=<code>`; opening that link consumes and strips the parameter and runs the
+same receive path, persisting the received screen with the **Thank-you Code**. The
+receiving device (by link, in-app camera scan, or hidden code form) decodes the raw code
+or link against its own config and adds the **Grown Pet** at the Hatch Center start spot
+with the decoded name and **Coat**, no outfits, fresh session fields, and zeroed
+progress, rejecting an unknown or already-owned **Pet Definition**. The receiver then
+displays the same code as the **Thank-you Code** (its QR stays the raw canonical string);
+redeeming it on the sending device removes the sent **Pet** and adds
+`exchange.thankYouCoins` **Coins** atomically while another **Pet** remains. The codec,
+game-link build/parse, and exchange rules live in the pure engine. The Settings dialog
+opens the exchange dialog (shared dialog layout): a menu with Send a Pet and Receive a
+Pet, a send picker showing the chosen **Pet**'s code as a QR code and text with a hidden
+**Thank-you Code** entry form, and a receive screen with a hidden code entry form; both
+screens offer a scan action and the receive success screen shows the arriving **Pet**'s
+**Thank-you Code**. QR codes are rendered as SVG by the bundled `uqr` encoder in
+`ui/qr-code.ts`, and the Send and Receive screens can scan codes with the camera through
+`ui/qr-scanner.ts` (`getUserMedia`, `BarcodeDetector` for `qr_code` where available,
+bundled `jsqr` decoder fallback). Scanned strings (raw codes or game links) use the same
+normalised decode path as the hidden code entry forms and deep links, and the camera
+stream stops on detection, stop action, dialog close, or flow completion. Both
+dependencies live in UI adapters; the engine stays dependency-free (using only the
+standard `URL`/`URLSearchParams` API for links).
+
+## 5. Room layout and depth
+
+### Dynamic center-relative layout (ADR-0015)
+
+The Room canvas is anchored at the **Hatch Center** (horizontal origin 0 at the
+egg/Hatchling center). Its width is derived from placed objects' resolved footprints
+plus a 2 cqw edge margin, never narrower than one viewport, and grows left/right as
+Room Items are placed. Every placed object has a center-relative placement:
+`position.x` is a signed cqw offset from the Hatch Center, `position.y` is top-down
+Room-height percent. Collision resolution shifts intersecting footprints outward until
+all boxes are disjoint. The canvas fits the resolved boxes plus margin.
+
+### Room panning and edge autoscroll (ADR-0009, 0014, 0017)
+
+The Room pans horizontally by dragging the background within the dynamic pan bounds, with
+`touch-action: none` on `#room` while the `.room` layer is rendered. The edge zone is the
+last 8% of the Room viewport width on each side (or beyond): holding a dragged Pet there,
+or tapping and holding the room background there, autoscrolls at up to 600px/s with a
+0.25s frame cap. Interactive elements never start panning or edge autoscroll; leaving the
+zone stops autoscroll and continues as a direct 1:1 pan; release, cancel, blur, and a
+hidden page stop both. The shared zone, ramp, and `requestAnimationFrame` runner live in
+`ui/edge-autoscroll.ts`, with trusted pointer capture helpers in `ui/pointer-capture.ts`.
+
+### Wardrobe name labels
+
+The Wardrobe also anchors one name label per Grown Pet above its resolved footprint inside
+the panning `.room` layer (`ui/room.ts`). The labels wrap without overlapping, stay clear
+of the Wardrobe's center drop target, pan with it, and truncate long names with an ellipsis.
+Tapping a label opens that Pet's rename prompt; the HUD shows no Pet names.
+
+### Floor-depth ordering
+
+Grown Pets and interactable placed objects share one vertical floor-depth order based on
+each element's rendered ground-contact line (bottom of the center-anchored layout box).
+Elements lower on screen paint in front; Pets win ties. Non-interactable decorations
+(rug, window) stay beneath Pets. A wandering Pet cannot vertically cross an interactable
+object's bottom border while its ground-contact point is over the object's horizontal
+footprint; it routes around a reachable side (or stops at the border). Dragged Pets and
+interacting Pets are bounded exceptions that paint above their context. Depth is
+refreshed on movement, renders, drag state changes, and viewport resize/orientation.
+
+### Room edge indicators
+
+Two decorative CSS trims (`.room-edge-indicator`) sit inside the panning `.room` layer
+at its left and right borders, spanning the full canvas height, so they pan with the
+Room and mark the true canvas edges. They are hidden from assistive tech, non-interactive,
+and paint beneath placed items, Pets, and the growth layer. No config, engine, or save
+state is involved, and the seamless background tile is unchanged. See
+`docs/specs/room-layout.md`.
+
+## 6. Pet lifecycle
+
+1. **Egg stage:** random deliberate taps (3–6), each revealing a crack; rapid tapping
+   does not accelerate; hatches only when the drawn tap count is reached.
+2. **Baby stage:** random bottle feeds (2–4); a prompt stays due until fed; grows up
+   after the last feed.
+3. **Grown stage:** permanent; wanders autonomously, shows expressions, develops Desires,
+   reacts to taps, plays with Room Items, eats Snacks.
+
+## 7. Persistence and migration
+
+Save version 7. Migration chain: v1→v2 (cookies) →v3 (active pet id) →v4 (per-Pet
+state) →v5 (one random Coat per saved Pet) →v6 (center-relative cqw positions) →v7
+(normalised Pet Names with default fallback). Unknown future versions are rejected;
+corrupt saves start fresh. A restored Pet keeps its saved Coat and never redraws it;
+invalid palette/pattern halves fall back to species defaults. A restored Pet Name is
+normalised with the same rule (empty stays empty).
+
+## 8. Adding a new Pet
+
+A new Pet is pure content: a Pet Definition in `public/config/game.json` plus SVG assets
+(sprite, hatchling, egg, palette definition). No engine changes. See
+`docs/agents/adding-a-pet.md` for the checklist.
+
+## 9. Testing strategy
+
+- **Engine unit tests** (vitest): headless, pure, inject clock ticks, assert observable
+  outcomes.
+- **Config shape test**: validates `public/config/game.json` against the `Config` type.
+- **Pet asset contract test**: validates every configured pet's SVG against
+  `docs/pet-assets.md`.
+- **Browser e2e tests** (Playwright): observable DOM behavior through visible state and
+  test ids. The Pet Exchange tests also drive the hidden code-entry forms through their
+  test ids (setting the value and submitting) so code entry stays covered while hidden
+  from players, and open the send QR's game link in a receiver context so direct link
+  receipt is covered without a camera.
+
+Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any change.
+
+## 10. Domain vocabulary
+
+Uses the glossary terms in `GLOSSARY.md`: Pet, Pet Name, Pet Definition, Starter Egg,
+Hatchling, Baby Stage, Bottle Prompt, Grown Pet, Room, Minigame, Coin, Cosmetic, Closet,
+Wardrobe, Room Item, Room Prompt, Snack, Desire, Super-happy, Accessory Category, Coat,
+Palette, Pattern, Pet Exchange, Exchange Code, Thank-you Code.

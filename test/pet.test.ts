@@ -18,7 +18,10 @@ import {
   updatePetDesire,
   satisfyItemDesire,
   feedSnack,
+  displayPetName,
   dragPetTo,
+  ensureDefaultName,
+  interactionApproachSpot,
   pickDefaultName,
   feedSnackFromBox,
   setPetName,
@@ -28,6 +31,7 @@ import {
   ROOM_MIN_X,
   ROOM_MIN_Y,
 } from '../src/engine/pet';
+import { calculateRoomLayout } from '../src/engine/room-layout';
 import type { Config, EngineState } from '../src/engine/types';
 import { pet } from './helpers';
 
@@ -58,26 +62,33 @@ const config: Config = {
     targetRadius: 6,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
+  exchange: { thankYouCoins: 3 },
   pets: {
     list: [
       {
         id: 'kitten',
         displayName: { de: 'Kätzchen', en: 'Kitten' },
         defaultNames: ['Mimi', 'Luna', 'Momo'],
+        palettes: ['cream', 'ginger', 'smoke', 'tuxedo'],
+        patterns: ['plain', 'tabby', 'socks', 'calico'],
         assets: {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
           egg: 'assets/egg.svg',
+          palettes: 'assets/kitten-palettes.json',
         },
       },
       {
         id: 'puppy',
         displayName: { de: 'Welpe', en: 'Puppy' },
         defaultNames: ['Rex', 'Bello'],
+        palettes: ['tan', 'brown'],
+        patterns: ['plain', 'spots'],
         assets: {
           sprite: 'assets/puppy.svg',
           hatchling: 'assets/puppy-hatchling.svg',
           egg: 'assets/puppy-egg.svg',
+          palettes: 'assets/puppy-palettes.json',
         },
       },
     ],
@@ -106,21 +117,21 @@ const config: Config = {
       id: 'sofa',
       kind: 'room',
       price: 2,
-      position: { x: 74, y: 66 },
+      position: { x: 30, y: 66 },
       interaction: 'nap',
     },
     {
       id: 'trampoline',
       kind: 'room',
       price: 3,
-      position: { x: 40, y: 78 },
+      position: { x: -20, y: 78 },
       interaction: 'bounce',
     },
     {
       id: 'swing',
       kind: 'room',
       price: 3,
-      position: { x: 60, y: 74 },
+      position: { x: 10, y: 74 },
       interaction: 'swing',
     },
   ],
@@ -144,30 +155,54 @@ describe('default name', () => {
 });
 
 describe('naming', () => {
-  it('sets a nickname', () => {
+  it('stores a renamed Pet in lowercase', () => {
     const state = grownState();
     setPetName(pet(state), '  Snowball  ');
-    expect(pet(state).name).toBe('Snowball');
+    expect(pet(state).name).toBe('snowball');
+  });
+
+  it('spells umlauts and drops characters outside a-z', () => {
+    const state = grownState();
+    setPetName(pet(state), '  Mümmel 2!  ');
+    expect(pet(state).name).toBe('muemmel');
+    setPetName(pet(state), 'ÄÖÜß');
+    expect(pet(state).name).toBe('aeoeuess');
   });
 
   it('rejects empty names', () => {
     const state = grownState();
-    pet(state).name = 'Mimi';
+    pet(state).name = 'mimi';
     setPetName(pet(state), '   ');
-    expect(pet(state).name).toBe('Mimi');
+    expect(pet(state).name).toBe('mimi');
   });
 
-  it('caps very long names', () => {
+  it('caps very long names at 16 letters after normalisation', () => {
     const state = grownState();
     setPetName(pet(state), 'a'.repeat(50));
-    expect(pet(state).name).toHaveLength(20);
+    expect(pet(state).name).toHaveLength(16);
+    setPetName(pet(state), 'Ä'.repeat(20));
+    expect(pet(state).name).toBe('aeaeaeaeaeaeaeae');
   });
 
   it('round-trips the name through a save', () => {
     const state = grownState();
     setPetName(pet(state), 'Pip');
     const restored = createEngine(config, toSave(state));
-    expect(pet(restored).name).toBe('Pip');
+    expect(pet(restored).name).toBe('pip');
+  });
+
+  it('stores a default name in lowercase', () => {
+    const state = createEngine(config, null);
+    pet(state).name = '';
+    ensureDefaultName(config, pet(state));
+    const definition = config.pets.list.find((entry) => entry.id === pet(state).id)!;
+    expect(definition.defaultNames.map((name) => name.toLowerCase())).toContain(pet(state).name);
+  });
+
+  it('displays a stored name with only its first letter capitalised', () => {
+    expect(displayPetName('snowball')).toBe('Snowball');
+    expect(displayPetName('mimi')).toBe('Mimi');
+    expect(displayPetName('')).toBe('');
   });
 });
 
@@ -213,20 +248,31 @@ describe('wandering', () => {
     }
   });
 
+  it('keeps targets inside dynamic room bounds when given', () => {
+    const bounds = { minX: -80, maxX: 90, minY: 70, maxY: 92 };
+    for (let i = 0; i < 30; i++) {
+      const target = petWanderTarget(bounds);
+      expect(target.x).toBeGreaterThanOrEqual(bounds.minX);
+      expect(target.x).toBeLessThanOrEqual(bounds.maxX);
+      expect(target.y).toBeGreaterThanOrEqual(bounds.minY);
+      expect(target.y).toBeLessThanOrEqual(bounds.maxY);
+    }
+  });
+
   it('moves toward a target without overshooting', () => {
     const state = grownState();
-    pet(state).position = { x: 50, y: 60 };
-    movePetToward(pet(state), { x: 60, y: 60 }, 0.5, 8);
-    expect(pet(state).position.x).toBe(54);
-    movePetToward(pet(state), { x: 60, y: 60 }, 10, 8);
-    expect(pet(state).position.x).toBe(60);
+    pet(state).position = { x: 0, y: 80 };
+    movePetToward(pet(state), { x: 10, y: 80 }, 0.5, 8);
+    expect(pet(state).position.x).toBe(4);
+    movePetToward(pet(state), { x: 10, y: 80 }, 10, 8);
+    expect(pet(state).position.x).toBe(10);
   });
 
   it('clamps the pet to the floor bounds when the target is out of bounds', () => {
     const state = grownState();
-    pet(state).position = { x: 50, y: 80 };
+    pet(state).position = { x: 0, y: 80 };
     // Target is on the wall (y=20), well above the floor min y.
-    movePetToward(pet(state), { x: 50, y: 20 }, 1000, 8);
+    movePetToward(pet(state), { x: 0, y: 20 }, 1000, 8);
     expect(pet(state).position.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
     expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
     expect(pet(state).position.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
@@ -236,40 +282,197 @@ describe('wandering', () => {
   it('clamps a stale out-of-bounds save position into the floor area', () => {
     const state = grownState();
     // Simulate a stale save that placed the kitten on the wall (y=30).
-    pet(state).position = { x: 50, y: 30 };
+    pet(state).position = { x: 0, y: 30 };
     // A small step toward an in-bounds target must snap the stale position up to the floor.
-    movePetToward(pet(state), { x: 50, y: 80 }, 0.5, 8);
+    movePetToward(pet(state), { x: 0, y: 80 }, 0.5, 8);
     expect(pet(state).position.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
     expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
+  });
+
+  it('clamps to dynamic room bounds when given', () => {
+    const state = grownState();
+    const bounds = { minX: -80, maxX: 90, minY: 70, maxY: 92 };
+    pet(state).position = { x: -70, y: 80 };
+    movePetToward(pet(state), { x: 95, y: 80 }, 1000, 8, bounds);
+    expect(pet(state).position.x).toBe(90);
+    pet(state).position = { x: -70, y: 80 };
+    movePetToward(pet(state), { x: -85, y: 80 }, 1000, 8, bounds);
+    expect(pet(state).position.x).toBe(-80);
   });
 
   it('lets a drag place the pet anywhere, ignoring the floor bounds', () => {
     const state = grownState();
     // Dropped on the sofa, which sits above the walkable floor (y=66 < ROOM_MIN_Y).
-    dragPetTo(pet(state), 74, 66);
-    expect(pet(state).position).toEqual({ x: 74, y: 66 });
+    dragPetTo(pet(state), 30, 66);
+    expect(pet(state).position).toEqual({ x: 30, y: 66 });
     // Even the wall is allowed while dragging.
-    dragPetTo(pet(state), 50, 20);
-    expect(pet(state).position).toEqual({ x: 50, y: 20 });
+    dragPetTo(pet(state), 0, 20);
+    expect(pet(state).position).toEqual({ x: 0, y: 20 });
   });
 
   it('clamps a dragged position to the room bounds', () => {
     const state = grownState();
-    dragPetTo(pet(state), -12, 140);
-    expect(pet(state).position).toEqual({ x: 0, y: 100 });
+    dragPetTo(pet(state), -80, 140);
+    expect(pet(state).position).toEqual({ x: -50, y: 100 });
     dragPetTo(pet(state), 120, -5);
-    expect(pet(state).position).toEqual({ x: 100, y: 0 });
+    expect(pet(state).position).toEqual({ x: 50, y: 0 });
+    const wideCanvas = { minX: -150, maxX: 90, minY: 0, maxY: 100 };
+    dragPetTo(pet(state), -140, 50, wideCanvas);
+    expect(pet(state).position).toEqual({ x: -140, y: 50 });
   });
 
   it('brings the pet back inside the floor bounds when it starts wandering again', () => {
     const state = grownState();
-    dragPetTo(pet(state), 74, 66);
+    dragPetTo(pet(state), 30, 66);
     // The first wander step clamps the out-of-bounds position into the floor.
-    movePetToward(pet(state), { x: 74, y: 80 }, 0.5, 8);
+    movePetToward(pet(state), { x: 30, y: 80 }, 0.5, 8);
     expect(pet(state).position.y).toBeGreaterThanOrEqual(ROOM_MIN_Y);
     expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
     expect(pet(state).position.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
     expect(pet(state).position.x).toBeLessThanOrEqual(ROOM_MAX_X);
+  });
+});
+
+describe('item bottom borders', () => {
+  const PET_SIZE_CQW = 10;
+  const ROOM_HEIGHT_CQW = 200;
+
+  function groundY(position: { y: number }, layout: ReturnType<typeof calculateRoomLayout>): number {
+    return position.y + layout.petGroundOffsetPercent;
+  }
+
+  function borderCrossed(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    border: { left: number; right: number; bottomPercent: number },
+    offset: number,
+  ): boolean {
+    const fromSide = from.y + offset - border.bottomPercent;
+    const toSide = to.y + offset - border.bottomPercent;
+    if (fromSide === 0) return false;
+    if (fromSide > 0 && toSide > 0) return false;
+    if (fromSide < 0 && toSide < 0) return false;
+    if (toSide === 0) return to.x >= border.left && to.x <= border.right;
+    const t = fromSide / (fromSide - toSide);
+    const x = from.x + (to.x - from.x) * t;
+    return x >= border.left && x <= border.right;
+  }
+
+  function moveWithLayout(
+    state: EngineState,
+    target: { x: number; y: number },
+    seconds: number,
+    speed: number,
+    layout: ReturnType<typeof calculateRoomLayout>,
+  ): boolean {
+    return movePetToward(pet(state), target, seconds, speed, layout.bounds, layout);
+  }
+
+  it('does not let a Pet cross an item bottom border when no side route is reachable', () => {
+    const wideConfig: Config = {
+      ...config,
+      catalog: [
+        {
+          id: 'trampoline',
+          kind: 'room',
+          price: 3,
+          position: { x: 0, y: 70 },
+          width: 10,
+          interaction: 'bounce',
+        },
+      ],
+    };
+    const layout = calculateRoomLayout(
+      wideConfig,
+      ['trampoline'],
+      PET_SIZE_CQW,
+      ROOM_HEIGHT_CQW,
+    );
+    const border = layout.itemBottomBorders[0];
+    expect(border).toBeDefined();
+
+    const state = grownState();
+    pet(state).position = { x: 0, y: 86 };
+    expect(groundY(pet(state).position, layout)).toBeGreaterThan(border.bottomPercent);
+
+    moveWithLayout(state, { x: 0, y: 70 }, 1000, 8, layout);
+    expect(groundY(pet(state).position, layout)).toBeGreaterThanOrEqual(
+      border.bottomPercent,
+    );
+    const heldFrontY = pet(state).position.y;
+    for (let step = 0; step < 20; step++) {
+      expect(moveWithLayout(state, { x: 0, y: 70 }, 0.1, 8, layout)).toBe(false);
+      expect(pet(state).position.y).toBeCloseTo(heldFrontY, 5);
+    }
+
+    pet(state).position = { x: 0, y: 70 };
+    moveWithLayout(state, { x: 0, y: 92 }, 1000, 8, layout);
+    expect(groundY(pet(state).position, layout)).toBeLessThanOrEqual(border.bottomPercent);
+    const heldBackY = pet(state).position.y;
+    for (let step = 0; step < 20; step++) {
+      expect(moveWithLayout(state, { x: 0, y: 92 }, 0.1, 8, layout)).toBe(false);
+      expect(pet(state).position.y).toBeCloseTo(heldBackY, 5);
+    }
+  });
+
+  it('walks a Pet around the side of an interactable item instead of through its bottom border', () => {
+    const layout = calculateRoomLayout(
+      config,
+      ['trampoline'],
+      PET_SIZE_CQW,
+      ROOM_HEIGHT_CQW,
+    );
+    const border = layout.itemBottomBorders[0];
+    expect(border).toBeDefined();
+
+    const state = grownState();
+    pet(state).position = { x: -20, y: 80 };
+    const target = { x: -20, y: 70 };
+    let wentAroundSide = false;
+
+    for (let step = 0; step < 60; step++) {
+      const before = { ...pet(state).position };
+      moveWithLayout(state, target, 0.1, 8, layout);
+      const after = { ...pet(state).position };
+      expect(borderCrossed(before, after, border, layout.petGroundOffsetPercent)).toBe(
+        false,
+      );
+      if (after.x <= border.left || after.x >= border.right) wentAroundSide = true;
+      if (Math.hypot(after.x - target.x, after.y - target.y) < 0.5) break;
+    }
+
+    expect(wentAroundSide).toBe(true);
+    expect(pet(state).position.x).toBeCloseTo(target.x, 1);
+    expect(pet(state).position.y).toBeCloseTo(target.y, 0);
+  });
+
+  it('does not block a Pet on non-interactable items', () => {
+    const lampConfig: Config = {
+      ...config,
+      catalog: [
+        ...config.catalog,
+        {
+          id: 'lamp',
+          kind: 'room',
+          price: 1,
+          position: { x: 0, y: 80 },
+          width: 1,
+          interaction: null,
+        },
+      ],
+    };
+    const layout = calculateRoomLayout(
+      lampConfig,
+      ['lamp'],
+      PET_SIZE_CQW,
+      ROOM_HEIGHT_CQW,
+    );
+    expect(layout.itemBottomBorders).toHaveLength(0);
+
+    const state = grownState();
+    pet(state).position = { x: 0, y: 84 };
+    moveWithLayout(state, { x: 0, y: 70 }, 1000, 8, layout);
+    expect(pet(state).position).toEqual({ x: 0, y: 70 });
   });
 });
 
@@ -308,8 +511,16 @@ describe('item interactions', () => {
     const state = grownWithSofa();
     expect(startPetInteraction(state, pet(state), config, 'sofa', 10)).toBe(true);
     expect(pet(state).interaction?.item).toBe('sofa');
-    expect(pet(state).position).toEqual({ x: 74, y: 58 });
+    expect(pet(state).position).toEqual({ x: 30, y: 58 });
     expect(isPetInteracting(pet(state), 10.5)).toBe(true);
+  });
+
+  it('derives approach spots from placements clamped to dynamic Room bounds', () => {
+    const narrowBounds = { minX: -10, maxX: 10, minY: 70, maxY: 92 };
+    expect(interactionApproachSpot(config, 'sofa', narrowBounds)).toEqual({ x: 10, y: 70 });
+    expect(interactionApproachSpot(config, 'trampoline', narrowBounds)).toEqual({ x: -10, y: 70 });
+    expect(interactionApproachSpot(config, 'sofa')).toEqual({ x: 30, y: 70 });
+    expect(interactionApproachSpot(config, 'unknown')).toBeNull();
   });
 
   it('ends after a short window and wandering resumes', () => {
@@ -479,7 +690,7 @@ describe('autonomous item use', () => {
       random.mockRestore();
     }
     expect(pet(state).interaction?.item).toBe('sofa');
-    expect(pet(state).position).toEqual({ x: 74, y: 58 });
+    expect(pet(state).position).toEqual({ x: 30, y: 58 });
     expect(isPetInteracting(pet(state), 10.5)).toBe(true);
     expect(endPetInteractionIfDue(pet(state), 12.1)).toBe(true);
     expect(pet(state).interaction).toBeNull();
@@ -1078,7 +1289,7 @@ describe('room fixtures', () => {
     ...config,
     starterFurniture: ['rug', 'wardrobe'],
     catalog: [
-      { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 86, y: 76 }, interaction: 'closet' },
+      { id: 'wardrobe', kind: 'fixture', price: 0, position: { x: 18.44, y: 62 }, interaction: 'closet' },
       ...config.catalog,
     ],
   };
@@ -1170,6 +1381,6 @@ describe('two grown pets', () => {
     const state = twoGrownPets();
     setPetName(pet(state), 'Luna');
     setPetName(state.pets[1], 'Rex');
-    expect(state.pets.map((entry) => entry.name)).toEqual(['Luna', 'Rex']);
+    expect(state.pets.map((entry) => entry.name)).toEqual(['luna', 'rex']);
   });
 });
