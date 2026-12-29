@@ -252,6 +252,14 @@ describe('wandering', () => {
     expect(pet(state).position).toEqual({ x: 50, y: 20 });
   });
 
+  it('clamps a dragged position to the room bounds', () => {
+    const state = grownState();
+    dragPetTo(pet(state), -12, 140);
+    expect(pet(state).position).toEqual({ x: 0, y: 100 });
+    dragPetTo(pet(state), 120, -5);
+    expect(pet(state).position).toEqual({ x: 100, y: 0 });
+  });
+
   it('brings the pet back inside the floor bounds when it starts wandering again', () => {
     const state = grownState();
     dragPetTo(pet(state), 74, 66);

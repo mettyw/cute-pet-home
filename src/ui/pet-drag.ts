@@ -27,7 +27,7 @@ export interface PetDragHandlers {
 // viewport scrolls the room at up to this speed (pixels per second).
 const EDGE_AUTOSCROLL_ZONE_PX = 48;
 const EDGE_AUTOSCROLL_SPEED_PX_PER_SECOND = 600;
-const EDGE_AUTOSCROLL_MAX_FRAME_SECONDS = 0.05;
+const EDGE_AUTOSCROLL_MAX_FRAME_SECONDS = 0.25;
 
 function edgeAutoscrollVelocity(clientX: number, viewport: DOMRect): number {
   const zone = Math.min(EDGE_AUTOSCROLL_ZONE_PX, viewport.width / 2);
@@ -67,6 +67,7 @@ export function createPetDragController(
   handlers: PetDragHandlers,
 ): PetDragController {
   let draggingPet: PetState | null = null;
+  let activePointerId: number | null = null;
   let highlightedItem: string | null = null;
   let dragClientX = 0;
   let dragClientY = 0;
@@ -127,12 +128,22 @@ export function createPetDragController(
   }
 
   function startDrag(event: PointerEvent, wrap: HTMLElement): void {
+    if (draggingPet) return;
     const pet = petById(state, wrap.dataset.pet ?? '');
     if (!pet || pet.stage !== 'grown') return;
     draggingPet = pet;
+    activePointerId = event.pointerId;
     dragClientX = event.clientX;
     dragClientY = event.clientY;
+    if (event.isTrusted) {
+      try {
+        roomRoot.setPointerCapture(event.pointerId);
+      } catch {
+        // Synthetic events and pointers that are no longer active cannot be captured.
+      }
+    }
     event.preventDefault();
+    startEdgeAutoscrollIfNeeded();
   }
 
   function updateDraggedPet(target: EventTarget | null): void {
@@ -193,6 +204,17 @@ export function createPetDragController(
     const pet = draggingPet;
     if (!pet) return;
     stopEdgeAutoscroll();
+    const pointerId = activePointerId;
+    activePointerId = null;
+    if (pointerId !== null) {
+      try {
+        if (roomRoot.hasPointerCapture(pointerId)) {
+          roomRoot.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // The pointer may already be gone (e.g. blur or pointercancel).
+      }
+    }
     const draggedEl = petElement(roomRoot, pet);
     if (draggedEl) delete draggedEl.dataset.dragging;
     const placedId = placedItemAtPoint(target, clientX, clientY);
@@ -227,7 +249,7 @@ export function createPetDragController(
   });
 
   function handlePetPointerMove(event: PointerEvent): void {
-    if (!draggingPet) return;
+    if (!draggingPet || event.pointerId !== activePointerId) return;
     event.preventDefault();
     dragClientX = event.clientX;
     dragClientY = event.clientY;
@@ -236,19 +258,28 @@ export function createPetDragController(
   }
 
   function handlePetPointerUp(event: PointerEvent): void {
-    if (!draggingPet) return;
+    if (!draggingPet || event.pointerId !== activePointerId) return;
     event.preventDefault();
     finishPetDrag(event.target, event.clientX, event.clientY);
   }
 
   function handlePetPointerCancel(event: PointerEvent): void {
+    if (!draggingPet || event.pointerId !== activePointerId) return;
+    finishPetDrag(null, dragClientX, dragClientY);
+  }
+
+  function cancelActiveDrag(): void {
     if (!draggingPet) return;
-    finishPetDrag(event.target, event.clientX, event.clientY);
+    finishPetDrag(null, dragClientX, dragClientY);
   }
 
   window.addEventListener('pointermove', handlePetPointerMove);
   window.addEventListener('pointerup', handlePetPointerUp);
   window.addEventListener('pointercancel', handlePetPointerCancel);
+  window.addEventListener('blur', cancelActiveDrag);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelActiveDrag();
+  });
 
   roomRoot.addEventListener('dragstart', (event) => {
     const target = event.target as HTMLElement;
@@ -256,7 +287,10 @@ export function createPetDragController(
     if (wrap) {
       const pet = petById(state, wrap.dataset.pet ?? '');
       if (!pet || pet.stage !== 'grown') return;
-      draggingPet = pet;
+      if (!draggingPet) {
+        draggingPet = pet;
+        activePointerId = null;
+      }
       event.dataTransfer?.setData('text/plain', 'pet');
     }
   });

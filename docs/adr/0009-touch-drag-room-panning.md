@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted; amended by ADR-0014 (Pet drag edge autoscroll)
 
 ## Context
 
@@ -15,8 +15,10 @@ interactions and the phone-first layout.
 The room layer is wider than the viewport and is translated horizontally within a
 clipping `#room` container. Panning is started only by a pointer drag (mouse, touch, or
 pen) on the room background; interactive elements (buttons, pets, bottle, snack box, egg,
-hatchling, placed items, prompt cards, bubbles) never start a pan. Mouse wheel and
-scrollbars are not used. The HUD and action buttons stay fixed outside the pan layer.
+hatchling, placed items, prompt cards, bubbles) never start a background pan. The one
+exception is an active Pet drag: holding the pointer in the edge zone pans the room via
+edge autoscroll (ADR-0014). Mouse wheel and scrollbars are not used. The HUD and action
+buttons stay fixed outside the pan layer.
 
 The room view sets `touch-action: none` on `#room` (scoped with `#room:has(> .room)`)
 so the browser does not claim the touch gesture for native scrolling. Without it the
