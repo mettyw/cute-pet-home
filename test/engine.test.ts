@@ -522,6 +522,21 @@ describe('baby stage', () => {
     expect(pet(restored)).not.toHaveProperty('babyElapsedSeconds');
   });
 
+  it('clamps an old mid-egg save to the current tap range', () => {
+    const state = createEngine(config, null);
+    const save = toSave(state);
+    save.pets[0].eggTapTarget = 12;
+    save.pets[0].eggTapsDone = 8;
+    const restored = createEngine(config, save);
+    expect(pet(restored)).toMatchObject({
+      stage: 'egg',
+      eggTapTarget: 6,
+      eggTapsDone: 6,
+    });
+    tick(restored, 0);
+    expect(pet(restored).stage).toBe('hatchling');
+  });
+
   it('grows up an old hatchling save whose feeds were already complete', () => {
     const state = hatchedState();
     pet(state).babyFeedTarget = 2;

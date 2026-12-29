@@ -43,6 +43,11 @@ export function pickDefaultName(config: Config, pet: PetState): string {
   return names[Math.floor(Math.random() * names.length)];
 }
 
+/** Gives a nameless Pet its configured default name. */
+export function ensureDefaultName(config: Config, pet: PetState): void {
+  if (!pet.name) pet.name = pickDefaultName(config, pet);
+}
+
 export function setPetPosition(pet: PetState, x: number, y: number): void {
   pet.position = {
     x: Math.min(Math.max(x, ROOM_MIN_X), ROOM_MAX_X),

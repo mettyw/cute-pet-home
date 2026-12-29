@@ -80,13 +80,16 @@ function restorePet(config: Config, saved: SavedPet): PetState {
     equippedOutfits: [...saved.equippedOutfits],
     ...freshPetSession(config),
   };
-  // Older saves could still carry a part-way Baby Stage timer. With no timer,
-  // a Hatchling is ready to grow as soon as all its feeds are done.
-  if (pet.stage === 'hatchling') {
-    if (pet.babyFeedsDone >= pet.babyFeedTarget) {
-      pet.stage = 'grown';
-    }
-    pet.babyPromptDue = pet.stage === 'hatchling';
+  if (pet.stage === 'egg') {
+    // Older saves may have drawn a tap target above the current range; clamp
+    // so every remaining tap still reveals a crack.
+    const [minTaps, maxTaps] = config.egg.tapCountRange;
+    pet.eggTapTarget = Math.min(Math.max(pet.eggTapTarget, minTaps), maxTaps);
+    pet.eggTapsDone = Math.min(pet.eggTapsDone, pet.eggTapTarget);
+  } else if (pet.stage === 'hatchling') {
+    // Older saves could still carry a part-way Baby Stage timer. With no timer,
+    // a Hatchling is ready to grow as soon as all its feeds are done.
+    settleHatchling(pet);
   } else {
     pet.babyPromptDue = false;
   }
@@ -186,21 +189,27 @@ export function tick(state: EngineState, _seconds: number): void {
   }
 }
 
-function startHatchling(pet: PetState): void {
-  pet.stage = 'hatchling';
-  pet.babyPromptDue = pet.babyFeedsDone < pet.babyFeedTarget;
-}
-
-export function giveBottle(pet: PetState): void {
-  if (pet.stage !== 'hatchling' || !pet.babyPromptDue) return;
-  pet.babyFeedsDone += 1;
+// Baby Stage growth is purely feed-driven: the prompt stays due and the
+// Hatchling grows up as soon as the drawn number of feeds is complete.
+function settleHatchling(pet: PetState): void {
   if (pet.babyFeedsDone >= pet.babyFeedTarget) {
     pet.stage = 'grown';
     pet.babyPromptDue = false;
     return;
   }
-  // With no timer, the next Bottle Prompt is due immediately.
+  pet.stage = 'hatchling';
   pet.babyPromptDue = true;
+}
+
+export function startHatchling(pet: PetState): void {
+  pet.stage = 'hatchling';
+  settleHatchling(pet);
+}
+
+export function giveBottle(pet: PetState): void {
+  if (pet.stage !== 'hatchling' || !pet.babyPromptDue) return;
+  pet.babyFeedsDone += 1;
+  settleHatchling(pet);
 }
 
 export function tapEgg(pet: PetState, nowSeconds: number): void {

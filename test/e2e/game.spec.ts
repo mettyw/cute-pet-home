@@ -229,12 +229,17 @@ test('each counted egg tap reveals one more crack stage', async ({ page }) => {
 
   await startFresh(page);
   const egg = page.getByTestId('egg');
+  await expect(egg.locator('.cracks-1')).toHaveCSS('display', 'none');
   await egg.click();
   await expect(egg).toHaveAttribute('data-cracks', '1');
+  await expect(egg.locator('.cracks-1')).toHaveCSS('display', 'block');
+  await expect(egg.locator('.cracks-2')).toHaveCSS('display', 'none');
 
   await page.waitForTimeout(1100);
   await egg.click();
   await expect(egg).toHaveAttribute('data-cracks', '2');
+  await expect(egg.locator('.cracks-1')).toHaveCSS('display', 'none');
+  await expect(egg.locator('.cracks-2')).toHaveCSS('display', 'block');
 
   await page.waitForTimeout(1100);
   const prompt = captureNextPrompt(page, (dialog) => {
@@ -1190,7 +1195,7 @@ test('a grown pet player can buy the capybara egg for 5 coins', async ({ page })
   await page.getByTestId('leave-catalog').click();
 
   const egg = page.getByTestId('egg');
-  await expect(egg).toHaveAttribute('src', 'assets/capybara-egg.svg');
+  await expect(egg.locator('#cy-shell')).toHaveCount(1);
 });
 
 test('an egg cannot be bought without enough coins', async ({ page }) => {
@@ -1228,7 +1233,7 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   await page.getByTestId('leave-catalog').click();
 
   const egg = page.getByTestId('egg');
-  await expect(egg).toHaveAttribute('src', 'assets/capybara-egg.svg');
+  await expect(egg.locator('#cy-shell')).toHaveCount(1);
   // The kitten stays grown and keeps wandering beside the new egg.
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
 
@@ -1322,7 +1327,7 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await page.getByTestId('leave-catalog').click();
 
   const egg = page.getByTestId('egg');
-  await expect(egg).toHaveAttribute('src', reindeerDefinition.assets.egg);
+  await expect(egg.locator('#rd-egg-shell')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
 
@@ -2732,9 +2737,15 @@ test('the Starter Egg and Hatchling use the active pet assets from config', asyn
   config.pets.list[0].assets.egg = 'assets/custom-egg.svg';
   config.pets.list[0].assets.hatchling = 'assets/custom-hatchling.svg';
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  await page.route('**/assets/custom-egg.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><g class="egg-body"><g class="custom-egg-marker"></g></g></svg>',
+    }),
+  );
 
   await startFresh(page);
-  await expect(page.getByTestId('egg')).toHaveAttribute('src', 'assets/custom-egg.svg');
+  await expect(page.getByTestId('egg').locator('.custom-egg-marker')).toHaveCount(1);
 
   await page.goto('/?debug');
   page.once('dialog', (dialog) => {

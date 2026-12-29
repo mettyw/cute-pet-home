@@ -4,6 +4,7 @@ import {
   endPetInteractionIfDue,
   endPetEatingIfDue,
   endPetHeartsIfDue,
+  ensureDefaultName,
   feedSnack,
   feedSnackFromBox,
   grownPets,
@@ -16,7 +17,6 @@ import {
   petReaction,
   petWanderTarget,
   pickAutonomousInteraction,
-  pickDefaultName,
   setPetName,
   startPetInteraction,
   updatePetDesire,
@@ -67,6 +67,7 @@ async function loadPetViews(config: Config): Promise<PetViews> {
         sprite: definition.assets.sprite,
         spriteSvg: await fetch(definition.assets.sprite).then((response) => response.text()),
         egg: definition.assets.egg,
+        eggSvg: await fetch(definition.assets.egg).then((response) => response.text()),
         hatchling: definition.assets.hatchling,
         displayName: definition.displayName,
       },
@@ -89,7 +90,7 @@ async function main(): Promise<void> {
   const petViews = await loadPetViews(config);
   const snackBoxSvg = await fetch('assets/snack-box.svg').then((r) => r.text());
   for (const pet of grownPets(state)) {
-    if (!pet.name) pet.name = pickDefaultName(config, pet);
+    ensureDefaultName(config, pet);
   }
 
   function snapshotStages(): Map<string, PetState['stage']> {
@@ -330,7 +331,7 @@ async function main(): Promise<void> {
     // Refresh before prompting so the render after answering never re-prompts.
     knownStages = snapshotStages();
     for (const pet of hatched) {
-      if (!pet.name) pet.name = pickDefaultName(config, pet);
+      ensureDefaultName(config, pet);
       promptPetName(pet);
     }
   }
@@ -377,9 +378,7 @@ async function main(): Promise<void> {
 
   function feedHatchling(pet: PetState): void {
     giveBottle(pet);
-    if (pet.stage === 'grown' && !pet.name) {
-      pet.name = pickDefaultName(config, pet);
-    }
+    if (pet.stage === 'grown') ensureDefaultName(config, pet);
   }
 
   roomRoot.addEventListener('pointerdown', (event) => {
@@ -755,9 +754,7 @@ async function main(): Promise<void> {
     // A Pet that grows up mid-session gets its default name immediately,
     // so it is never shown nameless until the next reload.
     for (const pet of state.pets) {
-      if (pet.stage === 'grown' && !pet.name) {
-        pet.name = pickDefaultName(config, pet);
-      }
+      if (pet.stage === 'grown') ensureDefaultName(config, pet);
     }
 
     // A stage change, a new bottle prompt, a new desire, eating or hearts must
