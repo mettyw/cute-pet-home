@@ -59,7 +59,6 @@ const config: Config = {
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
   pets: {
-    startingPetId: 'kitten',
     list: [
       {
         id: 'kitten',
@@ -135,9 +134,11 @@ function grownState(): EngineState {
 }
 
 describe('default name', () => {
-  it('picks a name from the configured list', () => {
+  it('picks a name from the active pet definition\'s list', () => {
     for (let i = 0; i < 20; i++) {
-      expect(config.pets.list[0].defaultNames).toContain(pickDefaultName(config, pet(createEngine(config, null))));
+      const state = createEngine(config, null);
+      const definition = config.pets.list.find((entry) => entry.id === pet(state).id)!;
+      expect(definition.defaultNames).toContain(pickDefaultName(config, pet(state)));
     }
   });
 });
@@ -1092,7 +1093,8 @@ describe('room fixtures', () => {
 
 describe('two grown pets', () => {
   function twoGrownPets(): EngineState {
-    const state = grownState();
+    const kittenOnlyConfig: Config = { ...config, pets: { list: [config.pets.list[0]] } };
+    const state = createEngine(kittenOnlyConfig, null);
     state.pets.push(createEgg(config, 'puppy'));
     for (const entry of state.pets) entry.stage = 'grown';
     return state;

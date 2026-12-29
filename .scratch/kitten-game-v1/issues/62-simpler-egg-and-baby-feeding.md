@@ -1,4 +1,4 @@
-# 61: Simpler egg taps, per-tap cracks, and feed-only Baby Stage
+# 62: Simpler egg taps, per-tap cracks, and feed-only Baby Stage
 
 **What to build:** Reduce the egg tap range to 3–6, reveal one additional visible crack on every counted egg tap, remove the Baby Stage duration entirely so the Hatchling grows up right after its bottle feeds, and reduce the bottle-feed target range to 2–4.
 

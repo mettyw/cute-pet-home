@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createEgg, createEngine, giveBottle, tapEgg, toSave } from '../src/engine/engine';
 import {
   buyOutfit,
@@ -39,12 +39,12 @@ const config: Config = {
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
   pets: {
-    startingPetId: 'kitten',
     list: [
       {
         id: 'kitten',
         displayName: { de: 'Kätzchen', en: 'Kitten' },
         defaultNames: ['Mimi', 'Luna', 'Momo'],
+        eggPrice: 2,
         assets: {
           sprite: 'assets/kitten.svg',
           hatchling: 'assets/hatchling.svg',
@@ -95,8 +95,17 @@ const config: Config = {
   roomPrompts: [],
 };
 
-function stateWithCoins(coins: number) {
-  const state = createEngine(config, null);
+function withRandom<T>(value: number, run: () => T): T {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(value);
+  try {
+    return run();
+  } finally {
+    random.mockRestore();
+  }
+}
+
+function stateWithCoins(coins: number, starterRandom = 0) {
+  const state = withRandom(starterRandom, () => createEngine(config, null));
   state.coins = coins;
   return state;
 }
@@ -384,8 +393,8 @@ describe('outfits are bought per pet', () => {
 });
 
 describe('buying a pet egg', () => {
-  function grownStateWithCoins(coins: number) {
-    const state = stateWithCoins(coins);
+  function grownStateWithCoins(coins: number, starterRandom = 0) {
+    const state = stateWithCoins(coins, starterRandom);
     pet(state).stage = 'grown';
     return state;
   }
@@ -399,6 +408,17 @@ describe('buying a pet egg', () => {
       ['puppy', 'egg'],
     ]);
     expect(state.pets[1].eggTapsDone).toBe(0);
+  });
+
+  it('sells an unowned pet egg even when it is the kitten', () => {
+    const state = grownStateWithCoins(3, 0.99);
+    expect(pet(state).id).toBe('puppy');
+    expect(buyPetEgg(state, config, 'kitten')).toBe(true);
+    expect(state.coins).toBe(1);
+    expect(state.pets.map((entry) => [entry.id, entry.stage])).toEqual([
+      ['puppy', 'grown'],
+      ['kitten', 'egg'],
+    ]);
   });
 
   it('draws the new pet\'s tap and feed ranges from the config', () => {
@@ -442,7 +462,7 @@ describe('buying a pet egg', () => {
 
   it('refuses a pet without a price, an unknown pet, and a pet without enough coins', () => {
     const state = grownStateWithCoins(10);
-    // The starting pet is not for sale.
+    // The starting pet is already owned.
     expect(buyPetEgg(state, config, 'kitten')).toBe(false);
     expect(buyPetEgg(state, config, 'unicorn')).toBe(false);
     const poor = grownStateWithCoins(1);

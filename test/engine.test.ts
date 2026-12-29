@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createEgg,
   createEngine,
@@ -48,7 +48,6 @@ const config: Config = {
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
   pets: {
-    startingPetId: 'kitten',
     list: [
       {
         id: 'kitten',
@@ -90,25 +89,24 @@ const config: Config = {
   roomPrompts: [],
 };
 
-  const twoPetConfig: Config = {
-    ...config,
-    pets: {
-      startingPetId: 'kitten',
-      list: [
-        ...config.pets.list,
-        {
-          id: 'puppy',
-          displayName: { de: 'Welpe', en: 'Puppy' },
-          defaultNames: ['Rex', 'Bello'],
-          assets: {
-            sprite: 'assets/puppy.svg',
-            hatchling: 'assets/puppy-hatchling.svg',
-            egg: 'assets/puppy-egg.svg',
-          },
+const twoPetConfig: Config = {
+  ...config,
+  pets: {
+    list: [
+      ...config.pets.list,
+      {
+        id: 'puppy',
+        displayName: { de: 'Welpe', en: 'Puppy' },
+        defaultNames: ['Rex', 'Bello'],
+        assets: {
+          sprite: 'assets/puppy.svg',
+          hatchling: 'assets/puppy-hatchling.svg',
+          egg: 'assets/puppy-egg.svg',
         },
-      ],
-    },
-  };
+      },
+    ],
+  },
+};
 
 
 /** A save as version 3 stored it: the single Pet in flat fields. */
@@ -135,6 +133,15 @@ function legacySave() {
     completedPrompts: [],
     interactedItems: [],
   };
+}
+
+function withRandom<T>(value: number, run: () => T): T {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(value);
+  try {
+    return run();
+  } finally {
+    random.mockRestore();
+  }
 }
 
 function makeStorage(): Storage {
@@ -350,48 +357,60 @@ describe('storage', () => {
 });
 
 describe('pet definitions', () => {
-  it('starts a fresh save with the configured starting pet', () => {
+  it('starts a fresh save with the pet definition it resolves', () => {
     const state = createEngine(config, null);
     expect(pet(state).id).toBe('kitten');
     expect(petDefinition(config, pet(state)).id).toBe('kitten');
   });
 
-  it('changes a fresh save when the configured starting pet changes', () => {
-    const puppyStart: Config = { ...twoPetConfig, pets: { ...twoPetConfig.pets, startingPetId: 'puppy' } };
-    const state = createEngine(puppyStart, null);
-    expect(pet(state).id).toBe('puppy');
-    expect(petDefinition(puppyStart, pet(state)).id).toBe('puppy');
+  it('draws a fresh save\'s starting pet from all available pets', () => {
+    const first = withRandom(0, () => createEngine(twoPetConfig, null));
+    expect(pet(first).id).toBe('kitten');
+    expect(petDefinition(twoPetConfig, pet(first)).id).toBe('kitten');
+
+    const second = withRandom(0.99, () => createEngine(twoPetConfig, null));
+    expect(pet(second).id).toBe('puppy');
+    expect(petDefinition(twoPetConfig, pet(second)).id).toBe('puppy');
   });
 
-  it('migrates a v2 save to the starting pet', () => {
+  it('keeps the drawn starting pet across a reload', () => {
+    const state = withRandom(0.99, () => createEngine(twoPetConfig, null));
+    const restored = withRandom(0, () => createEngine(twoPetConfig, toSave(state)));
+    expect(pet(restored).id).toBe('puppy');
+  });
+
+  it('migrates a v2 save to the first configured pet', () => {
     const storage = makeStorage();
     const v2 = { ...legacySave(), version: 2 } as Record<string, unknown>;
     delete v2.petId;
     storage.setItem('kitten-game-save', JSON.stringify(v2));
 
-    const loaded = loadSave(storage, config);
+    const loaded = withRandom(0.99, () => loadSave(storage, twoPetConfig));
     expect(loaded).not.toBeNull();
     expect(loaded?.version).toBe(CURRENT_SAVE_VERSION);
     expect(loaded?.pets[0].id).toBe('kitten');
     expect(loaded?.pets[0].name).toBe('Luna');
   });
 
-  it('falls back to the starting pet for an unknown pet id on load', () => {
+  it('falls back to the first configured pet for an unknown pet id on load', () => {
     const storage = makeStorage();
-    const state = createEngine(config, null);
+    const state = withRandom(0.99, () => createEngine(twoPetConfig, null));
     storage.setItem(
       'kitten-game-save',
-      JSON.stringify({ ...toSave(state), pets: [{ ...toSave(state).pets[0], id: 'dragon' }] }),
+      JSON.stringify({
+        ...toSave(state),
+        pets: [{ ...toSave(state).pets[0], id: 'dragon' }],
+      }),
     );
 
-    const loaded = loadSave(storage, config);
+    const loaded = loadSave(storage, twoPetConfig);
     expect(loaded).not.toBeNull();
-    const restored = createEngine(config, loaded);
+    const restored = createEngine(twoPetConfig, loaded);
     expect(pet(restored).id).toBe('kitten');
   });
 
-  it('keeps the starting pet only once when an unknown id falls back to it', () => {
-    const state = createEngine(twoPetConfig, null);
+  it('keeps the fallback pet only once when an unknown id falls back to it', () => {
+    const state = withRandom(0, () => createEngine(twoPetConfig, null));
     const save = toSave(state);
     const restored = createEngine(twoPetConfig, {
       ...save,
@@ -400,9 +419,14 @@ describe('pet definitions', () => {
     expect(restored.pets.map((entry) => entry.id)).toEqual(['kitten']);
   });
 
-  it('resolves an unknown pet id to the starting pet definition', () => {
+  it('resolves an unknown pet id to the first configured pet definition', () => {
     expect(resolvePet(twoPetConfig, 'dragon').id).toBe('kitten');
     expect(resolvePet(twoPetConfig, 'puppy').id).toBe('puppy');
+    const puppyFirst: Config = {
+      ...twoPetConfig,
+      pets: { list: [...twoPetConfig.pets.list].reverse() },
+    };
+    expect(resolvePet(puppyFirst, 'dragon').id).toBe('puppy');
   });
 
   it('picks default names from the active pet definition', () => {
@@ -607,7 +631,7 @@ describe('pets in the save', () => {
   });
 
   it('round-trips several pets through a save', () => {
-    const state = createEngine(twoPetConfig, null);
+    const state = withRandom(0, () => createEngine(twoPetConfig, null));
     pet(state).name = 'Luna';
     state.pets.push(createEgg(twoPetConfig, 'puppy'));
     pet(state, 1).name = '';

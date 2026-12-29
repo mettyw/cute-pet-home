@@ -10,12 +10,18 @@ export const ROOM_MAX_X = 95;
 export const ROOM_MIN_Y = 70;
 export const ROOM_MAX_Y = 92;
 
+/** The Pet that hatches from the free Starter Egg: a random configured Pet. */
+export function pickStartingPet(config: Config): PetDefinition {
+  return config.pets.list[Math.floor(Math.random() * config.pets.list.length)];
+}
+
+/** The first configured Pet, used when a saved Pet id is missing or unknown. */
+export function fallbackPet(config: Config): PetDefinition {
+  return config.pets.list[0];
+}
+
 export function resolvePet(config: Config, petId: string): PetDefinition {
-  return (
-    config.pets.list.find((pet) => pet.id === petId) ??
-    config.pets.list.find((pet) => pet.id === config.pets.startingPetId) ??
-    config.pets.list[0]
-  );
+  return config.pets.list.find((pet) => pet.id === petId) ?? fallbackPet(config);
 }
 
 /** The Pet Definition a Pet belongs to. */

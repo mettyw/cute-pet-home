@@ -1,4 +1,4 @@
-import { resolvePet } from './pet';
+import { fallbackPet, pickStartingPet, resolvePet } from './pet';
 import type {
   Config,
   EngineState,
@@ -122,8 +122,8 @@ function withFixtures(config: Config, placed: string[]): string[] {
 
 export function createEngine(config: Config, save: SaveState | null): EngineState {
   if (save) {
-    // An unknown pet id falls back to the starting Pet; a Pet that then appears
-    // twice is kept only once, because every Pet exists at most once.
+    // An unknown pet id falls back to the first configured Pet; a Pet that then
+    // appears twice is kept only once, because every Pet exists at most once.
     const pets = save.pets.map((saved) => restorePet(config, saved));
     const seen = new Set<string>();
     const uniquePets = pets.filter((pet) => {
@@ -131,7 +131,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       seen.add(pet.id);
       return true;
     });
-    if (uniquePets.length === 0) uniquePets.push(createEgg(config, config.pets.startingPetId));
+    if (uniquePets.length === 0) uniquePets.push(createEgg(config, fallbackPet(config).id));
     return {
       pets: uniquePets,
       coins: save.coins,
@@ -146,7 +146,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
   }
 
   return {
-    pets: [createEgg(config, config.pets.startingPetId)],
+    pets: [createEgg(config, pickStartingPet(config).id)],
     coins: config.startingCoins,
     cookies: config.cookies.startingCookies,
     ownedItems: [],

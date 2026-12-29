@@ -1,3 +1,4 @@
+import { fallbackPet } from './pet';
 import type { Config, SaveState } from './types';
 
 export const STORAGE_KEY = 'kitten-game-save';
@@ -23,8 +24,8 @@ function migrateSave(raw: UnknownSave, config: Config): SaveState | null {
   }
 
   if (save.version === 2) {
-    // v3 added the active pet id; older saves start with the configured pet.
-    save = { ...save, version: 3, petId: config.pets.startingPetId };
+    // v3 added the active pet id; older saves keep the first configured pet.
+    save = { ...save, version: 3, petId: fallbackPet(config).id };
   }
 
   if (save.version === 3) {

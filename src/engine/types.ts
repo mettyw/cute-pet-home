@@ -82,7 +82,6 @@ export interface PetDefinition {
 }
 
 export interface PetsConfig {
-  startingPetId: string;
   list: PetDefinition[];
 }
 

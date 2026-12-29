@@ -28,12 +28,12 @@
     "startingCookies": 3
   },
   "pets": {
-    "startingPetId": "kitten",
     "list": [
       {
         "id": "kitten",
         "displayName": { "de": "Kätzchen", "en": "Kitten" },
         "defaultNames": ["Mimi", "Luna", "Momo", "Pip", "Coco", "Nala"],
+        "eggPrice": 5,
         "assets": {
           "sprite": "assets/kitten.svg",
           "hatchling": "assets/hatchling.svg",

@@ -41,7 +41,6 @@ const config: Config = {
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
   pets: {
-    startingPetId: 'kitten',
     list: [
       {
         id: 'kitten',

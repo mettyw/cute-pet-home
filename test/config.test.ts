@@ -51,11 +51,9 @@ describe('game config shape', () => {
     expect(config.pet.pointerOverSpeedFactor).toBeCloseTo(0.4);
   });
 
-  it('has a pets section with valid pet definitions and a starting pet', () => {
-    expect(config.pets).toHaveProperty('startingPetId');
+  it('has a pets section with valid pet definitions', () => {
     expect(Array.isArray(config.pets.list)).toBe(true);
     expect(config.pets.list.length).toBeGreaterThan(0);
-    expect(config.pets.list.some((pet) => pet.id === config.pets.startingPetId)).toBe(true);
 
     const ids = new Set<string>();
     for (const pet of config.pets.list) {
@@ -75,14 +73,9 @@ describe('game config shape', () => {
     }
   });
 
-  it('sells every pet except the starting pet as a priced egg', () => {
+  it('sells every configured pet as a priced egg so any non-starter can be bought', () => {
     for (const pet of config.pets.list) {
-      if (pet.id === config.pets.startingPetId) {
-        // The starting Pet hatches from the free Starter Egg and is never sold.
-        expect(pet.eggPrice).toBeUndefined();
-      } else {
-        expect(pet.eggPrice).toBeGreaterThan(0);
-      }
+      expect(pet.eggPrice).toBeGreaterThan(0);
     }
     expect(config.pets.list.length).toBeGreaterThan(1);
   });
