@@ -19,7 +19,8 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
    human-readable display strings (e.g. `Mimi`); when assigned, a name is stored as a
    normalised **Pet Name** — 1–16 lowercase letters `a–z` (umlauts spelled out, other
    non-letters dropped) — and rendered capitalised, so choose defaults that still read
-   well after normalisation.
+   well after normalisation. Every default name must contain at least one letter so it
+   normalises to a non-empty **Pet Name**; the config shape test enforces this.
    - Append the new definition at the end of `pets.list`: an **Exchange Code** identifies a
      **Pet** by its zero-based index in that list. The list holds at most 100 definitions,
      and each definition allows at most 8 palettes and 8 patterns (the **Exchange Code**

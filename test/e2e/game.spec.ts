@@ -6963,6 +6963,66 @@ for (const subset of NON_OVERLAP_SUBSETS) {
   });
 }
 
+test('opening Settings during a scan stops the camera and resets the scanner controls', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let stops = 0;
+    (window as unknown as { __scannerStops: () => number }).__scannerStops = () => stops;
+    const fakeTrack = {
+      stop() {
+        stops += 1;
+      },
+    };
+    MediaStream.prototype.getTracks = () => [fakeTrack as unknown as MediaStreamTrack];
+    Object.defineProperty(window, 'BarcodeDetector', { configurable: true, value: undefined });
+    HTMLMediaElement.prototype.play = () => Promise.resolve();
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: async () => new MediaStream(),
+      },
+    });
+  });
+  await startWithSave(page, (save) => {
+    growPet(save, { position: { x: -20, y: 82 } });
+    addSecondPet(save, { stage: 'grown', position: { x: 20, y: 82 } });
+  });
+
+  await openExchange(page);
+  await page.getByTestId('exchange-send-action').click();
+  await page.getByTestId('exchange-pet').first().click();
+  await page.getByTestId('exchange-scan').click();
+  await expect(page.getByTestId('exchange-scanner')).toBeVisible();
+  await expect(page.getByTestId('exchange-scan')).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (document.querySelector('[data-testid="exchange-scanner-video"]') as HTMLVideoElement)
+            ?.srcObject !== null,
+      ),
+    )
+    .toBe(true);
+
+  // Opening Settings from the HUD releases the active camera and resets the
+  // scan controls underneath, so closing Settings returns to a usable screen.
+  await page.getByTestId('open-settings').click();
+  await expect(page.getByTestId('settings-overlay')).toBeVisible();
+  await expect(page.getByTestId('exchange-scanner')).toHaveCount(0);
+  await page.getByTestId('leave-settings').click();
+  await expect(page.getByTestId('exchange-scan')).toBeVisible();
+  await expect(page.getByTestId('exchange-scanner')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __scannerStops: () => number }).__scannerStops())).toBe(1);
+
+  // Scanning again still works after the external stop.
+  await page.getByTestId('exchange-scan').click();
+  await expect(page.getByTestId('exchange-scanner')).toBeVisible();
+  await page.getByTestId('exchange-scan-stop').click();
+  await expect(page.getByTestId('exchange-scanner')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __scannerStops: () => number }).__scannerStops())).toBe(2);
+});
+
 test('the exchange scanner explains camera failures and leaves typed entry usable', async ({ page }) => {
   await page.addInitScript(() => {
     let mode: 'missing' | 'denied' = 'missing';
@@ -7248,6 +7308,8 @@ test('a v4 save migrates Pet positions to center-relative v6 coordinates in the 
     .toBe(7);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
   expect(saved.pets).toHaveLength(2);
+  expect(saved.pets[0].name).toBe('mimi');
+  expect(saved.pets[1].name).toBe('');
   expect(saved.pets[0].position.x).toBeCloseTo(-30, 5);
   expect(saved.pets[0].position.y).toBe(80);
   expect(saved.pets[1].position.x).toBeCloseTo(0, 5);
@@ -7288,6 +7350,7 @@ test('a v5 Coat save keeps its coat and migrates Pet positions to center-relativ
     )
     .toBe(7);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(saved.pets[0].name).toBe('mimi');
   expect(saved.pets[0].position.x).toBeCloseTo(-30, 5);
   expect(saved.pets[0].position.y).toBe(80);
   expect(saved.pets[0].coat).toEqual({ palette: 'ginger', pattern: 'socks' });

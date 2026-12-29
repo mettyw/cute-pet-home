@@ -374,23 +374,31 @@ describe('send eligibility', () => {
   it('allows a Grown Pet only while another Pet remains in the save', () => {
     const state = twoPetState();
     state.pets.push(createEgg(config, 'puppy'));
-    expect(canSendPet(state, 'kitten')).toBe(true);
-    expect(canSendPet(state, 'puppy')).toBe(false);
-    expect(sendablePets(state).map((entry) => entry.id)).toEqual(['kitten']);
+    expect(canSendPet(state, config, 'kitten')).toBe(true);
+    expect(canSendPet(state, config, 'puppy')).toBe(false);
+    expect(sendablePets(state, config).map((entry) => entry.id)).toEqual(['kitten']);
   });
 
   it('never allows the last Pet to be sent', () => {
     const state = twoPetState();
-    expect(canSendPet(state, 'kitten')).toBe(false);
-    expect(canSendPet(state, 'puppy')).toBe(false);
-    expect(sendablePets(state)).toEqual([]);
+    expect(canSendPet(state, config, 'kitten')).toBe(false);
+    expect(canSendPet(state, config, 'puppy')).toBe(false);
+    expect(sendablePets(state, config)).toEqual([]);
   });
 
   it('does not list eggs or Hatchlings', () => {
     const state = twoPetState();
     state.pets.push(createEgg(config, 'puppy'));
     state.pets.push({ ...createEgg(config, 'puppy'), id: 'hatchling-puppy', stage: 'hatchling' });
-    expect(sendablePets(state).map((entry) => entry.id)).toEqual(['kitten']);
+    expect(sendablePets(state, config).map((entry) => entry.id)).toEqual(['kitten']);
+  });
+
+  it('does not list a Grown Pet whose name cannot be encoded', () => {
+    const state = twoGrownPets();
+    state.pets[0].name = '';
+    expect(sendablePets(state, config).map((entry) => entry.id)).toEqual(['puppy']);
+    expect(canSendPet(state, config, 'kitten')).toBe(false);
+    expect(canSendPet(state, config, 'puppy')).toBe(true);
   });
 
   it('leaves the save unchanged when the code is shown', () => {

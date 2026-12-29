@@ -36,9 +36,10 @@ Typed input ignores case, whitespace, and hyphen separators. The canonical code 
 what the QR code encodes.
 
 Config capacity limits keep the format stable: at most 100 **Pet Definitions**, and at
-most 8 palettes and 8 patterns per definition. A **Pet Name** is 1–16 letters `a–z`,
-stored lowercase and rendered with only its first letter capitalised, so every **Grown
-Pet** fits the name field without conversion.
+most 8 palettes and 8 patterns per definition; every configured default name must
+normalise to a non-empty **Pet Name**. A **Pet Name** is 1–16 letters `a–z`, stored
+lowercase and rendered with only its first letter capitalised, so every **Grown Pet**
+fits the name field without conversion.
 
 ## Sending and receiving
 
@@ -83,10 +84,11 @@ decoded raw string feeds the same normalised decode path as the typed field, so 
 and typed codes produce identical results and rejections.
 
 The camera starts only on the explicit scan action and stops — releasing every media
-track, its frame loop, and the video source — when a code is detected, the stop action
-is used, the dialog closes, or the exchange flow completes. When camera APIs are missing,
-permission is denied, no camera is found, or the camera cannot be started, the scanner
-shows a localised explanation while the typed code field stays fully usable.
+track, its frame loop, and the video source, and resetting the scan controls — when a
+code is detected, the stop action is used, the dialog closes, Settings opens, or the
+exchange flow completes. When camera APIs are missing, permission is denied, no camera
+is found, or the camera cannot be started, the scanner shows a localised explanation
+while the typed code field stays fully usable.
 
 ## Out of scope
 

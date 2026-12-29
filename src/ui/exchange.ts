@@ -43,12 +43,16 @@ export interface ExchangeHandlers {
 }
 
 let activeScanner: { stop(): void } | null = null;
+let resetExchangeScannerUi: (() => void) | null = null;
 
-/** Stops any running camera scanner (dialog close, reset, or screen change). */
+/** Stops any running camera scanner and resets its controls. */
 export function stopExchangeScanner(): void {
   const session = activeScanner;
+  const resetUi = resetExchangeScannerUi;
   activeScanner = null;
+  resetExchangeScannerUi = null;
   session?.stop();
+  resetUi?.();
 }
 
 function scannerErrorMessageKey(reason: ScannerErrorReason): TranslationKey {
@@ -206,8 +210,7 @@ function scanControl(language: Language, onDetected: (raw: string) => void): HTM
     startScan,
   );
 
-  function endScan(): void {
-    stopExchangeScanner();
+  function clearScannerPanel(): void {
     scannerPanel?.remove();
     scannerPanel = null;
     scanButton.hidden = false;
@@ -215,8 +218,7 @@ function scanControl(language: Language, onDetected: (raw: string) => void): HTM
 
   function startScan(): void {
     stopExchangeScanner();
-    scannerPanel?.remove();
-    scannerPanel = null;
+    clearScannerPanel();
 
     const panel = document.createElement('div');
     panel.className = 'exchange-scanner';
@@ -243,7 +245,7 @@ function scanControl(language: Language, onDetected: (raw: string) => void): HTM
       translate(language, 'exchangeStopScan'),
       'exchange-scan-stop',
       'exchange-secondary',
-      endScan,
+      stopExchangeScanner,
     );
 
     panel.append(video, scannerHint, stopButton, scannerError);
@@ -253,12 +255,13 @@ function scanControl(language: Language, onDetected: (raw: string) => void): HTM
     const session = startQrScanner(video, {
       onDetected: (raw) => {
         if (activeScanner !== session) return;
-        endScan();
+        stopExchangeScanner();
         onDetected(raw);
       },
       onError: (reason) => {
         if (activeScanner !== session) return;
         activeScanner = null;
+        resetExchangeScannerUi = null;
         video.remove();
         scannerHint.remove();
         stopButton.remove();
@@ -268,6 +271,7 @@ function scanControl(language: Language, onDetected: (raw: string) => void): HTM
       },
     });
     activeScanner = session;
+    resetExchangeScannerUi = clearScannerPanel;
   }
 
   container.appendChild(scanButton);
@@ -316,7 +320,7 @@ function renderSendList(
     panel.appendChild(notice);
   }
 
-  const eligible = sendablePets(state);
+  const eligible = sendablePets(state, config);
   if (eligible.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'exchange-empty';
