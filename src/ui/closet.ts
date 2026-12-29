@@ -41,6 +41,7 @@ export function renderCloset(
   pet: PetState,
   petView: PetView,
   onBuy: (id: string) => void,
+  onEquip: () => void,
   onLeave: () => void,
   language: Language,
 ): void {
@@ -141,7 +142,7 @@ export function renderCloset(
       action.textContent = worn ? translate(language, 'takeOff') : translate(language, 'wear');
       action.addEventListener('click', () => {
         equipOutfit(pet, config, item.id);
-        onLeave();
+        onEquip();
       });
     }
   }
