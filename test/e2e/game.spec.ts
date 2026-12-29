@@ -2373,6 +2373,44 @@ test("the pet's name can be changed by tapping it", async ({ page }) => {
   await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
 });
 
+test('an unnamed grown Pet keeps the name-pet fallback at the Wardrobe', async ({ page }) => {
+  // Default names that normalise to nothing leave the Grown Pet unnamed, so
+  // the fallback button renders at the Wardrobe until the player names it.
+  await routeConfig(page, (config) => {
+    const kitten = config.pets.list.find((pet) => pet.id === 'kitten');
+    if (kitten) kitten.defaultNames = ['!!!'];
+  });
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    startingPet(save).name = '';
+  });
+
+  const fallback = page.locator('#room [data-testid="name-pet"]');
+  await expect(fallback).toHaveCount(1);
+  await expect(fallback).toBeVisible();
+  await expect(fallback).toHaveAttribute('data-pet', 'kitten');
+  await expect(fallback).toHaveText('Nenne dein Haustier');
+  await expect(page.locator('#hud').getByTestId('name-pet')).toHaveCount(0);
+  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+
+  // The fallback sits above the Wardrobe like the normal rename label.
+  const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
+  const fallbackBox = (await fallback.boundingBox())!;
+  expect(
+    Math.abs(fallbackBox.x + fallbackBox.width / 2 - (wardrobeBox.x + wardrobeBox.width / 2)),
+  ).toBeLessThan(6);
+  expect(fallbackBox.y + fallbackBox.height).toBeLessThanOrEqual(wardrobeBox.y + 1);
+
+  // Tapping it opens the rename prompt and swaps to the named label.
+  page.once('dialog', (dialog) => dialog.accept('Snowball'));
+  await fallback.click();
+  await expect(fallback).toHaveCount(0);
+  const label = page.locator('#room [data-testid="pet-name"][data-pet="kitten"]');
+  await expect(label).toHaveText('Snowball');
+  await expect.poll(() => savedPetName(page)).toBe('snowball');
+});
+
 test('Pet name labels sit at the Wardrobe at phone and desktop sizes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startWithSave(page, (save) => {
