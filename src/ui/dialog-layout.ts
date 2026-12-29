@@ -8,7 +8,6 @@ export interface DialogLayoutOptions {
 }
 
 export interface DialogLayout {
-  screen: HTMLElement;
   content: HTMLElement;
 }
 
@@ -70,5 +69,5 @@ export function renderDialogLayout(
   screen.appendChild(content);
 
   root.appendChild(screen);
-  return { screen, content };
+  return { content };
 }
