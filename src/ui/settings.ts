@@ -4,6 +4,7 @@ import { renderDialogLayout } from './dialog-layout';
 export interface SettingsHandlers {
   onClose: () => void;
   onLanguageChange: (language: Language) => void;
+  onOpenExchange: () => void;
   onResetGame: () => void;
 }
 
@@ -58,6 +59,14 @@ export function renderSettings(
   }
   languageSection.appendChild(languageSelector);
   panel.appendChild(languageSection);
+
+  const exchangeButton = document.createElement('button');
+  exchangeButton.type = 'button';
+  exchangeButton.className = 'settings-exchange-button';
+  exchangeButton.dataset.testid = 'open-exchange';
+  exchangeButton.textContent = translate(language, 'exchangeTitle');
+  exchangeButton.addEventListener('click', () => handlers.onOpenExchange());
+  panel.appendChild(exchangeButton);
 
   const resetButton = document.createElement('button');
   resetButton.type = 'button';

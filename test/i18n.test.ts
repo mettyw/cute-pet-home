@@ -4,6 +4,8 @@ import {
   getStoredLanguage,
   getItemName,
   getClosetTitle,
+  getExchangeArrivedNotice,
+  getExchangeSentNotice,
   getPetEggName,
   getToyName,
   setStoredLanguage,
@@ -91,5 +93,29 @@ describe('language selection', () => {
   it('formats the closet heading naturally in both languages', () => {
     expect(getClosetTitle('de', 'Luna')).toBe('Lunas Schrank');
     expect(getClosetTitle('en', 'Luna')).toBe("Luna's closet");
+  });
+
+  it('provides pet exchange strings and notices in both languages', () => {
+    expect(translate('de', 'exchangeTitle')).toBe('Haustier-Tausch');
+    expect(translate('en', 'exchangeTitle')).toBe('Pet exchange');
+    expect(translate('de', 'exchangeSend')).toBe('Haustier versenden');
+    expect(translate('en', 'exchangeSend')).toBe('Send a pet');
+    expect(translate('de', 'exchangeReceive')).toBe('Haustier empfangen');
+    expect(translate('en', 'exchangeReceive')).toBe('Receive a pet');
+    expect(translate('de', 'exchangeErrorAlreadyOwned')).toBe('Dieses Haustier hast du schon!');
+    expect(translate('en', 'exchangeErrorAlreadyOwned')).toBe('You already have this pet!');
+    expect(translate('de', 'exchangeErrorMismatch')).toBe('Dieser Dankeschön-Code passt nicht.');
+    expect(translate('en', 'exchangeErrorMismatch')).toBe('That thank-you code does not match.');
+    expect(getExchangeSentNotice('de', 'Mimi', 3)).toBe(
+      'Mimi ist umgezogen! Du hast 3 Münzen bekommen.',
+    );
+    expect(getExchangeSentNotice('en', 'Mimi', 3)).toBe(
+      'Mimi moved to another device! You got 3 coins.',
+    );
+    expect(getExchangeSentNotice('en', 'Mimi', 1)).toBe(
+      'Mimi moved to another device! You got 1 coin.',
+    );
+    expect(getExchangeArrivedNotice('de', 'Mimi')).toBe('Mimi ist angekommen!');
+    expect(getExchangeArrivedNotice('en', 'Mimi')).toBe('Mimi arrived!');
   });
 });

@@ -337,6 +337,22 @@ async function dragPetToCqw(
   );
 }
 
+/** The persisted save JSON from localStorage. */
+async function savedGame(page: Page): Promise<{
+  version: number;
+  coins: number;
+  pets: SavedPet[];
+}> {
+  return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+}
+
+/** Opens the Pet Exchange dialog from the Settings overlay. */
+async function openExchange(page: Page): Promise<void> {
+  await page.getByTestId('open-settings').click();
+  await page.getByTestId('open-exchange').click();
+  await expect(page.getByTestId('leave-exchange')).toBeVisible();
+}
+
 /** A Pet's saved name, read back from localStorage. */
 async function savedPetName(page: Page, petId = 'kitten'): Promise<string> {
   return page.evaluate(
@@ -2209,6 +2225,11 @@ test('dialog screens share the top-left arrow back button and fixed layout', asy
   await openCloset(page);
   await expectDialogLayout('leave-closet', 'Mimis Schrank');
   await page.getByTestId('leave-closet').click();
+  await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
+
+  await openExchange(page);
+  await expectDialogLayout('leave-exchange', 'Haustier-Tausch');
+  await page.getByTestId('leave-exchange').click();
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
 
   const minigames = [
@@ -6480,6 +6501,192 @@ for (const subset of NON_OVERLAP_SUBSETS) {
       .toEqual([]);
   });
 }
+
+test('a Pet Exchange sends a Grown Pet between two devices with typed codes', async ({ browser }) => {
+  const baseURL = test.info().project.use.baseURL;
+  const contextA = await browser.newContext({ baseURL });
+  const contextB = await browser.newContext({ baseURL });
+  const pageA = await contextA.newPage();
+  const pageB = await contextB.newPage();
+  try {
+    await routeConfig(pageA, freezePets);
+    await routeConfig(pageB, freezePets);
+
+    // Sender A: a grown kitten with outfits and a capybara Hatchling (never sendable).
+    await startWithSave(pageA, (save) => {
+      const pets = save.pets as SavedPet[];
+      const kitten = pets[0];
+      kitten.id = 'kitten';
+      kitten.stage = 'grown';
+      kitten.name = 'mimi';
+      kitten.coat = { palette: 'ginger', pattern: 'tabby' };
+      kitten.position = { x: -20, y: 82 };
+      kitten.ownedOutfits = ['sunglasses-cool'];
+      kitten.equippedOutfits = ['sunglasses-cool'];
+      pets.push({
+        ...kitten,
+        id: 'capybara',
+        name: 'mocha',
+        coat: { palette: 'golden', pattern: 'plain' },
+        stage: 'hatchling',
+        position: { x: 20, y: 82 },
+        babyFeedTarget: 2,
+        babyFeedsDone: 0,
+        babyPromptDue: false,
+        ownedOutfits: [],
+        equippedOutfits: [],
+      });
+      save.coins = 4;
+    });
+
+    // Receiver B: one grown reindeer; its UI is switched to English.
+    await startWithSave(pageB, (save) => {
+      const pets = save.pets as SavedPet[];
+      pets[0] = {
+        ...pets[0],
+        id: 'reindeer',
+        name: 'maple',
+        coat: { palette: 'fawn', pattern: 'plain' },
+        stage: 'grown',
+        position: { x: 0, y: 80 },
+        ownedOutfits: [],
+        equippedOutfits: [],
+      };
+      save.coins = 2;
+    });
+    await switchLanguage(pageB, 'en');
+
+    // The Settings dialog entry opens the shared-layout exchange dialog.
+    await pageA.getByTestId('open-settings').click();
+    await expect(pageA.getByTestId('open-exchange')).toHaveText('Haustier-Tausch');
+    await pageA.getByTestId('open-exchange').click();
+    await expect(pageA.getByTestId('leave-exchange')).toBeVisible();
+    await expect(pageA.locator('#room .dialog-title')).toHaveText('Haustier-Tausch');
+
+    // Send lists only the eligible Grown Pet; the Hatchling is not listed.
+    await pageA.getByTestId('exchange-send-action').click();
+    const petButtons = pageA.getByTestId('exchange-pet');
+    await expect(petButtons).toHaveCount(1);
+    await expect(petButtons).toHaveAttribute('data-pet', 'kitten');
+    await expect(petButtons).toContainText('Mimi');
+    await petButtons.click();
+
+    const codeText = pageA.getByTestId('exchange-code');
+    await expect(codeText).toHaveText(/^[0-9A-Z]{5}(-[0-9A-Z]{5}){4}$/);
+    const exchangeCode = (await codeText.textContent())!;
+    await expect(pageA.getByTestId('exchange-qr').locator('svg')).toHaveCount(1);
+    await expect(pageA.getByTestId('exchange-qr')).toHaveAttribute('data-code', exchangeCode);
+
+    // Receiver B has only one Pet: the send screen explains why it cannot be sent.
+    await pageB.getByTestId('open-settings').click();
+    await expect(pageB.getByTestId('open-exchange')).toHaveText('Pet exchange');
+    await pageB.getByTestId('open-exchange').click();
+    await expect(pageB.locator('#room .dialog-title')).toHaveText('Pet exchange');
+    await pageB.getByTestId('exchange-send-action').click();
+    await expect(pageB.getByTestId('exchange-empty')).toHaveText(
+      'You need at least two pets to send one. At least one always stays with you.',
+    );
+    await expect(pageB.getByTestId('exchange-pet')).toHaveCount(0);
+
+    // Receiver B mistypes the code first: rejected without changing state.
+    await pageB.getByTestId('exchange-menu').click();
+    await pageB.getByTestId('exchange-receive-action').click();
+    const typo = `${exchangeCode.slice(0, -1)}${exchangeCode.endsWith('0') ? '1' : '0'}`;
+    await pageB.getByTestId('exchange-code-input').fill(typo);
+    await pageB.getByTestId('exchange-receive').click();
+    await expect(pageB.getByTestId('exchange-error')).toHaveText('That code is not valid.');
+    expect((await savedGame(pageB)).pets.map((pet) => pet.id)).toEqual(['reindeer']);
+
+    // Typed lowercase is accepted; the Pet arrives at the Hatch Center.
+    await pageB.getByTestId('exchange-code-input').fill(exchangeCode.toLowerCase());
+    await pageB.getByTestId('exchange-receive').click();
+    await expect(pageB.getByTestId('exchange-arrived')).toHaveText('Mimi arrived!');
+    const thankYouText = pageB.getByTestId('exchange-thankyou-code');
+    await expect(thankYouText).toHaveText(exchangeCode);
+    const thankYouCode = (await thankYouText.textContent())!;
+    await expect(pageB.getByTestId('exchange-thankyou-qr').locator('svg')).toHaveCount(1);
+    await expect(pageB.getByTestId('exchange-thankyou-qr')).toHaveAttribute(
+      'data-code',
+      exchangeCode,
+    );
+
+    const receivedSave = await savedGame(pageB);
+    expect(receivedSave.version).toBe(7);
+    expect(receivedSave.coins).toBe(2);
+    const receivedPet = receivedSave.pets.find((pet) => pet.id === 'kitten')!;
+    expect(receivedPet).toMatchObject({
+      id: 'kitten',
+      name: 'mimi',
+      coat: { palette: 'ginger', pattern: 'tabby' },
+      stage: 'grown',
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
+    // The arrival spot is on the Hatch Center's vertical axis; the Room's
+    // walkable floor may clamp the y 60 start spot onto the floor.
+    expect(receivedPet.position.x).toBeCloseTo(0, 5);
+    expect(receivedPet.position.y).toBeGreaterThanOrEqual(60);
+    expect(receivedPet.position.y).toBeLessThanOrEqual(92);
+
+    // Done closes the dialog; the arriving Grown Pet stands at the Hatch Center without outfits.
+    await pageB.getByTestId('exchange-done').click();
+    await expect(pageB.getByTestId('leave-exchange')).toHaveCount(0);
+    const arrived = pageB.locator('[data-testid="pet"][data-pet="kitten"]');
+    await expect(arrived).toBeVisible();
+    await expect(pageB.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
+    await expect(arrived.locator('.pet-overlay-sunglasses-cool')).toHaveCount(0);
+    const arrivedPosition = await pageB.evaluate(() => {
+      const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+      return helpers.petRoomPosition('kitten');
+    });
+    expect(arrivedPosition.xCqw).toBeCloseTo(0, 1);
+    // The saved arrival spot is y 60; the Room clamps a Grown Pet onto the walkable floor.
+    expect(arrivedPosition.yPercent).toBeGreaterThanOrEqual(70 - 0.1);
+    expect(arrivedPosition.yPercent).toBeLessThanOrEqual(92 + 0.1);
+
+    // Receiving the same code again is refused: B already owns the Pet.
+    await openExchange(pageB);
+    await pageB.getByTestId('exchange-receive-action').click();
+    await pageB.getByTestId('exchange-code-input').fill(exchangeCode);
+    await pageB.getByTestId('exchange-receive').click();
+    await expect(pageB.getByTestId('exchange-error')).toHaveText('You already have this pet!');
+    await expect.poll(async () => (await savedGame(pageB)).pets.length).toBe(2);
+    await pageB.getByTestId('leave-exchange').click();
+
+    // Sender A mistypes the Thank-you Code: nothing changes.
+    await pageA.getByTestId('exchange-thankyou-input').fill(typo);
+    await pageA.getByTestId('exchange-redeem').click();
+    await expect(pageA.getByTestId('exchange-error')).toHaveText(
+      'Dieser Dankeschön-Code passt nicht.',
+    );
+    expect((await savedGame(pageA)).pets.map((pet) => pet.id)).toEqual(['kitten', 'capybara']);
+    expect((await savedGame(pageA)).coins).toBe(4);
+
+    // Redeeming removes the Pet and adds the 3-Coin bonus.
+    await pageA.getByTestId('exchange-thankyou-input').fill(thankYouCode.toLowerCase());
+    await pageA.getByTestId('exchange-redeem').click();
+    await expect(pageA.getByTestId('exchange-notice')).toContainText('Mimi');
+    await expect(pageA.getByTestId('exchange-notice')).toContainText('3');
+    await expect(pageA.locator('.coins')).toHaveText('🪙 7');
+    await expect(pageA.getByTestId('exchange-pet')).toHaveCount(0);
+    const sentSave = await savedGame(pageA);
+    expect(sentSave.coins).toBe(7);
+    expect(sentSave.pets.map((pet) => pet.id)).toEqual(['capybara']);
+
+    // Both saves persist after a reload.
+    await pageA.reload();
+    await expect(pageA.locator('.coins')).toHaveText('🪙 7');
+    await expect(pageA.locator('[data-testid="pet"][data-pet="kitten"]')).toHaveCount(0);
+    await expect(pageA.getByTestId('hatchling')).toHaveAttribute('data-pet', 'capybara');
+    await pageB.reload();
+    await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+    await expect(pageB.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
+    await expect(pageB.locator('.coins')).toHaveText('🪙 2');
+  } finally {
+    await contextA.close();
+    await contextB.close();
+  }
+});
 
 test('a v4 save migrates Pet positions to center-relative v6 coordinates in the browser', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);

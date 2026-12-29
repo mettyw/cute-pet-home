@@ -25,6 +25,12 @@ import {
   updatePetExpression,
 } from './engine/pet';
 import {
+  canSendPet,
+  encodeExchangeCode,
+  receivePet,
+  redeemThankYouCode,
+} from './engine/exchange';
+import {
   completeCannonRound,
   completeCookieJumpRound,
   completeMemoryRound,
@@ -64,6 +70,7 @@ import {
 import { sanitizePetPalettes, type PetPalettes } from './ui/pet-coat';
 import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
 import { clearSettings, renderSettings } from './ui/settings';
+import { renderExchange, type ExchangeHandlers, type ExchangeView } from './ui/exchange';
 import { updateRoomDepth } from './ui/room-depth';
 import { createPetDragController, petElement } from './ui/pet-drag';
 import { showCelebration, showMinigameReward } from './ui/reward';
@@ -163,6 +170,8 @@ async function main(): Promise<void> {
   let showCloset = false;
   let showPrompts = false;
   let showSettings = false;
+  let showExchange = false;
+  let exchangeView: ExchangeView = { screen: 'menu' };
   let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
   /** Centre the Room on the new egg when the shop closes. */
@@ -175,7 +184,9 @@ async function main(): Promise<void> {
     const closetPet = showCloset
       ? (petById(state, closetPetId ?? '') ?? grownPets(state)[0])
       : undefined;
-    if (round?.kind === 'memory') {
+    if (showExchange) {
+      renderExchange(roomRoot, state, config, exchangeView, exchangeHandlers(), language);
+    } else if (round?.kind === 'memory') {
       renderMemoryGame(
         roomRoot,
         state,
@@ -366,6 +377,7 @@ async function main(): Promise<void> {
   function mountSettings(): void {
     renderSettings(settingsRoot, language, {
       onClose: closeSettings,
+      onOpenExchange: openExchange,
       onLanguageChange: (selectedLanguage) => {
         language = selectedLanguage;
         setStoredLanguage(localStorage, selectedLanguage);
@@ -392,6 +404,87 @@ async function main(): Promise<void> {
     focusSettingsButton();
   }
 
+  function exchangeHandlers(): ExchangeHandlers {
+    return {
+      onClose: closeExchange,
+      onShowMenu: () => {
+        exchangeView = { screen: 'menu' };
+        render();
+      },
+      onShowSend: () => {
+        exchangeView = { screen: 'send-list', notice: null };
+        render();
+      },
+      onShowReceive: () => {
+        exchangeView = { screen: 'receive', input: '', error: null };
+        render();
+      },
+      onChoosePet: (petId) => {
+        const pet = state.pets.find((entry) => entry.id === petId);
+        if (!pet || !canSendPet(state, petId)) return;
+        exchangeView = {
+          screen: 'send-code',
+          petId,
+          code: encodeExchangeCode(config, pet),
+          input: '',
+          error: null,
+        };
+        render();
+      },
+      onRedeem: (petId, exchangeCode, input) => {
+        const sent = state.pets.find((entry) => entry.id === petId);
+        const sentName = sent?.name ?? '';
+        const result = redeemThankYouCode(state, config, petId, exchangeCode, input);
+        if (result.ok) {
+          save();
+          exchangeView = {
+            screen: 'send-list',
+            notice: { petName: sentName, coins: config.exchange.thankYouCoins },
+          };
+        } else {
+          exchangeView = {
+            screen: 'send-code',
+            petId,
+            code: exchangeCode,
+            input,
+            error: result.reason,
+          };
+        }
+        render();
+      },
+      onReceive: (input) => {
+        const result = receivePet(state, config, input);
+        if (result.ok) {
+          save();
+          exchangeView = {
+            screen: 'received',
+            petId: result.pet.id,
+            petName: result.pet.name,
+            code: encodeExchangeCode(config, result.pet),
+          };
+        } else {
+          exchangeView = { screen: 'receive', input, error: result.reason };
+        }
+        render();
+      },
+      onDone: closeExchange,
+    };
+  }
+
+  function openExchange(): void {
+    showSettings = false;
+    clearSettings(settingsRoot);
+    showExchange = true;
+    exchangeView = { screen: 'menu' };
+    render();
+  }
+
+  function closeExchange(): void {
+    showExchange = false;
+    exchangeView = { screen: 'menu' };
+    render();
+  }
+
   function setBackgroundInert(inert: boolean): void {
     for (const element of [hudRoot, roomRoot, debugRoot]) {
       element.inert = inert;
@@ -409,6 +502,8 @@ async function main(): Promise<void> {
     showCatalog = false;
     showCloset = false;
     showSettings = false;
+    showExchange = false;
+    exchangeView = { screen: 'menu' };
     closetPetId = null;
     centerRoomOnLeave = false;
     save();
@@ -439,6 +534,10 @@ async function main(): Promise<void> {
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && showSettings) {
       closeSettings();
+      return;
+    }
+    if (event.key === 'Escape' && showExchange) {
+      closeExchange();
       return;
     }
     if (event.repeat) return;
