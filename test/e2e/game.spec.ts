@@ -5335,7 +5335,10 @@ test('dragging over an interactable highlights it while the dragged Pet stays pa
   expect(overObject.overlap).toBe(true);
   expect(overObject.topPet).toBe('kitten');
   expect(overObject.topPlaced).toBeNull();
-  expect(await boxShadowOf(page, '[data-testid="placed-trampoline"]')).not.toBe('none');
+  const highlightedShadow = await boxShadowOf(page, '[data-testid="placed-trampoline"]');
+  expect(highlightedShadow).not.toBe('none');
+  expect(highlightedShadow).toContain('107, 58, 78');
+  expect(highlightedShadow).not.toContain('255, 92, 138');
 
   await movePetDragToCqw(page, 'kitten', offX, 85);
   expect(await boxShadowOf(page, '[data-testid="placed-trampoline"]')).toBe('none');
