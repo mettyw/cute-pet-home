@@ -276,16 +276,12 @@ async function waitForRoomCentered(page: Page): Promise<void> {
 }
 
 /** Presses the mouse at a fraction of the room viewport width and holds it. */
-async function holdRoomPointWithMouse(
-  page: Page,
-  xRatio: number,
-): Promise<{ x: number; y: number }> {
+async function holdRoomPointWithMouse(page: Page, xRatio: number): Promise<void> {
   const roomBox = (await page.locator('#room').boundingBox())!;
   const x = roomBox.x + roomBox.width * xRatio;
   const y = roomBox.y + roomBox.height * 0.5;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  return { x, y };
 }
 
 // Starts dragging the grown Pet with the mouse and holds it 6px from the given
@@ -2198,6 +2194,76 @@ test('holding an interactive control inside the edge zone does not scroll the ro
 
   await expect(page.getByTestId('toggle-prompts')).toHaveAttribute('data-active', 'true');
   await expect(page.locator('.prompt-cards')).toBeVisible();
+});
+
+test('a Pet drag blocks starting room edge autoscroll from another pointer', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: 50, y: 84 } });
+  });
+  await waitForRoomCentered(page);
+  const before = await roomTranslateX(page);
+
+  await page.evaluate(() => {
+    const pet = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    const petBounds = pet.getBoundingClientRect();
+    pet.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerId: 41,
+      pointerType: 'touch',
+      clientX: petBounds.x + petBounds.width / 2,
+      clientY: petBounds.y + petBounds.height / 2,
+      bubbles: true,
+    }));
+    window.dispatchEvent(new PointerEvent('pointermove', {
+      pointerId: 41,
+      pointerType: 'touch',
+      clientX: petBounds.x + petBounds.width / 2 + 4,
+      clientY: petBounds.y + petBounds.height / 2,
+      bubbles: true,
+    }));
+    const viewport = document.querySelector<HTMLElement>('#room')!;
+    const viewportBounds = viewport.getBoundingClientRect();
+    viewport.dispatchEvent(new PointerEvent('pointerdown', {
+      pointerId: 42,
+      pointerType: 'touch',
+      clientX: viewportBounds.x + viewportBounds.width * 0.98,
+      clientY: viewportBounds.y + viewportBounds.height * 0.5,
+      bubbles: true,
+    }));
+    // Move the second pointer out of the edge zone while the Pet is dragged.
+    window.dispatchEvent(new PointerEvent('pointermove', {
+      pointerId: 42,
+      pointerType: 'touch',
+      clientX: viewportBounds.x + viewportBounds.width * 0.5,
+      clientY: viewportBounds.y + viewportBounds.height * 0.5,
+      bubbles: true,
+    }));
+  });
+  await expect(page.getByTestId('pet')).toHaveAttribute('data-dragging', 'true');
+
+  // Drop the Pet while the second pointer stays held outside the edge zone.
+  await page.evaluate(() => {
+    const pet = document.querySelector<HTMLElement>('[data-testid="pet"]')!;
+    const petBounds = pet.getBoundingClientRect();
+    window.dispatchEvent(new PointerEvent('pointerup', {
+      pointerId: 41,
+      pointerType: 'touch',
+      clientX: petBounds.x + petBounds.width / 2,
+      clientY: petBounds.y + petBounds.height / 2,
+      bubbles: true,
+    }));
+  });
+  await page.waitForTimeout(300);
+  expect(Math.abs((await roomTranslateX(page)) - before)).toBeLessThan(1);
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new PointerEvent('pointerup', {
+      pointerId: 42,
+      pointerType: 'touch',
+      clientX: 0,
+      clientY: 0,
+      bubbles: true,
+    }));
+  });
 });
 
 test('dragging a pet to the right edge autoscrolls the room and stops when released', async ({ page }) => {

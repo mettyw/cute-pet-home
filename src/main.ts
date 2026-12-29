@@ -51,9 +51,13 @@ import { clearSettings, renderSettings } from './ui/settings';
 import { updateRoomDepth } from './ui/room-depth';
 import { createPetDragController, petElement } from './ui/pet-drag';
 import {
-  EDGE_AUTOSCROLL_MAX_FRAME_SECONDS,
+  createEdgeAutoscrollRunner,
   edgeAutoscrollVelocity,
 } from './ui/edge-autoscroll';
+import {
+  captureTrustedPointer,
+  releasePointerCaptureIfHeld,
+} from './ui/pointer-capture';
 import { showCelebration, showMinigameReward } from './ui/reward';
 import {
   getStoredLanguage,
@@ -604,8 +608,6 @@ async function main(): Promise<void> {
   let panStartedInEdge = false;
   let panInEdgeMode = false;
   let edgePointerClientX = 0;
-  let edgePanFrame: number | null = null;
-  let edgePanLastTime: number | null = null;
 
   function roomLayer(): HTMLElement | null {
     return roomRoot.querySelector<HTMLElement>(ROOM_LAYER_SELECTOR);
@@ -643,88 +645,54 @@ async function main(): Promise<void> {
     return edgeAutoscrollVelocity(clientX, roomRoot.getBoundingClientRect());
   }
 
-  function stopEdgePanAutoscroll(): void {
-    if (edgePanFrame !== null) {
-      cancelAnimationFrame(edgePanFrame);
-      edgePanFrame = null;
-    }
-    edgePanLastTime = null;
-  }
-
-  function stepEdgePanAutoscroll(timestamp: number): void {
-    edgePanFrame = null;
-    if (panPointerId === null || !panInEdgeMode) {
-      edgePanLastTime = null;
-      return;
-    }
-    if (petDrag.isDragging() || draggingBottle || draggingSnack) {
-      edgePanLastTime = timestamp;
-      edgePanFrame = requestAnimationFrame(stepEdgePanAutoscroll);
-      return;
-    }
-    const velocity = edgePanVelocityAt(edgePointerClientX);
-    if (velocity === 0) {
-      edgePanLastTime = null;
-      return;
-    }
-    const elapsedSeconds = edgePanLastTime === null
-      ? 0
-      : Math.min(
-          Math.max((timestamp - edgePanLastTime) / 1000, 0),
-          EDGE_AUTOSCROLL_MAX_FRAME_SECONDS,
-        );
-    edgePanLastTime = timestamp;
-    if (elapsedSeconds > 0) {
-      panBy(velocity * elapsedSeconds);
-    }
-    edgePanFrame = requestAnimationFrame(stepEdgePanAutoscroll);
-  }
-
-  function startEdgePanAutoscroll(): void {
-    panInEdgeMode = true;
-    if (edgePanFrame !== null) return;
-    edgePanLastTime = performance.now();
-    edgePanFrame = requestAnimationFrame(stepEdgePanAutoscroll);
-  }
+  const edgePanAutoscroll = createEdgeAutoscrollRunner({
+    velocity: () =>
+      panPointerId !== null && panInEdgeMode ? edgePanVelocityAt(edgePointerClientX) : 0,
+    onPan: (deltaX) => panBy(deltaX),
+    isPaused: () => petDrag.isDragging() || draggingBottle || draggingSnack,
+  });
 
   function startPan(event: PointerEvent): void {
     if (panPointerId !== null || !roomLayer()) return;
+    if (petDrag.isDragging() || draggingBottle || draggingSnack) return;
     panPointerId = event.pointerId;
     panStartClientX = event.clientX;
     panStartPanX = panX;
     panStartedInEdge = event.button === 0 && edgePanVelocityAt(event.clientX) !== 0;
     if (panStartedInEdge) {
+      panInEdgeMode = true;
       edgePointerClientX = event.clientX;
-      startEdgePanAutoscroll();
+      edgePanAutoscroll.start();
     } else {
       panInEdgeMode = false;
     }
-    if (event.isTrusted) {
-      try {
-        roomRoot.setPointerCapture(event.pointerId);
-      } catch {
-        // Synthetic events and pointers that are no longer active cannot be captured.
-      }
-    }
+    captureTrustedPointer(roomRoot, event);
   }
 
   function movePan(event: PointerEvent): void {
     if (panPointerId !== event.pointerId) return;
-    if (petDrag.isDragging() || draggingBottle || draggingSnack) return;
     const clientX = event.clientX;
+    const blocked = petDrag.isDragging() || draggingBottle || draggingSnack;
     if (panStartedInEdge) {
       if (edgePanVelocityAt(clientX) !== 0) {
         edgePointerClientX = clientX;
-        if (!panInEdgeMode || edgePanFrame === null) startEdgePanAutoscroll();
+        panInEdgeMode = true;
+        edgePanAutoscroll.start();
         return;
       }
       if (panInEdgeMode) {
-        stopEdgePanAutoscroll();
+        edgePanAutoscroll.stop();
         panInEdgeMode = false;
         panStartClientX = clientX;
         panStartPanX = panX;
         return;
       }
+    }
+    if (blocked) {
+      // Rebase so a later move continues from the current pointer/pan.
+      panStartClientX = clientX;
+      panStartPanX = panX;
+      return;
     }
     panX = panStartPanX + (clientX - panStartClientX);
     clampPanX();
@@ -737,14 +705,8 @@ async function main(): Promise<void> {
     panPointerId = null;
     panStartedInEdge = false;
     panInEdgeMode = false;
-    stopEdgePanAutoscroll();
-    try {
-      if (roomRoot.hasPointerCapture(pointerId)) {
-        roomRoot.releasePointerCapture(pointerId);
-      }
-    } catch {
-      // The pointer may already be gone (e.g. blur or pointercancel).
-    }
+    edgePanAutoscroll.stop();
+    releasePointerCaptureIfHeld(roomRoot, pointerId);
   }
 
   function handlePanEnd(event: PointerEvent): void {

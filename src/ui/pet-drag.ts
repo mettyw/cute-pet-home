@@ -8,9 +8,13 @@ import {
 import { recordInteraction } from '../engine/prompts';
 import type { Config, EngineState, PetState } from '../engine/types';
 import {
-  EDGE_AUTOSCROLL_MAX_FRAME_SECONDS,
+  createEdgeAutoscrollRunner,
   edgeAutoscrollVelocity,
 } from './edge-autoscroll';
+import {
+  captureTrustedPointer,
+  releasePointerCaptureIfHeld,
+} from './pointer-capture';
 import { ITEM_ID_ATTR, PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './room-contract';
 
 export interface PetDragHandlers {
@@ -57,8 +61,6 @@ export function createPetDragController(
   let highlightedItem: string | null = null;
   let dragClientX = 0;
   let dragClientY = 0;
-  let autoScrollFrame: number | null = null;
-  let autoScrollLastTime: number | null = null;
   let html5DragSource: Element | null = null;
   let html5DraggedPet: PetState | null = null;
 
@@ -124,13 +126,7 @@ export function createPetDragController(
     activePointerId = event.pointerId;
     dragClientX = event.clientX;
     dragClientY = event.clientY;
-    if (event.isTrusted) {
-      try {
-        roomRoot.setPointerCapture(event.pointerId);
-      } catch {
-        // Synthetic events and pointers that are no longer active cannot be captured.
-      }
-    }
+    captureTrustedPointer(roomRoot, event);
     event.preventDefault();
     handlers.onDragStateChange?.();
     startEdgeAutoscrollIfNeeded();
@@ -150,44 +146,19 @@ export function createPetDragController(
     setDragOverHighlight(hovered);
   }
 
-  function stopEdgeAutoscroll(): void {
-    if (autoScrollFrame !== null) {
-      cancelAnimationFrame(autoScrollFrame);
-      autoScrollFrame = null;
-    }
-    autoScrollLastTime = null;
-  }
-
-  function stepEdgeAutoscroll(timestamp: number): void {
-    autoScrollFrame = null;
-    if (!draggingPet) {
-      autoScrollLastTime = null;
-      return;
-    }
-    const velocity = edgeAutoscrollVelocity(dragClientX, roomRoot.getBoundingClientRect());
-    if (velocity === 0) {
-      autoScrollLastTime = null;
-      return;
-    }
-    const elapsedSeconds = autoScrollLastTime === null
-      ? 0
-      : Math.min(
-          Math.max((timestamp - autoScrollLastTime) / 1000, 0),
-          EDGE_AUTOSCROLL_MAX_FRAME_SECONDS,
-        );
-    autoScrollLastTime = timestamp;
-    if (elapsedSeconds > 0) {
-      handlers.panRoomBy(velocity * elapsedSeconds);
+  const edgeAutoscroll = createEdgeAutoscrollRunner({
+    velocity: () =>
+      draggingPet ? edgeAutoscrollVelocity(dragClientX, roomRoot.getBoundingClientRect()) : 0,
+    onPan: (deltaX) => {
+      handlers.panRoomBy(deltaX);
       updateDraggedPet(null);
-    }
-    autoScrollFrame = requestAnimationFrame(stepEdgeAutoscroll);
-  }
+    },
+  });
 
   function startEdgeAutoscrollIfNeeded(): void {
-    if (autoScrollFrame !== null || !draggingPet) return;
+    if (!draggingPet) return;
     if (edgeAutoscrollVelocity(dragClientX, roomRoot.getBoundingClientRect()) === 0) return;
-    autoScrollLastTime = null;
-    autoScrollFrame = requestAnimationFrame(stepEdgeAutoscroll);
+    edgeAutoscroll.start();
   }
 
   function detachHtml5DragEnd(): void {
@@ -201,19 +172,11 @@ export function createPetDragController(
   function releaseActivePointer(): void {
     const pointerId = activePointerId;
     activePointerId = null;
-    if (pointerId !== null) {
-      try {
-        if (roomRoot.hasPointerCapture(pointerId)) {
-          roomRoot.releasePointerCapture(pointerId);
-        }
-      } catch {
-        // The pointer may already be gone (e.g. blur or pointercancel).
-      }
-    }
+    if (pointerId !== null) releasePointerCaptureIfHeld(roomRoot, pointerId);
   }
 
   function clearDragState(pet: PetState): void {
-    stopEdgeAutoscroll();
+    edgeAutoscroll.stop();
     releaseActivePointer();
     const draggedEl = petElement(roomRoot, pet);
     if (draggedEl) delete draggedEl.dataset.dragging;

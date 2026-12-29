@@ -22,10 +22,11 @@ edge tap autoscroll and Pet drag edge autoscroll.
 
 Only a background press (not an interactive element: buttons, pets, room items, bottle,
 snack box, egg, hatchling, prompt cards, bubbles) starts it, and only when the `.room`
-layer is rendered (dialogs and minigames do not pan). Only the pointer that started the
-pan controls it; other pointers are ignored, trusted pointerdowns capture the pointer on
-`#room`, and capture plus autoscroll are released on pointerup, pointercancel, window
-blur, hidden visibilitychange, or when the pointer leaves the edge zone.
+layer is rendered (dialogs and minigames do not pan) and no Pet, bottle, or snack drag is
+active. Only the pointer that started the pan controls it; other pointers are ignored and
+trusted pointerdowns capture the pointer on `#room`. Capture is held for the whole pan
+gesture and released on pointerup, pointercancel, window blur, or hidden
+visibilitychange; autoscroll itself also stops when the pointer leaves the edge zone.
 
 Moving the pointer out of the edge zone ends the autoscroll while the pointer is held
 and continues as a direct drag pan from that point (rebased so there is no jump); moving
@@ -51,7 +52,8 @@ to direct drag panning. It also amends ADR-0014: the shared edge zone becomes th
 
 - The room pan controller tracks the pointer id and pointer capture, and stops its RAF
   loop on every release path (release, cancel, blur, hidden page, leaving the zone).
-- The 8% edge zone, 600px/s ramp and 0.25s frame cap live together in
-  `src/ui/edge-autoscroll.ts` and are shared by `src/ui/pet-drag.ts` and `src/main.ts`.
+- The 8% edge zone, 600px/s ramp, 0.25s frame cap and the `requestAnimationFrame` runner
+  live together in `src/ui/edge-autoscroll.ts` and are shared by `src/ui/pet-drag.ts` and
+  `src/main.ts`.
 - Interactive elements inside the edge zone keep their own behaviour and never scroll
   the room.
