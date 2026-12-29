@@ -20,7 +20,7 @@ Anchors are fixed by the game code; keep each part inside its box so expressions
 | Eye line (happy / very happy / super-happy) | 38–82, y 40–56 | closed-eye arcs sit on the same centers as the neutral eyes |
 | Left paw / foot | 37.5, 106, 17, 12 | center (46, 112); ellipse rx 8.5, ry 6 |
 | Right paw / foot | 65.5, 106, 17, 12 | center (74, 112); mirrored from the left paw |
-| Tail | 84–118, 52–98 | base at (84, 98), tip near (100, 52); rotates around the base; stays on the right side |
+| Tail | 84–118, 52–98 | base at (84, 98), tip near (100, 52); rotates around the base; stays on the right side; the tip must clear the head and body so it stays visible behind them |
 | Head | 24–96, 14–86 | circle center (60, 50), r 36 |
 | Body | 32–88, 83–117 | ellipse center (60, 100), rx 28, ry 17 |
 | Left ear | 20–47, 8–36 | ear twitch origin at (32, 30) |
@@ -29,7 +29,7 @@ Anchors are fixed by the game code; keep each part inside its box so expressions
 
 Required SVG structure (class names drive CSS animations and expressions):
 
-- `.tail` — tail group; rotates around its base for idle sway and faster walk wag.
+- `.tail` — tail group; rotates around its base for idle sway and faster walk wag. Its tip must clear the head and body so it stays visible behind them (see `keeps the tail tip visible past the head and body` in `test/pet-asset.test.ts`).
 - `.paw-l` and `.paw-r` — front paws; lift alternately during the walk cycle.
 - `.ear-l` and `.ear-r` — ears; twitch on idle.
 - `.face.face-neutral`, `.face.face-happy`, `.face.face-very-happy`, `.face.face-super-happy` — the four expression groups; only the one matching `data-expression` shows. Each neutral eye is wrapped in `.eye` for the blink animation.

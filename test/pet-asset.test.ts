@@ -346,6 +346,23 @@ describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
       expect(tailStart.y).toBeLessThanOrEqual(98);
     });
 
+    it('keeps the tail tip visible past the head and body', () => {
+      const tailPath = groupContent(svg, 'tail').match(/<path\b[^>]*\bd="([^"]+)"/);
+      if (!tailPath) throw new Error('tail has no path');
+      const coordinates = [...tailPath[1].matchAll(/-?[0-9.]+/g)].map((match) => Number(match[0]));
+      const tip = {
+        x: coordinates[coordinates.length - 2],
+        y: coordinates[coordinates.length - 1],
+      };
+      const head = circles(groupContent(svg, 'head'))[0];
+      const body = ellipses(stripGroups(svg)).sort((a, b) => b.rx * b.ry - a.rx * a.ry)[0];
+      // The tail paints behind the body and head, so its tip must clear both.
+      expect(Math.hypot(tip.x - head.x, tip.y - head.y), 'tail tip x/y').toBeGreaterThan(head.r);
+      const bodyDistance =
+        ((tip.x - body.x) / body.rx) ** 2 + ((tip.y - body.y) / body.ry) ** 2;
+      expect(bodyDistance, 'tail tip outside body').toBeGreaterThan(1);
+    });
+
     it('keeps the happy and very-happy eye lines on the neutral eye centers', () => {
       for (const name of ['happy', 'very-happy']) {
         const face = groupContent(svg, `face face-${name}`);
