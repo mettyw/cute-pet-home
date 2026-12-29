@@ -1236,15 +1236,17 @@ test('closet categories exist and switching changes visible items', async ({ pag
   await expect(page.locator('.pet-overlay-scarf-cozy')).toBeVisible();
 });
 
-test('shop and closet dialogs return to the room with a top-left arrow icon button', async ({ page }) => {
+test('dialog screens share the top-left arrow back button and fixed layout', async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
+    startingPet(save).name = 'Mimi';
   });
 
   const room = page.locator('#room');
   const roomBox = (await room.boundingBox())!;
+  const titleTops: number[] = [];
 
-  async function expectTopLeftArrowBackButton(testId: string): Promise<void> {
+  async function expectDialogLayout(testId: string, title: string): Promise<void> {
     const back = page.getByTestId(testId);
     await expect(back).toBeVisible();
     // Icon-only: no visible "Back to room" text.
@@ -1266,6 +1268,26 @@ test('shop and closet dialogs return to the room with a top-left arrow icon butt
     expect(backBox.x).toBeLessThan(roomBox.x + roomBox.width / 4);
     expect(backBox.y).toBeLessThan(roomBox.y + roomBox.height / 4);
 
+    // Every dialog shares the fixed header: back button, title, decorations.
+    const heading = room.getByRole('heading', { name: title });
+    await expect(heading).toBeVisible();
+    const headingBox = (await heading.boundingBox())!;
+    const backCenterY = backBox.y + backBox.height / 2;
+    const headingCenterY = headingBox.y + headingBox.height / 2;
+    expect(Math.abs(headingCenterY - backCenterY)).toBeLessThan(8);
+    expect(headingBox.x).toBeGreaterThanOrEqual(backBox.x + backBox.width);
+    titleTops.push(headingBox.y);
+
+    const decorations = room.getByTestId('dialog-decorations');
+    await expect(decorations).toBeVisible();
+    await expect(decorations).toHaveAttribute('aria-hidden', 'true');
+    expect((await decorations.textContent())?.trim().length).toBeGreaterThan(0);
+    const decorationsBox = (await decorations.boundingBox())!;
+    expect(decorationsBox.x + decorationsBox.width).toBeLessThanOrEqual(
+      roomBox.x + roomBox.width,
+    );
+    expect(decorationsBox.y).toBeLessThan(roomBox.y + roomBox.height / 4);
+
     // The old bottom "Back to room" button is gone: the icon button is the
     // only control named "Zurück zum Zimmer", and no such text is visible.
     await expect(page.getByRole('button', { name: 'Zurück zum Zimmer' })).toHaveCount(1);
@@ -1273,14 +1295,33 @@ test('shop and closet dialogs return to the room with a top-left arrow icon butt
   }
 
   await page.getByTestId('open-catalog').click();
-  await expectTopLeftArrowBackButton('leave-catalog');
+  await expectDialogLayout('leave-catalog', 'Laden');
   await page.getByTestId('leave-catalog').click();
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
 
   await openCloset(page);
-  await expectTopLeftArrowBackButton('leave-closet');
+  await expectDialogLayout('leave-closet', 'Mimis Schrank');
   await page.getByTestId('leave-closet').click();
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
+
+  const minigames = [
+    { random: 0.01, title: 'Finde die Spielzeugpaare!', sceneTestId: 'memory-grid' },
+    { random: 0.5, title: 'Triff das Ziel!', sceneTestId: 'cannon-scene' },
+    { random: 0.99, title: 'Springe von Keks zu Keks!', sceneTestId: 'cookie-jump-scene' },
+  ];
+  for (const { random, title, sceneTestId } of minigames) {
+    await page.evaluate((value) => {
+      Math.random = () => value;
+    }, random);
+    await page.getByTestId('open-minigame').click();
+    await expect(page.getByTestId(sceneTestId)).toBeVisible();
+    await expectDialogLayout('leave-minigame', title);
+    await page.getByTestId('leave-minigame').click();
+    await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
+  }
+
+  // The header sits at the same fixed height on every dialog screen.
+  expect(Math.max(...titleTops) - Math.min(...titleTops)).toBeLessThan(2);
 });
 
 test("the pet's name can be changed by tapping it", async ({ page }) => {

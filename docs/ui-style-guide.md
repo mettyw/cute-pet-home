@@ -2,6 +2,10 @@
 
 Rules for interactive controls, labels, and attention markers. For SVG art, see `docs/art-style-guide.md`.
 
+## Dialog screens
+
+The shop, closet, and minigame screens share the fixed dialog layout built by `src/ui/dialog-layout.ts`: a header with the top-left arrow-left back button, the title, and decorative sparkles, with the screen content centered below. Use that shared layout for any new dialog screen: keep the back button icon-only with the `backToRoom` accessible label and a screen-specific leave test id, and keep the header fixed above the content instead of adding a bottom back button.
+
 ## UI shadows (buttons and labels)
 
 Every interactive button and label must stand out from the room background with a soft shadow:

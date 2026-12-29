@@ -1,7 +1,7 @@
 import { growingPet } from '../engine/pet';
 import type { CatalogItem, Config, EngineState } from '../engine/types';
 import { getItemName, getPetEggName, translate, type Language } from '../i18n';
-import { createDialogBackButton } from './back-button';
+import { renderDialogLayout } from './dialog-layout';
 import type { PetViews } from './room';
 
 export type ShopCategory = 'room' | 'snacks' | 'eggs';
@@ -34,16 +34,12 @@ export function renderCatalog(
   onLeave: () => void,
   language: Language,
 ): void {
-  root.innerHTML = '';
-
-  const wrap = document.createElement('div');
-  wrap.className = 'minigame';
-
-  wrap.appendChild(createDialogBackButton(language, 'leave-catalog', onLeave));
-
-  const title = document.createElement('h2');
-  title.textContent = translate(language, 'shop');
-  wrap.appendChild(title);
+  const { content } = renderDialogLayout(root, {
+    language,
+    title: translate(language, 'shop'),
+    leaveTestId: 'leave-catalog',
+    onLeave,
+  });
 
   // Vertical category rail: vertical swipe/scroll switches the active category.
   const rail = document.createElement('div');
@@ -68,7 +64,7 @@ export function renderCatalog(
     rail.appendChild(button);
   }
 
-  wrap.appendChild(rail);
+  content.appendChild(rail);
 
   // Horizontal item list: overflow-x scroll, touch-friendly on phones.
   const list = document.createElement('div');
@@ -224,7 +220,5 @@ export function renderCatalog(
 
   refreshCategory();
 
-  wrap.appendChild(list);
-
-  root.appendChild(wrap);
+  content.appendChild(list);
 }

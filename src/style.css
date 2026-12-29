@@ -724,23 +724,67 @@ textarea {
   pointer-events: none;
 }
 
-.minigame {
+.dialog-screen {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   gap: 1rem;
   padding: 1rem;
   background: #fff5f7;
 }
 
+.dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  flex: 0 0 auto;
+}
+
 .dialog-back-button {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  z-index: 1;
+  flex: 0 0 auto;
+}
+
+.dialog-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(1.1rem, 4.5vw, 1.5rem);
+  line-height: 1.2;
+}
+
+.dialog-decorations {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
+.dialog-sparkle {
+  color: #ffd93d;
+  font-size: 1rem;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(107, 58, 78, 0.18);
+}
+
+.dialog-sparkle + .dialog-sparkle {
+  color: #ffb3c6;
+  font-size: 0.75rem;
+}
+
+.dialog-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .memory-grid {
@@ -1590,17 +1634,6 @@ textarea {
     opacity: 0;
     transform: translate(-50%, -80%) scale(1);
   }
-}
-
-.leave-button {
-  padding: 0.5rem 1.2rem;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #6b3a4e;
-  background: #fff;
-  border: 3px solid #ffb3c6;
-  border-radius: 999px;
-  cursor: pointer;
 }
 
 @media (min-width: 720px) {
