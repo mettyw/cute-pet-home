@@ -9,6 +9,8 @@ Each **Pet Definition** references its sprite via `assets.sprite`.
 
 `viewBox="0 0 120 120"`. The sprite is center-anchored (`translate(-50%, -50%)`), so its center (60, 60 SVG units) sits on `state.pets[].position`. To convert SVG units to room percentages: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the room).
 
+The Grown Pet's rendered sprite width (`--pet-size`) is also the sizing unit for interactable room objects; see `docs/layout-scheme.md`.
+
 Anchors are fixed by the game code; keep each part inside its box so expressions, walking, and outfits keep matching:
 
 | Part | SVG box (x, y, w, h) | Size / notes |

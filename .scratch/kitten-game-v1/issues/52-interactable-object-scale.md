@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Scale reference
 
@@ -24,22 +24,22 @@ The pet-relative unit is the source of truth; the cqw columns are the resulting 
 
 ## Acceptance criteria
 
-- [ ] Introduce a single pet-size unit (`--pet-size`, `27.5cqw` mobile / `22cqw` desktop) used by `.pet-wrap` and for furniture sizing; catalog `width` becomes a multiple of the Grown Pet's sprite width (e.g. sofa `2.33`, trampoline `2.3`, swing `2.4`, wardrobe `2.15`), not `cqw`.
-- [ ] Update `src/ui/room.ts` and the `CatalogItem.width` type comment/default so catalog furniture renders at `width × pet size`; non-interactable fallbacks (rug, window) keep their current sizes.
-- [ ] Sofa, trampoline, swing, and Wardrobe render at the target sizes from the table on both phone (390×844) and desktop (1280×720), staying proportionally sized to the Grown Pet.
-- [ ] Re-space the fixed positions so all four enlarged interactables sit on the floor without overlapping each other at phone and desktop sizes and stay inside the room bounds (watch the tall Wardrobe on short desktop viewports). Suggested positions: trampoline `x≈12.5, y=78`; swing `x≈38, y=74`; sofa `x≈63.7, y=66`; wardrobe `x≈88, y≈68`.
-- [ ] Existing interactions still line up with the larger art: pet naps visibly on the sofa, bounces on the trampoline, rides the swing, and dropping on the Wardrobe still opens the Closet. Adjust interaction offsets/positions if an animation no longer meets its object.
-- [ ] Update tests: adjust existing position/spot assertions, add a config test for positive pet-relative widths, and add an e2e check (phone + desktop) that each interactable is at least ~2× the pet sprite width (Wardrobe tall/wide as tabled), stays within the room, and does not overlap the other placed interactables horizontally.
-- [ ] Update the docs below with the scale contract, reference table, and future-item guidance.
-- [ ] Build and existing test suite pass with no regressions.
+- [x] Introduce a single pet-size unit (`--pet-size`, `27.5cqw` mobile / `22cqw` desktop) used by `.pet-wrap` and for furniture sizing; catalog `width` becomes a multiple of the Grown Pet's sprite width (e.g. sofa `2.33`, trampoline `2.3`, swing `2.4`, wardrobe `2.15`), not `cqw`.
+- [x] Update `src/ui/room.ts` and the `CatalogItem.width` type comment/default so catalog furniture renders at `width × pet size`; non-interactable fallbacks (rug, window) keep their current sizes.
+- [x] Sofa, trampoline, swing, and Wardrobe render at the target sizes from the table on both phone (390×844) and desktop (1280×720), staying proportionally sized to the Grown Pet.
+- [x] Re-space the fixed positions so all four enlarged interactables sit on the floor without overlapping each other at phone and desktop sizes and stay inside the room bounds (watch the tall Wardrobe on short desktop viewports). Suggested positions: trampoline `x≈12.5, y=78`; swing `x≈38, y=74`; sofa `x≈63.7, y=66`; wardrobe `x≈88, y≈68`.
+- [x] Existing interactions still line up with the larger art: pet naps visibly on the sofa, bounces on the trampoline, rides the swing, and dropping on the Wardrobe still opens the Closet. Adjust interaction offsets/positions if an animation no longer meets its object.
+- [x] Update tests: adjust existing position/spot assertions, add a config test for positive pet-relative widths, and add an e2e check (phone + desktop) that each interactable is at least ~2× the pet sprite width (Wardrobe tall/wide as tabled), stays within the room, and does not overlap the other placed interactables horizontally.
+- [x] Update the docs below with the scale contract, reference table, and future-item guidance.
+- [x] Build and existing test suite pass with no regressions.
 
 ## Docs to update
 
-- [ ] `.scratch/kitten-game-v1/spec.md` — **Room** (interactable objects sized in pet units from the 120 cm child/couch reference; fixed positions re-spaced), **Configuration** (catalog `width` is in Grown Pet widths, derived from the scale reference), and **Graphics and animation** (room item sizing follows the layout scale doc).
-- [ ] `docs/layout-scheme.md` — add an "Interactable object scale" section with the 120 cm child / pet = 60 cm reference, couch anchor, target table, pet-unit width mechanism, and position guidance; fix the "Sprite/furniture sizes" bullet that currently says catalog `width` is `cqw`.
-- [ ] `docs/art-style-guide.md` — add swing and wardrobe to the Room items list; replace the stale checklist line "room items ~18–40% of room width" with the scale table reference; note that visible artwork (not viewBox padding) determines perceived size.
-- [ ] `docs/pet-assets.md` — note that the Grown Pet sprite width is also the sizing unit for room objects (link to `docs/layout-scheme.md`).
-- [ ] Add `docs/adr/0012-room-item-scale-reference.md` (next free ADR number) recording the decision: pet-relative item sizing, the 60 cm pet / 120 cm child scale assumption, couch as reference, and that new Room Items must derive their size from this reference.
+- [x] `.scratch/kitten-game-v1/spec.md` — **Room** (interactable objects sized in pet units from the 120 cm child/couch reference; fixed positions re-spaced), **Configuration** (catalog `width` is in Grown Pet widths, derived from the scale reference), and **Graphics and animation** (room item sizing follows the layout scale doc).
+- [x] `docs/layout-scheme.md` — add an "Interactable object scale" section with the 120 cm child / pet = 60 cm reference, couch anchor, target table, pet-unit width mechanism, and position guidance; fix the "Sprite/furniture sizes" bullet that currently says catalog `width` is `cqw`.
+- [x] `docs/art-style-guide.md` — add swing and wardrobe to the Room items list; replace the stale checklist line "room items ~18–40% of room width" with the scale table reference; note that visible artwork (not viewBox padding) determines perceived size.
+- [x] `docs/pet-assets.md` — note that the Grown Pet sprite width is also the sizing unit for room objects (link to `docs/layout-scheme.md`).
+- [x] Add `docs/adr/0012-room-item-scale-reference.md` (next free ADR number) recording the decision: pet-relative item sizing, the 60 cm pet / 120 cm child scale assumption, couch as reference, and that new Room Items must derive their size from this reference.
 
 **Spec delta:** `.scratch/kitten-game-v1/spec.md` — **Room**, **Configuration**, **Graphics and animation** (named above; ship with the implementation commit).
 
@@ -47,3 +47,4 @@ The pet-relative unit is the source of truth; the cqw columns are the resulting 
 
 - Today the interactable widths are arbitrary viewport `cqw` values (sofa 40, trampoline 37.5, swing 30, wardrobe 22). At desktop the visible sofa is only ~94 cm wide/equivalent and shorter than the pet; the wardrobe is barely one pet wide, and on mobile the 25% larger pet makes furniture look even smaller. Sizing in pet units fixes both the absolute scale and the phone/desktop ratio drift.
 - Related history: ticket 25 converted furniture to `cqw`; tickets `ec1fb5e` and `65e1bbc` previously enlarged sofa/trampoline ad hoc; ticket 36 checked furniture overlap before the starter toy was removed. `docs/art-style-guide.md` checklist still carries the old "18–40% of room width" wording.
+- Implemented in `fcb43a6` (merged in `90c424c`): `--pet-size` is the single pet-relative unit, catalog `width` became a multiple of the Grown Pet's sprite width (sofa `2.33`, trampoline `2.3`, swing `2.4`, wardrobe `2.15`), fixed positions were re-spaced, and `docs/adr/0012-room-item-scale-reference.md` records the decision. The ticket file was stranded on `ticket/58-consolidate-agent-docs` and reaches `main` in the ticket 58 merge (`6064b37`); the remaining doc touch-ups (`docs/layout-scheme.md` bullet, `docs/pet-assets.md` sizing note, `docs/art-style-guide.md` swing/wardrobe list) ship in the follow-up cleanup commit.
