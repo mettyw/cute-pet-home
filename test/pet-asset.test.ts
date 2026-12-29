@@ -149,6 +149,122 @@ function readAsset(assetPath: string): string {
   return readFileSync(new URL(`../public/${assetPath}`, import.meta.url), 'utf-8');
 }
 
+const PALETTE_ROLES = [
+  'furLight',
+  'furMid',
+  'furDark',
+  'bellyLight',
+  'bellyDark',
+  'marking',
+  'outline',
+] as const;
+
+type PaletteRole = (typeof PALETTE_ROLES)[number];
+type Palette = Record<PaletteRole, string>;
+
+const ROLE_VARIABLES: Record<PaletteRole, string> = {
+  furLight: 'fur-light',
+  furMid: 'fur-mid',
+  furDark: 'fur-dark',
+  bellyLight: 'belly-light',
+  bellyDark: 'belly-dark',
+  marking: 'marking',
+  outline: 'outline',
+};
+
+const VARIABLE_ROLES = Object.fromEntries(
+  Object.entries(ROLE_VARIABLES).map(([role, variable]) => [variable, role as PaletteRole]),
+) as Record<string, PaletteRole>;
+
+function readPalettes(petId: string): Record<string, Palette> {
+  return JSON.parse(
+    readFileSync(new URL(`../public/assets/${petId}-palettes.json`, import.meta.url), 'utf-8'),
+  ) as Record<string, Palette>;
+}
+
+function hexChannels(hex: string): [number, number, number] {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) throw new Error(`invalid color: ${hex}`);
+  const channel = (offset: number): number => parseInt(hex.slice(offset, offset + 2), 16) / 255;
+  return [channel(1), channel(3), channel(5)];
+}
+
+function relativeLuminance(hex: string): number {
+  const [r, g, b] = hexChannels(hex).map((value) =>
+    value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
+  );
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(a: string, b: string): number {
+  const first = relativeLuminance(a);
+  const second = relativeLuminance(b);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+interface GradientInfo {
+  id: string;
+  stops: string[];
+}
+
+function gradients(svg: string): GradientInfo[] {
+  return [
+    ...svg.matchAll(
+      /<(?:radial|linear)Gradient\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/(?:radial|linear)Gradient>/g,
+    ),
+  ].map(([, id, body]) => ({
+    id,
+    stops: [...body.matchAll(/<stop\b[^>]*\bstop-color="([^"]+)"/g)].map((match) => match[1]),
+  }));
+}
+
+interface PaletteVariableUse {
+  variable: string;
+  fallback: string | undefined;
+}
+
+function paletteVariableUses(svg: string): PaletteVariableUse[] {
+  return [...svg.matchAll(/var\(--pet-([a-z-]+)(?:,\s*(#[0-9a-fA-F]{6}))?\)/g)].map(
+    ([, variable, fallback]) => ({ variable, fallback }),
+  );
+}
+
+interface PatternLayer {
+  index: number;
+  body: string;
+  id: string;
+  className: string;
+  pattern: string;
+  clipId: string;
+  display: string | null;
+}
+
+function patternLayers(svg: string): PatternLayer[] {
+  return [...svg.matchAll(/<g\b[^>]*\bclass="[^"]*\bcoat-pattern\b[^"]*"[^>]*>/g)].map((match) => {
+    const tag = match[0];
+    const index = match.index ?? 0;
+    const close = svg.indexOf('</g>', index + tag.length);
+    return {
+      index,
+      body: close === -1 ? '' : svg.slice(index + tag.length, close),
+      id: tag.match(/\bid="([^"]+)"/)?.[1] ?? '',
+      className: tag.match(/\bclass="([^"]*)"/)?.[1] ?? '',
+      pattern: tag.match(/\bcoat-pattern-([a-z0-9-]+)\b/)?.[1] ?? '',
+      clipId: tag.match(/\bclip-path="url\(#([^"]+)\)"/)?.[1] ?? '',
+      display: tag.match(/\bdisplay="([^"]+)"/)?.[1] ?? null,
+    };
+  });
+}
+
+function groupRange(svg: string, className: string): { start: number; end: number } {
+  const start = svg.indexOf(`<g class="${className}">`);
+  if (start === -1) throw new Error(`group "${className}" not found`);
+  return { start, end: start + groupContent(svg, className).length };
+}
+
+function inside(index: number, range: { start: number; end: number }): boolean {
+  return index >= range.start && index < range.end;
+}
+
 function cssRule(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = styleCss.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
@@ -442,18 +558,358 @@ describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
   },
 );
 
+describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
+  'pet palette definition contract: %s',
+  (_petId, pet) => {
+    it('defines every configured palette with all seven coat roles as valid colors', () => {
+      const palettes = readPalettes(pet.id);
+      expect(Object.keys(palettes).sort()).toEqual([...pet.palettes].sort());
+      for (const paletteId of pet.palettes) {
+        const palette = palettes[paletteId];
+        expect(palette, `${pet.id}.${paletteId} missing`).toBeTruthy();
+        expect(Object.keys(palette).sort()).toEqual([...PALETTE_ROLES].sort());
+        for (const role of PALETTE_ROLES) {
+          expect(palette[role], `${pet.id}.${paletteId}.${role}`).toMatch(/^#[0-9a-fA-F]{6}$/);
+          const [red, , blue] = hexChannels(palette[role]);
+          // Animal-appropriate fur never reads as blue (the "no blue cat" rule).
+          expect(red, `${pet.id}.${paletteId}.${role} is blue-dominant`).toBeGreaterThanOrEqual(blue);
+        }
+        // Fur highlights are lighter than the mid tone, which is lighter than the shade.
+        expect(relativeLuminance(palette.furLight), `${paletteId} furLight`).toBeGreaterThan(
+          relativeLuminance(palette.furMid),
+        );
+        expect(relativeLuminance(palette.furMid), `${paletteId} furMid`).toBeGreaterThan(
+          relativeLuminance(palette.furDark),
+        );
+        // Outlines are a darker shade of the coat, never pure black.
+        expect(
+          relativeLuminance(palette.outline),
+          `${paletteId} outline darker than fur`,
+        ).toBeLessThan(relativeLuminance(palette.furDark));
+        expect(palette.outline.toLowerCase()).not.toBe('#000000');
+        expect(
+          contrastRatio(palette.outline, palette.furLight),
+          `${paletteId} outline contrast`,
+        ).toBeGreaterThanOrEqual(2);
+        // Markings stay readable against the fur.
+        expect(
+          contrastRatio(palette.marking, palette.furMid),
+          `${paletteId} marking contrast`,
+        ).toBeGreaterThanOrEqual(1.6);
+      }
+    });
+  },
+);
+
+describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
+  'pet coat art contract: %s',
+  (_petId, pet) => {
+    const sprites = (): Array<readonly [string, string]> => [
+      ['Grown Pet', readSprite(pet.assets.sprite)],
+      ['Hatchling', readSprite(pet.assets.hatchling)],
+    ];
+    const defaultPalette = (): Palette => readPalettes(pet.id)[pet.palettes[0]];
+
+    it('drives coat colors through palette role variables with the default palette as fallback', () => {
+      const fallbackPalette = defaultPalette();
+      for (const [label, svg] of sprites()) {
+        const uses = paletteVariableUses(svg);
+        expect(uses.length, `${label} palette usage`).toBeGreaterThan(0);
+        const referenced = new Set<PaletteRole>();
+        for (const use of uses) {
+          const role = VARIABLE_ROLES[use.variable];
+          expect(role, `${label} unknown palette variable --pet-${use.variable}`).toBeTruthy();
+          expect(use.fallback, `${label} --pet-${use.variable} needs a fallback`).toBeTruthy();
+          expect(
+            use.fallback?.toLowerCase(),
+            `${label} --pet-${use.variable} fallback`,
+          ).toBe(fallbackPalette[role].toLowerCase());
+          referenced.add(role);
+        }
+        for (const role of PALETTE_ROLES) {
+          expect(
+            referenced.has(role),
+            `${label} references --pet-${ROLE_VARIABLES[role]}`,
+          ).toBe(true);
+        }
+
+        const coatSequences = new Set([
+          'furLight,furMid,furDark',
+          'bellyLight,bellyDark',
+          'furMid,furDark',
+        ]);
+        let sawFurGradient = false;
+        let sawBellyGradient = false;
+        for (const gradient of gradients(svg)) {
+          const roles = gradient.stops.map((stop) => {
+            const match = stop.match(/^var\(--pet-([a-z-]+),\s*#[0-9a-fA-F]{6}\)$/);
+            return match ? (VARIABLE_ROLES[match[1]] ?? 'unknown') : null;
+          });
+          if (roles.some((role) => role !== null)) {
+            expect(
+              roles.every((role) => role !== null),
+              `${label} coat gradient #${gradient.id} mixes roles and fixed colors`,
+            ).toBe(true);
+            const sequence = roles.join(',');
+            expect(
+              coatSequences.has(sequence),
+              `${label} coat gradient #${gradient.id} roles ${sequence}`,
+            ).toBe(true);
+            if (sequence === 'furLight,furMid,furDark') sawFurGradient = true;
+            if (sequence === 'bellyLight,bellyDark') sawBellyGradient = true;
+          } else {
+            expect(
+              gradient.stops.length,
+              `${label} structural gradient #${gradient.id} stops`,
+            ).toBeGreaterThan(0);
+            for (const stop of gradient.stops) {
+              expect(stop, `${label} structural gradient #${gradient.id} stop`).toMatch(
+                /^#[0-9a-fA-F]{6}$/,
+              );
+            }
+          }
+        }
+        expect(sawFurGradient, `${label} fur gradient uses fur roles`).toBe(true);
+        expect(sawBellyGradient, `${label} belly/cream gradient uses belly roles`).toBe(true);
+
+        // Fur outlines and whiskers use the outline role.
+        expect(svg, `${label} outline stroke`).toContain(
+          `stroke="var(--pet-outline, ${fallbackPalette.outline})"`,
+        );
+
+        // Structural colors stay fixed outside the palette.
+        const structuralGradients = gradients(svg).filter((gradient) =>
+          /(iris|blush|pad|shell)/.test(gradient.id),
+        );
+        expect(structuralGradients.length, `${label} structural gradients`).toBeGreaterThanOrEqual(2);
+        for (const gradient of structuralGradients) {
+          for (const stop of gradient.stops) {
+            expect(
+              stop,
+              `${label} structural gradient #${gradient.id} stays fixed`,
+            ).not.toContain('var(');
+          }
+        }
+        expect(svg, `${label} fixed blush color`).toContain('#ff8fb3');
+        expect(svg, `${label} fixed sparkle color`).toContain('#ffd93d');
+      }
+    });
+
+    it('fills coat silhouettes from coat gradients', () => {
+      const [grownLabel, grown] = sprites()[0];
+      const [hatchLabel, hatch] = sprites()[1];
+
+      const expectCoatFill = (
+        svg: string,
+        tagPattern: RegExp,
+        label: string,
+        attr: 'fill' | 'stroke' = 'fill',
+      ): void => {
+        const content = svg.replace(/<defs>[\s\S]*?<\/defs>/, '');
+        const tag = content.match(tagPattern)?.[0];
+        expect(tag, `${label} element`).toBeTruthy();
+        const url = tag?.match(new RegExp(`\\b${attr}="url\\(#([^)]+)\\)"`));
+        expect(url, `${label} ${attr} uses a gradient`).toBeTruthy();
+        const gradient = gradients(svg).find((entry) => entry.id === url?.[1]);
+        expect(gradient, `${label} gradient #${url?.[1]} defined`).toBeTruthy();
+        expect(
+          gradient?.stops.some((stop) => stop.includes('var(--pet-')),
+          `${label} gradient #${gradient?.id} is palette-driven`,
+        ).toBe(true);
+      };
+
+      expectCoatFill(
+        grown,
+        /<ellipse\b[^>]*\bcx="60"[^>]*\bcy="100"[^>]*\brx="28"[^>]*\bry="17"[^>]*>/,
+        `${grownLabel} body`,
+      );
+      expectCoatFill(
+        grown,
+        /<circle\b[^>]*\bcx="60"[^>]*\bcy="50"[^>]*\br="36"[^>]*>/,
+        `${grownLabel} head`,
+      );
+      expectCoatFill(
+        grown,
+        /<ellipse\b[^>]*\bcx="46"[^>]*\bcy="112"[^>]*\brx="8\.5"[^>]*\bry="6"[^>]*>/,
+        `${grownLabel} left paw`,
+      );
+      expectCoatFill(
+        grown,
+        /<ellipse\b[^>]*\bcx="74"[^>]*\bcy="112"[^>]*\brx="8\.5"[^>]*\bry="6"[^>]*>/,
+        `${grownLabel} right paw`,
+      );
+      expectCoatFill(
+        grown,
+        /<path\b[^>]*\bd="M84 98[^"]*"[^>]*>/,
+        `${grownLabel} tail`,
+        'stroke',
+      );
+
+      expectCoatFill(
+        hatch,
+        /<ellipse\b[^>]*\bcx="60"[^>]*\bcy="48"[^>]*\brx="34"[^>]*\bry="32"[^>]*>/,
+        `${hatchLabel} head`,
+      );
+
+      for (const [label, svg] of sprites()) {
+        const bellyGradients = gradients(svg).filter((gradient) =>
+          gradient.stops.every((stop) => stop.includes('var(--pet-belly')),
+        );
+        expect(bellyGradients.length, `${label} belly/cream gradient`).toBeGreaterThan(0);
+        for (const gradient of bellyGradients) {
+          expect(
+            svg,
+            `${label} uses belly gradient #${gradient.id}`,
+          ).toContain(`fill="url(#${gradient.id})"`);
+        }
+      }
+    });
+
+    it('authors a clipped, hidden marking layer for every configured non-plain pattern', () => {
+      const fallbackPalette = defaultPalette();
+      const [grownLabel, grown] = sprites()[0];
+      const [hatchLabel, hatch] = sprites()[1];
+      const nonPlain = pet.patterns.filter((pattern) => pattern !== 'plain');
+      expect(nonPlain.length).toBeGreaterThan(0);
+
+      for (const [label, svg] of [
+        [grownLabel, grown],
+        [hatchLabel, hatch],
+      ] as const) {
+        const layers = patternLayers(svg);
+        const clipIds = new Set(
+          [...svg.matchAll(/<clipPath\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1]),
+        );
+        expect(layers.length, `${label} pattern layers`).toBeGreaterThan(0);
+        expect(clipIds.size, `${label} clip paths`).toBeGreaterThan(0);
+        for (const layer of layers) {
+          expect(
+            nonPlain,
+            `${label} marking layer pattern "${layer.pattern}" is configured non-plain`,
+          ).toContain(layer.pattern);
+          expect(layer.id, `${label} marking layer id`).toMatch(new RegExp(`^${pet.id}-`));
+          expect(layer.clipId, `${label} marking layer #${layer.id} clip-path`).toBeTruthy();
+          expect(
+            clipIds.has(layer.clipId),
+            `${label} clip #${layer.clipId} is defined`,
+          ).toBe(true);
+          expect(layer.clipId, `${label} clip prefix`).toMatch(new RegExp(`^${pet.id}-`));
+          expect(layer.display, `${label} marking layer #${layer.id} hidden by default`).toBe(
+            'none',
+          );
+          expect(
+            layer.body,
+            `${label} marking layer #${layer.id} uses the marking role`,
+          ).toContain(`var(--pet-marking, ${fallbackPalette.marking})`);
+          expect(
+            layer.body,
+            `${label} marking layer #${layer.id} uses only the marking role`,
+          ).not.toMatch(/var\(--pet-(?!marking\b)/);
+        }
+        for (const pattern of nonPlain) {
+          expect(
+            layers.some((layer) => layer.pattern === pattern),
+            `${label} has a marking layer for pattern "${pattern}"`,
+          ).toBe(true);
+        }
+        expect(svg, `${label} has no plain marking layer`).not.toMatch(/coat-pattern-plain/);
+        for (const match of svg.matchAll(
+          /<clipPath\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/clipPath>/g,
+        )) {
+          expect(match[2], `${label} clip #${match[1]} has a silhouette shape`).toMatch(
+            /<(circle|ellipse|path|rect|polygon)\b/,
+          );
+        }
+      }
+
+      // Grown markings sit under face features and expression groups, and move
+      // with the animated parts (head, ears, tail, paws) or statically on the body.
+      const firstFace = grown.search(/<g class="face face-/);
+      expect(firstFace).toBeGreaterThan(0);
+      const tail = groupRange(grown, 'tail');
+      const head = groupRange(grown, 'head');
+      const pawLeft = groupRange(grown, 'paw paw-l');
+      const pawRight = groupRange(grown, 'paw paw-r');
+      const grownLayers = patternLayers(grown);
+      for (const layer of grownLayers) {
+        expect(layer.index, `${grownLabel} layer #${layer.id} paints beneath faces`).toBeLessThan(
+          firstFace,
+        );
+        for (const faceName of ['neutral', 'happy', 'very-happy', 'super-happy']) {
+          const face = groupRange(grown, `face face-${faceName}`);
+          expect(
+            inside(layer.index, face),
+            `${grownLabel} layer #${layer.id} not inside face-${faceName}`,
+          ).toBe(false);
+        }
+      }
+      for (const pattern of nonPlain) {
+        const layers = grownLayers.filter((layer) => layer.pattern === pattern);
+        expect(
+          layers.some(
+            (layer) =>
+              inside(layer.index, tail) ||
+              inside(layer.index, head) ||
+              inside(layer.index, pawLeft) ||
+              inside(layer.index, pawRight),
+          ),
+          `${grownLabel} pattern "${pattern}" has a layer inside an animated part`,
+        ).toBe(true);
+      }
+
+      // Hatchling markings live inside the hatch group, beneath the eyes.
+      const hatchGroup = groupRange(hatch, 'hatch');
+      const firstEye = hatch.indexOf('<g class="eye">');
+      expect(firstEye).toBeGreaterThan(0);
+      for (const layer of patternLayers(hatch)) {
+        expect(
+          inside(layer.index, hatchGroup),
+          `${hatchLabel} layer #${layer.id} lives inside the hatch group`,
+        ).toBe(true);
+        expect(layer.index, `${hatchLabel} layer #${layer.id} paints beneath the eyes`).toBeLessThan(
+          firstEye,
+        );
+      }
+    });
+  },
+);
+
 describe('pet sprites in one document', () => {
-  it('gives every Pet sprite its own ids so inlined gradients never collide', () => {
+  it('gives every Pet asset its own ids so inlined gradients and pattern clips never collide', () => {
     const owner = new Map<string, string>();
     for (const pet of config.pets.list) {
-      const svg = readSprite(pet.assets.sprite);
-      for (const match of svg.matchAll(/\bid="([^"]+)"/g)) {
-        const id = match[1];
-        expect(owner.has(id), `duplicate sprite id "${id}" in ${pet.id} and ${owner.get(id)}`).toBe(false);
-        owner.set(id, pet.id);
+      for (const assetPath of [pet.assets.sprite, pet.assets.hatchling, pet.assets.egg]) {
+        const svg = readSprite(assetPath);
+        for (const match of svg.matchAll(/\bid="([^"]+)"/g)) {
+          const id = match[1];
+          expect(
+            owner.has(id),
+            `duplicate asset id "${id}" in ${pet.id}:${assetPath} and ${owner.get(id)}`,
+          ).toBe(false);
+          owner.set(id, `${pet.id}:${assetPath}`);
+        }
       }
     }
     expect(owner.size).toBeGreaterThan(0);
+  });
+
+  it('prefixes every pattern and clip id with its pet id', () => {
+    for (const pet of config.pets.list) {
+      for (const assetPath of [pet.assets.sprite, pet.assets.hatchling]) {
+        const svg = readSprite(assetPath);
+        for (const match of svg.matchAll(/\bid="([^"]+)"/g)) {
+          const id = match[1];
+          if (!/(pattern|clip)/.test(id)) continue;
+          expect(id, `${pet.id}:${assetPath} id prefix`).toMatch(new RegExp(`^${pet.id}-`));
+        }
+      }
+    }
+  });
+});
+
+describe('coat pattern layers are hidden by default', () => {
+  it('hides coat pattern layers in the shared stylesheet', () => {
+    expect(styleCss).toMatch(/\.coat-pattern\s*\{[^}]*display:\s*none/);
   });
 });
 

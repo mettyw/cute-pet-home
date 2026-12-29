@@ -1,0 +1,38 @@
+{
+  "cream": {
+    "furLight": "#fff4e0",
+    "furMid": "#ffdcae",
+    "furDark": "#f2b57e",
+    "bellyLight": "#fffef8",
+    "bellyDark": "#fff3da",
+    "marking": "#d98f52",
+    "outline": "#e29a5f"
+  },
+  "ginger": {
+    "furLight": "#ffe4bf",
+    "furMid": "#f9b978",
+    "furDark": "#e18a46",
+    "bellyLight": "#fff7ea",
+    "bellyDark": "#ffe4c0",
+    "marking": "#b9692f",
+    "outline": "#b86a33"
+  },
+  "smoke": {
+    "furLight": "#f4f1ee",
+    "furMid": "#c9c3bd",
+    "furDark": "#97908a",
+    "bellyLight": "#fdfbf9",
+    "bellyDark": "#e8e3de",
+    "marking": "#6a635d",
+    "outline": "#766f69"
+  },
+  "tuxedo": {
+    "furLight": "#786f6a",
+    "furMid": "#58514e",
+    "furDark": "#403a38",
+    "bellyLight": "#fdf8f2",
+    "bellyDark": "#efe5da",
+    "marking": "#f5eee6",
+    "outline": "#332e2c"
+  }
+}

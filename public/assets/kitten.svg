@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <defs>
     <radialGradient id="fur" cx="0.38" cy="0.28" r="1.05">
-      <stop offset="0" stop-color="#fff4e0"/>
-      <stop offset="0.5" stop-color="#ffdcae"/>
-      <stop offset="1" stop-color="#f2b57e"/>
+      <stop offset="0" stop-color="var(--pet-fur-light, #fff4e0)"/>
+      <stop offset="0.5" stop-color="var(--pet-fur-mid, #ffdcae)"/>
+      <stop offset="1" stop-color="var(--pet-fur-dark, #f2b57e)"/>
     </radialGradient>
     <radialGradient id="belly" cx="0.5" cy="0.35" r="0.75">
-      <stop offset="0" stop-color="#fffef8"/>
-      <stop offset="1" stop-color="#fff3da"/>
+      <stop offset="0" stop-color="var(--pet-belly-light, #fffef8)"/>
+      <stop offset="1" stop-color="var(--pet-belly-dark, #fff3da)"/>
     </radialGradient>
     <radialGradient id="blush" cx="0.5" cy="0.5" r="0.5">
       <stop offset="0" stop-color="#ff8fb3" stop-opacity="0.8"/>
@@ -23,24 +23,70 @@
       <stop offset="1" stop-color="#f0a0b8"/>
     </radialGradient>
     <linearGradient id="tailFur" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffdcae"/>
-      <stop offset="1" stop-color="#f2b57e"/>
+      <stop offset="0" stop-color="var(--pet-fur-mid, #ffdcae)"/>
+      <stop offset="1" stop-color="var(--pet-fur-dark, #f2b57e)"/>
     </linearGradient>
+    <clipPath id="kitten-clip-tail">
+      <path d="M84 94.5 C108 94.5 118.5 82.5 113 66.5 C110 58.5 104.5 52.5 100.5 49.5 A3.8 3.8 0 0 0 97 55.5 C101 58 104.5 61.5 106.5 67.5 C111.5 81.5 107.5 101.5 84 101.5 Z"/>
+    </clipPath>
+    <clipPath id="kitten-clip-head">
+      <circle cx="60" cy="50" r="36"/>
+    </clipPath>
+    <clipPath id="kitten-clip-body">
+      <ellipse cx="60" cy="100" rx="28" ry="17"/>
+    </clipPath>
+    <clipPath id="kitten-clip-paw-l">
+      <ellipse cx="46" cy="112" rx="8.5" ry="6"/>
+    </clipPath>
+    <clipPath id="kitten-clip-paw-r">
+      <ellipse cx="74" cy="112" rx="8.5" ry="6"/>
+    </clipPath>
+    <clipPath id="kitten-clip-ear-l">
+      <path d="M27 36 L20 8 L47 20 Z"/>
+    </clipPath>
+    <clipPath id="kitten-clip-ear-r">
+      <path d="M93 36 L100 8 L73 20 Z"/>
+    </clipPath>
   </defs>
   <ellipse cx="60" cy="115" rx="34" ry="4.5" fill="#e8a8c0" opacity="0.35"/>
   <g class="tail">
     <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="url(#tailFur)" stroke-width="9" stroke-linecap="round"/>
-    <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="#e29a5f" stroke-width="3" stroke-linecap="round" opacity="0.35" transform="translate(0 2)"/>
-    <path d="M96 88 q6 -2 8 -8 M104 74 q5 -3 5 -9" stroke="#e29a5f" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.5"/>
-    <circle cx="100" cy="52" r="5.5" fill="#fff3da"/>
+    <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="var(--pet-outline, #e29a5f)" stroke-width="3" stroke-linecap="round" opacity="0.35" transform="translate(0 2)"/>
+    <path d="M96 88 q6 -2 8 -8 M104 74 q5 -3 5 -9" stroke="var(--pet-outline, #e29a5f)" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.5"/>
+    <circle cx="100" cy="52" r="5.5" fill="var(--pet-belly-dark, #fff3da)"/>
+    <g id="kitten-pattern-tabby-tail" class="coat-pattern coat-pattern-tabby" clip-path="url(#kitten-clip-tail)" display="none">
+      <path d="M98 92 Q103 95 107 91 M107 84 Q112 83 115 79 M109 73 Q113 71 114 66" fill="none" stroke="var(--pet-marking, #d98f52)" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g id="kitten-pattern-calico-tail" class="coat-pattern coat-pattern-calico" clip-path="url(#kitten-clip-tail)" display="none">
+      <path d="M104 62 Q114 60 116 74 Q112 84 105 82 Q102 74 104 62 Z" fill="var(--pet-marking, #d98f52)" opacity="0.95"/>
+    </g>
+    <g id="kitten-pattern-socks-tail" class="coat-pattern coat-pattern-socks" clip-path="url(#kitten-clip-tail)" display="none">
+      <circle cx="100" cy="52" r="7" fill="var(--pet-marking, #d98f52)"/>
+    </g>
     <circle cx="98.5" cy="50.5" r="1.6" fill="#fff" opacity="0.8"/>
   </g>
   <ellipse cx="60" cy="100" rx="28" ry="17" fill="url(#fur)"/>
   <path d="M44 94 q3 -7 8 -3 q4 -6 8 -2 q4 -6 8 -1 q5 -3 7 3 q-4 8 -15 9 q-11 1 -16 -6 Z" fill="url(#belly)"/>
-  <path d="M50 96 q2 -3 4 0 M58 94 q2 -3 4 0 M66 96 q2 -3 4 0" stroke="#f2c48a" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.7"/>
+  <path d="M50 96 q2 -3 4 0 M58 94 q2 -3 4 0 M66 96 q2 -3 4 0" stroke="var(--pet-outline, #e29a5f)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.45"/>
+  <g id="kitten-pattern-tabby-body" class="coat-pattern coat-pattern-tabby" clip-path="url(#kitten-clip-body)" display="none">
+    <path d="M42 86 Q45 92 44 98 M37 90 Q41 96 40 103 M34 97 Q37 102 36 107 M78 86 Q75 92 76 98 M83 90 Q79 96 80 103 M86 97 Q83 102 84 107" fill="none" stroke="var(--pet-marking, #d98f52)" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+  </g>
+  <g id="kitten-pattern-socks-body" class="coat-pattern coat-pattern-socks" clip-path="url(#kitten-clip-body)" display="none">
+    <path d="M47 85 Q60 92 73 85 Q75 98 69 106 Q60 112 51 106 Q45 98 47 85 Z" fill="var(--pet-marking, #d98f52)" opacity="0.95"/>
+  </g>
+  <g id="kitten-pattern-calico-body" class="coat-pattern coat-pattern-calico" clip-path="url(#kitten-clip-body)" display="none">
+    <path d="M37 88 Q48 84 54 91 Q53 100 44 100 Q36 96 37 88 Z" fill="var(--pet-marking, #d98f52)" opacity="0.95"/>
+    <path d="M66 86 Q78 86 84 94 Q82 103 72 102 Q64 97 66 86 Z" fill="var(--pet-marking, #d98f52)" opacity="0.9"/>
+  </g>
   <g class="paw paw-l">
     <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="url(#fur)"/>
-    <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="none" stroke="#e8b988" stroke-width="1.2" opacity="0.6"/>
+    <g id="kitten-pattern-tabby-paw-l" class="coat-pattern coat-pattern-tabby" clip-path="url(#kitten-clip-paw-l)" display="none">
+      <path d="M40 108 Q43 106 46 107.5 M44 106.5 Q47 107 50 108.5" fill="none" stroke="var(--pet-marking, #d98f52)" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g id="kitten-pattern-socks-paw-l" class="coat-pattern coat-pattern-socks" clip-path="url(#kitten-clip-paw-l)" display="none">
+      <rect x="36" y="111.5" width="20" height="10" fill="var(--pet-marking, #d98f52)"/>
+    </g>
+    <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #e29a5f)" stroke-width="1.2" opacity="0.6"/>
     <circle cx="43" cy="111" r="1.5" fill="url(#pawPad)"/>
     <circle cx="46" cy="109.5" r="1.5" fill="url(#pawPad)"/>
     <circle cx="49" cy="111" r="1.5" fill="url(#pawPad)"/>
@@ -48,7 +94,16 @@
   </g>
   <g class="paw paw-r">
     <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="url(#fur)"/>
-    <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="none" stroke="#e8b988" stroke-width="1.2" opacity="0.6"/>
+    <g id="kitten-pattern-tabby-paw-r" class="coat-pattern coat-pattern-tabby" clip-path="url(#kitten-clip-paw-r)" display="none">
+      <path d="M68 108 Q71 106 74 107.5 M72 106.5 Q75 107 78 108.5" fill="none" stroke="var(--pet-marking, #d98f52)" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g id="kitten-pattern-socks-paw-r" class="coat-pattern coat-pattern-socks" clip-path="url(#kitten-clip-paw-r)" display="none">
+      <rect x="64" y="111.5" width="20" height="10" fill="var(--pet-marking, #d98f52)"/>
+    </g>
+    <g id="kitten-pattern-calico-paw-r" class="coat-pattern coat-pattern-calico" clip-path="url(#kitten-clip-paw-r)" display="none">
+      <path d="M69 107 Q78 105 82 112 Q78 117 71 116 Q67 112 69 107 Z" fill="var(--pet-marking, #d98f52)" opacity="0.9"/>
+    </g>
+    <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #e29a5f)" stroke-width="1.2" opacity="0.6"/>
     <circle cx="71" cy="111" r="1.5" fill="url(#pawPad)"/>
     <circle cx="74" cy="109.5" r="1.5" fill="url(#pawPad)"/>
     <circle cx="77" cy="111" r="1.5" fill="url(#pawPad)"/>
@@ -57,22 +112,37 @@
   <g class="head">
     <g class="ear-l">
       <path d="M27 36 L20 8 L47 20 Z" fill="url(#fur)"/>
+      <g id="kitten-pattern-calico-ear-l" class="coat-pattern coat-pattern-calico" clip-path="url(#kitten-clip-ear-l)" display="none">
+        <path d="M22 24 L24 10 L38 17 Q34 25 22 24 Z" fill="var(--pet-marking, #d98f52)" opacity="0.9"/>
+      </g>
       <path d="M29 31 L25 15 L41 22 Z" fill="#ffb3cd"/>
       <path d="M28 28 L26 18 L34 21 Z" fill="#fff" opacity="0.5"/>
-      <path d="M24 30 q2 -4 5 -2" stroke="#fff3da" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <path d="M24 30 q2 -4 5 -2" stroke="var(--pet-belly-dark, #fff3da)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8"/>
     </g>
     <g class="ear-r">
       <path d="M93 36 L100 8 L73 20 Z" fill="url(#fur)"/>
       <path d="M91 31 L95 15 L79 22 Z" fill="#ffb3cd"/>
       <path d="M92 28 L94 18 L86 21 Z" fill="#fff" opacity="0.5"/>
-      <path d="M96 30 q-2 -4 -5 -2" stroke="#fff3da" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <path d="M96 30 q-2 -4 -5 -2" stroke="var(--pet-belly-dark, #fff3da)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8"/>
     </g>
     <circle cx="60" cy="50" r="36" fill="url(#fur)"/>
-    <path d="M52 17 Q55 23 52 27" stroke="#e29a5f" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-    <path d="M60 15 Q63 22 60 26" stroke="#e29a5f" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-    <path d="M68 17 Q71 23 68 27" stroke="#e29a5f" stroke-width="3.2" fill="none" stroke-linecap="round"/>
-    <path d="M26 52 q-3 4 0 8 M28 62 q-3 3 -1 6" stroke="#f2b57e" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <path d="M94 52 q3 4 0 8 M92 62 q3 3 1 6" stroke="#f2b57e" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M52 17 Q55 23 52 27" stroke="var(--pet-outline, #e29a5f)" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <path d="M60 15 Q63 22 60 26" stroke="var(--pet-outline, #e29a5f)" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <path d="M68 17 Q71 23 68 27" stroke="var(--pet-outline, #e29a5f)" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <path d="M26 52 q-3 4 0 8 M28 62 q-3 3 -1 6" stroke="var(--pet-outline, #e29a5f)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M94 52 q3 4 0 8 M92 62 q3 3 1 6" stroke="var(--pet-outline, #e29a5f)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g id="kitten-pattern-tabby-head" class="coat-pattern coat-pattern-tabby" clip-path="url(#kitten-clip-head)" display="none">
+      <path d="M48 28 Q52 35 49 41 M60 24 Q63 32 60 40 M72 28 Q68 35 71 41" fill="none" stroke="var(--pet-marking, #d98f52)" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/>
+      <path d="M31 43 Q38 45 42 51 M29 53 Q36 54 40 59 M33 63 Q38 63 42 66 M89 43 Q82 45 78 51 M91 53 Q84 54 80 59 M87 63 Q82 63 78 66" fill="none" stroke="var(--pet-marking, #d98f52)" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g id="kitten-pattern-socks-head" class="coat-pattern coat-pattern-socks" clip-path="url(#kitten-clip-head)" display="none">
+      <path d="M60 22 Q64 31 62 41 Q60 45 58 41 Q56 31 60 22 Z" fill="var(--pet-marking, #d98f52)" opacity="0.9"/>
+      <ellipse cx="60" cy="62" rx="10" ry="6.5" fill="var(--pet-marking, #d98f52)" opacity="0.9"/>
+    </g>
+    <g id="kitten-pattern-calico-head" class="coat-pattern coat-pattern-calico" clip-path="url(#kitten-clip-head)" display="none">
+      <path d="M72 18 Q86 22 93 36 Q88 44 80 40 Q74 36 74 28 Q68 24 72 18 Z" fill="var(--pet-marking, #d98f52)" opacity="0.92"/>
+      <ellipse cx="37" cy="39" rx="5.5" ry="4" transform="rotate(-15 37 39)" fill="var(--pet-marking, #d98f52)" opacity="0.9"/>
+    </g>
     <ellipse cx="33" cy="63" rx="8.5" ry="5.5" fill="url(#blush)"/>
     <ellipse cx="87" cy="63" rx="8.5" ry="5.5" fill="url(#blush)"/>
     <path d="M57 60 Q60 57.5 63 60 Q60 65 57 60 Z" fill="#ff8fb3"/>
@@ -143,8 +213,8 @@
       <path class="sparkle sparkle-4" d="M103 43 l1.2 3.2 3.2 1.2 -3.2 1.2 -1.2 3.2 -1.2 -3.2 -3.2 -1.2 3.2 -1.2 Z" fill="#ffb3cd"/>
       <path class="sparkle sparkle-5" d="M60 18 l1.5 3.8 3.8 1.5 -3.8 1.5 -1.5 3.8 -1.5 -3.8 -3.8 -1.5 3.8 -1.5 Z" fill="#ffd93d"/>
     </g>
-    <path d="M24 54 L12 50 M24 60 L11 60 M24 66 L13 70" stroke="#e8b988" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M96 54 L108 50 M96 60 L109 60 M96 66 L107 70" stroke="#e8b988" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M24 54 L12 50 M24 60 L11 60 M24 66 L13 70" stroke="var(--pet-outline, #e29a5f)" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
+    <path d="M96 54 L108 50 M96 60 L109 60 M96 66 L107 70" stroke="var(--pet-outline, #e29a5f)" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
   </g>
   <path d="M14 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 Z" fill="#ffd93d" opacity="0.9"/>
   <path d="M104 34 l1.2 3.2 3.2 1.2 -3.2 1.2 -1.2 3.2 -1.2 -3.2 -3.2 -1.2 3.2 -1.2 Z" fill="#ffd93d" opacity="0.8"/>
