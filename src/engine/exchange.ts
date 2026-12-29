@@ -1,5 +1,5 @@
 import { freshPetSession, START_POSITION } from './engine';
-import { PET_NAME_MAX_LENGTH } from './pet';
+import { grownPets, PET_NAME_MAX_LENGTH } from './pet';
 import type { Coat, Config, EngineState, PetState } from './types';
 
 export const EXCHANGE_CODE_VERSION = 1;
@@ -17,12 +17,12 @@ const GROUP_SIZE = 5;
 // Definition index, five base-8 colour digits (palette, pattern, three
 // reserved), sixteen base-27 name slots, then the checksum.
 const PET_INDEX_RADIX = 1296n;
-const COLOUR_RADIX = 32768n; // 8^5
 const PALETTE_SLOTS = 8;
 const PATTERN_SLOTS = 8;
 const RESERVED_RADIX = 8 ** 3;
 const PATTERN_WEIGHT = RESERVED_RADIX;
 const PALETTE_WEIGHT = PATTERN_WEIGHT * PALETTE_SLOTS;
+const COLOUR_RADIX = BigInt(PALETTE_WEIGHT * PALETTE_SLOTS);
 const NAME_SLOTS = 16;
 const NAME_SLOT_RADIX = 27n;
 const NAME_RADIX = NAME_SLOT_RADIX ** BigInt(NAME_SLOTS);
@@ -148,7 +148,9 @@ export function encodeExchangeCode(config: Config, pet: ExchangeablePet): string
  */
 export function decodeExchangeCode(config: Config, input: string): DecodeExchangeCodeResult {
   const code = normalizeCodeInput(input);
-  if (!/^[0-9A-Z]{25}$/.test(code)) return { ok: false, reason: 'invalid-code' };
+  if (code.length !== CODE_LENGTH || !/^[0-9A-Z]+$/.test(code)) {
+    return { ok: false, reason: 'invalid-code' };
+  }
   const data = code.slice(0, DATA_LENGTH);
   if (checksum(data) !== code.slice(DATA_LENGTH)) {
     return { ok: false, reason: 'invalid-code' };
@@ -196,7 +198,7 @@ export function decodeExchangeCode(config: Config, input: string): DecodeExchang
 /** Every Pet that can be sent now: Grown Pets with another Pet left behind. */
 export function sendablePets(state: EngineState): PetState[] {
   if (state.pets.length <= 1) return [];
-  return state.pets.filter((pet) => pet.stage === 'grown');
+  return grownPets(state);
 }
 
 export function canSendPet(state: EngineState, petId: string): boolean {
@@ -250,14 +252,18 @@ export type RedeemThankYouResult =
   | { ok: false; reason: RedeemThankYouRejection };
 
 /**
- * Redeems the Thank-you Code for the Pet whose send screen is open: only an
- * exact match while that Grown Pet still exists and another Pet remains removes
- * the Pet and adds the configured thank-you Coins, atomically.
+ * Redeems the Thank-you Code for the Pet whose send screen is open: the code
+ * held for that screen must be a valid Exchange Code for that Pet, and the
+ * supplied code must equal it. While that Grown Pet still exists and another
+ * Pet remains, the Pet is removed and the configured thank-you Coins are added
+ * atomically. The held code is compared instead of re-encoding the Pet so a
+ * rename during the open send screen cannot invalidate the shown code.
  */
 export function redeemThankYouCode(
   state: EngineState,
   config: Config,
   petId: string,
+  exchangeCode: string,
   input: string,
 ): RedeemThankYouResult {
   const index = state.pets.findIndex((entry) => entry.id === petId);
@@ -265,8 +271,11 @@ export function redeemThankYouCode(
   if (!sent || sent.stage !== 'grown') return { ok: false, reason: 'pet-missing' };
   if (state.pets.length <= 1) return { ok: false, reason: 'last-pet' };
 
-  const expected = normalizeCodeInput(encodeExchangeCode(config, sent));
-  if (normalizeCodeInput(input) !== expected) return { ok: false, reason: 'mismatch' };
+  const held = decodeExchangeCode(config, exchangeCode);
+  if (!held.ok || held.petId !== petId) return { ok: false, reason: 'mismatch' };
+  if (normalizeCodeInput(input) !== normalizeCodeInput(exchangeCode)) {
+    return { ok: false, reason: 'mismatch' };
+  }
 
   state.pets.splice(index, 1);
   state.coins += config.exchange.thankYouCoins;

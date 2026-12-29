@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createEgg, createEngine, toSave } from '../src/engine/engine';
+import { setPetName } from '../src/engine/pet';
 import {
   canSendPet,
   decodeExchangeCode,
@@ -522,7 +523,7 @@ describe('redeeming the Thank-you Code', () => {
     state.pets[0].equippedOutfits = ['sunglasses'];
     const code = encodeExchangeCode(config, state.pets[0]);
 
-    const result = redeemThankYouCode(state, config, 'kitten', code);
+    const result = redeemThankYouCode(state, config, 'kitten', code, code);
 
     expect(result).toEqual({ ok: true });
     expect(state.pets.map((entry) => entry.id)).toEqual(['puppy']);
@@ -535,7 +536,7 @@ describe('redeeming the Thank-you Code', () => {
     const state = twoGrownPets();
     state.coins = 1;
     const code = encodeExchangeCode(richConfig, state.pets[0]);
-    expect(redeemThankYouCode(state, richConfig, 'kitten', code)).toEqual({ ok: true });
+    expect(redeemThankYouCode(state, richConfig, 'kitten', code, code)).toEqual({ ok: true });
     expect(state.coins).toBe(11);
   });
 
@@ -543,8 +544,31 @@ describe('redeeming the Thank-you Code', () => {
     const state = twoGrownPets();
     const code = encodeExchangeCode(config, state.pets[0]);
     const typed = ` ${code.toLowerCase().replace(/-/g, ' ')} `;
-    expect(redeemThankYouCode(state, config, 'kitten', typed)).toEqual({ ok: true });
+    expect(redeemThankYouCode(state, config, 'kitten', code, typed)).toEqual({ ok: true });
     expect(state.pets.map((entry) => entry.id)).toEqual(['puppy']);
+  });
+
+  it('accepts the Exchange Code held for the open send screen even if the Pet is renamed meanwhile', () => {
+    const state = twoGrownPets();
+    const heldCode = encodeExchangeCode(config, state.pets[0]);
+    setPetName(state.pets[0], 'luna');
+    expect(redeemThankYouCode(state, config, 'kitten', heldCode, heldCode)).toEqual({ ok: true });
+    expect(state.pets.map((entry) => entry.id)).toEqual(['puppy']);
+  });
+
+  it('rejects a held code that is not a valid Exchange Code for the sent Pet', () => {
+    const state = twoGrownPets();
+    const puppyCode = encodeExchangeCode(config, state.pets[1]);
+    const before = JSON.stringify(toSave(state));
+    expect(redeemThankYouCode(state, config, 'kitten', puppyCode, puppyCode)).toEqual({
+      ok: false,
+      reason: 'mismatch',
+    });
+    expect(redeemThankYouCode(state, config, 'kitten', 'not-a-code', 'not-a-code')).toEqual({
+      ok: false,
+      reason: 'mismatch',
+    });
+    expect(JSON.stringify(toSave(state))).toBe(before);
   });
 
   it('rejects a mismatched code without changing state', () => {
@@ -553,15 +577,15 @@ describe('redeeming the Thank-you Code', () => {
     const kittenCode = encodeExchangeCode(config, state.pets[0]);
     const puppyCode = encodeExchangeCode(config, state.pets[1]);
     const before = JSON.stringify(toSave(state));
-    expect(redeemThankYouCode(state, config, 'kitten', puppyCode)).toEqual({
+    expect(redeemThankYouCode(state, config, 'kitten', kittenCode, puppyCode)).toEqual({
       ok: false,
       reason: 'mismatch',
     });
-    expect(redeemThankYouCode(state, config, 'kitten', 'nonsense')).toEqual({
+    expect(redeemThankYouCode(state, config, 'kitten', kittenCode, 'nonsense')).toEqual({
       ok: false,
       reason: 'mismatch',
     });
-    expect(redeemThankYouCode(state, config, 'kitten', kittenCode.replace(/-/g, '').slice(1))).toEqual({
+    expect(redeemThankYouCode(state, config, 'kitten', kittenCode, kittenCode.replace(/-/g, '').slice(1))).toEqual({
       ok: false,
       reason: 'mismatch',
     });
@@ -572,9 +596,9 @@ describe('redeeming the Thank-you Code', () => {
     const state = twoGrownPets();
     state.coins = 4;
     const code = encodeExchangeCode(config, state.pets[0]);
-    expect(redeemThankYouCode(state, config, 'kitten', code)).toEqual({ ok: true });
+    expect(redeemThankYouCode(state, config, 'kitten', code, code)).toEqual({ ok: true });
     const afterFirst = JSON.stringify(toSave(state));
-    expect(redeemThankYouCode(state, config, 'kitten', code)).toEqual({
+    expect(redeemThankYouCode(state, config, 'kitten', code, code)).toEqual({
       ok: false,
       reason: 'pet-missing',
     });
@@ -583,7 +607,7 @@ describe('redeeming the Thank-you Code', () => {
 
     const other = twoGrownPets();
     const otherCode = encodeExchangeCode(config, other.pets[0]);
-    expect(redeemThankYouCode(other, config, 'dragon', otherCode)).toEqual({
+    expect(redeemThankYouCode(other, config, 'dragon', otherCode, otherCode)).toEqual({
       ok: false,
       reason: 'pet-missing',
     });
@@ -596,7 +620,7 @@ describe('redeeming the Thank-you Code', () => {
     const code = encodeExchangeCode(config, state.pets[0]);
     state.pets.splice(1, 1);
 
-    expect(redeemThankYouCode(state, config, 'kitten', code)).toEqual({
+    expect(redeemThankYouCode(state, config, 'kitten', code, code)).toEqual({
       ok: false,
       reason: 'last-pet',
     });
@@ -609,7 +633,7 @@ describe('redeeming the Thank-you Code', () => {
     state.pets.push(createEgg(config, 'puppy'));
     state.pets[1].name = 'rex';
     const puppyCode = encodeExchangeCode(config, state.pets[1]);
-    expect(redeemThankYouCode(state, config, 'puppy', puppyCode)).toEqual({
+    expect(redeemThankYouCode(state, config, 'puppy', puppyCode, puppyCode)).toEqual({
       ok: false,
       reason: 'pet-missing',
     });
@@ -619,7 +643,7 @@ describe('redeeming the Thank-you Code', () => {
   it('survives a save round-trip after redeeming', () => {
     const state = twoGrownPets();
     const code = encodeExchangeCode(config, state.pets[0]);
-    redeemThankYouCode(state, config, 'kitten', code);
+    redeemThankYouCode(state, config, 'kitten', code, code);
     const restored = createEngine(config, toSave(state));
     expect(restored.pets.map((entry) => entry.id)).toEqual(['puppy']);
     expect(restored.coins).toBe(config.startingCoins + config.exchange.thankYouCoins);
