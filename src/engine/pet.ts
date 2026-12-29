@@ -253,13 +253,29 @@ function clampAgainstBorders(
   for (let pass = 0; pass <= borders.length; pass++) {
     let adjusted = false;
     for (const border of borders) {
-      if (!segmentCrossesBorder(from, point, border)) continue;
-      const side = from.groundY >= border.bottomPercent ? 1 : -1;
-      point = {
-        x: point.x,
-        groundY: border.bottomPercent + side * BORDER_SIDE_EPSILON_PERCENT,
-      };
-      adjusted = true;
+      const fromSide = from.groundY - border.bottomPercent;
+      if (segmentCrossesBorder(from, point, border)) {
+        const side = fromSide >= 0 ? 1 : -1;
+        point = {
+          x: point.x,
+          groundY: border.bottomPercent + side * BORDER_SIDE_EPSILON_PERCENT,
+        };
+        adjusted = true;
+        continue;
+      }
+      if (fromSide === 0) continue;
+      const toSide = point.groundY - border.bottomPercent;
+      if (toSide === 0 || fromSide > 0 !== toSide > 0) continue;
+      if (point.x < border.left || point.x > border.right) continue;
+      const side = fromSide > 0 ? 1 : -1;
+      const clearance = (point.groundY - border.bottomPercent) * side;
+      if (clearance < BORDER_SIDE_EPSILON_PERCENT) {
+        point = {
+          x: point.x,
+          groundY: border.bottomPercent + side * BORDER_SIDE_EPSILON_PERCENT,
+        };
+        adjusted = true;
+      }
     }
     if (!adjusted) break;
   }
@@ -348,38 +364,28 @@ export function movePetToward(
   speed: number,
   bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
   layout?: RoomLayout,
-): void {
-  if (!layout || layout.itemBottomBorders.length === 0) {
-    const dx = target.x - pet.position.x;
-    const dy = target.y - pet.position.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance === 0) return;
-    const step = Math.min(distance, speed * seconds);
-    const nextX = pet.position.x + (dx / distance) * step;
-    const nextY = pet.position.y + (dy / distance) * step;
-    // Clamp to the walkable floor area so the pet never wanders onto the wall,
-    // including when recovering from a stale save with an out-of-bounds position.
-    setPetPosition(pet, nextX, nextY, bounds);
-    return;
-  }
-
-  const offset = layout.petGroundOffsetPercent;
+): boolean {
+  const offset = layout?.petGroundOffsetPercent ?? 0;
+  const borders = layout?.itemBottomBorders ?? [];
   const from: GroundPoint = { x: pet.position.x, groundY: pet.position.y + offset };
-  const goal = clampGroundPoint(
-    { x: target.x, groundY: target.y + offset },
-    bounds,
-    offset,
-  );
-  if (goal.x === from.x && goal.groundY === from.groundY) return;
+  const rawGoal: GroundPoint = { x: target.x, groundY: target.y + offset };
+  if (rawGoal.x === from.x && rawGoal.groundY === from.groundY) return false;
 
-  const waypoint = detourAroundBorders(from, goal, layout.itemBottomBorders, bounds);
+  const goal = borders.length > 0 ? clampGroundPoint(rawGoal, bounds, offset) : rawGoal;
+  const waypoint = detourAroundBorders(from, goal, borders, bounds);
   const rawStep = clampGroundPoint(
     stepTowardGround(from, waypoint, speed * seconds),
     bounds,
     offset,
   );
-  const safeStep = clampAgainstBorders(from, rawStep, layout.itemBottomBorders);
-  pet.position = { x: safeStep.x, y: safeStep.groundY - offset };
+  const safeStep = clampAgainstBorders(from, rawStep, borders);
+  const nextX = safeStep.x;
+  // Clamp to the walkable floor area so the pet never wanders onto the wall,
+  // including when recovering from a stale save with an out-of-bounds position.
+  const nextY = safeStep.groundY - offset;
+  const moved = nextX !== pet.position.x || nextY !== pet.position.y;
+  pet.position = { x: nextX, y: nextY };
+  return moved;
 }
 
 export function petReaction(pet: PetState, config: Config, nowSeconds: number): void {

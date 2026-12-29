@@ -349,7 +349,10 @@ describe('item bottom borders', () => {
   ): boolean {
     const fromSide = from.y + offset - border.bottomPercent;
     const toSide = to.y + offset - border.bottomPercent;
-    if (fromSide === 0 || toSide === 0 || fromSide < 0 === toSide < 0) return false;
+    if (fromSide === 0) return false;
+    if (fromSide > 0 && toSide > 0) return false;
+    if (fromSide < 0 && toSide < 0) return false;
+    if (toSide === 0) return to.x >= border.left && to.x <= border.right;
     const t = fromSide / (fromSide - toSide);
     const x = from.x + (to.x - from.x) * t;
     return x >= border.left && x <= border.right;
@@ -361,8 +364,8 @@ describe('item bottom borders', () => {
     seconds: number,
     speed: number,
     layout: ReturnType<typeof calculateRoomLayout>,
-  ): void {
-    movePetToward(pet(state), target, seconds, speed, layout.bounds, layout);
+  ): boolean {
+    return movePetToward(pet(state), target, seconds, speed, layout.bounds, layout);
   }
 
   it('does not let a Pet cross an item bottom border when no side route is reachable', () => {
@@ -396,10 +399,20 @@ describe('item bottom borders', () => {
     expect(groundY(pet(state).position, layout)).toBeGreaterThanOrEqual(
       border.bottomPercent,
     );
+    const heldFrontY = pet(state).position.y;
+    for (let step = 0; step < 20; step++) {
+      expect(moveWithLayout(state, { x: 0, y: 70 }, 0.1, 8, layout)).toBe(false);
+      expect(pet(state).position.y).toBeCloseTo(heldFrontY, 5);
+    }
 
     pet(state).position = { x: 0, y: 70 };
     moveWithLayout(state, { x: 0, y: 92 }, 1000, 8, layout);
     expect(groundY(pet(state).position, layout)).toBeLessThanOrEqual(border.bottomPercent);
+    const heldBackY = pet(state).position.y;
+    for (let step = 0; step < 20; step++) {
+      expect(moveWithLayout(state, { x: 0, y: 92 }, 0.1, 8, layout)).toBe(false);
+      expect(pet(state).position.y).toBeCloseTo(heldBackY, 5);
+    }
   });
 
   it('walks a Pet around the side of an interactable item instead of through its bottom border', () => {

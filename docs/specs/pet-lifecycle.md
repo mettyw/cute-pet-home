@@ -48,8 +48,10 @@ Wandering cannot carry a Pet vertically across the bottom border (ground-contact
 a placed interactable object while its ground-contact point is horizontally over the
 object's rendered footprint. When its destination is on the other side, the Pet walks
 around a reachable left or right edge of the object instead; if neither edge is
-reachable, it stops at the border on its current side. Non-interactable decorations (rug,
-window) do not block walking, and dragging or interaction snapping remains unrestricted.
+reachable, it stops at the border on its current side and picks a new target (or abandons
+an unreachable autonomous approach) rather than stalling. Non-interactable decorations
+(rug, window) do not block walking, dragging or interaction snapping remains
+unrestricted, and the Pet resumes barrier-aware wandering afterwards.
 
 ## Expressions
 

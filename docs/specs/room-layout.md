@@ -138,12 +138,14 @@ other side.
 When the Pet's destination is on the other side, `movePetToward` routes around a reachable
 left or right edge of the object within the walkable floor bounds (choosing a shortest
 detour) instead of walking through it. If neither side is reachable, the Pet stops at the
-border on its current side. Barriers use the resolved layout geometry — item footprint
-and the Pet's ground-contact offset — apply symmetrically in both vertical directions, and
-include future interactable catalog objects automatically. Non-interactable decorations
-(rug, window) never block walking. Drag-and-drop placement and snapping into an interaction
-spot remain unrestricted; after either, the Pet resumes barrier-aware wandering from
-wherever it is.
+border on its current side and the wander loop picks a fresh target (or abandons an
+unreachable autonomous approach) instead of stalling against the border. Barriers use the
+resolved layout geometry — item footprint and the Pet's ground-contact offset — hold a
+small clearance from the border so stopped Pets do not jitter, apply symmetrically in both
+vertical directions, and include future interactable catalog objects automatically.
+Non-interactable decorations (rug, window) never block walking. Drag-and-drop placement and
+snapping into an interaction spot remain unrestricted; after either, the Pet resumes
+barrier-aware wandering from wherever it is.
 
 ## Depth layering
 
