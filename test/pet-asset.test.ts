@@ -486,3 +486,42 @@ describe('pet walk and facing transforms', () => {
     );
   });
 });
+
+describe('munching cookie size', () => {
+  function mediaRule(media: string, selector: string): string {
+    const escapedMedia = media.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const mediaMatch = styleCss.match(
+      new RegExp(`@media\\s*${escapedMedia}\\s*\\{[\\s\\S]*`),
+    );
+    if (!mediaMatch) throw new Error(`CSS media block not found: @media ${media}`);
+    const block = mediaMatch[0];
+    const match = block.match(new RegExp(`${escapedSelector}\\s*\\{([^}]*)\\}`));
+    if (!match) throw new Error(`CSS rule not found: @media ${media} ${selector}`);
+    return match[1];
+  }
+
+  function widthPct(rule: string): number {
+    const match = rule.match(/\bwidth:\s*(-?[0-9.]+)%/);
+    if (!match) throw new Error(`no percent width in rule: ${rule}`);
+    return Number(match[1]);
+  }
+
+  it('sizes the munching cookie in percent relative to .pet-wrap, not cqw', () => {
+    // Mobile: .pet-cookie is 32.5% of .pet-wrap (percent resolves against the
+    // absolutely positioned wrapper, not the viewport).
+    const mobile = cssRule('.pet-cookie');
+    expect(mobile).not.toMatch(/cqw/);
+    expect(widthPct(mobile)).toBeCloseTo(32.5);
+
+    // Desktop: .pet-cookie is 26% of .pet-wrap inside @media (min-width: 720px).
+    const desktop = mediaRule('(min-width: 720px)', '.pet-cookie');
+    expect(desktop).not.toMatch(/cqw/);
+    expect(widthPct(desktop)).toBeCloseTo(26);
+
+    // .pet-wrap itself stays viewport-relative (cqw), so the cookie's percent
+    // resolves against the wrapper and scales proportionally with it.
+    const wrap = cssRule('.pet-wrap');
+    expect(wrap).toMatch(/cqw/);
+  });
+});
