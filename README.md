@@ -13,7 +13,8 @@ A browser-based pet game for children: hatch an egg, raise your Pet through its 
 - **Pet care and Desires** — drag the snack box or the bottle onto a Pet, and fulfil temporary Desires to make it super-happy.
 - **Room Prompts** — optional suggestions for trying out Room Items.
 - **Playful on touch screens** — drag the room to pan around.
-- **German and English** — switchable in the HUD, defaulting to German.
+- **Settings menu** — the hamburger icon at the right of the HUD opens a dialog with the language choice and a confirmed reset-game action.
+- **German and English** — switchable in the settings dialog, defaulting to German.
 - **Saves automatically** — progress is stored in the browser's `localStorage`, with versioned save migrations.
 - **Debug Menu** — add `?debug` to the URL for cheats and save tools.
 

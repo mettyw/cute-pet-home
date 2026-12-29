@@ -1,4 +1,4 @@
-import { createEngine, giveBottle, setPaused, tapEgg, tick, toSave } from './engine/engine';
+import { createEngine, giveBottle, resetGame, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
   effectiveWanderSpeed,
   endPetInteractionIfDue,
@@ -47,6 +47,7 @@ import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
 import { renderRoom, type PetView, type PetViews } from './ui/room';
 import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
+import { clearSettings, renderSettings } from './ui/settings';
 import { updateRoomDepth } from './ui/room-depth';
 import { createPetDragController, petElement } from './ui/pet-drag';
 import { showCelebration, showMinigameReward } from './ui/reward';
@@ -113,6 +114,7 @@ async function main(): Promise<void> {
   const roomRoot = document.querySelector<HTMLElement>('#room')!;
   const hudRoot = document.querySelector<HTMLElement>('#hud')!;
   const debugRoot = document.querySelector<HTMLElement>('#debug')!;
+  const settingsRoot = document.querySelector<HTMLElement>('#settings')!;
   const debugEnabled = isDebugEnabled(window.location.search);
   let debugVisible = debugEnabled;
   let language: Language = getStoredLanguage(localStorage);
@@ -120,6 +122,7 @@ async function main(): Promise<void> {
   let showCatalog = false;
   let showCloset = false;
   let showPrompts = false;
+  let showSettings = false;
   let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
   /** Centre the Room on the new egg when the shop closes. */
@@ -284,11 +287,7 @@ async function main(): Promise<void> {
       applyPan();
       refreshRoomDepth();
     }
-    renderHud(hudRoot, state, promptPetName, (selectedLanguage) => {
-      language = selectedLanguage;
-      setStoredLanguage(localStorage, selectedLanguage);
-      render();
-    }, language);
+    renderHud(hudRoot, state, promptPetName, openSettings, language);
     if (debugVisible) {
       renderDebugMenu(
         debugRoot,
@@ -299,15 +298,7 @@ async function main(): Promise<void> {
             save();
             render();
           },
-          onResetGame: () => {
-            motions.clear();
-            showCatalog = false;
-            showCloset = false;
-            closetPetId = null;
-            centerRoomOnLeave = false;
-            save();
-            render();
-          },
+          onResetGame: resetGameToFreshState,
           onHide: () => {
             debugVisible = false;
             debugRoot.innerHTML = '';
@@ -318,7 +309,67 @@ async function main(): Promise<void> {
     } else {
       debugRoot.innerHTML = '';
     }
+    if (showSettings) {
+      mountSettings();
+    } else {
+      clearSettings(settingsRoot);
+    }
+    setBackgroundInert(showSettings);
     promptNewHatchlings();
+  }
+
+  function mountSettings(): void {
+    renderSettings(settingsRoot, language, {
+      onClose: closeSettings,
+      onLanguageChange: (selectedLanguage) => {
+        language = selectedLanguage;
+        setStoredLanguage(localStorage, selectedLanguage);
+        render();
+        settingsRoot
+          .querySelector<HTMLElement>(`[data-testid="language-${selectedLanguage}"]`)
+          ?.focus();
+      },
+      onResetGame: resetGameToFreshState,
+    });
+  }
+
+  function openSettings(): void {
+    showSettings = true;
+    mountSettings();
+    setBackgroundInert(true);
+    settingsRoot.querySelector<HTMLElement>('[data-testid="leave-settings"]')?.focus();
+  }
+
+  function closeSettings(): void {
+    showSettings = false;
+    clearSettings(settingsRoot);
+    setBackgroundInert(false);
+    focusSettingsButton();
+  }
+
+  function setBackgroundInert(inert: boolean): void {
+    for (const element of [hudRoot, roomRoot, debugRoot]) {
+      element.inert = inert;
+    }
+  }
+
+  function focusSettingsButton(): void {
+    hudRoot.querySelector<HTMLElement>('[data-testid="open-settings"]')?.focus();
+  }
+
+  function resetGameToFreshState(): void {
+    const settingsWasOpen = showSettings;
+    resetGame(state, config);
+    motions.clear();
+    showCatalog = false;
+    showCloset = false;
+    showSettings = false;
+    closetPetId = null;
+    centerRoomOnLeave = false;
+    save();
+    render();
+    centerRoom();
+    if (settingsWasOpen) focusSettingsButton();
   }
 
   // Every egg → Hatchling transition (egg tap, tick, or debug instant hatch)
@@ -341,6 +392,10 @@ async function main(): Promise<void> {
   }
 
   window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && showSettings) {
+      closeSettings();
+      return;
+    }
     if (event.repeat) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key.toLowerCase() !== 'd') return;

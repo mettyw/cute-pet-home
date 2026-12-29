@@ -6,7 +6,7 @@ export function renderHud(
   root: HTMLElement,
   state: EngineState,
   onRenamePet: (pet: PetState) => void,
-  onLanguageChange: (language: Language) => void,
+  onOpenSettings: () => void,
   language: Language,
 ): void {
   root.innerHTML = '';
@@ -42,29 +42,15 @@ export function renderHud(
   }
   if (names.childElementCount > 0) root.appendChild(names);
 
-  // The language selector sits at the top right of the HUD row. Flag icons
-  // keep it compact on phones; the language names remain available to
-  // assistive tech.
-  const languageSelector = document.createElement('div');
-  languageSelector.className = 'language-selector';
-  languageSelector.dataset.testid = 'language-selector';
-  languageSelector.setAttribute('role', 'group');
-  languageSelector.setAttribute('aria-label', translate(language, 'languageLabel'));
-
-  for (const [value, key, flag] of [
-    ['de', 'languageGerman', 'flag-de'],
-    ['en', 'languageEnglish', 'flag-en'],
-  ] as const) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'language-option';
-    button.dataset.testid = `language-${value}`;
-    button.title = translate(language, key);
-    button.setAttribute('aria-label', translate(language, key));
-    button.setAttribute('aria-pressed', String(language === value));
-    button.innerHTML = `<img src="assets/icons/${flag}.svg" alt="" />`;
-    button.addEventListener('click', () => onLanguageChange(value));
-    languageSelector.appendChild(button);
-  }
-  root.appendChild(languageSelector);
+  // The hamburger settings icon is anchored at the right of the HUD row.
+  const settingsButton = document.createElement('button');
+  settingsButton.type = 'button';
+  settingsButton.className = 'settings-button';
+  settingsButton.dataset.testid = 'open-settings';
+  settingsButton.title = translate(language, 'settings');
+  settingsButton.setAttribute('aria-label', translate(language, 'settings'));
+  settingsButton.setAttribute('aria-haspopup', 'dialog');
+  settingsButton.innerHTML = '<img src="assets/icons/settings.svg" alt="" />';
+  settingsButton.addEventListener('click', onOpenSettings);
+  root.appendChild(settingsButton);
 }

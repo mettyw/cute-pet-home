@@ -175,6 +175,26 @@ function captureNextPrompt(
   return captured;
 }
 
+/** Switches the game language through the settings dialog overlay. */
+async function switchLanguage(page: Page, language: 'de' | 'en'): Promise<void> {
+  await page.getByTestId('open-settings').click();
+  await page.getByTestId(`language-${language}`).click();
+  await page.getByTestId('leave-settings').click();
+}
+
+/**
+ * Switches language from inside page.evaluate callers. Opening settings leaves
+ * the Room rendered underneath, so the language click triggers a full Room
+ * re-render while drags or interactions are still active.
+ */
+async function switchLanguageInPage(page: Page, language: 'de' | 'en'): Promise<void> {
+  await page.evaluate((lang) => {
+    document.querySelector<HTMLElement>('[data-testid="open-settings"]')!.click();
+    document.querySelector<HTMLElement>(`[data-testid="language-${lang}"]`)!.click();
+    document.querySelector<HTMLElement>('[data-testid="leave-settings"]')!.click();
+  }, language);
+}
+
 // Drag the room background with the mouse (upper wall area, clear of UI) to
 // pan the room horizontally. Returns the room layer's transform before/after.
 async function panRoomWithMouse(page: Page, dx = 100): Promise<{ before: string; after: string }> {
@@ -234,15 +254,25 @@ test('fresh save shows the room with the starter egg', async ({ page }) => {
   await expect(page.locator('.furniture')).toHaveCount(2);
 });
 
-test('the language selector shows flag icons and switches language', async ({ page }) => {
+test('the language selector in settings shows flag icons and switches language', async ({ page }) => {
   await startFresh(page);
+  await expect(page.getByTestId('language-selector')).toHaveCount(0);
 
-  const selector = page.getByTestId('language-selector');
+  // With no grown Pet name in the middle row, the settings icon still anchors right.
+  const hudBox = (await page.locator('#hud').boundingBox())!;
+  const settingsBox = (await page.getByTestId('open-settings').boundingBox())!;
+  expect(hudBox.x + hudBox.width - (settingsBox.x + settingsBox.width)).toBeLessThan(30);
+
+  await page.getByTestId('open-settings').click();
+  const overlay = page.getByTestId('settings-overlay');
+  await expect(overlay).toBeVisible();
+
+  const selector = overlay.getByTestId('language-selector');
   await expect(selector).toBeVisible();
   await expect(selector.locator('select')).toHaveCount(0);
 
-  const german = page.getByTestId('language-de');
-  const english = page.getByTestId('language-en');
+  const german = overlay.getByTestId('language-de');
+  const english = overlay.getByTestId('language-en');
   await expect(german.locator('img')).toHaveAttribute('src', 'assets/icons/flag-de.svg');
   await expect(english.locator('img')).toHaveAttribute('src', 'assets/icons/flag-en.svg');
   await expect(german).toHaveAttribute('aria-pressed', 'true');
@@ -252,16 +282,91 @@ test('the language selector shows flag icons and switches language', async ({ pa
 
   await english.click();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tap the egg!');
-  await expect(english).toHaveAttribute('aria-pressed', 'true');
-  await expect(german).toHaveAttribute('aria-pressed', 'false');
-  await expect(english).toHaveAttribute('aria-label', 'English');
+  await expect(overlay.getByTestId('language-en')).toHaveAttribute('aria-pressed', 'true');
+  await expect(overlay.getByTestId('language-de')).toHaveAttribute('aria-pressed', 'false');
+  await expect(overlay.getByTestId('language-en')).toHaveAttribute('aria-label', 'English');
+  // Re-rendering the dialog keeps keyboard focus on the chosen language.
+  await expect(overlay.getByTestId('language-en')).toBeFocused();
 
   await page.reload();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tap the egg!');
-  await expect(page.getByTestId('language-en')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('language-selector')).toHaveCount(0);
 
+  await page.getByTestId('open-settings').click();
+  await expect(page.getByTestId('language-en')).toHaveAttribute('aria-pressed', 'true');
   await page.getByTestId('language-de').click();
   await expect(page.getByTestId('egg-hint')).toHaveText('Tippe auf das Ei!');
+  await expect(page.getByTestId('language-de')).toHaveAttribute('aria-pressed', 'true');
+
+  // Escape closes the overlay and restores focus to the settings icon.
+  await page.keyboard.press('Escape');
+  await expect(overlay).toHaveCount(0);
+  await expect(page.getByTestId('open-settings')).toBeFocused();
+});
+
+test('the settings icon sits at the right of the HUD and opens a dialog overlay that resets the game', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 9;
+  });
+
+  const hud = page.locator('#hud');
+  await expect(hud.getByTestId('language-selector')).toHaveCount(0);
+  const settingsButton = hud.getByTestId('open-settings');
+  await expect(settingsButton).toBeVisible();
+  await expect(settingsButton).toHaveAttribute('aria-label', 'Einstellungen');
+  await expect(settingsButton).toHaveAttribute('title', 'Einstellungen');
+  await expect(settingsButton.locator('img')).toHaveAttribute('src', 'assets/icons/settings.svg');
+
+  const hudBox = (await hud.boundingBox())!;
+  const settingsBox = (await settingsButton.boundingBox())!;
+  expect(settingsBox.x).toBeGreaterThan(hudBox.x + hudBox.width / 2);
+  expect(hudBox.x + hudBox.width - (settingsBox.x + settingsBox.width)).toBeLessThan(30);
+
+  await settingsButton.click();
+  const overlay = page.getByTestId('settings-overlay');
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveAttribute('role', 'dialog');
+  await expect(overlay).toHaveAttribute('aria-modal', 'true');
+  await expect(overlay.locator('.dialog-title')).toHaveText('Einstellungen');
+  await expect(overlay.getByTestId('language-selector')).toBeVisible();
+  await expect(overlay.getByTestId('reset-game')).toHaveText('Spiel zurücksetzen');
+  // The modal receives focus and makes the game behind it inert.
+  await expect(overlay.getByTestId('leave-settings')).toBeFocused();
+  await expect(page.locator('#hud')).toHaveJSProperty('inert', true);
+  await expect(page.locator('#room')).toHaveJSProperty('inert', true);
+
+  // The back button closes the overlay without touching the game state.
+  await overlay.getByTestId('leave-settings').click();
+  await expect(overlay).toHaveCount(0);
+  await expect(page.locator('#room')).toHaveJSProperty('inert', false);
+  await expect(settingsButton).toBeFocused();
+  await expect(page.locator('.coins')).toHaveText('🪙 9');
+
+  // Cancelling the confirmation keeps the game untouched and the dialog open.
+  await settingsButton.click();
+  page.once('dialog', (dialog) => {
+    expect(dialog.type()).toBe('confirm');
+    void dialog.dismiss();
+  });
+  await overlay.getByTestId('reset-game').click();
+  await expect(overlay).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 9');
+  await expect(page.getByTestId('pet-name')).toBeVisible();
+
+  // Accepting resets to a fresh game, closes the dialog, and persists.
+  page.once('dialog', (dialog) => void dialog.accept());
+  await overlay.getByTestId('reset-game').click();
+  await expect(overlay).toHaveCount(0);
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.locator('#room')).toHaveJSProperty('inert', false);
+  await expect(settingsButton).toBeFocused();
+
+  await page.reload();
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 1');
 });
 
 test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
@@ -455,7 +560,7 @@ test('cancelling the naming dialog keeps the suggested default name', async ({ p
   const kittenNames: string[] = config.pets.list[0].defaultNames;
 
   await startFresh(page);
-  await page.getByTestId('language-en').click();
+  await switchLanguage(page, 'en');
   const egg = page.getByTestId('egg');
   await egg.click();
   await expect(egg).toHaveAttribute('data-cracks', '3');
@@ -2643,18 +2748,19 @@ test('controls sit in the upper area; the name label joins the coin row', async 
   await expect(hud.getByTestId('pet-name')).toBeVisible();
   await expect(page.locator('#room').getByTestId('pet-name')).toHaveCount(0);
 
-  // The language selector lives in the HUD row at the top right, not in the room.
-  await expect(hud.getByTestId('language-selector')).toBeVisible();
-  await expect(page.locator('#room').getByTestId('language-selector')).toHaveCount(0);
+  // The settings hamburger sits at the HUD right; language moved into its dialog.
+  await expect(hud.getByTestId('open-settings')).toBeVisible();
+  await expect(hud.getByTestId('language-selector')).toHaveCount(0);
+  await expect(page.locator('#room').getByTestId('settings-overlay')).toHaveCount(0);
 
-  // HUD layout: coins left, name centered, language right.
+  // HUD layout: coins left, name centered, settings right.
   const hudBox = (await hud.boundingBox())!;
   const nameBox = (await hud.getByTestId('pet-name').boundingBox())!;
-  const langBox = (await hud.getByTestId('language-selector').boundingBox())!;
+  const settingsBox = (await hud.getByTestId('open-settings').boundingBox())!;
   const coinsBox = (await hud.locator('.coins').boundingBox())!;
   const nameCenter = nameBox.x + nameBox.width / 2;
   expect(Math.abs(nameCenter - (hudBox.x + hudBox.width / 2))).toBeLessThan(30);
-  expect(langBox.x).toBeGreaterThan(nameBox.x + nameBox.width);
+  expect(settingsBox.x).toBeGreaterThan(nameBox.x + nameBox.width);
   expect(coinsBox.x).toBeLessThan(nameBox.x);
 
   // Every action button sits in the upper half of the room.
@@ -3514,9 +3620,7 @@ test('two interactable objects sharing a spot stack by floor-depth order relativ
     expect(inFront.topPlaced).toBeNull();
   }
 
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-en"]')!.click();
-  });
+  await switchLanguageInPage(page, 'en');
   await waitForRoomImages(page);
   const objectOrderAfterRender = await hitAtElementOverlap(page, tallSelector, wideSelector);
   expect(objectOrderAfterRender.overlap).toBe(true);
@@ -3890,7 +3994,7 @@ test('depth order survives Room re-renders and panning, and updates on viewport 
   await panRoomToX(page, 88);
 
   // A full Room re-render re-applies the depth order immediately.
-  await page.getByTestId('language-en').click();
+  await switchLanguage(page, 'en');
   await expect(page.getByTestId('pet')).toBeVisible();
   await waitForRoomImages(page);
   const rerendered = await hitAtOverlap(page, 'kitten', 'wardrobe');
@@ -4205,7 +4309,7 @@ test('the HTML5 drag fallback raises only the dragged Pet above objects and clea
   expect(capybaraAfterDrop.topPlaced).toBe('wardrobe');
 
   // A Room re-render after the drop keeps the normal floor depth order.
-  await page.getByTestId('language-en').click();
+  await switchLanguage(page, 'en');
   await waitForRoomImages(page);
   const kittenAfterRender = await hitAtOverlap(page, 'kitten', 'wardrobe');
   expect(kittenAfterRender.overlap).toBe(true);
@@ -4271,9 +4375,7 @@ test('cancelling an HTML5 drag after a mid-drag Room re-render clears the dragge
   expect(dragged.topPlaced).toBeNull();
 
   // A Room re-render mid-drag keeps the live dragged exception on the new Pet.
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-en"]')!.click();
-  });
+  await switchLanguageInPage(page, 'en');
   await waitForRoomImages(page);
   const afterRender = await hitAtOverlap(page, 'kitten', 'wardrobe');
   expect(afterRender.overlap).toBe(true);
@@ -4358,9 +4460,7 @@ test('dropping a dragged Pet on the floor returns it behind or in front by its g
   await movePetDragTo(page, 'kitten', 21.5, 72);
 
   // A Room re-render while the Pet is still held keeps the dragged exception.
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-en"]')!.click();
-  });
+  await switchLanguageInPage(page, 'en');
   await waitForRoomImages(page);
   const midDrag = await hitAtOverlap(page, 'kitten', 'trampoline');
   expect(midDrag.overlap).toBe(true);
@@ -4385,9 +4485,7 @@ test('dropping a dragged Pet on the floor returns it behind or in front by its g
   expect(front.topPet).toBe('kitten');
   expect(front.topPlaced).toBeNull();
 
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-de"]')!.click();
-  });
+  await switchLanguageInPage(page, 'de');
   await waitForRoomImages(page);
   const frontAfterRender = await hitAtOverlap(page, 'kitten', 'trampoline');
   expect(frontAfterRender.overlap).toBe(true);
@@ -4582,9 +4680,7 @@ test('an interaction exception survives a Room re-render while playing and clear
   expect(whilePlaying.overlap).toBe(true);
   expect(whilePlaying.topPet).toBe('kitten');
 
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-en"]')!.click();
-  });
+  await switchLanguageInPage(page, 'en');
   await waitForRoomImages(page);
   const afterRenderWhilePlaying = await hitAtOverlap(page, 'kitten', 'trampoline');
   expect(afterRenderWhilePlaying.overlap).toBe(true);
@@ -4606,9 +4702,7 @@ test('an interaction exception survives a Room re-render while playing and clear
   expect(afterInteraction.topPlaced).toBe('trampoline');
   expect(afterInteraction.topPet).toBeNull();
 
-  await page.evaluate(() => {
-    document.querySelector<HTMLElement>('[data-testid="language-de"]')!.click();
-  });
+  await switchLanguageInPage(page, 'de');
   await waitForRoomImages(page);
   const afterRenderWhenDone = await hitAtOverlap(page, 'kitten', 'trampoline');
   expect(afterRenderWhenDone.overlap).toBe(true);
