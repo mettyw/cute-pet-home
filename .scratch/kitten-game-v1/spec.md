@@ -12,7 +12,7 @@ A child wants a cozy browser game where they hatch and care for a cute pet, play
 
 ## Solution
 
-A solo, kawaii 2D browser game. The player hatches a kitten from a free starter egg, feeds the hatchling a few bottles, and then keeps a permanently grown kitten that wanders a cozy room. Outfits are bought for a pet in its Closet, which opens when the pet is dropped on the always-present Wardrobe. The shop also sells a capybara egg for coins; the capybara hatches and grows up the same way, and every grown pet lives in the room together. Two short, no-pressure minigames (memory and cannon) each award exactly one coin per completed round. Coins buy stable, always-available cosmetics: pet outfits (sunglasses, shoes, hats, scarfs), room items (sofa, trampoline) that appear at fixed positions, pet eggs, and cookies that a pet can eat. The grown kitten shows facial expressions, occasionally develops a snack or item desire, and becomes super happy with hearts when a desire is fulfilled. The game is available in German (default) and English, saves automatically in the browser, collects no data, and never nags. All gameplay numbers and content data live in one developer-maintained JSON config loaded at startup. A debug menu is available only with the `?debug` GET parameter.
+A solo, kawaii 2D browser game. The player hatches a kitten from a free starter egg, feeds the hatchling a few bottles, and then keeps a permanently grown kitten that wanders a cozy room. Outfits are bought for a pet in its Closet, which opens when the pet is dropped on the always-present Wardrobe. The shop also sells a capybara egg and a reindeer egg for coins; the capybara and the reindeer hatch and grow up the same way, and every grown pet lives in the room together. Two short, no-pressure minigames (memory and cannon) each award exactly one coin per completed round. Coins buy stable, always-available cosmetics: pet outfits (sunglasses, shoes, hats, scarfs), room items (sofa, trampoline) that appear at fixed positions, pet eggs, and cookies that a pet can eat. The grown kitten shows facial expressions, occasionally develops a snack or item desire, and becomes super happy with hearts when a desire is fulfilled. The game is available in German (default) and English, saves automatically in the browser, collects no data, and never nags. All gameplay numbers and content data live in one developer-maintained JSON config loaded at startup. A debug menu is available only with the `?debug` GET parameter.
 
 ## User Stories
 
@@ -90,6 +90,32 @@ A solo, kawaii 2D browser game. The player hatches a kitten from a free starter 
 72. As a player, I want outfits bought for one pet to belong to that pet, so that each pet has its own look.
 73. As a player, I want an optional suggestion to visit the wardrobe, so that I discover how to dress my pet.
 74. As a player, I want a pet to slow down while my mouse or finger is over it, so that it is easier to catch for a tap or a drag.
+75. As a player, I want to buy a reindeer egg in the shop, so that I can hatch a new Pet.
+76. As a player, I want the reindeer egg to cost 5 Coins, so that I can save up for it knowing its price.
+77. As a player, I want the reindeer egg to look cute and match the kitten and capybara art, so that the shop feels consistent and cozy.
+78. As a player, I want to tap the reindeer egg and see cracks appear, so that hatching it feels like hatching my other Pets.
+79. As a player, I want to see a reindeer Hatchling sitting in its broken shell, so that the Baby Stage feels new and delightful.
+80. As a player, I want Bottle Prompts to ask me to feed the reindeer Hatchling, so that growing it up works just like my other Pets.
+81. As a player, I want the reindeer to grow into a Grown Pet that wanders the Room, so that it lives together with my kitten and capybara.
+82. As a player, I want the reindeer to have a distinctive, soft kawaii look with antlers, so that I recognize it immediately as a reindeer.
+83. As a player, I want the reindeer to show neutral, happy, very happy, and super-happy expressions, so that it feels as expressive as the other Pets.
+84. As a player, I want the reindeer to walk with the shared walk cycle, face its direction of travel, and react to taps, so that it moves and plays like the other Pets.
+85. As a player, I want the reindeer to develop Desires for Snacks and placed Room Items, so that caring for it feels rewarding.
+86. As a player, I want my reindeer to become Super-happy with hearts when I fulfill a Desire, so that the celebration feels as joyful as with the kitten and capybara.
+87. As a player, I want my reindeer to eat Snacks and play on Room Items, so that it participates in all the everyday play.
+88. As a player, I want my reindeer to have its own cute default name and let me rename it, so that it feels like mine.
+89. As a player, I want the reindeer to be called "Rentier" in German and "Reindeer" in English, so that the game speaks my language.
+90. As a player, I want every existing outfit — sunglasses, hats, scarves, and shoes — to fit the reindeer, so that I can dress it in any look.
+91. As a player, I want the reindeer's equipped outfits to follow its walk cycle and Super-happy hop, so that they stay aligned on its body.
+92. As a player, I want the reindeer dropped on the Wardrobe to open the reindeer's own Closet, so that it is clear which Pet I am dressing.
+93. As a player, I want outfits bought for the reindeer to belong to the reindeer only, so that each Pet keeps its own look.
+94. As a player, I want the shop to hide the reindeer egg after I own the reindeer, so that I never pay for a duplicate.
+95. As a player, I want the shop to stop me from buying the reindeer egg while another egg or Hatchling is waiting, so that I only grow one Pet at a time.
+96. As a player, I want the shop to show the reindeer egg as disabled when I cannot afford it, so that I understand why I cannot buy it yet.
+97. As a player, I want my reindeer to stay in the Room with its name, outfits, and position after a reload, so that nothing is lost.
+98. As a player with an existing save, I want the reindeer egg to simply appear in the shop without losing my kitten, capybara, coins, or room, so that updating is seamless.
+99. As a player, I want the reindeer to be available at any time of year rather than a limited-time offer, so that I can hatch it whenever I like.
+100. As a developer, I want the reindeer to be only a Pet Definition plus SVG assets, so that no species-specific code is added to the engine.
 
 ## Implementation Decisions
 
@@ -121,7 +147,7 @@ A solo, kawaii 2D browser game. The player hatches a kitten from a free starter 
 
 ## Out of Scope
 
-- Breeding or more pet types beyond the kitten and the capybara.
+- Breeding or more pet types beyond the kitten, capybara, and reindeer.
 - Additional rooms and room-unlock milestones (future expansion).
 - Save export/import (QR code, file, or text) — deferred.
 - Accounts, cloud sync, chat, or any user-to-user features.

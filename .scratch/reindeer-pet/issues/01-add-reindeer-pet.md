@@ -6,16 +6,18 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The reindeer **Pet Definition** exists with id `reindeer`, localized display names (`Rentier` / `Reindeer`), default names, `eggPrice: 5`, and sprite/hatchling/egg asset paths
-- [ ] The **Grown Pet** sprite, **Hatchling**, and egg SVGs follow `docs/art-style-guide.md` and `docs/layout-scheme.md` and pass the asset contract for the new pet
-- [ ] The sprite uses `rd-`-prefixed gradient ids so inlined **Pet** sprites never collide
-- [ ] The reindeer egg is listed in the shop's *Eggs* category, can be bought for 5 **Coins**, and obeys the existing duplicate / one-growing-**Pet** / affordability rules
-- [ ] The bought reindeer egg hatches and grows into a `data-pet="reindeer"` **Grown Pet** that coexists with the kitten and capybara and survives reload
-- [ ] A browser e2e test covers buying the reindeer egg, hatching and growing the reindeer, its own sprite and name chip, its own closet/outfit, and reload persistence
-- [ ] Existing e2e tests that pin the pet list or assume the capybara is the only purchasable egg are updated for the reindeer
-- [ ] The main game spec sections listed under **Spec delta** are updated in the same commit
-- [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
+- [x] The reindeer **Pet Definition** exists with id `reindeer`, localized display names (`Rentier` / `Reindeer`), default names, `eggPrice: 5`, and sprite/hatchling/egg asset paths
+- [x] The **Grown Pet** sprite, **Hatchling**, and egg SVGs follow `docs/art-style-guide.md` and `docs/layout-scheme.md` and pass the asset contract for the new pet
+- [x] The sprite uses `rd-`-prefixed gradient ids so inlined **Pet** sprites never collide
+- [x] The reindeer egg is listed in the shop's *Eggs* category, can be bought for 5 **Coins**, and obeys the existing duplicate / one-growing-**Pet** / affordability rules
+- [x] The bought reindeer egg hatches and grows into a `data-pet="reindeer"` **Grown Pet** that coexists with the kitten and capybara and survives reload
+- [x] A browser e2e test covers buying the reindeer egg, hatching and growing the reindeer, its own sprite and name chip, its own closet/outfit, and reload persistence
+- [x] Existing e2e tests that pin the pet list or assume the capybara is the only purchasable egg are updated for the reindeer
+- [x] The main game spec sections listed under **Spec delta** are updated in the same commit
+- [x] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
 
 ## Comments
+
+- 2026-12-29: Implemented. Added the `reindeer` Pet Definition (`Rentier` / `Reindeer`, default names Maple/Snowy/Pine/Clover/Juniper/Cocoa, `eggPrice: 5`, and sprite/hatchling/egg asset paths) plus `reindeer.svg`, `reindeer-hatchling.svg`, and `reindeer-egg.svg` with `rd-`-prefixed gradient ids. Updated `.scratch/kitten-game-v1/spec.md` **Solution**, **User Stories** (stories 75–100), and **Out of Scope**. Updated the e2e tests that pinned the pet list or assumed the capybara was the only egg, and added an e2e test covering buying the reindeer egg for 5 Coins, hatching/feeding/growing it, its own sprite and name chip beside the kitten and capybara, its own Closet outfit purchase/equip, and reload persistence. Also refreshed the stale `.pet-wrap` `cqw` assertion in `test/pet-asset.test.ts` to match `var(--pet-size)` after ticket 52. Verified `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass.

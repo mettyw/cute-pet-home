@@ -51,6 +51,17 @@
           "hatchling": "assets/capybara-hatchling.svg",
           "egg": "assets/capybara-egg.svg"
         }
+      },
+      {
+        "id": "reindeer",
+        "displayName": { "de": "Rentier", "en": "Reindeer" },
+        "defaultNames": ["Maple", "Snowy", "Pine", "Clover", "Juniper", "Cocoa"],
+        "eggPrice": 5,
+        "assets": {
+          "sprite": "assets/reindeer.svg",
+          "hatchling": "assets/reindeer-hatchling.svg",
+          "egg": "assets/reindeer-egg.svg"
+        }
       }
     ]
   },
