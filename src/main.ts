@@ -450,11 +450,15 @@ async function main(): Promise<void> {
       layout,
       panX,
       roomRoot.getBoundingClientRect().width,
+      readPetSizeCqw(),
     );
     const motion = motionFor(pet);
     // Calling stops an active Room Item interaction without satisfying a
     // Desire or completing a prompt.
     pet.interaction = null;
+    if (plan.position) {
+      setPetPosition(pet, plan.position.x, plan.position.y, layout.bounds);
+    }
     motion.callTarget = { ...plan.target };
     motion.wanderTarget = null;
     motion.autonomousTarget = null;

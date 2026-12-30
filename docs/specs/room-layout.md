@@ -97,8 +97,15 @@ panning or edge autoscroll, and never overlaps the snack box or other fixed cont
 A **Pet Call** uses the visible-viewport span mapping: 1 cqw is 1% of the Room view width,
 so the visible span is 100 cqw wide; its left edge is the current layout's left edge plus
 the current horizontal pan, and its horizontal midpoint is the **Pet Call** target's
-horizontal centre, clamped into the walkable floor bounds at the Pet's floor height. The
-target is fixed at the moment of choosing; later panning does not move it.
+horizontal centre, clamped into the walkable floor bounds at the Pet's floor height. A
+Pet is visible when its rendered sprite box (current Grown Pet size, centred on its
+position) overlaps that span. A wholly out-of-view Pet is auto-moved to just outside the
+nearer horizontal viewport edge — its centre half a Pet width plus a 1-cqw edge margin
+beyond the edge, clamped into the walkable floor bounds — so it enters from that side and
+is visible in the viewport within 1 second of choosing it at the shipped wander speed on
+phone and desktop sizes; at a Room edge with no space outside the viewport the auto-move
+clamps to the nearest valid walkable position. The target is fixed at the moment of
+choosing; later panning does not move it.
 
 ## Pet names
 
