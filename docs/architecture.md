@@ -182,6 +182,17 @@ bonus for redeeming a **Thank-you Code**), `pets` (list of `PetDefinition`), `pe
 The **Exchange Code** format caps the config: at most 100 **Pet Definitions**, and at
 most 8 palettes and 8 patterns per definition.
 
+### Minigame timing (`cookieJump`)
+
+`cookieJump` configures Cookie Jump's upward scroll speed, target cookie count, timing
+window, jump arc duration, cookie spacing, and horizontal cookie range. The pure engine
+owns the timing rule (`cookieJumpHalfWindow`, `isCookieJumpInWindow`) used by both the
+landing/miss checks and the UI. The UI derives the landing ring's diameter from that
+window, keeps cookie elements alive across frames so the target pulse animation runs,
+disables Jump with a waiting cue until the target cookie enters the ring, then lights
+the ring and enables the "Jump now!" button; a successful jump arcs the pet onto the
+target cookie's frozen screen position. See `docs/specs/minigames.md`.
+
 
 ### Pet Definition
 

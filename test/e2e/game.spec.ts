@@ -1339,15 +1339,15 @@ test('completing the cookie-jump minigame awards one coin', async ({ page }) => 
       i + 1,
       { timeout: 15000, polling: 16 },
     );
-    // Wait for the jump arc to resolve: either the button re-enables (landed)
-    // or the scene disappears (round over).
+    // Wait for the jump arc to resolve: either the button becomes ready for
+    // the next cookie (landed) or the scene disappears (round over).
     await page.waitForFunction(
       () => {
         const jump = document.querySelector<HTMLButtonElement>('[data-testid="cookie-jump-jump"]');
-        return !jump || !jump.disabled;
+        return !jump || (!jump.disabled && jump.dataset.ready === 'true');
       },
       undefined,
-      { timeout: 5000, polling: 16 },
+      { timeout: 8000, polling: 16 },
     );
   }
 
@@ -1369,6 +1369,39 @@ test('missing a cookie in cookie-jump ends the round without a coin', async ({ p
   // pet falls, ending the round with no coin.
   await expect(page.getByTestId('cookie-jump-scene')).toBeHidden({ timeout: 8000 });
   await expect(page.locator('.coins')).toHaveText('🪙 1');
+});
+
+test('cookie-jump explains the timing and enables Jump only when the cookie is in the ring', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.cookieJump.scrollSpeed = 15;
+  config.cookieJump.cookieSpacingY = 20;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await startFresh(page);
+  await page.getByTestId('open-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
+
+  await expect(page.getByTestId('cookie-jump-hint')).toContainText('Ring');
+  const ring = page.getByTestId('cookie-jump-ring');
+  await expect(ring).toHaveCount(1);
+  await expect(ring).toHaveAttribute('style', /width:\s*18%/);
+  const jump = page.getByTestId('cookie-jump-jump');
+  await expect(jump).toBeDisabled();
+  await expect(jump).toHaveAttribute('data-ready', 'false');
+  await expect(page.getByTestId('cookie-jump-ring')).toHaveAttribute('data-ready', 'false');
+
+  await expect(jump).toBeEnabled({ timeout: 4000 });
+  await expect(jump).toHaveAttribute('data-ready', 'true');
+  await expect(jump).toContainText('Jetzt');
+  await expect(page.getByTestId('cookie-jump-ring')).toHaveAttribute('data-ready', 'true');
+
+  await jump.click();
+  await expect(jump).toBeDisabled();
+  await expect(jump).toHaveAttribute('data-ready', 'false');
 });
 
 test('cookie-jump uses the active pet sprite and stops its loop when left', async ({ page }) => {

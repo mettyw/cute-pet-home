@@ -155,6 +155,17 @@ export function completeCannonRound(state: EngineState): void {
 
 export const PET_SCREEN_Y = 40; // percent from the top where the pet catches a cookie
 
+export function cookieJumpHalfWindow(config: Config): number {
+  return (config.cookieJump.scrollSpeed * config.cookieJump.jumpWindowSeconds) / 2;
+}
+
+export function isCookieJumpInWindow(round: CookieJumpRound, config: Config): boolean {
+  if (round.jumped || round.missed || round.completed) return false;
+  const target = round.cookies[round.targetCookieIndex];
+  if (!target) return false;
+  return Math.abs(target.y - round.scrollY - PET_SCREEN_Y) <= cookieJumpHalfWindow(config);
+}
+
 export function startCookieJumpRound(state: EngineState, config: Config): void {
   const { cookieJump } = config;
   const cookies: { x: number; y: number }[] = [];
@@ -208,8 +219,7 @@ export function tickCookieJump(state: EngineState, config: Config, seconds: numb
         round.missed = true;
         return;
       }
-      const halfWindow = (cookieJump.scrollSpeed * cookieJump.jumpWindowSeconds) / 2;
-      const landed = Math.abs(round.jumpScreenY - PET_SCREEN_Y) <= halfWindow;
+      const landed = Math.abs(round.jumpScreenY - PET_SCREEN_Y) <= cookieJumpHalfWindow(config);
       if (landed) {
         round.petX = target.x;
         round.petY = target.y;
@@ -230,8 +240,7 @@ export function tickCookieJump(state: EngineState, config: Config, seconds: numb
 
   const target = round.cookies[round.targetCookieIndex];
   if (!target) return;
-  const halfWindow = (cookieJump.scrollSpeed * cookieJump.jumpWindowSeconds) / 2;
-  if (target.y - round.scrollY < PET_SCREEN_Y - halfWindow) {
+  if (target.y - round.scrollY < PET_SCREEN_Y - cookieJumpHalfWindow(config)) {
     round.missed = true;
   }
 }

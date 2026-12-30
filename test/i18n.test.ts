@@ -45,6 +45,15 @@ describe('language selection', () => {
     expect(translate('de', 'backToRoom')).toBe('Zurück zum Zimmer');
   });
 
+  it('localizes the cookie-jump timing hint and jump-button cues', () => {
+    expect(translate('de', 'cookieJumpHint')).toContain('Ring');
+    expect(translate('en', 'cookieJumpHint')).toContain('ring');
+    expect(translate('de', 'cookieJumpWait')).toBe('Warte auf den Keks …');
+    expect(translate('en', 'cookieJumpWait')).toBe('Wait for the cookie …');
+    expect(translate('de', 'cookieJumpJumpNow')).toBe('Jetzt springen!');
+    expect(translate('en', 'cookieJumpJumpNow')).toBe('Jump now!');
+  });
+
   it('provides localized item and toy names and fixes the hatchling term', () => {
     expect(getItemName('de', 'trampoline')).toBe('Trampolin');
     expect(getItemName('en', 'sunglasses-cool')).toBe('Cool sunglasses');

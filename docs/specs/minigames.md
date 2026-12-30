@@ -24,12 +24,19 @@ fires at a random target. No timer, no penalty for misses.
 
 ## Cookie Jump
 
-A timing-based minigame where the pet jumps to catch cookies. No timer, no penalty for
-misses.
+A timing-based minigame where the pet jumps from cookie to cookie while the cookies
+scroll upward. The next cookie moves toward a highlighted landing ring at the pet's
+catch line. The Jump button stays disabled with a waiting cue until the highlighted
+cookie enters the ring; then the ring and button light up and the button changes to
+"Jump now!". Jumping inside the ring lands the pet on that cookie and the next one
+becomes the target; letting the cookie pass the ring ends the round. Climbing the
+configured number of cookies completes the round and awards one coin. There is no timer
+beyond the scroll and no penalty other than the round ending on a miss.
 
 ## Rules common to all minigames
 
-- No timer and no penalty for misses or mismatches.
+- No timer. Misses and mismatches never cost coins; only a completed round awards one
+  coin, and a Cookie Jump miss simply ends that round without a coin.
 - Each completed round awards exactly one coin regardless of performance.
 - Cards/shuffling/targets are randomized each round so replays stay fresh.
 - The toy-hunt minigame was removed (ticket 30).
