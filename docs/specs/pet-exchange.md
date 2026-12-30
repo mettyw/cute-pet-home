@@ -11,9 +11,9 @@
 
 A **Pet Exchange** moves one **Grown Pet** directly between two devices. It needs no
 server, account, or network connection: the sending device shows an **Exchange Code** as
-text and as a QR code encoding a game link built from the current page URL, so the
-receiving device can open the link with a normal QR scanner (or scan it with the in-game
-camera), and the sending device redeems the **Thank-you Code** the receiver displays. Only **Grown Pets** travel;
+a QR code encoding a game link built from the current page URL, so the receiving device
+can open the link with a normal QR scanner (or scan it with the in-game camera), and the
+sending device redeems the **Thank-you Code** QR the receiver displays. Only **Grown Pets** travel;
 eggs and **Hatchlings** stay home, and the last remaining **Pet** can never be sent.
 
 ## Exchange Code
@@ -48,11 +48,12 @@ fits the name field without conversion.
 
 ## Sending and receiving
 
-- **Send** lists only **Grown Pets** and explains when no **Pet** can be sent: when only
-  one **Pet** remains it says at least one must stay, and when no **Pet** is grown it says
-  only grown pets can travel. Choosing a **Pet** shows its **Exchange Code** as text and
-  as a QR code encoding a game link built from the current page URL with
-  `?exchange=<code>`. Showing the code changes nothing.
+- **Send** opens a chooser listing only **Grown Pets**, each shown with its Pet sprite
+  and **Coat**, name, and species, and explains when no **Pet** can be sent: when only
+  one **Pet** remains it says at least one must stay, and when no **Pet** is grown it
+  says only grown pets can travel. Choosing a **Pet** shows its **Exchange Code** as a
+  QR code encoding a game link built from the current page URL with `?exchange=<code>`.
+  Showing the code changes nothing.
 - **Receive** scans the **Exchange Code** QR with the camera (the code entry form stays in the DOM but hidden), or opens the game from that link with a normal QR scanner: on startup the game reads the `exchange` query parameter, removes it from the address bar, and feeds the same receive path. Rejections
   distinguish an invalid code, an unsupported version, a **Pet Definition** unknown to
   this game version, and a **Pet Definition** the device already owns in any stage. On
@@ -61,8 +62,8 @@ fits the name field without conversion.
   no outfits; nothing else in the save changes. The received screen (arrival notice and
   **Thank-you Code**) is shown immediately when receiving through a link; a rejection
   opens the Receive screen with the matching error.
-- The receiving device shows the same code string as the **Thank-you Code** (QR code
-  and text). While the sending screen for that **Pet** is open, redeeming the code
+- The receiving device shows the same code string as the **Thank-you Code** (QR code).
+  While the sending screen for that **Pet** is open, redeeming the code
   removes the **Grown Pet** (its outfits vanish with it) and adds
   `exchange.thankYouCoins` **Coins** atomically; mismatch, a missing/reused code, or the
   last **Pet** leave the state unchanged. The sender keeps the **Pet** until it redeems
@@ -70,20 +71,26 @@ fits the name field without conversion.
 
 ## UI
 
-The Settings dialog gains a **Pet Exchange** entry that opens the exchange dialog using
-the shared dialog layout (top-left back button with the `leave-exchange` id). The menu
-offers **Send a Pet** and **Receive a Pet**. Send shows the eligible **Grown Pets**, then
-the **Exchange Code** QR code (encoding the game link) and text plus a scan action for
-the **Thank-you Code**; the **Thank-you Code** code entry form stays in the DOM but
-hidden. A successful redeem returns to the eligible list with a notice of the moved
-**Pet** and the added **Coins**. Receive offers a scan action (its code entry form stays
-in the DOM but hidden) with per-reason errors; on success it reports the arriving
-**Pet** and shows the **Thank-you Code** QR code (encoding the canonical code) and text
-with a Done action. Opening a game link from a normal QR scanner starts the game,
-receives the **Pet**, and shows the received screen directly; a rejected link shows the
-Receive screen with its error instead. All text is localised in German and English. QR
-codes are rendered as SVG by the bundled `uqr` encoder in a UI adapter; the game link is
-built in the pure engine link helper; the engine stays dependency-free.
+The Settings dialog directly offers **Send a Pet** and **Receive a Pet** actions; there
+is no separate Pet Exchange menu screen. Each opens the exchange dialog using the shared
+dialog layout (top-left back button with the `leave-exchange` id). Send shows the
+eligible **Grown Pets** as a chooser with each Pet's sprite and **Coat**, name, and
+species; the grown-only hint label and the bottom back-to-choices button are gone.
+Choosing a **Pet** shows the **Exchange Code** QR code (encoding the game link) and a
+scan action for the **Thank-you Code**; there is no text box displaying the code, and
+the **Thank-you Code** code entry form stays in the DOM but hidden. A successful redeem
+returns to the eligible list with a notice of the moved **Pet** and the added **Coins**.
+Receive offers a scan action (its code entry form stays in the DOM but hidden) with
+per-reason errors; on success it reports the arriving **Pet** and shows the **Thank-you
+Code** QR code (encoding the canonical code) with a Done action, without a code text
+box. The top-left back button navigates one step up the flow: from the code screen to
+the Pet chooser, and from the chooser, Receive, or received screen back to Settings (or
+to the Room when the exchange was opened from a game link). Opening a game link from a
+normal QR scanner starts the game, receives the **Pet**, and shows the received screen
+directly; a rejected link shows the Receive screen with its error instead. All text is
+localised in German and English. QR codes are rendered as SVG by the bundled `uqr`
+encoder in a UI adapter; the game link is built in the pure engine link helper; the
+engine stays dependency-free.
 
 ## Camera scanning
 

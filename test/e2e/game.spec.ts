@@ -400,11 +400,12 @@ async function savedGame(page: Page): Promise<{
   return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
 }
 
-/** Opens the Pet Exchange dialog from the Settings overlay. */
-async function openExchange(page: Page): Promise<void> {
+/** Opens the Settings overlay where the Pet Exchange send and receive actions live. */
+async function openExchangeSettings(page: Page): Promise<void> {
   await page.getByTestId('open-settings').click();
-  await page.getByTestId('open-exchange').click();
-  await expect(page.getByTestId('leave-exchange')).toBeVisible();
+  await expect(page.getByTestId('settings-overlay')).toBeVisible();
+  await expect(page.getByTestId('exchange-send-action')).toBeVisible();
+  await expect(page.getByTestId('exchange-receive-action')).toBeVisible();
 }
 
 /** A Pet's saved name, read back from localStorage. */
@@ -2488,9 +2489,14 @@ test('dialog screens share the top-left arrow back button and fixed layout', asy
   await page.getByTestId('leave-closet').click();
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
 
-  await openExchange(page);
-  await expectDialogLayout('leave-exchange', 'Haustier-Tausch');
+  await openExchangeSettings(page);
+  await page.getByTestId('exchange-send-action').click();
+  await expectDialogLayout('leave-exchange', 'Haustier versenden');
+  // The top-left back button returns to Settings where the send/receive actions live.
   await page.getByTestId('leave-exchange').click();
+  await expect(page.getByTestId('settings-overlay')).toBeVisible();
+  await expect(page.getByTestId('exchange-send-action')).toBeFocused();
+  await page.getByTestId('leave-settings').click();
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
 
   const minigames = [
@@ -7462,7 +7468,7 @@ test('opening Settings during a scan stops the camera and resets the scanner con
     addSecondPet(save, { stage: 'grown', position: { x: 20, y: 82 } });
   });
 
-  await openExchange(page);
+  await openExchangeSettings(page);
   await page.getByTestId('exchange-send-action').click();
   await page.getByTestId('exchange-pet').first().click();
   await page.getByTestId('exchange-scan').click();
@@ -7521,7 +7527,7 @@ test('the exchange scanner explains camera failures and keeps code entry functio
     addSecondPet(save, { stage: 'grown', position: { x: 20, y: 82 } });
   });
 
-  await openExchange(page);
+  await openExchangeSettings(page);
   await page.getByTestId('exchange-send-action').click();
   await page.getByTestId('exchange-pet').first().click();
   await expect(page.getByTestId('exchange-scan')).toBeVisible();
@@ -7605,49 +7611,83 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     });
     await switchLanguage(pageB, 'en');
 
-    // The Settings dialog entry opens the shared-layout exchange dialog.
-    await pageA.getByTestId('open-settings').click();
-    await expect(pageA.getByTestId('open-exchange')).toHaveText('Haustier-Tausch');
-    await pageA.getByTestId('open-exchange').click();
+    // Settings shows the Send and Receive actions directly; the old Pet Exchange
+    // menu button and secondary selection dialog are gone.
+    await openExchangeSettings(pageA);
+    await expect(pageA.getByTestId('exchange-send-action')).toHaveText('Haustier versenden');
+    await expect(pageA.getByTestId('exchange-receive-action')).toHaveText('Haustier empfangen');
+    await expect(pageA.getByTestId('open-exchange')).toHaveCount(0);
+    await pageA.getByTestId('exchange-send-action').click();
     await expect(pageA.getByTestId('leave-exchange')).toBeVisible();
-    await expect(pageA.locator('#room .dialog-title')).toHaveText('Haustier-Tausch');
+    await expect(pageA.locator('#room .dialog-title')).toHaveText('Haustier versenden');
 
     // Send lists only the eligible Grown Pet; the Hatchling is not listed.
-    await pageA.getByTestId('exchange-send-action').click();
     const petButtons = pageA.getByTestId('exchange-pet');
     await expect(petButtons).toHaveCount(1);
     await expect(petButtons).toHaveAttribute('data-pet', 'kitten');
     await expect(petButtons).toContainText('Mimi');
+    // The chooser shows the Pet itself with its Coat.
+    const chooserAvatar = petButtons.getByTestId('exchange-pet-avatar');
+    await expect(chooserAvatar.locator('svg')).toHaveCount(1);
+    await expect(chooserAvatar).toHaveAttribute('data-palette', 'ginger');
+    await expect(chooserAvatar).toHaveAttribute('data-pattern', 'tabby');
+    // The removed grown-only label and back-to-choices button are gone.
+    await expect(pageA.locator('.exchange-content')).not.toContainText(
+      'Nur ausgewachsene Haustiere können reisen.',
+    );
+    await expect(pageA.getByTestId('exchange-menu')).toHaveCount(0);
+    await expect(pageA.getByRole('button', { name: 'Zurück zur Auswahl' })).toHaveCount(0);
+
+    // Top-left back from the chooser returns to Settings; reopening Send works.
+    await pageA.getByTestId('leave-exchange').click();
+    await expect(pageA.getByTestId('settings-overlay')).toBeVisible();
+    await expect(pageA.getByTestId('exchange-send-action')).toBeFocused();
+    await pageA.getByTestId('exchange-send-action').click();
     await petButtons.click();
 
-    const codeText = pageA.getByTestId('exchange-code');
-    await expect(codeText).toHaveText(/^[0-9A-Z]{5}(-[0-9A-Z]{5}){4}$/);
-    const exchangeCode = (await codeText.textContent())!;
-    await expect(pageA.getByTestId('exchange-qr').locator('svg')).toHaveCount(1);
-    await expect(pageA.getByTestId('exchange-qr')).toHaveAttribute('data-code', exchangeCode);
+    // Top-left back from the code screen returns to the chooser, not Settings.
+    await expect(pageA.locator('#room .dialog-title')).toHaveText('Haustier versenden');
+    await pageA.getByTestId('leave-exchange').click();
+    await expect(pageA.getByTestId('exchange-pet')).toHaveCount(1);
+    await petButtons.click();
+
+    const exchangeQr = pageA.getByTestId('exchange-qr');
+    await expect(exchangeQr.locator('svg')).toHaveCount(1);
+    const exchangeCode = (await exchangeQr.getAttribute('data-code'))!;
+    await expect(exchangeCode).toMatch(/^[0-9A-Z]{5}(-[0-9A-Z]{5}){4}$/);
+    await expect(exchangeQr).toHaveAttribute('data-code', exchangeCode);
+    // The code text box was removed from the code screens.
+    await expect(pageA.getByTestId('exchange-code')).toHaveCount(0);
+    await expect(pageA.locator('.exchange-code-text')).toHaveCount(0);
     const exchangeLink = await pageA.evaluate(
       (code) => `${location.origin}${location.pathname}?exchange=${code}`,
       exchangeCode,
     );
-    await expect(pageA.getByTestId('exchange-qr')).toHaveAttribute('data-url', exchangeLink);
+    await expect(exchangeQr).toHaveAttribute('data-url', exchangeLink);
     await expect(pageA.getByTestId('exchange-scan')).toBeVisible();
     await expect(pageA.getByTestId('exchange-thankyou-input')).toBeHidden();
     await expect(pageA.getByTestId('exchange-redeem')).toBeHidden();
 
-    // Receiver B has only one Pet: the send screen explains why it cannot be sent.
-    await pageB.getByTestId('open-settings').click();
-    await expect(pageB.getByTestId('open-exchange')).toHaveText('Pet exchange');
-    await pageB.getByTestId('open-exchange').click();
-    await expect(pageB.locator('#room .dialog-title')).toHaveText('Pet exchange');
+    // Receiver B has only one Pet: Send explains why it cannot be sent.
+    await openExchangeSettings(pageB);
+    await expect(pageB.getByTestId('exchange-send-action')).toHaveText('Send a pet');
+    await expect(pageB.getByTestId('exchange-receive-action')).toHaveText('Receive a pet');
     await pageB.getByTestId('exchange-send-action').click();
+    await expect(pageB.locator('#room .dialog-title')).toHaveText('Send a pet');
     await expect(pageB.getByTestId('exchange-empty')).toHaveText(
       'You need at least two pets to send one. At least one always stays with you.',
     );
     await expect(pageB.getByTestId('exchange-pet')).toHaveCount(0);
 
-    // Receiver B mistypes the code first: rejected without changing state.
-    await pageB.getByTestId('exchange-menu').click();
+    // Top-left back returns to Settings; Receive opens directly from there.
+    await pageB.getByTestId('leave-exchange').click();
+    await expect(pageB.getByTestId('settings-overlay')).toBeVisible();
+    await expect(pageB.getByTestId('exchange-send-action')).toBeFocused();
     await pageB.getByTestId('exchange-receive-action').click();
+    await expect(pageB.locator('#room .dialog-title')).toHaveText('Receive a pet');
+    await expect(pageB.getByTestId('exchange-menu')).toHaveCount(0);
+
+    // Receiver B mistypes the code first: rejected without changing state.
     await expect(pageB.getByTestId('exchange-scan')).toBeVisible();
     await expect(pageB.getByTestId('exchange-code-input')).toBeHidden();
     await expect(pageB.getByTestId('exchange-receive')).toBeHidden();
@@ -7680,14 +7720,13 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     // Lowercase code input is accepted; the Pet arrives at the Hatch Center.
     await enterCode(pageB, 'exchange-code-input', 'exchange-receive', exchangeCode.toLowerCase());
     await expect(pageB.getByTestId('exchange-arrived')).toHaveText('Mimi arrived!');
-    const thankYouText = pageB.getByTestId('exchange-thankyou-code');
-    await expect(thankYouText).toHaveText(exchangeCode);
-    const thankYouCode = (await thankYouText.textContent())!;
-    await expect(pageB.getByTestId('exchange-thankyou-qr').locator('svg')).toHaveCount(1);
-    await expect(pageB.getByTestId('exchange-thankyou-qr')).toHaveAttribute(
-      'data-code',
-      exchangeCode,
-    );
+    const thankYouQr = pageB.getByTestId('exchange-thankyou-qr');
+    await expect(thankYouQr.locator('svg')).toHaveCount(1);
+    await expect(thankYouQr).toHaveAttribute('data-code', exchangeCode);
+    await expect(pageB.getByTestId('exchange-thankyou-code')).toHaveCount(0);
+    await expect(pageB.locator('.exchange-code-text')).toHaveCount(0);
+    const thankYouCode = (await thankYouQr.getAttribute('data-code'))!;
+    expect(thankYouCode).toBe(exchangeCode);
 
     const receivedSave = await savedGame(pageB);
     expect(receivedSave.version).toBe(7);
@@ -7726,12 +7765,14 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     expect(arrivedPosition.yPercent).toBeLessThanOrEqual(92 + 0.1);
 
     // Receiving the same code again is refused: B already owns the Pet.
-    await openExchange(pageB);
+    await openExchangeSettings(pageB);
     await pageB.getByTestId('exchange-receive-action').click();
     await enterCode(pageB, 'exchange-code-input', 'exchange-receive', exchangeCode);
     await expect(pageB.getByTestId('exchange-error')).toHaveText('You already have this pet!');
     await expect.poll(async () => (await savedGame(pageB)).pets.length).toBe(2);
     await pageB.getByTestId('leave-exchange').click();
+    await expect(pageB.getByTestId('settings-overlay')).toBeVisible();
+    await pageB.getByTestId('leave-settings').click();
 
     // Sender A mistypes the Thank-you Code: nothing changes.
     await enterCode(pageA, 'exchange-thankyou-input', 'exchange-redeem', typo);
@@ -7814,20 +7855,20 @@ test('an Exchange Code QR link opens the game and receives the Grown Pet directl
       };
     });
 
-    await openExchange(pageA);
+    await openExchangeSettings(pageA);
     await pageA.getByTestId('exchange-send-action').click();
     await pageA.getByTestId('exchange-pet').first().click();
-    const exchangeCode = (await pageA.getByTestId('exchange-code').textContent())!;
+    const exchangeQr = pageA.getByTestId('exchange-qr');
+    const exchangeCode = (await exchangeQr.getAttribute('data-code'))!;
     const expectedUrl = await pageA.evaluate(
       (code) => `${location.origin}${location.pathname}?exchange=${code}`,
       exchangeCode,
     );
-    await expect(pageA.getByTestId('exchange-qr')).toHaveAttribute('data-url', expectedUrl);
+    await expect(exchangeQr).toHaveAttribute('data-url', expectedUrl);
 
     // A normal QR scanner opens the link in the receiver's browser.
     await pageB.goto(expectedUrl);
     await expect(pageB.getByTestId('exchange-arrived')).toHaveText('Mimi ist angekommen!');
-    await expect(pageB.getByTestId('exchange-thankyou-code')).toHaveText(exchangeCode);
     await expect(pageB.getByTestId('exchange-thankyou-qr')).toHaveAttribute(
       'data-code',
       exchangeCode,

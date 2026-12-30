@@ -14,13 +14,14 @@ import {
   type TranslationKey,
 } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
+import { applyPetCoat } from './pet-coat';
 import { renderQrSvg } from './qr-code';
 import { startQrScanner, type ScannerErrorReason } from './qr-scanner';
+import type { PetViews } from './room';
 
 export type ExchangeViewError = RedeemThankYouRejection | ExchangeCodeRejection | 'already-owned';
 
 export type ExchangeView =
-  | { screen: 'menu' }
   | { screen: 'send-list'; notice: { petName: string; coins: number } | null }
   | {
       screen: 'send-code';
@@ -33,10 +34,7 @@ export type ExchangeView =
   | { screen: 'received'; petName: string; code: string };
 
 export interface ExchangeHandlers {
-  onClose: () => void;
-  onShowMenu: () => void;
-  onShowSend: () => void;
-  onShowReceive: () => void;
+  onBack: () => void;
   onChoosePet: (petId: string) => void;
   onRedeem: (petId: string, exchangeCode: string, input: string) => void;
   onReceive: (input: string) => void;
@@ -104,9 +102,9 @@ function actionButton(
   return button;
 }
 
-function hint(text: string, small = false): HTMLParagraphElement {
+function hint(text: string): HTMLParagraphElement {
   const element = document.createElement('p');
-  element.className = small ? 'exchange-hint exchange-hint-small' : 'exchange-hint';
+  element.className = 'exchange-hint';
   element.textContent = text;
   return element;
 }
@@ -135,14 +133,6 @@ function qrBlock(
   block.setAttribute('aria-label', translate(language, 'exchangeQrLabel'));
   block.innerHTML = renderQrSvg(content);
   return block;
-}
-
-function codeText(code: string, testId: string): HTMLParagraphElement {
-  const element = document.createElement('p');
-  element.className = 'exchange-code-text';
-  element.dataset.testid = testId;
-  element.textContent = code;
-  return element;
 }
 
 interface CodeEntryFormOptions {
@@ -192,18 +182,6 @@ function codeEntryForm(options: CodeEntryFormOptions): HTMLFormElement {
   });
   form.append(label, input, confirm);
   return form;
-}
-
-function backToMenuButton(
-  language: Language,
-  handlers: ExchangeHandlers,
-): HTMLButtonElement {
-  return actionButton(
-    translate(language, 'exchangeBackToMenu'),
-    'exchange-menu',
-    'exchange-secondary',
-    handlers.onShowMenu,
-  );
 }
 
 function scanControl(language: Language, onDetected: (raw: string) => void): HTMLElement {
@@ -287,32 +265,11 @@ function scanControl(language: Language, onDetected: (raw: string) => void): HTM
   return container;
 }
 
-function renderMenu(panel: HTMLElement, language: Language, handlers: ExchangeHandlers): void {
-  const actions = document.createElement('div');
-  actions.className = 'exchange-actions';
-  actions.appendChild(
-    actionButton(
-      translate(language, 'exchangeSend'),
-      'exchange-send-action',
-      'exchange-button',
-      handlers.onShowSend,
-    ),
-  );
-  actions.appendChild(
-    actionButton(
-      translate(language, 'exchangeReceive'),
-      'exchange-receive-action',
-      'exchange-button',
-      handlers.onShowReceive,
-    ),
-  );
-  panel.appendChild(actions);
-}
-
 function renderSendList(
   panel: HTMLElement,
   state: EngineState,
   config: Config,
+  petViews: PetViews,
   view: Extract<ExchangeView, { screen: 'send-list' }>,
   handlers: ExchangeHandlers,
   language: Language,
@@ -350,21 +307,33 @@ function renderSendList(
       button.dataset.testid = 'exchange-pet';
       button.dataset.pet = pet.id;
 
+      const view = petViews[pet.id];
+      if (view) {
+        const avatar = document.createElement('span');
+        avatar.className = 'pet exchange-pet-avatar';
+        avatar.dataset.testid = 'exchange-pet-avatar';
+        avatar.dataset.pet = pet.id;
+        avatar.dataset.expression = 'neutral';
+        avatar.setAttribute('aria-hidden', 'true');
+        applyPetCoat(avatar, pet.coat, view);
+        avatar.innerHTML = view.spriteSvg;
+        button.appendChild(avatar);
+      }
+      const info = document.createElement('span');
+      info.className = 'exchange-pet-info';
       const name = document.createElement('span');
       name.className = 'exchange-pet-name';
       name.textContent = displayPetName(pet.name);
       const species = document.createElement('span');
       species.className = 'exchange-pet-species';
       species.textContent = petDefinition(config, pet).displayName[language];
-      button.append(name, species);
+      info.append(name, species);
+      button.appendChild(info);
       button.addEventListener('click', () => handlers.onChoosePet(pet.id));
       list.appendChild(button);
     }
     panel.appendChild(list);
-    panel.appendChild(hint(translate(language, 'exchangeOnlyGrown'), true));
   }
-
-  panel.appendChild(backToMenuButton(language, handlers));
 }
 
 function renderSendCode(
@@ -382,7 +351,6 @@ function renderSendCode(
 
   const exchangeLink = exchangeLinkUrl(window.location.href, view.code);
   panel.appendChild(qrBlock(view.code, 'exchange-qr', language, exchangeLink));
-  panel.appendChild(codeText(view.code, 'exchange-code'));
 
   panel.appendChild(hint(translate(language, 'exchangeEnterThankYou')));
   panel.appendChild(
@@ -406,7 +374,6 @@ function renderSendCode(
   );
 
   if (view.error) panel.appendChild(errorNotice(language, view.error));
-  panel.appendChild(backToMenuButton(language, handlers));
 }
 
 function renderReceive(
@@ -435,7 +402,6 @@ function renderReceive(
   panel.appendChild(scanControl(language, (raw) => handlers.onReceive(raw)));
 
   if (view.error) panel.appendChild(errorNotice(language, view.error));
-  panel.appendChild(backToMenuButton(language, handlers));
 }
 
 function renderReceived(
@@ -458,7 +424,6 @@ function renderReceived(
   panel.appendChild(codeLabel);
 
   panel.appendChild(qrBlock(view.code, 'exchange-thankyou-qr', language));
-  panel.appendChild(codeText(view.code, 'exchange-thankyou-code'));
 
   panel.appendChild(
     actionButton(
@@ -471,7 +436,6 @@ function renderReceived(
 }
 
 const SCREEN_TITLES: Record<ExchangeView['screen'], TranslationKey> = {
-  menu: 'exchangeTitle',
   'send-list': 'exchangeSend',
   'send-code': 'exchangeSend',
   receive: 'exchangeReceive',
@@ -482,6 +446,7 @@ export function renderExchange(
   root: HTMLElement,
   state: EngineState,
   config: Config,
+  petViews: PetViews,
   view: ExchangeView,
   handlers: ExchangeHandlers,
   language: Language,
@@ -491,7 +456,7 @@ export function renderExchange(
     language,
     title: translate(language, SCREEN_TITLES[view.screen]),
     leaveTestId: 'leave-exchange',
-    onLeave: handlers.onClose,
+    onLeave: handlers.onBack,
   });
 
   const panel = document.createElement('div');
@@ -499,11 +464,8 @@ export function renderExchange(
   content.appendChild(panel);
 
   switch (view.screen) {
-    case 'menu':
-      renderMenu(panel, language, handlers);
-      break;
     case 'send-list':
-      renderSendList(panel, state, config, view, handlers, language);
+      renderSendList(panel, state, config, petViews, view, handlers, language);
       break;
     case 'send-code':
       renderSendCode(panel, view, handlers, language);

@@ -4,7 +4,8 @@ import { renderDialogLayout } from './dialog-layout';
 export interface SettingsHandlers {
   onClose: () => void;
   onLanguageChange: (language: Language) => void;
-  onOpenExchange: () => void;
+  onSendPet: () => void;
+  onReceivePet: () => void;
   onResetGame: () => void;
 }
 
@@ -60,13 +61,21 @@ export function renderSettings(
   languageSection.appendChild(languageSelector);
   panel.appendChild(languageSection);
 
-  const exchangeButton = document.createElement('button');
-  exchangeButton.type = 'button';
-  exchangeButton.className = 'settings-exchange-button';
-  exchangeButton.dataset.testid = 'open-exchange';
-  exchangeButton.textContent = translate(language, 'exchangeTitle');
-  exchangeButton.addEventListener('click', () => handlers.onOpenExchange());
-  panel.appendChild(exchangeButton);
+  const exchangeActions = document.createElement('div');
+  exchangeActions.className = 'settings-exchange-actions';
+  for (const [labelKey, testId, onClick] of [
+    ['exchangeSend', 'exchange-send-action', handlers.onSendPet],
+    ['exchangeReceive', 'exchange-receive-action', handlers.onReceivePet],
+  ] as const) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'settings-exchange-button';
+    button.dataset.testid = testId;
+    button.textContent = translate(language, labelKey);
+    button.addEventListener('click', onClick);
+    exchangeActions.appendChild(button);
+  }
+  panel.appendChild(exchangeActions);
 
   const resetButton = document.createElement('button');
   resetButton.type = 'button';

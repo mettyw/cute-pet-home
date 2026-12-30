@@ -96,8 +96,6 @@ describe('language selection', () => {
   });
 
   it('provides pet exchange strings and notices in both languages', () => {
-    expect(translate('de', 'exchangeTitle')).toBe('Haustier-Tausch');
-    expect(translate('en', 'exchangeTitle')).toBe('Pet exchange');
     expect(translate('de', 'exchangeSend')).toBe('Haustier versenden');
     expect(translate('en', 'exchangeSend')).toBe('Send a pet');
     expect(translate('de', 'exchangeReceive')).toBe('Haustier empfangen');
