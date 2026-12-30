@@ -1375,7 +1375,8 @@ test('cookie-jump explains the timing and enables Jump only when the cookie is i
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
   );
-  config.cookieJump.scrollSpeed = 30;
+  config.cookieJump.scrollSpeed = 15;
+  config.cookieJump.cookieSpacingY = 20;
   await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
   await page.addInitScript(() => {
     Math.random = () => 0.99;
@@ -1385,7 +1386,9 @@ test('cookie-jump explains the timing and enables Jump only when the cookie is i
   await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
 
   await expect(page.getByTestId('cookie-jump-hint')).toContainText('Ring');
-  await expect(page.getByTestId('cookie-jump-ring')).toHaveCount(1);
+  const ring = page.getByTestId('cookie-jump-ring');
+  await expect(ring).toHaveCount(1);
+  await expect(ring).toHaveAttribute('style', /width:\s*18%/);
   const jump = page.getByTestId('cookie-jump-jump');
   await expect(jump).toBeDisabled();
   await expect(jump).toHaveAttribute('data-ready', 'false');

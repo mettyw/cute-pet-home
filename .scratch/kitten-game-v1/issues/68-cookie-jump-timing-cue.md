@@ -19,4 +19,4 @@
 
 Implementation note: added `isCookieJumpInWindow` to `src/engine/minigame.ts`, a persistent landing ring and cookie elements plus hint/wait/jump-now button states in `src/ui/cookie-jump.ts`, styling for the ring and ready button in `src/style.css`, German/English strings in `src/i18n.ts`, and raised `cookieJump.jumpWindowSeconds` from 0.6 to 1.2 in `public/config/game.json`. Updated the cookie-jump e2e tests to wait for the button's ready state between jumps.
 
-Spec section changed: `docs/specs/minigames.md` → **Cookie Jump**.
+Spec section changed: `.scratch/kitten-game-v1/spec.md` → **Implementation Decisions → Minigames**; `docs/specs/minigames.md` → **Cookie Jump** and **Rules common to all minigames**; `docs/architecture.md` → **Minigame timing (`cookieJump`)**.

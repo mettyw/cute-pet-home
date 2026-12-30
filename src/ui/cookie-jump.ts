@@ -1,5 +1,6 @@
 import {
   PET_SCREEN_Y,
+  cookieJumpHalfWindow,
   isCookieJumpInWindow,
   jumpCookie,
   tickCookieJump,
@@ -60,6 +61,7 @@ export function renderCookieJumpGame(
   ring.className = 'cookie-jump-ring';
   ring.dataset.testid = 'cookie-jump-ring';
   ring.dataset.ready = 'false';
+  ring.style.width = `${cookieJumpHalfWindow(config) * 2}%`;
   scene.appendChild(ring);
 
   const cookies = document.createElement('div');

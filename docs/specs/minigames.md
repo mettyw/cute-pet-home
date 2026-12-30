@@ -35,7 +35,8 @@ beyond the scroll and no penalty other than the round ending on a miss.
 
 ## Rules common to all minigames
 
-- No timer and no penalty for misses or mismatches.
+- No timer. Misses and mismatches never cost coins; only a completed round awards one
+  coin, and a Cookie Jump miss simply ends that round without a coin.
 - Each completed round awards exactly one coin regardless of performance.
 - Cards/shuffling/targets are randomized each round so replays stay fresh.
 - The toy-hunt minigame was removed (ticket 30).

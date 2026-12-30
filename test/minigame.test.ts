@@ -397,7 +397,7 @@ describe('cookie-jump timing window', () => {
     startCookieJumpRound(state, config);
     const round = cookieJumpRound(state);
     const target = round.cookies[round.targetCookieIndex];
-    const halfWindow = (config.cookieJump.scrollSpeed * config.cookieJump.jumpWindowSeconds) / 2;
+    const halfWindow = 3.6; // scrollSpeed 12 * jumpWindowSeconds 0.6 / 2
 
     round.scrollY = target.y - 40 - halfWindow * 2;
     expect(isCookieJumpInWindow(round, config)).toBe(false);
