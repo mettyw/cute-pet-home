@@ -36,7 +36,7 @@ sizes) continue to apply.
   height in cqw (`(roomHeight / roomWidth) * 100`). It first resolves each placed
   object's 2D footprint box in cqw from its defined placement, rendered width and
   asset-aspect height (`rug 80/140`, `wardrobe 150/120`, `sofa 80/140`,
-  `trampoline 70/120`, `swing 100/120`, `window 110/90`; unknown ids use a square
+  `trampoline 70/120`, `swing 100/120`, `makeup-mirror 160/120`, `window 110/90`; unknown ids use a square
   fallback). Intersecting footprints are separated by shifting the right-side/positive
   item outward right, or the later item outward away from the Hatch Center otherwise,
   until boxes are disjoint with a `0.5` cqw gap; non-intersecting items are never
@@ -58,8 +58,8 @@ sizes) continue to apply.
   Rendered positions derive from the placement and shared layout; an item is never
   moved unless collision resolution shifts it at the current viewport aspect. Current
   placements: wardrobe `50.0625, 62` (width `2.15`); sofa `117.665, 66` (`2.33`);
-  trampoline `-83.63, 78` (`2.3`); swing `-151, 74` (`2.4`); rug `-26, 88` (`40` cqw);
-  window `60, 12` (`18` cqw). Catalog widths are multiples of `--pet-size` (ADR-0012,
+  trampoline `-132, 78` (`2.3`); swing `-200, 74` (`2.4`); makeup-mirror `-75, 64`
+  (`1.75`); rug `-26, 88` (`40` cqw); window `60, 12` (`18` cqw). Catalog widths are multiples of `--pet-size` (ADR-0012,
   `27.5` cqw mobile / `22` cqw desktop), while offsets are viewport cqw, so sizes in
   cqw (and therefore some relative spacing) change at the pet-size breakpoint.
 - **Initial portrait framing (amended by ADR-0018).** On load, on reset, and after
@@ -119,7 +119,8 @@ sizes) continue to apply.
   with the Wardrobe (ADR-0018). Fixed viewport UI (HUD, action buttons, prompt cards,
   cookie jar, bottle) does not pan.
 - **Permanent interactable Room Items.** A catalog Room Item with a non-null
-  `interaction` (sofa, trampoline, swing today) is permanent once bought:
+  `interaction` (the pet-play sofa, trampoline, and swing plus the drop-dialog
+  **Makeup Mirror** today) is permanent once bought:
   `removeRoomItem` refuses fixtures, starter furniture, and interactable Room Items;
   `createEngine` adds fixtures and owned-but-unplaced interactable Room Items to
   `placedFurniture` on load, repairing older saves. The shop shows an owned

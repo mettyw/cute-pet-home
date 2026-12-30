@@ -2,7 +2,7 @@ import { drawCoat, fallbackPet, resolvePet, resolvePetName } from './pet';
 import type { Config, SaveState } from './types';
 
 export const STORAGE_KEY = 'kitten-game-save';
-export const CURRENT_SAVE_VERSION = 7;
+export const CURRENT_SAVE_VERSION = 8;
 
 type UnknownSave = Record<string, unknown>;
 
@@ -48,8 +48,39 @@ function migrateSave(raw: UnknownSave, config: Config): SaveState | null {
     save = { ...namePets(save, config), version: 7 };
   }
 
+  if (save.version === 7) {
+    // v8 adds per-section coat palette choices; existing Pets keep their look
+    // by starting every section on the saved base palette.
+    save = { ...coatSections(save), version: 8 };
+  }
+
   if (save.version !== CURRENT_SAVE_VERSION) return null;
   return save as unknown as SaveState;
+}
+
+// v8 copies each saved Pet's base palette into all three section choices so
+// existing coats render unchanged; other fields stay untouched.
+function coatSections(save: UnknownSave): UnknownSave {
+  const pets = Array.isArray(save.pets) ? save.pets : [];
+  return {
+    ...save,
+    pets: pets.map((entry) => {
+      if (typeof entry !== 'object' || entry === null) return entry;
+      const pet = entry as UnknownSave;
+      const coat = pet.coat;
+      if (typeof coat !== 'object' || coat === null) return pet;
+      const basePalette = (coat as UnknownSave).palette;
+      return {
+        ...pet,
+        coat: {
+          ...(coat as UnknownSave),
+          fur: basePalette,
+          belly: basePalette,
+          markings: basePalette,
+        },
+      };
+    }),
+  };
 }
 
 // v7 normalises non-empty Pet names; unnamed eggs and Hatchlings keep an

@@ -15,17 +15,24 @@ eggs, and cookies.
 
 ## Prices
 
-Basic items cost 1 coin, most cost 2, standout items cost 3. Every Pet Definition carries
-an `eggPrice` (the price of its egg in the shop's Eggs category). A Pet Definition without
-`eggPrice` is not for sale.
+Basic items cost 1 coin, most cost 2, standout items cost 3, and the premium **Makeup Mirror**
+Room Item costs 7 coins. Every Pet Definition carries an `eggPrice` (the price of its egg in
+the shop's Eggs category). A Pet Definition without `eggPrice` is not for sale.
 
 ## Catalog
 
 The catalog contains room items, outfits, and fixtures:
 
-- **Room items** (`kind: "room"`): bought and placed in the Room. Interactable ones
-  (sofa, trampoline, swing) are permanent once bought. Non-interactable ones can be
-  removed back to owned inventory for free.
+- **Room items** (`kind: "room"`): bought and placed in the Room. Interactable ones —
+  those with a non-null `interaction`, whether pet-play items (sofa, trampoline, swing)
+  or the drop-dialog **Makeup Mirror** — are permanent once bought: the engine refuses
+  removal and duplicate purchase, and an older save that owned one without listing it as
+  placed has it placed again on load. Non-interactable ones can be removed back to owned
+  inventory for free. The **Makeup Mirror** costs 7 coins, has no dedicated shop
+  category, auto-places on purchase, shows the disabled localized "In the room" state
+  (`Im Zimmer` / `In the room`) with no Remove/Place action, and is removed from owned
+  and placed items by the debug purchase reset. It has no **Room Prompt**, no play or
+  autonomous interaction, and is never a **Desire** target.
 - **Outfits** (`kind: "outfit"`): bought per Pet in that Pet's Closet. Categories:
   sunglasses, hats, scarfs, shoes. Accessories in the same category are mutually exclusive
   per Pet.

@@ -1,5 +1,5 @@
-import { resolveCoatParts } from '../engine/pet';
-import type { Coat } from '../engine/types';
+import { COAT_SECTIONS, resolveCoatParts } from '../engine/pet';
+import type { Coat, CoatSection } from '../engine/types';
 
 export const PALETTE_ROLES = [
   'furLight',
@@ -26,6 +26,20 @@ export const PALETTE_CSS_VARS: Readonly<Record<PaletteRole, string>> = {
   bellyDark: '--pet-belly-dark',
   marking: '--pet-marking',
   outline: '--pet-outline',
+};
+
+/** Palette roles controlled by each Coat Section (disjoint groups). */
+export const COAT_SECTION_ROLES: Readonly<Record<CoatSection, readonly PaletteRole[]>> = {
+  fur: ['furLight', 'furMid', 'furDark', 'outline'],
+  belly: ['bellyLight', 'bellyDark'],
+  markings: ['marking'],
+};
+
+/** Representative role shown on a section's category and option color patches. */
+export const COAT_SECTION_PATCH_ROLES: Readonly<Record<CoatSection, PaletteRole>> = {
+  fur: 'furMid',
+  belly: 'bellyDark',
+  markings: 'marking',
 };
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -63,7 +77,8 @@ export interface PetCoatView {
 
 /**
  * Resolves a Pet's stored coat against the loaded view data, falling back per
- * axis to the species default palette and `plain` when a value is unknown.
+ * axis to the species default palette and `plain` when a value is unknown and
+ * per section to the resolved base palette.
  */
 export function resolvePetCoat(coat: Coat, view: PetCoatView): Coat {
   const paletteIds = isPlainObject(view.palettes) ? Object.keys(view.palettes) : [];
@@ -71,17 +86,51 @@ export function resolvePetCoat(coat: Coat, view: PetCoatView): Coat {
   return resolveCoatParts(coat, paletteIds, patterns, view.defaultPalette);
 }
 
-/** Applies the resolved coat attributes and palette CSS custom properties to a rendered Pet root. */
+/**
+ * The Coat Sections offered by the Makeup Mirror for a Pet, in dialog order:
+ * Fur and Belly always, Markings only when the resolved Pattern has a marking
+ * layer (any non-`plain` pattern).
+ */
+export function visibleCoatSections(coat: Coat, view: PetCoatView): CoatSection[] {
+  const showMarkings = resolvePetCoat(coat, view).pattern !== 'plain';
+  return COAT_SECTIONS.filter((section) => section !== 'markings' || showMarkings);
+}
+
+/**
+ * Representative role color for a section option patch from the loaded palette
+ * definition asset, or null when the palette or role is missing/invalid so the
+ * patch can fall back safely.
+ */
+export function sectionPatchColor(
+  view: PetCoatView,
+  paletteId: string,
+  section: CoatSection,
+): string | null {
+  if (!isPlainObject(view.palettes)) return null;
+  const palette = view.palettes[paletteId];
+  if (!isPlainObject(palette)) return null;
+  const color = palette[COAT_SECTION_PATCH_ROLES[section]];
+  return typeof color === 'string' && HEX_COLOR.test(color) ? color : null;
+}
+
+/**
+ * Applies the resolved coat attributes and per-section palette role CSS custom
+ * properties to a rendered Pet root. Missing or invalid role colors leave the
+ * SVG's own fallback colors in place.
+ */
 export function applyPetCoat(root: HTMLElement, coat: Coat, view: PetCoatView): void {
   const resolved = resolvePetCoat(coat, view);
   root.dataset.palette = resolved.palette;
   root.dataset.pattern = resolved.pattern;
-  const palette = isPlainObject(view.palettes) ? view.palettes[resolved.palette] : undefined;
-  if (!isPlainObject(palette)) return;
-  for (const role of PALETTE_ROLES) {
-    const color = palette[role];
-    if (typeof color === 'string' && HEX_COLOR.test(color)) {
-      root.style.setProperty(PALETTE_CSS_VARS[role], color);
+  if (!isPlainObject(view.palettes)) return;
+  for (const section of COAT_SECTIONS) {
+    const palette = view.palettes[resolved[section]];
+    if (!isPlainObject(palette)) continue;
+    for (const role of COAT_SECTION_ROLES[section]) {
+      const color = palette[role];
+      if (typeof color === 'string' && HEX_COLOR.test(color)) {
+        root.style.setProperty(PALETTE_CSS_VARS[role], color);
+      }
     }
   }
 }

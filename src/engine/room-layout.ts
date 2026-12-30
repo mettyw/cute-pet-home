@@ -1,4 +1,4 @@
-import { isInteractableRoomItem } from './catalog';
+import { isPetPlayRoomItem } from './catalog';
 import type { Config } from './types';
 
 /** Horizontal layout unit: 1 cqw = 1% of the #room viewport width. */
@@ -30,6 +30,7 @@ const ITEM_ASPECT_RATIOS: Readonly<Record<string, number>> = {
   sofa: 80 / 140,
   trampoline: 70 / 120,
   swing: 100 / 120,
+  'makeup-mirror': 160 / 120,
   window: 110 / 90,
 };
 const FALLBACK_ITEM_ASPECT_RATIO = 1;
@@ -305,7 +306,7 @@ export function calculateRoomLayout(
         bottomPercent: (item.box.bottom / roomHeightCqw) * 100,
       });
     }
-    if (isInteractableRoomItem(catalogEntry)) {
+    if (isPetPlayRoomItem(catalogEntry)) {
       interactionSpots[item.id] = interactionSpotAt(item);
     }
   }

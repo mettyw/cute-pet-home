@@ -15,13 +15,18 @@ const CODE_LENGTH = DATA_LENGTH + CHECKSUM_LENGTH;
 const GROUP_SIZE = 5;
 
 // Version 1 payload fields, packed most significant first: version, Pet
-// Definition index, five base-8 colour digits (palette, pattern, three
-// reserved), sixteen base-27 name slots, then the checksum.
+// Definition index, five base-8 colour digits (palette, pattern, then the Fur,
+// Belly, and Markings palette offsets from the base palette), sixteen base-27
+// name slots, then the checksum.
 const PET_INDEX_RADIX = 1296n;
 const PALETTE_SLOTS = 8;
 const PATTERN_SLOTS = 8;
-const RESERVED_RADIX = 8 ** 3;
-const PATTERN_WEIGHT = RESERVED_RADIX;
+const SECTION_SLOTS = 8;
+const MARKINGS_OFFSET_WEIGHT = 1;
+const BELLY_OFFSET_WEIGHT = SECTION_SLOTS;
+const FUR_OFFSET_WEIGHT = SECTION_SLOTS ** 2;
+const SECTION_OFFSET_RADIX = SECTION_SLOTS ** 3;
+const PATTERN_WEIGHT = SECTION_OFFSET_RADIX;
 const PALETTE_WEIGHT = PATTERN_WEIGHT * PALETTE_SLOTS;
 const COLOUR_RADIX = BigInt(PALETTE_WEIGHT * PALETTE_SLOTS);
 const NAME_SLOTS = 16;
@@ -167,7 +172,23 @@ export function encodeExchangeCode(config: Config, pet: ExchangeablePet): string
     throw new Error(`Coat is not allowed for ${definition.id}`);
   }
 
-  const colours = paletteIndex * PALETTE_WEIGHT + patternIndex * PATTERN_WEIGHT;
+  const sectionIndex = (paletteId: string): number => {
+    const index =
+      typeof paletteId === 'string' ? definition.palettes.indexOf(paletteId) : -1;
+    if (index < 0 || index >= SECTION_SLOTS) {
+      throw new Error(`Coat is not allowed for ${definition.id}`);
+    }
+    return index;
+  };
+  const offsetOf = (index: number): number =>
+    (index - paletteIndex + SECTION_SLOTS) % SECTION_SLOTS;
+
+  const colours =
+    paletteIndex * PALETTE_WEIGHT +
+    patternIndex * PATTERN_WEIGHT +
+    offsetOf(sectionIndex(pet.coat.fur)) * FUR_OFFSET_WEIGHT +
+    offsetOf(sectionIndex(pet.coat.belly)) * BELLY_OFFSET_WEIGHT +
+    offsetOf(sectionIndex(pet.coat.markings)) * MARKINGS_OFFSET_WEIGHT;
   const value =
     ((BigInt(EXCHANGE_CODE_VERSION) * PET_INDEX_RADIX + BigInt(petIndex)) * COLOUR_RADIX +
       BigInt(colours)) *
@@ -213,11 +234,23 @@ export function decodeExchangeCode(config: Config, input: string): DecodeExchang
 
   const paletteIndex = Math.floor(colours / PALETTE_WEIGHT);
   const patternIndex = Math.floor(colours / PATTERN_WEIGHT) % PATTERN_SLOTS;
-  if (colours % RESERVED_RADIX !== 0) return { ok: false, reason: 'invalid-code' };
+  const furOffset = Math.floor(colours / FUR_OFFSET_WEIGHT) % SECTION_SLOTS;
+  const bellyOffset = Math.floor(colours / BELLY_OFFSET_WEIGHT) % SECTION_SLOTS;
+  const markingsOffset = colours % SECTION_SLOTS;
 
   const definition = config.pets.list[petIndex];
   if (!definition) return { ok: false, reason: 'unknown-pet' };
-  if (paletteIndex >= definition.palettes.length || patternIndex >= definition.patterns.length) {
+  const paletteCount = definition.palettes.length;
+  const furIndex = (paletteIndex + furOffset) % SECTION_SLOTS;
+  const bellyIndex = (paletteIndex + bellyOffset) % SECTION_SLOTS;
+  const markingsIndex = (paletteIndex + markingsOffset) % SECTION_SLOTS;
+  if (
+    paletteIndex >= paletteCount ||
+    patternIndex >= definition.patterns.length ||
+    furIndex >= paletteCount ||
+    bellyIndex >= paletteCount ||
+    markingsIndex >= paletteCount
+  ) {
     return { ok: false, reason: 'invalid-coat' };
   }
   return {
@@ -226,6 +259,9 @@ export function decodeExchangeCode(config: Config, input: string): DecodeExchang
     coat: {
       palette: definition.palettes[paletteIndex],
       pattern: definition.patterns[patternIndex],
+      fur: definition.palettes[furIndex],
+      belly: definition.palettes[bellyIndex],
+      markings: definition.palettes[markingsIndex],
     },
     name,
   };

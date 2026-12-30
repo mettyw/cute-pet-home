@@ -3,8 +3,8 @@ import { equipOutfit } from '../engine/shop';
 import type { Config, EngineState, PetState } from '../engine/types';
 import type { PetView } from './room';
 import { getItemName, translate, type Language } from '../i18n';
+import { renderCloseUpStage } from './close-up';
 import { renderDialogLayout } from './dialog-layout';
-import { applyPetSprite } from './pet-coat';
 
 type ClosetCategory = 'sunglasses' | 'hats' | 'scarfs' | 'shoes';
 
@@ -58,33 +58,13 @@ export function renderCloset(
     },
   });
 
-  const stage = document.createElement('div');
-  stage.className = 'closet-stage';
-  stage.dataset.testid = 'closet-stage';
-
-  const petBody = document.createElement('div');
-  petBody.className = 'closet-pet';
-  petBody.dataset.testid = 'closet-pet';
-  petBody.dataset.pet = pet.id;
-  petBody.dataset.expression = pet.expression;
-  petBody.setAttribute('role', 'img');
-  petBody.setAttribute(
-    'aria-label',
-    `${displayPetName(pet.name) || petView.displayName[language]} – ${translate(language, 'closetPetAlt')}`,
-  );
-  applyPetSprite(petBody, pet.coat, petView, petView.spriteSvg);
-  stage.appendChild(petBody);
-
-  for (const outfitId of pet.equippedOutfits) {
-    const overlay = document.createElement('img');
-    overlay.draggable = false;
-    overlay.src = `assets/outfits/${outfitId}.svg`;
-    overlay.alt = getItemName(language, outfitId);
-    overlay.className = `closet-overlay closet-overlay-${outfitId}`;
-    overlay.dataset.testid = `wearing-${outfitId}`;
-    stage.appendChild(overlay);
-  }
-
+  const stage = renderCloseUpStage({
+    stageTestId: 'closet-stage',
+    petTestId: 'closet-pet',
+    language,
+    pet,
+    petView,
+  });
   content.appendChild(stage);
 
   // Vertical category rail: vertical swipe/scroll switches the active category.

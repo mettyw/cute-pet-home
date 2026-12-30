@@ -30,11 +30,16 @@ Desires, reacts to taps, plays with Room Items, eats Snacks, and stays grown for
 
 ## Coat
 
-Every Pet gets its own Coat: a species-appropriate Palette (colors) plus a Pattern
+Every Pet gets its own Coat: a species-appropriate base Palette (colors) and Pattern
 (markings), drawn independently and uniformly from the Pet Definition's allowed lists at
-Pet creation. The Coat is stored with the Pet and is immutable for the life of the save.
-It shows on the Hatchling, the Grown Pet in the Room, the Closet close-up, and the
-Cookie Jump pet. Eggs keep their species-standard shell.
+Pet creation, plus one chosen Palette per Coat Section (Fur, Belly, Markings) that starts
+equal to the drawn Palette. The base Palette and Pattern are stored with the Pet and are
+never redrawn; the Coat Section choices may be changed for free through the Makeup
+Mirror dialog. The Coat shows on the Hatchling, the Grown Pet in the Room, the Closet
+close-up, the Makeup Mirror close-up, and the Cookie Jump pet. Eggs keep their
+species-standard shell. The Makeup Mirror is not a play interaction: dropping a Grown Pet
+on it opens its dialog without starting a play interaction, showing hearts, changing
+expression, or satisfying a Desire.
 
 ## Wander
 
@@ -62,19 +67,25 @@ stays neutral until the Desire is satisfied.
 ## Desires
 
 The Pet occasionally develops a Desire — a snack craving or a desire for a placed, owned,
-interactable Room Item — and stays neutral while a Desire is active. Fulfilling a Desire
+pet-play Room Item — and stays neutral while a Desire is active. Fulfilling a Desire
 (feeding a snack or dragging the Pet onto the desired item) makes the Pet super happy and
 shows hearts. A snack without a craving only makes the Pet happy. There are no needs,
-stats, decay, or penalties.
+stats, decay, or penalties. The Makeup Mirror is a drop-dialog object, never a Desire
+target and never chosen for autonomous play.
 
 ## Interactions
 
 - Tap/click yields a playful reaction.
-- Dragging the Pet onto a room item triggers that item's short animation.
-- The Pet occasionally uses items on its own.
-- While dragged over an interactable placed object, the object wiggles and shows a soft
-  shadow to indicate it is interactable.
-- Dropping on a highlighted object starts the item's play interaction.
+- Dragging the Pet onto a pet-play Room Item triggers that item's short animation.
+- The Pet occasionally uses pet-play items on its own; it never uses the Makeup Mirror on
+  its own.
+- While dragged over an interactable placed object (including the Makeup Mirror), the
+  object wiggles and shows a soft shadow to indicate it is interactable.
+- Dropping on a highlighted pet-play object starts the item's play interaction.
+  Dropping a Grown Pet on the Makeup Mirror moves the Pet to the drop point, records the
+  room interaction, and opens the Makeup Mirror dialog without setting a play
+  interaction, showing hearts, changing expression, or satisfying a Desire; it adds no
+  Room Prompt and no celebration.
 
 ## Floor-depth ordering
 

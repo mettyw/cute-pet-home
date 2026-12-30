@@ -3,8 +3,9 @@
 **Status:** current
 
 > Consolidates the Closet, outfit, and wardrobe rules from the living game spec and the
-> capybara-pet, reindeer-pet, and multi-pet-prep feature specs. Implements ADR-0011
-> (wardrobe and per-pet outfits).
+> capybara-pet, reindeer-pet, multi-pet-prep, and makeup-mirror feature specs. Implements
+> ADR-0011 (wardrobe and per-pet outfits) and ADR-0019 (Coat Sections and Makeup Mirror
+> dialog).
 
 ## Closet
 
@@ -23,6 +24,48 @@ the closet only; the shop has no outfit category. Accessories in the same catego
 mutually exclusive per Pet.
 
 Dropping a Pet on the Wardrobe completes the optional 'visit the wardrobe' Room Prompt.
+
+## Shared close-up stage and Makeup Mirror dialog
+
+Both the Closet and the Makeup Mirror use the shared dialog layout
+(`src/ui/dialog-layout.ts`) and one shared close-up stage (`src/ui/close-up.ts`): the same
+stage box and Pet sizing, the inline Pet sprite with its coat attributes and palette
+custom properties, its current expression, the accessible `role="img"` label, and
+equipped-outfit overlays in the same positions. The Closet header shows the Pet's name and
+the edit icon; the Makeup Mirror header shows a localized title naming the Pet (for
+example "Mimis Schminkspiegel" / "Mimi's makeup mirror") with only the top-left back
+button (`leave-mirror`, `backToRoom` label), so it has no outfit purchase or equip
+controls. The Makeup Mirror dialog opens when a Grown Pet is dropped on the placed
+Makeup Mirror Room Item; it records the room interaction like the Wardrobe does.
+
+The Makeup Mirror dialog has a vertical category rail with one button per visible Coat
+Section — Fur, Belly, and Markings, localized in German and English as "Fell", "Bauch",
+"Muster" / "Fur", "Belly", "Markings" — and the active category uses the Closet's active
+styling. Each category button carries a current-color patch in the section's
+representative role (`furMid` for Fur, `bellyDark` for Belly, `marking` for Markings)
+resolved from the Pet's current section palette; the patch updates immediately whenever
+the color changes. Markings is omitted when the resolved Pattern is `plain`; Fur and Belly
+always remain. The active section is kept in host session state across dialog openings,
+defaults to the first visible section, is clamped to the visible sections when the Pet's
+pattern hides the active one, and is not persisted in the save.
+
+Selecting a category fills a horizontal touch-friendly option list with one free button
+per Palette in the Pet Definition's configured `palettes`, in config order. Each option
+shows that palette's representative role color for the section, has an accessible label
+naming its section and position (internal palette IDs are never shown as player-facing
+text), and carries no price, coin icon, Buy/Wear text, affordability disabled state, or
+ownership state. The Pet's current section palette is marked selected with active
+styling, `aria-pressed="true"`, and a visible selection marker. Choosing an option applies
+it immediately through the pure engine section-color operation, saves, and re-renders the
+dialog so the close-up Pet, category patch, and selected option all reflect the change;
+Coins and ownership state stay untouched, choosing the current color is a harmless no-op,
+and repeated changes work. A dialog re-render restores keyboard focus to the rebuilt
+control with the same test id (so choosing an option by keyboard leaves focus on the newly
+selected option and category buttons keep their focus). The next opening of the mirror
+(and a language switch while it is open) re-renders with the same session active section
+and localized labels; reset clears the mirror session state. Color patches resolve from
+the species palette definition asset and fall back safely when a role is missing or
+invalid.
 
 ## Wardrobe
 

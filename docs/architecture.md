@@ -35,14 +35,14 @@ time-limited content.
 src/
   engine/          Headless, pure game rules (testable without a browser)
     engine.ts      Engine state, createEngine, tick, resetGame, save/load
-    pet.ts         Pet stage machine, coat, wander, interaction, desire, expression
+    pet.ts         Pet stage machine, coat draw/resolution/section rules, wander, interaction, desire, expression
     shop.ts        Purchases: room items, pet eggs, outfits, cookies
     exchange.ts    Exchange Code codec, game-link build/parse, and Pet Exchange rules (send, receive, redeem)
     minigame.ts    Memory, cannon, cookie-jump round state
     prompts.ts     Room prompt completion
     debug.ts       Debug menu actions
     storage.ts     Save versioning and migration chain
-    catalog.ts     Catalog lookup helpers
+    catalog.ts     Catalog lookup helpers and interaction classification (pet-play vs drop-dialog/fixture)
     room-layout.ts Dynamic Room layout, center-relative placement, collision resolution
     types.ts       Config, SaveState, PetState, Coat, CatalogItem, etc.
   ui/              Thin DOM adapter over the engine
@@ -52,8 +52,10 @@ src/
     pet-drag.ts    Pet drag controller with edge autoscroll
     edge-autoscroll.ts Shared edge zone, speed ramp, and RAF autoscroll runner
     pointer-capture.ts Shared trusted pointer capture helpers
-    pet-coat.ts    Palette loading, coat resolution, CSS custom property application
+    pet-coat.ts    Palette loading, coat section resolution, patch colors, CSS custom property application
+    close-up.ts    Shared close-up Pet stage used by the Closet and Makeup Mirror dialogs
     closet.ts      Closet close-up view
+    makeup-mirror.ts Makeup Mirror close-up and Coat Section color editor dialog
     catalog.ts     Shop and closet catalog rendering
     hud.ts         HUD (coin and cookie counters, settings button)
     settings.ts    Settings dialog (language, pet exchange send/receive actions, reset)
@@ -84,6 +86,37 @@ calls `tick(state, seconds)`. The host pauses clock-driven behaviour when the pa
 hidden. Randomness is drawn inside the engine via `Math.random()` and recorded in the
 save where it must survive a reload (tap target, feed target, starting pet, coat).
 
+### Dialog views and the shared close-up editor
+
+`ui/dialog-layout.ts` owns the shared header, top-left back button, title, and decorations
+used by the shop, Closet, Makeup Mirror, minigame, Settings, and exchange screens.
+`ui/close-up.ts` owns the shared close-up Pet stage used by both the Closet and Makeup
+Mirror: the stage box and Pet sizing, the inline Pet sprite with its coat attributes and
+palette custom properties, expression, accessible `role="img"` label, and equipped-outfit
+overlays. The Closet and Makeup Mirror dialogs differ only in their content beneath that
+shared header and stage.
+
+`ui/makeup-mirror.ts` builds the Makeup Mirror color editor on those shared pieces. It
+renders a vertical category rail with one button per visible Coat Section
+(`visibleCoatSections`: Fur and Belly always, Markings only for non-`plain` patterns) and
+a current-color patch per section resolved from the species palette definition asset via
+the section's representative role (`sectionPatchColor`: `furMid`, `bellyDark`, `marking`),
+with German/English section labels and accessible patch labels. Selecting a category
+fills a horizontal free option list with one button per Pet Definition palette in config
+order; each option uses the representative-role patch color, an accessible section and
+position label with no palette ID leakage, active styling and `aria-pressed` for the
+current selection, and no price, coin, Buy/Wear, or disabled-affordability state.
+Choosing an option calls the pure engine `setCoatSection` rule, then the host saves and
+re-renders the dialog so the shared close-up Pet, category patch, and selected option
+update together while Coins and ownership stay untouched. Palette patches fall back
+safely when a role is missing or invalid. The host (`main.ts`) keeps the active section
+in session state (defaulting to the first visible section, clamped to the visible sections
+whenever the mirror renders for a Pet whose pattern hides the active section, never
+saved), clears it on reset, retains it across mirror openings, and re-renders the dialog
+on language changes. Across a dialog re-render the editor restores focus to the rebuilt
+control with the same test id, so choosing an option via keyboard leaves focus on the
+newly selected option and repeated keyboard changes work.
+
 ## 3. Key architectural decisions (ADRs)
 
 All ADRs in `docs/adr/` are **Accepted**. Summary:
@@ -105,17 +138,18 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0013 | Random starting Pet and every Pet purchasable |
 | 0014 | Pet drag edge autoscroll (amends 0009, amended by 0017) |
 | 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
-| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open) |
+| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open; amended by 0019: reserved colour digits carry Fur/Belly/Markings palette offsets) |
 | 0017 | Room edge tap-and-hold autoscroll and shared 8% edge zone (amends 0009 and 0014) |
 | 0018 | Hatch-anchor clearance and opening framing of the egg with the Wardrobe (amends 0015) |
+| 0019 | Per-section Coat palettes, dialog Room Item classification, and reused Exchange Code colour digits |
 
 ## 4. Data model
 
-### Save state (`SaveState`, version 7)
+### Save state (`SaveState`, version 8)
 
 ```ts
 interface SaveState {
-  version: 7;
+  version: 8;
   pets: SavedPet[];        // one entry per Pet, each with its own Coat
   coins: number;
   cookies: number;
@@ -128,7 +162,7 @@ interface SaveState {
 
 ### Pet state (`PetState`)
 
-Each `PetState` carries: `id`, `name`, `coat` (palette + pattern), `stage`
+Each `PetState` carries: `id`, `name`, `coat` (base palette, pattern, and Fur/Belly/Markings section palettes), `stage`
 (`egg` \| `hatchling` \| `grown`), `position` (center-relative cqw x + Room-height
 percent y), egg/baby progress, grown moods (expression, reaction, desire, interaction,
 eating, hearts), and `ownedOutfits` / `equippedOutfits`. Session-only fields
@@ -162,17 +196,39 @@ interface PetDefinition {
 
 ### Coat
 
-A `Coat` is `{ palette: string; pattern: string }`, drawn independently and uniformly
-from the Pet Definition's allowed lists at Pet creation, stored with the Pet, and
-immutable for the life of the save.
+A `Coat` is `{ palette: string; pattern: string; fur: string; belly: string; markings: string }`:
+the drawn base Palette and Pattern (drawn independently and uniformly from the Pet
+Definition's allowed lists at Pet creation, stored with the Pet, and never redrawn) plus
+one chosen Palette ID per **Coat Section** (**Fur**, **Belly**, **Markings**), starting
+equal to the drawn Palette. The section-to-role mapping is fixed: Fur controls `furLight`,
+`furMid`, `furDark`, `outline`; Belly controls `bellyLight`, `bellyDark`; Markings
+controls `marking`. Section options are the Pet Definition's existing palettes in config
+order. A pure engine operation (`setCoatSection`) validates the section and palette
+against the Pet Definition, updates only that Pet's chosen section, rejects unknown
+sections or palettes without changing state, treats choosing the current color as a
+no-op, and costs no Coins with no mirror-ownership requirement. Resolution falls back
+deterministically: unknown/missing base palette → the definition's first palette; unknown
+pattern → `plain`; missing/malformed/unknown section → the resolved base palette. Rendered
+Pet roots apply each section palette's roles as `--pet-*` custom properties while
+`data-palette` stays the drawn base palette and `data-pattern` the drawn pattern; missing
+or invalid roles leave the SVG fallback colors in place. The Makeup Mirror dialog
+(`ui/makeup-mirror.ts`) edits these section choices on the shared close-up stage: its
+category rail shows current section colors as representative-role patches and its
+horizontal option list offers the Pet Definition's palettes for free in config order;
+palette IDs stay internal, the active section is session-only UI state, and choosing an
+option applies via `setCoatSection`, saves, and re-renders the dialog so the Pet and all
+patches update immediately.
 
 ### Pet Exchange
 
 A one-way move of one **Grown Pet** between two devices (ADR-0016). The **Exchange Code**
 is a self-contained, versioned string: 25 base-36 characters (`0-9 A-Z`) in five groups
 of five separated by hyphens, packing the version, the zero-based **Pet Definition**
-index, five base-8 colour digits (palette index, pattern index, three reserved), a
-16-letter **Pet Name**, and a 3-character checksum. The sending device shows the code
+index, five base-8 colour digits (palette index, pattern index, and Fur/Belly/Markings
+palette index offsets relative to the base palette modulo 8), a 16-letter **Pet Name**,
+and a 3-character checksum. Legacy codes with zero section offsets decode to the
+uncustomized base-palette look; a decoded section palette index outside the receiving
+definition's palette list rejects as `invalid-coat`. The sending device shows the code
 only as a QR code encoding a game link built at runtime from the current page URL with
 `?exchange=<code>`; opening that link consumes and strips the parameter and runs the
 same receive path, persisting the received screen with the **Thank-you Code**. The
@@ -238,11 +294,14 @@ opens the rename prompt (`ui/closet.ts`, `ui/dialog-layout.ts`).
 Grown Pets and interactable placed objects share one vertical floor-depth order based on
 each element's rendered ground-contact line (bottom of the center-anchored layout box).
 Elements lower on screen paint in front; Pets win ties. Non-interactable decorations
-(rug, window) stay beneath Pets. A wandering Pet cannot vertically cross an interactable
-object's bottom border while its ground-contact point is over the object's horizontal
-footprint; it routes around a reachable side (or stops at the border). Dragged Pets and
-interacting Pets are bounded exceptions that paint above their context. Depth is
-refreshed on movement, renders, drag state changes, and viewport resize/orientation.
+(rug, window) stay beneath Pets. Every placed catalog object with a non-null `interaction`
+participates, including the dialog **Makeup Mirror**; only pet-play Room Items create play
+interaction spots, while the **Makeup Mirror** opens its dialog on a **Grown Pet** drop.
+A wandering Pet cannot vertically cross an interactable object's bottom border while its
+ground-contact point is over the object's horizontal footprint; it routes around a
+reachable side (or stops at the border). Dragged Pets and interacting Pets are bounded
+exceptions that paint above their context. Depth is refreshed on movement, renders, drag
+state changes, and viewport resize/orientation.
 
 ### Room edge indicators
 
@@ -260,16 +319,21 @@ state is involved, and the seamless background tile is unchanged. See
 2. **Baby stage:** random bottle feeds (2–4); a prompt stays due until fed; grows up
    after the last feed.
 3. **Grown stage:** permanent; wanders autonomously, shows expressions, develops Desires,
-   reacts to taps, plays with Room Items, eats Snacks.
+   reacts to taps, plays with pet-play Room Items, eats Snacks. The **Makeup Mirror** is a
+   drop-dialog Room Item: dropping a Grown Pet on it opens the Makeup Mirror dialog (shared
+   with the Closet close-up stage) with no play interaction, hearts, expression change, or
+   Desire satisfaction, and it is never a Desire or autonomous play target.
 
 ## 7. Persistence and migration
 
-Save version 7. Migration chain: v1→v2 (cookies) →v3 (active pet id) →v4 (per-Pet
+Save version 8. Migration chain: v1→v2 (cookies) →v3 (active pet id) →v4 (per-Pet
 state) →v5 (one random Coat per saved Pet) →v6 (center-relative cqw positions) →v7
-(normalised Pet Names with default fallback). Unknown future versions are rejected;
-corrupt saves start fresh. A restored Pet keeps its saved Coat and never redraws it;
-invalid palette/pattern halves fall back to species defaults. A restored Pet Name is
-normalised with the same rule (empty stays empty).
+(normalised Pet Names with default fallback) →v8 (copy each saved base palette into the
+Fur, Belly, and Markings section choices). Unknown future versions are rejected; corrupt
+saves start fresh. A restored Pet keeps its saved Coat and never redraws it; invalid
+base palette/pattern halves fall back to species defaults and invalid/missing sections
+fall back to the resolved base palette. A restored Pet Name is normalised with the same
+rule (empty stays empty).
 
 ## 8. Adding a new Pet
 
@@ -296,5 +360,6 @@ Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any cha
 
 Uses the glossary terms in `GLOSSARY.md`: Pet, Pet Name, Pet Definition, Starter Egg,
 Hatchling, Baby Stage, Bottle Prompt, Grown Pet, Room, Minigame, Coin, Cosmetic, Closet,
-Wardrobe, Room Item, Room Prompt, Snack, Desire, Super-happy, Accessory Category, Coat,
-Palette, Pattern, Pet Exchange, Exchange Code, Thank-you Code.
+Wardrobe, Room Item, Makeup Mirror, Room Prompt, Snack, Desire, Super-happy, Accessory
+Category, Coat, Coat Section, Palette, Pattern, Pet Exchange, Exchange Code,
+Thank-you Code.

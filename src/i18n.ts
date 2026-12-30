@@ -1,3 +1,5 @@
+import type { CoatSection } from './engine/types';
+
 export type Language = 'de' | 'en';
 
 export interface LanguageStorage {
@@ -37,6 +39,12 @@ const translations = {
     categoryHats: 'Mützen',
     categoryScarfs: 'Schals',
     categoryShoes: 'Schuhe',
+    mirrorSectionFur: 'Fell',
+    mirrorSectionBelly: 'Bauch',
+    mirrorSectionMarkings: 'Muster',
+    mirrorPatchFur: 'Aktuelle Fellfarbe',
+    mirrorPatchBelly: 'Aktuelle Bauchfarbe',
+    mirrorPatchMarkings: 'Aktuelle Musterfarbe',
     takeOff: 'Ablegen',
     wear: 'Anziehen',
     starterEgg: 'Starter-Ei',
@@ -135,6 +143,12 @@ const translations = {
     categoryHats: 'Hats',
     categoryScarfs: 'Scarfs',
     categoryShoes: 'Shoes',
+    mirrorSectionFur: 'Fur',
+    mirrorSectionBelly: 'Belly',
+    mirrorSectionMarkings: 'Markings',
+    mirrorPatchFur: 'Current fur color',
+    mirrorPatchBelly: 'Current belly color',
+    mirrorPatchMarkings: 'Current markings color',
     takeOff: 'Take off',
     wear: 'Wear',
     starterEgg: 'Starter Egg',
@@ -234,6 +248,7 @@ const itemNames: Record<Language, Record<string, string>> = {
     rug: 'Teppich',
     window: 'Fenster',
     wardrobe: 'Kleiderschrank',
+    'makeup-mirror': 'Schminkspiegel',
   },
   en: {
     sofa: 'Sofa',
@@ -247,6 +262,7 @@ const itemNames: Record<Language, Record<string, string>> = {
     rug: 'Rug',
     window: 'Window',
     wardrobe: 'Wardrobe',
+    'makeup-mirror': 'Makeup mirror',
   },
 };
 
@@ -271,6 +287,45 @@ export function getItemName(language: Language, itemId: string): string {
 
 export function getToyName(language: Language, toyId: string): string {
   return toyNames[language][toyId] ?? toyId;
+}
+
+export function getMakeupMirrorTitle(language: Language, petName: string): string {
+  return language === 'de'
+    ? `${petName}s Schminkspiegel`
+    : `${petName}'s makeup mirror`;
+}
+
+const mirrorSectionKeys: Record<CoatSection, TranslationKey> = {
+  fur: 'mirrorSectionFur',
+  belly: 'mirrorSectionBelly',
+  markings: 'mirrorSectionMarkings',
+};
+
+const mirrorPatchKeys: Record<CoatSection, TranslationKey> = {
+  fur: 'mirrorPatchFur',
+  belly: 'mirrorPatchBelly',
+  markings: 'mirrorPatchMarkings',
+};
+
+export function getMirrorSectionLabel(language: Language, section: CoatSection): string {
+  return translate(language, mirrorSectionKeys[section]);
+}
+
+export function getMirrorPatchLabel(language: Language, section: CoatSection): string {
+  return translate(language, mirrorPatchKeys[section]);
+}
+
+/** Accessible option label naming its section and position, never the palette ID. */
+export function getMirrorOptionLabel(
+  language: Language,
+  section: CoatSection,
+  index: number,
+  total: number,
+): string {
+  const label = getMirrorSectionLabel(language, section);
+  return language === 'de'
+    ? `${label}: Farbe ${index} von ${total}`
+    : `${label}: color ${index} of ${total}`;
 }
 
 export function getPetEggName(language: Language, petName: string): string {

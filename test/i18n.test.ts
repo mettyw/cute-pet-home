@@ -3,6 +3,10 @@ import {
   LANGUAGE_STORAGE_KEY,
   getStoredLanguage,
   getItemName,
+  getMakeupMirrorTitle,
+  getMirrorOptionLabel,
+  getMirrorPatchLabel,
+  getMirrorSectionLabel,
   getExchangeArrivedNotice,
   getExchangeSentNotice,
   getPetEggName,
@@ -85,6 +89,36 @@ describe('language selection', () => {
     expect(translate('en', 'resetGame')).toBe('Reset game');
     expect(translate('de', 'resetGameConfirm')).toContain('wirklich zurücksetzen');
     expect(translate('en', 'resetGameConfirm')).toContain('really want to reset');
+  });
+
+  it('localizes the Makeup Mirror item name and dialog title in both languages', () => {
+    expect(getItemName('de', 'makeup-mirror')).toBe('Schminkspiegel');
+    expect(getItemName('en', 'makeup-mirror')).toBe('Makeup mirror');
+    expect(getMakeupMirrorTitle('de', 'Luna')).toBe('Lunas Schminkspiegel');
+    expect(getMakeupMirrorTitle('en', 'Luna')).toBe("Luna's makeup mirror");
+  });
+
+
+  it('localizes Makeup Mirror section labels and accessible patch and option labels', () => {
+    expect(getMirrorSectionLabel('de', 'fur')).toBe('Fell');
+    expect(getMirrorSectionLabel('de', 'belly')).toBe('Bauch');
+    expect(getMirrorSectionLabel('de', 'markings')).toBe('Muster');
+    expect(getMirrorSectionLabel('en', 'fur')).toBe('Fur');
+    expect(getMirrorSectionLabel('en', 'belly')).toBe('Belly');
+    expect(getMirrorSectionLabel('en', 'markings')).toBe('Markings');
+    expect(getMirrorPatchLabel('de', 'fur')).toBe('Aktuelle Fellfarbe');
+    expect(getMirrorPatchLabel('en', 'markings')).toBe('Current markings color');
+    expect(getMirrorOptionLabel('de', 'fur', 1, 4)).toBe('Fell: Farbe 1 von 4');
+    expect(getMirrorOptionLabel('en', 'belly', 2, 4)).toBe('Belly: color 2 of 4');
+    // Palette IDs stay internal; accessible labels never expose them.
+    for (const section of ['fur', 'belly', 'markings'] as const) {
+      for (const language of ['de', 'en'] as const) {
+        const label = getMirrorOptionLabel(language, section, 1, 4).toLowerCase();
+        for (const paletteId of ['cream', 'ginger', 'smoke', 'tuxedo']) {
+          expect(label).not.toContain(paletteId);
+        }
+      }
+    }
   });
 
   it('provides pet exchange strings and notices in both languages', () => {

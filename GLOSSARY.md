@@ -44,8 +44,12 @@ The reserved growth-stage footprint centered on the **Hatch Center** that covers
 _Avoid_: Room center, spawn point
 
 **Coat**:
-An individual **Pet**'s look: a **Palette** plus a **Pattern**, drawn independently and uniformly from its **Pet Definition**'s allowed lists when the **Pet** is created, and stored with the **Pet** in the save for the life of the save. A **Coat** is immutable once drawn and purely cosmetic.
+An individual **Pet**'s look: its drawn **Palette** and **Pattern** plus a chosen **Palette** ID for each **Coat Section** (**Fur**, **Belly**, **Markings**). The base **Palette** and **Pattern** are drawn once when the **Pet** is created and never redrawn; the section choices start equal to the drawn **Palette** and may be changed for free through the **Makeup Mirror**. A **Coat** is stored with the **Pet** in the save and is purely cosmetic.
 _Avoid_: Skin, variant, skin color, color scheme
+
+**Coat Section**:
+One of the independently recolorable parts of a **Coat** — **Fur**, **Belly**, or **Markings**. Each section controls a disjoint group of palette-role colors (**Fur**: `furLight`, `furMid`, `furDark`, `outline`; **Belly**: `bellyLight`, `bellyDark`; **Markings**: `marking`) and offers the **Pet Definition**'s **Palettes** as its fixed color choices. Choosing a section's color never changes the drawn base **Palette** or **Pattern**.
+_Avoid_: skin part, body part
 
 **Palette**:
 The named, species-appropriate color theme of a **Coat**, declared as a lowercase kebab-case ID in its **Pet Definition** and colored in the art layer. The first listed palette of a **Pet Definition** is its deterministic fallback default.
@@ -92,8 +96,12 @@ The always-present room object (**Wardrobe**) that opens a **Pet**'s **Closet** 
 _Avoid_: Closet button
 
 **Room Item**:
-A room **Cosmetic** that appears at its defined center-relative placement when purchased: `x` is a signed cqw horizontal offset from the **Hatch Center** and `y` is a Room-height percent. An interactable Room Item (one with a pet interaction, such as the sofa, trampoline, or swing) stays in the Room permanently and cannot be removed or re-placed once bought; a non-interactable Room Item can be removed back to owned inventory without cost. The shared layout resolves rendered footprints so placed objects never overlap, shifting colliding objects outward and growing the Room canvas to fit them. Interactable Room Items may trigger a short pet animation.
+A room **Cosmetic** that appears at its defined center-relative placement when purchased: `x` is a signed cqw horizontal offset from the **Hatch Center** and `y` is a Room-height percent. An interactable Room Item (one with a non-null interaction, whether a pet-play interaction such as the sofa, trampoline, or swing or a drop-dialog interaction such as the **Makeup Mirror**) stays in the Room permanently and cannot be removed or re-placed once bought; a non-interactable Room Item can be removed back to owned inventory without cost. The shared layout resolves rendered footprints so placed objects never overlap, shifting colliding objects outward and growing the Room canvas to fit them. Pet-play Room Items may trigger a short pet animation and are the only Room Items that can be **Desire** or autonomous play targets; drop-dialog Room Items open their dialog when a **Grown Pet** is dropped on them and have no pet play or autonomous interaction.
 _Avoid_: Furniture (when referring to every kind of room cosmetic)
+
+**Makeup Mirror**:
+A purchasable, permanent **Room Item** (7 **Coins**) whose drop dialog shows a **Grown Pet** in the shared **Closet** close-up stage and edits its **Coat Section** colors for free. It is a drop-dialog object with no pet play or autonomous interaction: it is never a **Desire** or autonomous play target, has no play interaction spot, and has no **Room Prompt**.
+_Avoid_: Vanity (in player-facing text unless localized copy chooses it as the item name)
 
 **Room Prompt**:
 An optional, non-timed suggestion to try or own a **Room Item** or set of items; completing one gives a small celebration but no coins or gameplay advantage.
@@ -104,7 +112,7 @@ A depletable consumable (a cookie) bought in the shop and fed to the **Grown Pet
 _Avoid_: Food, treat (when referring to the cookie inventory)
 
 **Desire**:
-A temporary wish of the **Grown Pet** for a **Snack** or for a placed, owned, interactable **Room Item**; fulfilling it makes the pet **Super-happy** and shows hearts.
+A temporary wish of the **Grown Pet** for a **Snack** or for a placed, owned, pet-play **Room Item**; fulfilling it makes the pet **Super-happy** and shows hearts.
 _Avoid_: Need, mood, stat (when referring to the desire system)
 
 **Super-happy**:

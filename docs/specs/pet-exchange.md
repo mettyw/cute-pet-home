@@ -5,7 +5,8 @@
 > Consolidates the **Pet Exchange** rules from the living game spec and the pet-exchange
 > feature spec. Implements ADR-0016 (self-contained Exchange Codes and the thank-you
 > handshake), ADR-0006 (versioned save), ADR-0010 (one of each **Pet**), ADR-0011
-> (per-**Pet** outfits), and ADR-0007 (i18n).
+> (per-**Pet** outfits), ADR-0007 (i18n), and ADR-0019 (per-section **Coat** palettes in
+> the reserved colour digits).
 
 ## Overview
 
@@ -26,13 +27,15 @@ zero-padded and displayed as five groups of five separated by hyphens
 |-------|--------|-------|
 | Version | 0–1295 | Version 1 is the current schema |
 | Pet Definition index | 0–1295 | Zero-based index into `pets.list`; config caps the list at 100 |
-| Colours | five base-8 digits | Palette index, pattern index, three reserved `000` digits |
+| Colours | five base-8 digits | Palette index, pattern index, then Fur, Belly, and Markings palette index offsets relative to the base palette index modulo 8 (`0` = same palette as base) |
 | Name | 16 letter slots | 1–16 letters `a–z` with trailing padding |
 | Checksum | three base-36 digits | Polynomial rolling hash over the 22 data characters: `h = (h × 37 + value) mod 36³` |
 
-Decoding rejects, with no state change: wrong length or characters, bad checksum,
-unsupported version, non-zero reserved digits, an unknown **Pet Definition**, a palette
-or pattern index outside the definition's lists, and an empty or mis-padded name.
+Legacy codes whose three section digits are `000` decode to the uncustomized coat (all
+sections use the base palette). Decoding rejects, with no state change: wrong length or
+characters, bad checksum, unsupported version, an unknown **Pet Definition**, a palette,
+pattern, or decoded section palette index outside the definition's lists (`invalid-coat`),
+and an empty or mis-padded name.
 Code input ignores case, whitespace, and hyphen separators. A game link
 (`<page URL>?exchange=<code>`) is also accepted wherever a code is supplied: its
 `exchange` query parameter is extracted before the same normalisation. The canonical
@@ -119,7 +122,8 @@ without a camera cannot complete an exchange in the current UI.
 - Server-backed links, link shorteners, cloud sync, accounts, expiry, or preventing a
   sender that never redeems from keeping its copy. The send QR encodes a game link built
   from the current page URL and carrying the self-contained code; no server stores it.
-- The future fixed-choice colour picker itself; the code only reserves its colour
-  digits and config caps.
+- Arbitrary colour editing, pattern picking, or palette values beyond each **Pet
+  Definition**'s configured palettes; the code carries palette-index offsets and config
+  caps only.
 - Visible manual code entry fields (the code input path stays hidden in the DOM for now)
   and reading codes from static images or OCR of text codes.
