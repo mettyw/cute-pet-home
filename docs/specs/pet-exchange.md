@@ -5,7 +5,7 @@
 > Consolidates the **Pet Exchange** rules from the living game spec and the pet-exchange
 > feature spec. Implements ADR-0016 (self-contained Exchange Codes and the thank-you
 > handshake), ADR-0006 (versioned save), ADR-0010 (one of each **Pet**), ADR-0011
-> (per-**Pet** outfits), ADR-0007 (i18n), and ADR-0018 (per-section **Coat** palettes in
+> (per-**Pet** outfits), ADR-0007 (i18n), and ADR-0019 (per-section **Coat** palettes in
 > the reserved colour digits).
 
 ## Overview

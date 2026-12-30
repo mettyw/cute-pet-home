@@ -1,4 +1,4 @@
-# ADR-0018: Per-section Coat palettes, dialog Room Items, and reserved Exchange Code colour digits
+# ADR-0019: Per-section Coat palettes, dialog Room Items, and reserved Exchange Code colour digits
 
 ## Status
 

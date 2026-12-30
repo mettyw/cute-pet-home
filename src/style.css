@@ -687,74 +687,6 @@ textarea {
   }
 }
 
-.pet-name {
-  padding: 0.3rem 0.9rem;
-  font-size: 1rem;
-  font-weight: 700;
-  font-family: inherit;
-  color: #6b3a4e;
-  background: #fff;
-  border: 3px solid #ffb3c6;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18);
-}
-
-.name-button {
-  padding: 0.4rem 1rem;
-  font-size: 0.95rem;
-  font-weight: 700;
-  font-family: inherit;
-  color: #6b3a4e;
-  background: #fff;
-  border: 3px solid #ffb3c6;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18);
-}
-
-.pet-name:active,
-.name-button:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #ffb3c6, 0 2px 4px rgba(107, 58, 78, 0.2);
-}
-
-/* The labels are anchored to the Wardrobe's resolved layout box inside the
-   panning Room layer, sitting just above its artwork and clear of the center
-   drop target. Keeping the frame above floor-depth z-values stops wandering
-   Pets from hiding the rename labels. */
-.wardrobe-names-anchor {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 20000;
-}
-
-.wardrobe-names {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 0.35rem);
-  transform: translateX(-50%);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.3rem;
-  width: max-content;
-  max-width: 100%;
-  pointer-events: none;
-}
-
-.wardrobe-names .pet-name,
-.wardrobe-names .name-button {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: auto;
-}
-
 /* Icon-only action buttons sit in a row along the room's top edge so the
    lower area stays free for the pet and drag-and-drop play. */
 .room-actions {
@@ -872,12 +804,27 @@ textarea {
   flex: 0 0 auto;
 }
 
-.dialog-title {
+.dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dialog-title {
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   font-size: clamp(1.1rem, 4.5vw, 1.5rem);
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dialog-edit-button {
+  flex: 0 0 auto;
 }
 
 .dialog-decorations {

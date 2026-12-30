@@ -25,10 +25,8 @@ const translations = {
     faceDownCard: 'verdeckte Karte',
     yourPet: 'Dein Haustier',
     pet: 'Haustier',
-    namePet: 'Nenne dein Haustier',
-    renamePet: 'Dein Haustier umbenennen',
+    editPetName: 'Name bearbeiten',
     renamePrompt: 'Wie soll dein Haustier heißen?',
-    closetTitle: 'Schrank',
     closetPetAlt: 'Dein Haustier aus der Nähe',
     categoryRoomItems: 'Raumgegenstände',
     categorySnacks: 'Snacks',
@@ -125,10 +123,8 @@ const translations = {
     faceDownCard: 'face-down card',
     yourPet: 'Your pet',
     pet: 'Pet',
-    namePet: 'Name your pet',
-    renamePet: 'Rename your pet',
+    editPetName: 'Edit name',
     renamePrompt: 'What is your pet called?',
-    closetTitle: 'closet',
     closetPetAlt: 'Your pet up close',
     categoryRoomItems: 'Room items',
     categorySnacks: 'Snacks',
@@ -279,17 +275,12 @@ export function getToyName(language: Language, toyId: string): string {
   return toyNames[language][toyId] ?? toyId;
 }
 
-export function getClosetTitle(language: Language, petName: string): string {
-  return language === 'de'
-    ? `${petName}s Schrank`
-    : `${petName}'s closet`;
-}
-
 export function getMakeupMirrorTitle(language: Language, petName: string): string {
   return language === 'de'
     ? `${petName}s Schminkspiegel`
     : `${petName}'s makeup mirror`;
 }
+
 
 export function getPetEggName(language: Language, petName: string): string {
   return language === 'de' ? `${petName}-Ei` : `${petName} egg`;

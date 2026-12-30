@@ -8,7 +8,7 @@
 
 **Status:** done
 
-- [x] The shipped catalog has a **Makeup Mirror** Room Item (`kind: "room"`, price 7, non-null dialog interaction `mirror`, finite center-relative placement, positive width multiple of pet size, position/width clear of the starter furniture) with no `starterFurniture` entry and no dedicated shop category.
+- [x] The shipped catalog has a **Makeup Mirror** Room Item (`kind: "room"`, price 7, non-null dialog interaction `mirror`, finite center-relative placement, positive width multiple of pet size) with no `starterFurniture` entry and no dedicated shop category. It sits left of the Hatch Center at a negative, near-center x balancing the Wardrobe on the right, and starter furniture + mirror + other catalog placements have defined footprints clear of the reserved hatch anchor and disjoint at phone and desktop sizes.
 - [x] A Room Item SVG asset for the **Makeup Mirror** follows `docs/art-style-guide.md` (Room Items detail level, no faces/hearts/stars/text, soft shadow, darker-shade outline, style-guide palette) and the layout aspect-ratio table matches its viewBox.
 - [x] Buying the **Makeup Mirror** with 7+ **Coins** deducts exactly 7 and auto-places it; the Buy action is disabled below 7 **Coins**; duplicate purchase is refused; the item is permanent (engine refuses removal, shop shows disabled localized "In the room" state, no Remove/Place action).
 - [x] The owned **Makeup Mirror** persists across reload; an older save owning it without listing it placed restores it placed; debug purchase reset removes it from owned and placed items.
@@ -20,3 +20,9 @@
 - [x] Unit/config/e2e tests cover purchase and coin deduction, disabled below price, permanence/removal refusal, reload persistence, older-save placement repair, debug reset, no auto/play interaction, drag-over and drop-open, no state change on drop, back-button return, and touch ghost-tap guard; existing **Closet** flow stays green.
 - [x] Domain docs and the main game spec sections listed under **Spec delta** relevant to this ticket are updated in the same commit.
 - [x] The ticket file's `Status:` flips to `done` with an implementation note under `## Comments` in the same commit, and `npm run test:all` passes.
+
+## Comments
+
+Implemented ticket 01 with the catalog Room Item `makeup-mirror` (7 coins, permanent, `mirror` drop-dialog interaction), low-detail Room Item SVG and layout aspect ratio, interaction classification split between pet-play and drop-dialog items, shared close-up stage extracted from the Closet, the Makeup Mirror dialog/host flow, i18n strings, and unit/config/e2e coverage.
+
+Placement follow-up after merging the hatch-anchor layout revision: the Makeup Mirror now sits left of the Hatch Center at `-75, 64` cqw (negative near-center x balancing the Wardrobe on the right); trampoline moved to `-132, 78` and swing to `-200, 74`, while the Wardrobe (`50.0625, 62`) and sofa (`117.665, 66`) keep the hatch-anchor revision placements. Unit, config, room-layout, and browser layout tests verify the mirror sits left of the Hatch Center and that starter furniture + mirror + all other catalog footprints stay clear of the reserved hatch anchor and disjoint at phone/desktop reference sizes. Docs (`docs/specs/room-layout.md`, `docs/layout-scheme.md`, ADR-0012/0015 current placements, main game spec, feature spec) were updated on top of main's hatch-anchor text.

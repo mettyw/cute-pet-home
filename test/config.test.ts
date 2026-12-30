@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { normalizePetName } from '../src/engine/pet';
 import {
   calculateRoomLayout,
-  DEFAULT_PET_SIZE_CQW,
-  DEFAULT_ROOM_HEIGHT_CQW,
+  hatchAnchorFootprint,
+  type FootprintBox,
 } from '../src/engine/room-layout';
 import type { Config } from '../src/engine/types';
 
@@ -177,25 +177,63 @@ describe('game config shape', () => {
     expect(mirror!.width).toBeGreaterThan(0);
   });
 
-  it('places the Makeup Mirror clear of the starter furniture and matches its SVG aspect ratio', () => {
+  it('places the Makeup Mirror left of the Hatch Center, clear of anchor and other placements, and matches its SVG aspect ratio', () => {
     const mirror = config.catalog.find((item) => item.id === 'makeup-mirror')!;
+    const wardrobe = config.catalog.find((item) => item.id === 'wardrobe')!;
     const viewBox = makeupMirrorSvg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
     expect(viewBox).not.toBeNull();
     const viewBoxWidth = Number(viewBox![1]);
     const viewBoxHeight = Number(viewBox![2]);
-    const layout = calculateRoomLayout(
-      config,
-      ['rug', 'wardrobe', 'makeup-mirror'],
-      DEFAULT_PET_SIZE_CQW,
-      DEFAULT_ROOM_HEIGHT_CQW,
+    expect(mirror.position.x).toBeLessThan(0);
+    expect(mirror.position.x).toBeGreaterThan(
+      config.catalog.find((item) => item.id === 'trampoline')!.position.x,
     );
-    const placedMirror = layout.items.find((item) => item.id === 'makeup-mirror')!;
-    // Already disjoint from the starter furniture, so collision resolution leaves it in place.
-    expect(placedMirror.x).toBeCloseTo(mirror.position.x, 6);
-    expect(placedMirror.heightCqw / placedMirror.widthCqw).toBeCloseTo(
-      viewBoxHeight / viewBoxWidth,
-      6,
+    expect(mirror.position.x).toBeGreaterThan(
+      config.catalog.find((item) => item.id === 'swing')!.position.x,
     );
+    expect(wardrobe.position.x).toBeGreaterThan(0);
+
+    const overlaps = (a: FootprintBox, b: FootprintBox): boolean =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1e-6 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1e-6;
+    const placed = [
+      ...config.starterFurniture,
+      ...config.catalog.filter((item) => item.kind === 'room').map((item) => item.id),
+    ];
+    for (const [petSizeCqw, roomHeightCqw] of [
+      [27.5, 207.3],
+      [22, 94.6],
+    ] as const) {
+      const layout = calculateRoomLayout(config, placed, petSizeCqw, roomHeightCqw);
+      const anchor = hatchAnchorFootprint(petSizeCqw, roomHeightCqw);
+      const placedMirror = layout.items.find((item) => item.id === 'makeup-mirror')!;
+      // Already disjoint from the starter furniture, anchor, and other defined placements,
+      // so collision resolution leaves every defined placement in place.
+      for (const item of layout.items) {
+        if (config.catalog.some((entry) => entry.id === item.id)) {
+          expect(item.x, `${item.id} should not shift at reference size`).toBeCloseTo(
+            config.catalog.find((entry) => entry.id === item.id)!.position.x,
+            6,
+          );
+        }
+        expect(overlaps(item.footprint, anchor), `${item.id} overlaps hatch anchor`).toBe(false);
+      }
+      expect(placedMirror.x).toBeCloseTo(mirror.position.x, 6);
+      expect(placedMirror.footprint.right).toBeLessThan(0);
+      expect(placedMirror.footprint.right).toBeLessThan(anchor.left);
+      expect(placedMirror.heightCqw / placedMirror.widthCqw).toBeCloseTo(
+        viewBoxHeight / viewBoxWidth,
+        6,
+      );
+      for (let i = 0; i < layout.items.length; i++) {
+        for (let j = i + 1; j < layout.items.length; j++) {
+          expect(
+            overlaps(layout.items[i].footprint, layout.items[j].footprint),
+            `${layout.items[i].id} overlaps ${layout.items[j].id}`,
+          ).toBe(false);
+        }
+      }
+    }
   });
 });
 

@@ -114,7 +114,7 @@
       "id": "wardrobe",
       "kind": "fixture",
       "price": 0,
-      "position": { "x": 18.4375, "y": 62 },
+      "position": { "x": 50.0625, "y": 62 },
       "width": 2.15,
       "interaction": "closet"
     },
@@ -122,7 +122,7 @@
       "id": "sofa",
       "kind": "room",
       "price": 2,
-      "position": { "x": 86.04, "y": 66 },
+      "position": { "x": 117.665, "y": 66 },
       "width": 2.33,
       "interaction": "nap"
     },
@@ -130,7 +130,7 @@
       "id": "trampoline",
       "kind": "room",
       "price": 3,
-      "position": { "x": -83.63, "y": 78 },
+      "position": { "x": -132, "y": 78 },
       "width": 2.3,
       "interaction": "bounce"
     },
@@ -138,7 +138,7 @@
       "id": "swing",
       "kind": "room",
       "price": 3,
-      "position": { "x": -151, "y": 74 },
+      "position": { "x": -200, "y": 74 },
       "width": 2.4,
       "interaction": "swing"
     },
@@ -146,7 +146,7 @@
       "id": "makeup-mirror",
       "kind": "room",
       "price": 7,
-      "position": { "x": 160, "y": 64 },
+      "position": { "x": -75, "y": 64 },
       "width": 1.75,
       "interaction": "mirror"
     },

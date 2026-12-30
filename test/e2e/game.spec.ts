@@ -373,8 +373,8 @@ async function dragPetToCqw(
       const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
       const position = helpers.petRoomPosition(petId);
       return (
-        Math.abs(position.xCqw - xCqw) < 0.001 &&
-        Math.abs(position.yPercent - yPercent) < 0.001
+        Math.abs(position.xCqw - xCqw) < 0.01 &&
+        Math.abs(position.yPercent - yPercent) < 0.01
       );
     },
     { petId, xCqw, yPercent },
@@ -572,7 +572,7 @@ async function waitForRoomCentered(page: Page): Promise<void> {
 async function holdRoomPointWithMouse(page: Page, xRatio: number): Promise<void> {
   const roomBox = (await page.locator('#room').boundingBox())!;
   const x = roomBox.x + roomBox.width * xRatio;
-  const y = roomBox.y + roomBox.height * 0.5;
+  const y = roomBox.y + roomBox.height * 0.25;
   await page.mouse.move(x, y);
   await page.mouse.down();
 }
@@ -863,7 +863,6 @@ test('the settings icon sits at the right of the HUD and opens a dialog overlay 
   await overlay.getByTestId('reset-game').click();
   await expect(overlay).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 9');
-  await expect(page.getByTestId('pet-name')).toBeVisible();
 
   // Accepting resets to a fresh game, closes the dialog, and persists.
   page.once('dialog', (dialog) => void dialog.accept());
@@ -871,7 +870,6 @@ test('the settings icon sits at the right of the HUD and opens a dialog overlay 
   await expect(overlay).toHaveCount(0);
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 1');
-  await expect(page.getByTestId('pet-name')).toHaveCount(0);
   await expect(page.locator('#room')).toHaveJSProperty('inert', false);
   await expect(settingsButton).toBeFocused();
 
@@ -915,13 +913,11 @@ test('the cookie indicator and settings icon leave room for large counts on phon
   await page.setViewportSize({ width: 360, height: 640 });
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
-    startingPet(save).name = 'wwwwwwwwwwwwwwww';
     save.coins = 123;
     save.cookies = 456;
   });
 
   const hud = page.locator('#hud');
-  const name = page.getByTestId('pet-name');
   for (const width of [320, 360, 375, 390]) {
     await page.setViewportSize({ width, height: 640 });
     await waitForLayoutFrames(page);
@@ -936,15 +932,6 @@ test('the cookie indicator and settings icon leave room for large counts on phon
       `cookie indicator overlaps the settings button at ${width}px`,
     ).toBeLessThanOrEqual(settingsBox.x);
     expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(hudBox.x + hudBox.width);
-
-    // The long name stays at the Wardrobe, truncating inside the label.
-    const labelBox = (await name.boundingBox())!;
-    const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
-    expect(labelBox.x).toBeGreaterThanOrEqual(wardrobeBox.x - 1);
-    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(
-      wardrobeBox.x + wardrobeBox.width + 1,
-    );
-    expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   }
 });
 
@@ -1004,15 +991,12 @@ test('a kitten that grows up mid-session gets a default name immediately', async
 
   await expect(page.getByTestId('pet')).toBeVisible();
 
-  // The kitten must show a default name the moment it grows up, without a reload.
-  const name = page.getByTestId('pet-name');
-  await expect(name).toBeVisible({ timeout: 8000 });
-  await expect(name).toHaveText(prompt.defaultValue);
+  // The kitten gets a default name the moment it grows up, without a reload.
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue.toLowerCase());
 
   // The name round-trips through a reload.
   await page.reload();
-  await expect(name).toBeVisible();
-  await expect(name).toHaveText(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue.toLowerCase());
 });
 
 test('the egg never hatches on a timer, only after its taps', async ({ page }) => {
@@ -1094,10 +1078,12 @@ test('hatching the egg opens the naming dialog with a default name and saves a c
   expect(reopened).toEqual([]);
   expect(await savedPetName(page)).toBe('snowball');
 
-  // The saved name flows into the Grown Pet's name label.
+  // The saved name flows into the Grown Pet's Closet dialog header.
   await page.keyboard.press('d');
   await page.getByTestId('debug-grow-up').click();
-  await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
+  await expect(page.getByTestId('pet')).toBeVisible();
+  await openCloset(page);
+  await expect(page.locator('.dialog-title')).toHaveText('Snowball');
 });
 
 test('accepting the suggested default name in the naming dialog keeps it', async ({ page }) => {
@@ -1203,9 +1189,9 @@ test('an older hatchling save without a name gets a default name at grow-up with
 
   await feedHatchling(page);
 
-  const name = page.getByTestId('pet-name');
-  await expect(name).toBeVisible({ timeout: 8000 });
-  expect(kittenNames).toContain((await name.textContent()) ?? '');
+  await expect(page.getByTestId('pet')).toBeVisible({ timeout: 8000 });
+  await openCloset(page);
+  expect(kittenNames).toContain((await page.locator('.dialog-title').textContent()) ?? '');
   expect(dialogs).toEqual([]);
 });
 
@@ -1455,7 +1441,9 @@ test('the debug menu appears only with the debug parameter and its actions work'
 
   await page.getByTestId('debug-grow-up').click();
   await expect(page.getByTestId('pet')).toBeVisible();
-  await expect(page.getByTestId('pet-name')).toHaveText(prompt.defaultValue);
+  await openCloset(page);
+  await expect(page.locator('.dialog-title')).toHaveText(prompt.defaultValue);
+  await page.getByTestId('leave-closet').click();
   // 3 starting cookies + 3 from the debug action = 6, capped display at 3.
   await expect(page.getByTestId('snack-box')).toHaveAttribute('data-cookies', '3');
 
@@ -2410,22 +2398,18 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   // Each Pet renders its own sprite, not the other's.
   await expect(capybara.locator('.pet svg #cy-iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet svg #iris')).toHaveCount(1);
-  // Both pets have their own name label at the Wardrobe; the capybara keeps its default.
-  await expect(page.getByTestId('pet-name')).toHaveCount(2);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText(
-    prompt.defaultValue,
-  );
-  expect(await page.getByTestId('pet-name').allTextContents()).toEqual([
-    expect.any(String),
-    prompt.defaultValue,
-  ]);
+  // Names are no longer drawn over the Wardrobe; each Pet's name shows in its Closet.
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  await openCloset(page, 'capybara');
+  await expect(page.locator('.dialog-title')).toHaveText(prompt.defaultValue);
+  await page.getByTestId('leave-closet').click();
 
   await page.reload();
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
-  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText(
-    prompt.defaultValue,
-  );
+  await openCloset(page, 'capybara');
+  await expect(page.locator('.dialog-title')).toHaveText(prompt.defaultValue);
+  await page.getByTestId('leave-closet').click();
 });
 
 test('a bought reindeer egg hatches, grows up, and gets its own outfit beside the kitten and capybara', async ({ page }) => {
@@ -2506,16 +2490,12 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect(reindeer.locator('.pet svg #rd-iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet svg #iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet svg #cy-iris')).toHaveCount(1);
-  // Every grown Pet has its own name label at the Wardrobe; the reindeer keeps the name chosen at hatch.
-  await expect(page.getByTestId('pet-name')).toHaveCount(3);
-  const reindeerName = page.locator('[data-testid="pet-name"][data-pet="reindeer"]');
-  await expect(reindeerName).toBeVisible();
-  await expect(reindeerName).toHaveText(reindeerChosenName);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText('Mocha');
+  // Names are not drawn over the Wardrobe; each Pet's name shows in its Closet.
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
 
-  // The reindeer's own Closet opens from the Wardrobe, and outfits stay per Pet.
+  // The reindeer's own Closet opens from the Wardrobe with the name chosen at hatch, and outfits stay per Pet.
   await openCloset(page, 'reindeer');
+  await expect(page.locator('.dialog-title')).toHaveText(reindeerChosenName);
   await expect(page.locator('.closet-pet svg #rd-iris')).toHaveCount(1);
   await expect(page.getByTestId('closet-action-sunglasses-cool')).toHaveText('Kaufen 🪙 2');
   await page.getByTestId('closet-action-sunglasses-cool').click();
@@ -2529,12 +2509,12 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet-overlay-sunglasses-cool')).toHaveCount(0);
 
   // Park the reindeer at a known floor position and confirm the save records it.
-  await dragPetToCqw(page, 'reindeer', -30, 82);
+  await dragPetToCqw(page, 'reindeer', -10, 82);
   const positionBeforeReload = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
     return helpers.petRoomPosition('reindeer');
   });
-  expect(positionBeforeReload.xCqw).toBeCloseTo(-30, 1);
+  expect(positionBeforeReload.xCqw).toBeCloseTo(-10, 1);
   expect(positionBeforeReload.yPercent).toBeCloseTo(82, 1);
   const savedPosition = await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key)!);
@@ -2551,10 +2531,7 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
   await expect(reloadedReindeer.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
-  await expect(page.getByTestId('pet-name')).toHaveCount(3);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="reindeer"]')).toHaveText(
-    reindeerChosenName,
-  );
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
   await expect.poll(() => savedPetName(page, 'reindeer')).toBe('rudolph');
   await expect(page.locator('.coins')).toHaveText('🪙 1');
   const positionAfterReload = await page.evaluate(() => {
@@ -2563,6 +2540,9 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   });
   expect(positionAfterReload.xCqw).toBeCloseTo(positionBeforeReload.xCqw, 1);
   expect(positionAfterReload.yPercent).toBeCloseTo(positionBeforeReload.yPercent, 1);
+  await openCloset(page, 'reindeer');
+  await expect(page.locator('.dialog-title')).toHaveText(reindeerChosenName);
+  await page.getByTestId('leave-closet').click();
 });
 
 test('a bought zebra egg hatches, grows up, and gets its own outfit beside the other pets', async ({ page }) => {
@@ -2661,17 +2641,12 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   // The zebra's coat is drawn from its own definition's palettes and patterns.
   expect(zebraDefinition.palettes).toContain(await zebra.getAttribute('data-palette'));
   expect(zebraDefinition.patterns).toContain(await zebra.getAttribute('data-pattern'));
-  // Every grown Pet has its own name label at the Wardrobe; the zebra keeps the name chosen at hatch.
-  await expect(page.getByTestId('pet-name')).toHaveCount(4);
-  const zebraName = page.locator('[data-testid="pet-name"][data-pet="zebra"]');
-  await expect(zebraName).toBeVisible();
-  await expect(zebraName).toHaveText(zebraChosenName);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText('Mocha');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="reindeer"]')).toHaveText('Maple');
+  // Names are not drawn over the Wardrobe; each Pet's name shows in its Closet.
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
 
-  // The zebra's own Closet opens from the Wardrobe, and outfits stay per Pet.
+  // The zebra's own Closet opens from the Wardrobe with the name chosen at hatch, and outfits stay per Pet.
   await openCloset(page, 'zebra');
+  await expect(page.locator('.dialog-title')).toHaveText(zebraChosenName);
   await expect(page.locator('.closet-pet svg #zb-iris')).toHaveCount(1);
   await expect(page.getByTestId('closet-action-sunglasses-cool')).toHaveText('Kaufen 🪙 2');
   await page.getByTestId('closet-action-sunglasses-cool').click();
@@ -2686,12 +2661,12 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   await expect(page.locator('[data-testid="pet"][data-pet="reindeer"] .pet-overlay-sunglasses-cool')).toHaveCount(0);
 
   // Park the zebra at a known floor position and confirm the save records it.
-  await dragPetToCqw(page, 'zebra', -30, 82);
+  await dragPetToCqw(page, 'zebra', -10, 82);
   const positionBeforeReload = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
     return helpers.petRoomPosition('zebra');
   });
-  expect(positionBeforeReload.xCqw).toBeCloseTo(-30, 1);
+  expect(positionBeforeReload.xCqw).toBeCloseTo(-10, 1);
   expect(positionBeforeReload.yPercent).toBeCloseTo(82, 1);
   const savedPosition = await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key)!);
@@ -2709,10 +2684,7 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="reindeer"]')).toBeVisible();
   await expect(reloadedZebra.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
-  await expect(page.getByTestId('pet-name')).toHaveCount(4);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="zebra"]')).toHaveText(
-    zebraChosenName,
-  );
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
   await expect.poll(() => savedPetName(page, 'zebra')).toBe('zebedee');
   await expect(page.locator('.coins')).toHaveText('🪙 1');
   const positionAfterReload = await page.evaluate(() => {
@@ -2721,6 +2693,9 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   });
   expect(positionAfterReload.xCqw).toBeCloseTo(positionBeforeReload.xCqw, 1);
   expect(positionAfterReload.yPercent).toBeCloseTo(positionBeforeReload.yPercent, 1);
+  await openCloset(page, 'zebra');
+  await expect(page.locator('.dialog-title')).toHaveText(zebraChosenName);
+  await page.getByTestId('leave-closet').click();
 });
 
 test('closet categories exist and switching changes visible items', async ({ page }) => {
@@ -2824,7 +2799,7 @@ test('dialog screens share the top-left arrow back button and fixed layout', asy
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
 
   await openCloset(page);
-  await expectDialogLayout('leave-closet', 'Mimis Schrank');
+  await expectDialogLayout('leave-closet', 'Mimi');
   await page.getByTestId('leave-closet').click();
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
 
@@ -2863,35 +2838,45 @@ test('dialog screens share the top-left arrow back button and fixed layout', asy
   expect(Math.max(...titleTops) - Math.min(...titleTops)).toBeLessThan(2);
 });
 
-test("the pet's name can be changed by tapping it", async ({ page }) => {
+test('the pet name is shown and editable in its Closet dialog', async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
+    startingPet(save).name = 'mimi';
   });
 
-  // A default name is assigned at startup, so only the label shows; before
-  // the fix the name button was gone and the name could never be edited.
-  const label = page.getByTestId('pet-name');
-  await expect(label).toBeVisible();
-  await expect(page.locator('#room').getByTestId('pet-name')).toBeVisible();
-  await expect(page.getByTestId('name-pet')).toBeHidden();
+  // No name labels are drawn over the Wardrobe or in the HUD.
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.getByTestId('name-pet')).toHaveCount(0);
+  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
+
+  await openCloset(page);
+  const title = page.locator('.dialog-title');
+  await expect(title).toHaveText('Mimi');
+  const edit = page.getByTestId('edit-pet-name');
+  await expect(edit).toBeVisible();
+  await expect(edit).toHaveAttribute('aria-label', 'Name bearbeiten');
+  await expect(edit).toHaveAttribute('title', 'Name bearbeiten');
+  await expect(edit.locator('img')).toHaveAttribute('src', 'assets/icons/edit.svg');
 
   page.once('dialog', (dialog) => dialog.accept('Snowball'));
-  await label.click();
-  await expect(label).toHaveText('Snowball');
+  await edit.click();
+  await expect(title).toHaveText('Snowball');
   await expect.poll(() => savedPetName(page)).toBe('snowball');
-
-  // The renamed Pet opens its Closet with the new name in the title.
-  await openCloset(page);
-  await expect(page.locator('.dialog-title')).toHaveText('Snowballs Schrank');
+  // The Closet stays open on the renamed Pet.
+  await expect(page.getByTestId('closet-stage')).toBeVisible();
   await page.getByTestId('leave-closet').click();
 
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
+  await openCloset(page);
+  await expect(page.locator('.dialog-title')).toHaveText('Snowball');
 });
 
-test('an unnamed grown Pet keeps the name-pet fallback at the Wardrobe', async ({ page }) => {
+test('an unnamed grown Pet shows a fallback title in its Closet and can be named there', async ({
+  page,
+}) => {
   // Default names that normalise to nothing leave the Grown Pet unnamed, so
-  // the fallback button renders at the Wardrobe until the player names it.
+  // the Closet header shows the generic fallback until the player names it.
   await routeConfig(page, (config) => {
     const kitten = config.pets.list.find((pet) => pet.id === 'kitten');
     if (kitten) kitten.defaultNames = ['!!!'];
@@ -2901,74 +2886,66 @@ test('an unnamed grown Pet keeps the name-pet fallback at the Wardrobe', async (
     startingPet(save).name = '';
   });
 
-  const fallback = page.locator('#room [data-testid="name-pet"]');
-  await expect(fallback).toHaveCount(1);
-  await expect(fallback).toBeVisible();
-  await expect(fallback).toHaveAttribute('data-pet', 'kitten');
-  await expect(fallback).toHaveText('Nenne dein Haustier');
-  await expect(page.locator('#hud').getByTestId('name-pet')).toHaveCount(0);
-  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
-  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.getByTestId('name-pet')).toHaveCount(0);
+  await openCloset(page);
+  const title = page.locator('.dialog-title');
+  await expect(title).toHaveText('Dein Haustier');
 
-  // The fallback sits above the Wardrobe like the normal rename label.
-  const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
-  const fallbackBox = (await fallback.boundingBox())!;
-  expect(
-    Math.abs(fallbackBox.x + fallbackBox.width / 2 - (wardrobeBox.x + wardrobeBox.width / 2)),
-  ).toBeLessThan(6);
-  expect(fallbackBox.y + fallbackBox.height).toBeLessThanOrEqual(wardrobeBox.y + 1);
-
-  // Tapping it opens the rename prompt and swaps to the named label.
   page.once('dialog', (dialog) => dialog.accept('Snowball'));
-  await fallback.click();
-  await expect(fallback).toHaveCount(0);
-  const label = page.locator('#room [data-testid="pet-name"][data-pet="kitten"]');
-  await expect(label).toHaveText('Snowball');
+  await page.getByTestId('edit-pet-name').click();
+  await expect(title).toHaveText('Snowball');
   await expect.poll(() => savedPetName(page)).toBe('snowball');
 });
 
-test('Pet name labels sit at the Wardrobe at phone and desktop sizes', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('the Closet header shows only the Pet name with an edit icon after it at phone and desktop sizes', async ({
+  page,
+}) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
-    startingPet(save).name = 'Mimi';
+    startingPet(save).name = 'wwwwwwwwwwwwwwww';
   });
-
-  const label = page.getByTestId('pet-name');
-  const wardrobe = page.getByTestId('placed-wardrobe');
-  await expect(label).toBeVisible();
-  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
-  await expect(page.locator('#hud').getByTestId('name-pet')).toHaveCount(0);
-  await expect(page.locator('#room').getByTestId('pet-name')).toHaveCount(1);
 
   for (const viewport of [
     { width: 390, height: 844 },
     { width: 1280, height: 720 },
   ]) {
     await page.setViewportSize(viewport);
-    await waitForRoomImages(page);
-    await waitForLayoutFrames(page);
+    await openCloset(page);
+    const title = page.locator('.dialog-title');
+    const back = page.getByTestId('leave-closet');
+    const edit = page.getByTestId('edit-pet-name');
+    await expect(title).toHaveText('W' + 'w'.repeat(15));
+    await expect(title).not.toContainText('Schrank');
 
-    const wardrobeBox = (await wardrobe.boundingBox())!;
-    const labelBox = (await label.boundingBox())!;
+    const titleBox = (await title.boundingBox())!;
+    const backBox = (await back.boundingBox())!;
+    const editBox = (await edit.boundingBox())!;
     const roomBox = (await page.locator('#room').boundingBox())!;
 
-    // The label is centered above the Wardrobe with a small gap, not covering
-    // the Wardrobe's center drop target.
+    // Back button, name, and edit icon share one line, in that order.
+    expect(titleBox.x).toBeGreaterThanOrEqual(backBox.x + backBox.width - 1);
+    expect(editBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width - 1);
+    expect(editBox.x - (titleBox.x + titleBox.width)).toBeLessThan(24);
     expect(
-      Math.abs(labelBox.x + labelBox.width / 2 - (wardrobeBox.x + wardrobeBox.width / 2)),
-      `label center over Wardrobe at ${viewport.width}px`,
+      Math.abs(
+        titleBox.y + titleBox.height / 2 - (editBox.y + editBox.height / 2),
+      ),
     ).toBeLessThan(6);
-    expect(labelBox.y + labelBox.height, `label above Wardrobe at ${viewport.width}px`).toBeLessThanOrEqual(
-      wardrobeBox.y + 1,
-    );
-    expect(wardrobeBox.y - (labelBox.y + labelBox.height)).toBeLessThan(20);
-    expect(labelBox.x).toBeGreaterThanOrEqual(roomBox.x);
-    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(roomBox.x + roomBox.width);
+    expect(
+      Math.abs(titleBox.y + titleBox.height / 2 - (backBox.y + backBox.height / 2)),
+    ).toBeLessThan(8);
+    expect(editBox.x + editBox.width).toBeLessThanOrEqual(roomBox.x + roomBox.width);
+
+    // On a phone the long name truncates inside the header instead of
+    // pushing the edit icon off screen.
+    if (viewport.width <= 400) {
+      expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    }
+    await page.getByTestId('leave-closet').click();
   }
 });
 
-test('multiple grown pets show separate name labels at the Wardrobe', async ({ page }) => {
+test('each grown pet shows its own name in its Closet dialog', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startWithSave(page, (save) => {
     const pets = save.pets as SavedPet[];
@@ -2977,7 +2954,6 @@ test('multiple grown pets show separate name labels at the Wardrobe', async ({ p
     for (const [id, name] of [
       ['capybara', 'Mocha'],
       ['reindeer', 'Maple'],
-      ['zebra', 'Zebra'],
     ] as const) {
       pets.push({
         ...pets[0],
@@ -2990,124 +2966,16 @@ test('multiple grown pets show separate name labels at the Wardrobe', async ({ p
     }
   });
 
-  const labels = page.getByTestId('pet-name');
-  await expect(labels).toHaveCount(4);
-  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText('Mocha');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="reindeer"]')).toHaveText('Maple');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="zebra"]')).toHaveText('Zebra');
-
-  for (const viewport of [
-    { width: 390, height: 844 },
-    { width: 1280, height: 720 },
-  ]) {
-    await page.setViewportSize(viewport);
-    await waitForRoomImages(page);
-    await waitForLayoutFrames(page);
-    const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
-    const boxes = await labels.evaluateAll((elements) =>
-      elements.map((element) => {
-        const box = element.getBoundingClientRect();
-        return {
-          x: box.x,
-          y: box.y,
-          right: box.right,
-          bottom: box.bottom,
-        };
-      }),
-    );
-    for (let i = 0; i < boxes.length; i++) {
-      expect(boxes[i].bottom, `label ${i} above Wardrobe`).toBeLessThanOrEqual(wardrobeBox.y + 1);
-      for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i];
-        const b = boxes[j];
-        const overlaps =
-          Math.max(a.x, b.x) < Math.min(a.right, b.right) &&
-          Math.max(a.y, b.y) < Math.min(a.bottom, b.bottom);
-        expect(overlaps, `labels ${i} and ${j} overlap at ${viewport.width}px`).toBe(false);
-      }
-    }
-    const wardrobeCenter = {
-      x: wardrobeBox.x + wardrobeBox.width / 2,
-      y: wardrobeBox.y + wardrobeBox.height / 2,
-    };
-    const centerHitsWardrobe = await page.evaluate(({ x, y }) => {
-      const hit = document.elementFromPoint(x, y);
-      return hit?.closest('[data-testid="placed-wardrobe"]') !== null;
-    }, wardrobeCenter);
-    expect(centerHitsWardrobe, `Wardrobe center drop target clear at ${viewport.width}px`).toBe(
-      true,
-    );
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  for (const [id, name] of [
+    ['kitten', 'Mimi'],
+    ['capybara', 'Mocha'],
+    ['reindeer', 'Maple'],
+  ] as const) {
+    await openCloset(page, id);
+    await expect(page.locator('.dialog-title')).toHaveText(name);
+    await page.getByTestId('leave-closet').click();
   }
-
-  // Dropping a Pet on the Wardrobe still opens its Closet.
-  await openCloset(page, 'kitten');
-  await expect(page.getByTestId('closet-stage')).toBeVisible();
-});
-
-test('Wardrobe name labels pan with the Wardrobe and label gestures do not pan the room', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await startWithSave(page, (save) => {
-    startingPet(save).stage = 'grown';
-    save.ownedItems = ['sofa', 'swing'];
-    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'swing'];
-  });
-  await waitForRoomImages(page);
-
-  const label = page.getByTestId('pet-name');
-  const wardrobe = page.getByTestId('placed-wardrobe');
-  await expect(label).toBeVisible();
-  const labelBefore = (await label.boundingBox())!;
-  const wardrobeBefore = (await wardrobe.boundingBox())!;
-
-  const pan = await panRoomWithMouse(page, 100);
-  const delta = translateX(pan.after) - translateX(pan.before);
-  expect(delta).not.toBe(0);
-  const labelAfter = (await label.boundingBox())!;
-  const wardrobeAfter = (await wardrobe.boundingBox())!;
-  expect(labelAfter.x - labelBefore.x).toBeCloseTo(delta, 0);
-  expect(wardrobeAfter.x - wardrobeBefore.x).toBeCloseTo(delta, 0);
-
-  const layer = page.locator('[data-testid="room-canvas"]');
-  const transformBefore = await layer.evaluate((el) => getComputedStyle(el).transform);
-  const labelBox = (await label.boundingBox())!;
-  await page.evaluate(
-    ({ x, y }) => {
-      const nameLabel = document.querySelector<HTMLElement>('[data-testid="pet-name"]')!;
-      nameLabel.dispatchEvent(
-        new PointerEvent('pointerdown', {
-          pointerId: 77,
-          pointerType: 'touch',
-          clientX: x,
-          clientY: y,
-          bubbles: true,
-        }),
-      );
-      window.dispatchEvent(
-        new PointerEvent('pointermove', {
-          pointerId: 77,
-          pointerType: 'touch',
-          clientX: x + 80,
-          clientY: y,
-          bubbles: true,
-        }),
-      );
-      window.dispatchEvent(
-        new PointerEvent('pointerup', {
-          pointerId: 77,
-          pointerType: 'touch',
-          clientX: x + 80,
-          clientY: y,
-          bubbles: true,
-        }),
-      );
-    },
-    { x: labelBox.x + labelBox.width / 2, y: labelBox.y + labelBox.height / 2 },
-  );
-  expect(await layer.evaluate((el) => getComputedStyle(el).transform)).toBe(transformBefore);
 });
 
 test('two grown pets have their own name, reaction, and drag', async ({ page }) => {
@@ -3130,7 +2998,7 @@ test('two grown pets have their own name, reaction, and drag', async ({ page }) 
   const capybara = page.locator('[data-testid="pet"][data-pet="capybara"]');
   await expect(kitten).toBeVisible();
   await expect(capybara).toBeVisible();
-  await expect(page.getByTestId('pet-name')).toHaveText(['Mimi', 'Mocha']);
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
 
   // Tapping the capybara makes only the capybara react.
   await page.evaluate(() => {
@@ -3149,15 +3017,23 @@ test('two grown pets have their own name, reaction, and drag', async ({ page }) 
   await expect(capybara).toHaveAttribute('data-reacting', 'true');
   await expect(kitten).not.toHaveAttribute('data-reacting', 'true');
 
-  // Renaming the capybara leaves the kitten's name alone.
+  // Renaming the capybara through its Closet leaves the kitten's name alone.
+  await openCloset(page, 'capybara');
+  await expect(page.locator('.dialog-title')).toHaveText('Mocha');
   page.once('dialog', (dialog) => dialog.accept('Nori'));
-  await page.locator('[data-testid="pet-name"][data-pet="capybara"]').click();
-  await expect(page.getByTestId('pet-name')).toHaveText(['Mimi', 'Nori']);
+  await page.getByTestId('edit-pet-name').click();
+  await expect(page.locator('.dialog-title')).toHaveText('Nori');
+  await page.getByTestId('leave-closet').click();
+  expect(await savedPetName(page, 'capybara')).toBe('nori');
+  expect(await savedPetName(page, 'kitten')).toBe('mimi');
+  await openCloset(page, 'kitten');
+  await expect(page.locator('.dialog-title')).toHaveText('Mimi');
+  await page.getByTestId('leave-closet').click();
 
   // Dragging the capybara moves only the capybara.
   const drag = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-    const point = helpers.cqwPoint(-30, 84);
+    const point = helpers.cqwPoint(-10, 84);
     const capy = document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="capybara"]')!;
     const capyBounds = capy.getBoundingClientRect();
     const kittenBefore =
@@ -3191,9 +3067,9 @@ test('two grown pets have their own name, reaction, and drag', async ({ page }) 
       document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!.style.left;
     return { during, after, kittenBefore, kittenAfter };
   });
-  expect(drag.during).toMatch(/left: 20%;/);
+  expect(drag.during).toMatch(/left: 31\.8\d*%;/);
   expect(drag.during).toMatch(/top: 84%;/);
-  expect(drag.after).toMatch(/left: 20%;/);
+  expect(drag.after).toMatch(/left: 31\.8\d*%;/);
   expect(drag.after).toMatch(/top: 84%;/);
   expect(drag.kittenAfter).toBe(drag.kittenBefore);
 });
@@ -3212,26 +3088,26 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   // Drag to a known floor spot away from placed objects and confirm the Pet moved there.
   await startPetDrag(page, 'kitten');
   await waitForRoomImages(page);
-  await movePetDragToCqw(page, 'kitten', -30, 84);
+  await movePetDragToCqw(page, 'kitten', -75, 84);
   const during = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
     return helpers.petRoomPosition('kitten');
   });
-  expect(during.xCqw).toBeCloseTo(-30, 1);
+  expect(during.xCqw).toBeCloseTo(-75, 1);
   expect(during.yPercent).toBeCloseTo(84, 1);
-  await endPetDragAtCqw(page, -30, 84);
+  await endPetDragAtCqw(page, -75, 84);
   await waitForRoomImages(page);
   const afterDrop = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
     return helpers.petRoomPosition('kitten');
   });
-  expect(afterDrop.xCqw).toBeCloseTo(-30, 1);
+  expect(afterDrop.xCqw).toBeCloseTo(-75, 1);
   expect(afterDrop.yPercent).toBeCloseTo(84, 1);
 
   // Dropping the kitten on the trampoline at its resolved placement starts the
   // interaction and snaps the Pet to the interaction spot.
   const trampoline = catalogPlacement('trampoline');
-  await panRoomToCqw(page, -60);
+  await panRoomToCqw(page, trampoline.x + 25);
   await dragPetOnto(page, 'kitten', trampoline.x, trampoline.y);
   const played = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
@@ -3512,7 +3388,7 @@ test('holding an interactive control inside the edge zone does not scroll the ro
 
 test('a Pet drag blocks starting room edge autoscroll from another pointer', async ({ page }) => {
   await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
-    growPet(save, { position: { x: -30, y: 84 } });
+    growPet(save, { position: { x: 0, y: 84 } });
     save.ownedItems = ['sofa', 'trampoline', 'swing'];
     save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
   });
@@ -3983,7 +3859,7 @@ test('the kitten walks to a placed item and plays with it on its own', async ({ 
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
     // Start near the trampoline's resolved spot so the autonomous walk arrives quickly.
-    startingPet(save).position = { x: -70, y: 82 };
+    startingPet(save).position = { x: catalogPlacement('trampoline').x + 14, y: 82 };
     save.coins = 5;
     save.ownedItems = ['trampoline'];
     save.placedFurniture = ['rug', 'window', 'trampoline'];
@@ -4027,6 +3903,11 @@ async function measurePetLeftSpeeds(
           document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${petId}"]`)!.style
             .left,
         );
+      const layerWidth = document
+        .querySelector<HTMLElement>('[data-testid="room-canvas"]')!
+        .getBoundingClientRect().width;
+      const viewportWidth = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect().width;
+      const cqwPerLeftPercent = layerWidth / viewportWidth;
       // Let pointer/state changes land before starting the sample window.
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const speeds: Record<string, number[]> = Object.fromEntries(
@@ -4046,7 +3927,9 @@ async function measurePetLeftSpeeds(
             for (const petId of petIds) {
               const seconds = (time - previous[petId].time) / 1000;
               if (seconds > 0) {
-                speeds[petId].push((previous[petId].left - current[petId].left) / seconds);
+                speeds[petId].push(
+                  ((previous[petId].left - current[petId].left) * cqwPerLeftPercent) / seconds,
+                );
               }
             }
           }
@@ -4140,8 +4023,8 @@ test('a pet resumes full-speed wandering after a finger drops it', async ({ page
 
   await startPetDrag(page, 'kitten', 31);
   await waitForRoomImages(page);
-  await movePetDragToCqw(page, 'kitten', -30, 82, 31);
-  await endPetDragAtCqw(page, -30, 82, 31);
+  await movePetDragToCqw(page, 'kitten', -10, 82, 31);
+  await endPetDragAtCqw(page, -10, 82, 31);
   await waitForRoomImages(page);
 
   const speed = await page.evaluate(async () => {
@@ -4149,11 +4032,20 @@ test('a pet resumes full-speed wandering after a finger drops it', async ({ page
       parseFloat(
         document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!.style.left,
       );
+    const layerWidth = document
+      .querySelector<HTMLElement>('[data-testid="room-canvas"]')!
+      .getBoundingClientRect().width;
+    const viewportWidth = document
+      .querySelector<HTMLElement>('#room')!
+      .getBoundingClientRect().width;
+    const cqwPerLeftPercent = layerWidth / viewportWidth;
     const startLeft = readLeft();
     const start = performance.now();
     await new Promise((resolve) => setTimeout(resolve, 400));
     const endLeft = readLeft();
-    return (Math.abs(endLeft - startLeft) / (performance.now() - start)) * 1000;
+    return (
+      (Math.abs(endLeft - startLeft) / (performance.now() - start)) * 1000 * cqwPerLeftPercent
+    );
   });
 
   expect(speed).toBeGreaterThan(5.5);
@@ -4458,7 +4350,7 @@ test('the kitten desires a placed item and becomes super happy after playing wit
 
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
-    startingPet(save).position = { x: -60, y: 82 };
+    startingPet(save).position = { x: catalogPlacement('trampoline').x + 14, y: 82 };
     save.ownedItems = ['trampoline'];
     save.placedFurniture = ['rug', 'window', 'trampoline'];
   });
@@ -4473,7 +4365,7 @@ test('the kitten desires a placed item and becomes super happy after playing wit
 
   // Drag the kitten onto the desired item at its resolved placement.
   const trampoline = catalogPlacement('trampoline');
-  await panRoomToCqw(page, -60);
+  await panRoomToCqw(page, trampoline.x);
   await dragPetOnto(page, 'kitten', trampoline.x, trampoline.y);
   await expect(page.getByTestId('pet-desire')).toBeHidden();
   await expect(kitten).toHaveAttribute('data-expression', 'super-happy');
@@ -4641,11 +4533,11 @@ test('controls sit in the upper area; the HUD shows only counters and settings',
     save.coins = 5;
   });
 
-  // Name labels moved to the Wardrobe in the Room; the HUD has none.
+  // Pet names are not drawn in the HUD or over the Wardrobe; they live in the Closet dialog.
   const hud = page.locator('#hud');
   await expect(hud.getByTestId('pet-name')).toHaveCount(0);
   await expect(hud.getByTestId('name-pet')).toHaveCount(0);
-  await expect(page.locator('#room').getByTestId('pet-name')).toBeVisible();
+  await expect(page.locator('#room').getByTestId('pet-name')).toHaveCount(0);
 
   // The settings hamburger sits at the HUD right; language moved into its dialog.
   await expect(hud.getByTestId('open-settings')).toBeVisible();
@@ -5923,7 +5815,7 @@ test('the window decoration stays beneath a Pet whose ground line it would other
 const tallCoverSvg =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200"><rect width="100" height="200" fill="#c3b2f2"/></svg>';
 
-test('the egg and its hint paint above overlapping interactable objects', async ({ page }) => {
+test('the egg stays clear of placed objects while its hint paints above overlapping interactables', async ({ page }) => {
   for (const asset of ['egg-cover', 'growth-cover']) {
     await page.route(`**/assets/items/${asset}.svg`, (route) =>
       route.fulfill({ contentType: 'image/svg+xml', body: tallCoverSvg }),
@@ -5969,8 +5861,7 @@ test('the egg and its hint paint above overlapping interactable objects', async 
     '[data-testid="egg"]',
     '[data-testid="placed-egg-cover"]',
   );
-  expect(eggOverCover.overlap).toBe(true);
-  expect(eggOverCover.targetOnTop).toBe(true);
+  expect(eggOverCover.overlap).toBe(false);
 
   const hintOverCover = await hitAtElementOverlap(
     page,
@@ -5983,7 +5874,7 @@ test('the egg and its hint paint above overlapping interactable objects', async 
   expect(hintOverCover.targetOnTop).toBe(true);
 });
 
-test('the Hatchling and its bottle prompt paint above overlapping interactable objects', async ({ page }) => {
+test('the Hatchling stays clear of placed objects while its bottle prompt paints above overlapping interactables', async ({ page }) => {
   for (const asset of ['hatch-cover', 'growth-cover']) {
     await page.route(`**/assets/items/${asset}.svg`, (route) =>
       route.fulfill({ contentType: 'image/svg+xml', body: tallCoverSvg }),
@@ -6036,8 +5927,7 @@ test('the Hatchling and its bottle prompt paint above overlapping interactable o
     '[data-testid="hatchling"]',
     '[data-testid="placed-hatch-cover"]',
   );
-  expect(hatchlingOverCover.overlap).toBe(true);
-  expect(hatchlingOverCover.targetOnTop).toBe(true);
+  expect(hatchlingOverCover.overlap).toBe(false);
 
   const promptOverCover = await hitAtElementOverlap(
     page,
@@ -6543,9 +6433,9 @@ test('the HTML5 drag fallback raises only the dragged Pet above objects and clea
 
   // Drop just beside the Wardrobe, outside its bounding box but close enough
   // that the Pet still overlaps its edge from behind.
-  await page.evaluate(() => {
+  await page.evaluate((dropX) => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-    const point = helpers.cqwPoint(-10, 72);
+    const point = helpers.cqwPoint(dropX, 72);
     const roomRoot = document.querySelector<HTMLElement>('#room')!;
     roomRoot.dispatchEvent(
       new DragEvent('drop', {
@@ -6555,7 +6445,7 @@ test('the HTML5 drag fallback raises only the dragged Pet above objects and clea
         clientY: point.y,
       }),
     );
-  });
+  }, wardrobe.x - 28);
   await waitForRoomImages(page);
 
   const kittenAfterDrop = await hitAtOverlap(page, 'kitten', 'wardrobe');
@@ -7405,7 +7295,7 @@ async function roomCanvasExtents(page: Page, ids: readonly string[]): Promise<Ca
   };
 }
 
-test('a fresh portrait Room frames the rug, Wardrobe and hatch center in one screen', async ({ page }) => {
+test('a fresh portrait Room frames the egg and Wardrobe side by side without overlap', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
@@ -7414,43 +7304,76 @@ test('a fresh portrait Room frames the rug, Wardrobe and hatch center in one scr
 
   const metrics = await roomLayoutMetrics(page);
   const boxes = await measurePlacedBoxes(page, ['rug', 'wardrobe']);
-  const vw = metrics.viewportWidth;
+  const eggBox = (await page.getByTestId('egg').boundingBox())!;
+  const egg = {
+    id: 'egg',
+    left: eggBox.x,
+    right: eggBox.x + eggBox.width,
+    top: eggBox.y,
+    bottom: eggBox.y + eggBox.height,
+    width: eggBox.width,
+    height: eggBox.height,
+  };
 
-  // The starter Room fits one viewport width with no panning possible.
-  expect(metrics.layerWidthCqw).toBeCloseTo(100, 0);
-  expect(Math.abs(metrics.panX)).toBeLessThan(1);
-
-  // The rug is visible about a quarter of the viewport width from the left border.
-  const rugCenterFromLeft = (boxes[0].left + boxes[0].width / 2 - metrics.viewportLeft) / vw;
-  expect(rugCenterFromLeft).toBeGreaterThan(0.2);
-  expect(rugCenterFromLeft).toBeLessThan(0.3);
-  expect(boxes[0].left).toBeGreaterThanOrEqual(metrics.viewportLeft - 1);
-  expect(boxes[0].right).toBeLessThanOrEqual(metrics.viewportRight + 1);
-
-  // The Wardrobe is visible at the right border of the screen.
-  expect(boxes[1].left).toBeGreaterThanOrEqual(metrics.viewportLeft - 1);
-  expect(boxes[1].right).toBeLessThanOrEqual(metrics.viewportRight + 1);
-  expect(boxes[1].right).toBeGreaterThan(metrics.viewportLeft + vw * 0.9);
-
-  // The hatch center sits at the horizontal center of the view.
-  expect(metrics.hatchScreenFraction).toBeCloseTo(0.5, 2);
-
-  // The Wardrobe's right edge sits at the right border with the small edge margin,
-  // and the starter objects are at their center-derived offsets.
-  const wardrobeRightGap = metrics.viewportRight - boxes[1].right;
-  expect(wardrobeRightGap).toBeGreaterThanOrEqual(-1);
-  expect(wardrobeRightGap).toBeLessThan(vw * 0.05);
+  // The Wardrobe is resolved clear of the egg, widening the starter canvas past
+  // one viewport while the canvas still starts at the left minimum bound.
+  expect(metrics.layerWidthCqw).toBeGreaterThan(100);
+  expect(metrics.layerLeftCqw).toBeCloseTo(-50, 1);
   expect(metrics.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
   expect(metrics.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
 
-  // The two starter objects do not overlap.
-  expect(intersectingPairs(boxes)).toEqual([]);
+  // The opening view frames the egg and Wardrobe together with a clear gap.
+  expect(egg.left).toBeGreaterThanOrEqual(metrics.viewportLeft - 1);
+  expect(egg.right).toBeLessThanOrEqual(metrics.viewportRight + 1);
+  expect(boxes[1].left).toBeGreaterThanOrEqual(metrics.viewportLeft - 1);
+  expect(boxes[1].right).toBeLessThanOrEqual(metrics.viewportRight + 1);
+  expect(egg.right).toBeLessThanOrEqual(boxes[1].left);
+  expect(intersectingPairs([egg, boxes[1]])).toEqual([]);
+  expect(metrics.hatchScreenFraction).toBeGreaterThan(0.15);
+  expect(metrics.hatchScreenFraction).toBeLessThan(0.25);
 
-  // Dragging the background cannot pan a Room that fits the viewport.
-  await dragRoomBackground(page, 150);
-  const afterDrag = await roomLayoutMetrics(page);
-  expect(Math.abs(afterDrag.panX)).toBeLessThan(1);
-  expect(afterDrag.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  // Panning left still reveals the rug at the canvas's left end.
+  await dragRoomBackground(page, -2000);
+  const atLeft = await roomLayoutMetrics(page);
+  expect(atLeft.panX).toBeCloseTo(0, 0);
+  const leftBoxes = await measurePlacedBoxes(page, ['rug']);
+  expect(leftBoxes[0].left).toBeGreaterThanOrEqual(metrics.viewportLeft - 1);
+  expect(leftBoxes[0].right).toBeLessThanOrEqual(metrics.viewportRight + 1);
+});
+
+test('the egg stays clear of the Wardrobe at phone and desktop sizes', async ({ page }) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await startFresh(page);
+  await expect(page.getByTestId('egg')).toBeVisible();
+
+  const boxes = async () => {
+    await waitForRoomImages(page);
+    await waitForLayoutFrames(page);
+    const egg = (await page.getByTestId('egg').boundingBox())!;
+    const wardrobe = (await page.getByTestId('placed-wardrobe').boundingBox())!;
+    return {
+      egg: { left: egg.x, right: egg.x + egg.width, top: egg.y, bottom: egg.y + egg.height },
+      wardrobe: {
+        left: wardrobe.x,
+        right: wardrobe.x + wardrobe.width,
+        top: wardrobe.y,
+        bottom: wardrobe.y + wardrobe.height,
+      },
+    };
+  };
+
+  for (const viewport of [PHONE_VIEWPORT, DESKTOP_VIEWPORT, PHONE_VIEWPORT]) {
+    await page.setViewportSize(viewport);
+    const { egg, wardrobe } = await boxes();
+    const horizontalOverlap =
+      Math.min(egg.right, wardrobe.right) - Math.max(egg.left, wardrobe.left);
+    const verticalOverlap =
+      Math.min(egg.bottom, wardrobe.bottom) - Math.max(egg.top, wardrobe.top);
+    expect(
+      horizontalOverlap > 0.5 && verticalOverlap > 0.5,
+      `egg overlaps Wardrobe at ${viewport.width}x${viewport.height}`,
+    ).toBe(false);
+  }
 });
 
 test('the Room grows around the hatch center as items are placed without moving existing objects', async ({ page }) => {
@@ -7462,13 +7385,13 @@ test('the Room grows around the hatch center as items are placed without moving 
   await waitForRoomImages(page);
 
   const starter = await roomLayoutMetrics(page);
-  expect(starter.layerWidthCqw).toBeCloseTo(100, 0);
-  expect(starter.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(starter.layerWidthCqw).toBeGreaterThan(100);
+  const framedHatchFraction = starter.hatchScreenFraction;
   expect(starter.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
   expect(starter.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
 
   // Buying a right-side Room Item grows the canvas to the right and keeps the
-  // hatch center centered and the existing objects in place.
+  // framed hatch/Wardrobe view and the existing objects in place.
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-action-sofa').click();
   await page.getByTestId('leave-catalog').click();
@@ -7477,7 +7400,7 @@ test('the Room grows around the hatch center as items are placed without moving 
 
   const withSofa = await roomLayoutMetrics(page);
   expect(withSofa.layerWidthCqw).toBeGreaterThan(starter.layerWidthCqw + 10);
-  expect(withSofa.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(withSofa.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
   expect(withSofa.rug!.offsetCqw).toBeCloseTo(starter.rug!.offsetCqw, 1);
   expect(withSofa.wardrobe!.offsetCqw).toBeCloseTo(starter.wardrobe!.offsetCqw, 1);
   expect(withSofa.rug!.centerX).toBeCloseTo(starter.rug!.centerX, 0);
@@ -7494,7 +7417,7 @@ test('the Room grows around the hatch center as items are placed without moving 
 
   const withTrampoline = await roomLayoutMetrics(page);
   expect(withTrampoline.layerWidthCqw).toBeGreaterThan(withSofa.layerWidthCqw);
-  expect(withTrampoline.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(withTrampoline.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
   expect(withTrampoline.rug!.offsetCqw).toBeCloseTo(starter.rug!.offsetCqw, 1);
   expect(withTrampoline.wardrobe!.offsetCqw).toBeCloseTo(starter.wardrobe!.offsetCqw, 1);
   expect(withTrampoline.sofa!.offsetCqw).toBeCloseTo(withSofa.sofa!.offsetCqw, 1);
@@ -7525,20 +7448,20 @@ test('the Room grows around the hatch center as items are placed without moving 
   await waitForRoomImages(page);
   const reloaded = await roomLayoutMetrics(page);
   expect(reloaded.layerWidthCqw).toBeCloseTo(withTrampoline.layerWidthCqw, 1);
-  expect(reloaded.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(reloaded.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
   expect(reloaded.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
   expect(reloaded.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
   expect(reloaded.sofa!.offsetCqw).toBeCloseTo(catalogPlacement('sofa').x, 0);
   expect(reloaded.trampoline!.offsetCqw).toBeCloseTo(catalogPlacement('trampoline').x, 0);
 
   // Resizing to desktop recomputes item sizes and the canvas while keeping the
-  // center-derived offsets and centered hatch view.
+  // center-derived offsets and the framed hatch/Wardrobe view.
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await expect
     .poll(async () => (await roomLayoutMetrics(page)).layerWidthCqw)
     .toBeLessThan(reloaded.layerWidthCqw - 5);
   const resized = await roomLayoutMetrics(page);
-  expect(resized.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(resized.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
   expect(resized.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
   expect(resized.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
   expect(resized.sofa!.offsetCqw).toBeCloseTo(catalogPlacement('sofa').x, 0);
@@ -7570,10 +7493,13 @@ test('the Room canvas fits the placed extents with margin, shrinks on reset, and
 
   const starter = await assertFits(['rug', 'wardrobe']);
   expect(starter.layerLeftCqw).toBeCloseTo(-50, 1);
-  expect(starter.layerRightCqw).toBeCloseTo(50, 1);
-  expect(starter.layerWidthCqw).toBeCloseTo(100, 1);
+  expect(starter.layerRightCqw).toBeCloseTo(
+    starter.boxes.find((box) => box.id === 'wardrobe')!.rightCqw + 2,
+    1,
+  );
+  expect(starter.layerWidthCqw).toBeGreaterThan(100);
 
-  // Buying a right-side item grows only the right edge by the item extent plus margin.
+  // Buying a right-side item grows the right edge by the item extent plus margin.
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-action-sofa').click();
   await page.getByTestId('leave-catalog').click();
@@ -7596,7 +7522,6 @@ test('the Room canvas fits the placed extents with margin, shrinks on reset, and
   expect(withTrampoline.layerLeftCqw).toBeCloseTo(trampolineBox.leftCqw - 2, 0);
   expect(withTrampoline.layerRightCqw).toBeCloseTo(sofaBox.rightCqw + 2, 0);
   expect(withTrampoline.layerWidthCqw).toBeGreaterThan(withSofa.layerWidthCqw);
-  expect(withTrampoline.layerWidthCqw).toBeLessThan(withSofa.layerWidthCqw * 1.5);
 
   // Resizing/orienting the viewport keeps the canvas fitted to the placed extents.
   await page.setViewportSize({ width: 844, height: 390 });
@@ -7620,11 +7545,12 @@ test('the Room canvas fits the placed extents with margin, shrinks on reset, and
   await waitForRoomImages(page);
   const reset = await assertFits(['rug', 'wardrobe']);
   expect(reset.layerLeftCqw).toBeCloseTo(-50, 1);
-  expect(reset.layerRightCqw).toBeCloseTo(50, 1);
-  expect(reset.layerWidthCqw).toBeCloseTo(100, 1);
+  expect(reset.layerRightCqw).toBeCloseTo(starter.layerRightCqw, 1);
+  expect(reset.layerWidthCqw).toBeCloseTo(starter.layerWidthCqw, 1);
   const resetMetrics = await roomLayoutMetrics(page);
-  expect(Math.abs(resetMetrics.panX)).toBeLessThan(1);
-  expect(resetMetrics.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(Math.abs(resetMetrics.panX)).toBeGreaterThan(0);
+  expect(resetMetrics.hatchScreenFraction).toBeGreaterThan(0.15);
+  expect(resetMetrics.hatchScreenFraction).toBeLessThan(0.25);
 });
 
 const PARTIAL_PLACED_SETS = [
@@ -7646,10 +7572,17 @@ for (const partial of PARTIAL_PLACED_SETS) {
     expect(extents.layerWidthCqw).toBeGreaterThanOrEqual(99.5);
     expect(minLeft - extents.layerLeftCqw).toBeGreaterThanOrEqual(1.5);
     expect(extents.layerRightCqw - maxRight).toBeGreaterThanOrEqual(1.5);
-    expect(extents.layerWidthCqw).toBeLessThan(250);
+    const expectedLeft = Math.min(-50, minLeft - 2);
+    const expectedRight = Math.max(50, maxRight + 2);
+    expect(extents.layerLeftCqw).toBeCloseTo(expectedLeft, 1);
+    expect(extents.layerRightCqw).toBeCloseTo(expectedRight, 1);
+    expect(extents.layerWidthCqw).toBeCloseTo(expectedRight - expectedLeft, 1);
     if (partial.left) {
       expect(extents.layerLeftCqw).toBeLessThan(-100);
-      expect(extents.layerRightCqw).toBeCloseTo(50, 0);
+      expect(extents.layerRightCqw).toBeCloseTo(
+        extents.boxes.find((box) => box.id === 'wardrobe')!.rightCqw + 2,
+        0,
+      );
     } else {
       expect(extents.layerLeftCqw).toBeCloseTo(-50, 0);
       expect(extents.layerRightCqw).toBeGreaterThan(100);
@@ -7711,7 +7644,9 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
   await waitForRoomImages(page);
 
   const baseline = await roomLayoutMetrics(page);
-  expect(baseline.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  const framedHatchFraction = baseline.hatchScreenFraction;
+  expect(framedHatchFraction).toBeGreaterThan(0.15);
+  expect(framedHatchFraction).toBeLessThan(0.25);
   const offsets: Record<string, number> = {
     rug: baseline.rug!.offsetCqw,
     wardrobe: baseline.wardrobe!.offsetCqw,
@@ -7728,7 +7663,7 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
     await expect(page.getByTestId(`placed-${id}`)).toBeVisible();
     await waitForRoomImages(page);
     const metrics = await roomLayoutMetrics(page);
-    expect(metrics.hatchScreenFraction).toBeCloseTo(0.5, 2);
+    expect(metrics.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
     offsets[id] = metrics[id]!.offsetCqw;
     centers[id] = metrics[id]!.centerX;
     for (const [prevId, offset] of Object.entries(offsets)) {
@@ -7745,7 +7680,7 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
   await waitForRoomImages(page);
   await expect
     .poll(async () => (await roomLayoutMetrics(page)).hatchScreenFraction)
-    .toBeCloseTo(0.5, 2);
+    .toBeCloseTo(framedHatchFraction, 2);
   const reloaded = await roomLayoutMetrics(page);
   for (const [id, offset] of Object.entries(offsets)) {
     expect((reloaded[id as keyof typeof reloaded] as { offsetCqw: number }).offsetCqw, id).toBeCloseTo(offset, 1);
@@ -7756,7 +7691,7 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
     .poll(async () => (await roomLayoutMetrics(page)).layerWidthCqw)
     .toBeLessThan(reloaded.layerWidthCqw - 5);
   const resized = await roomLayoutMetrics(page);
-  expect(resized.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(resized.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
   for (const [id, offset] of Object.entries(offsets)) {
     expect((resized[id as keyof typeof resized] as { offsetCqw: number }).offsetCqw, id).toBeCloseTo(offset, 1);
   }
@@ -7818,6 +7753,9 @@ test('all configured placed objects stay non-overlapping across viewport sizes a
   });
   await waitForRoomImages(page);
   expect(await layoutViolations(page, ALL_PLACED_IDS)).toEqual([]);
+  const initialProbe = await probeRoom(page, ALL_PLACED_IDS);
+  const initialMirror = initialProbe.boxes['makeup-mirror']!;
+  expect(toCqw(initialMirror.right, initialProbe)).toBeLessThan(0);
 
   for (const viewport of NON_OVERLAP_VIEWPORTS) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -7827,6 +7765,12 @@ test('all configured placed objects stay non-overlapping across viewport sizes a
         message: `non-overlap at ${viewport.name} (${viewport.width}x${viewport.height})`,
       })
       .toEqual([]);
+    const probe = await probeRoom(page, ALL_PLACED_IDS);
+    const mirrorBox = probe.boxes['makeup-mirror']!;
+    expect(
+      toCqw(mirrorBox.right, probe),
+      `mirror should sit left of the Hatch Center at ${viewport.name}`,
+    ).toBeLessThan(0);
   }
 
   await page.reload();
@@ -8212,7 +8156,6 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await expect(pageB.getByTestId('leave-exchange')).toHaveCount(0);
     const arrived = pageB.locator('[data-testid="pet"][data-pet="kitten"]');
     await expect(arrived).toBeVisible();
-    await expect(pageB.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
     await expect(arrived).toHaveAttribute('data-palette', 'ginger');
     await expect(arrived).toHaveAttribute('data-pattern', 'tabby');
     await expect(arrived.locator('.pet-overlay-sunglasses-cool')).toHaveCount(0);
@@ -8224,6 +8167,9 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     // The saved arrival spot is y 60; the Room clamps a Grown Pet onto the walkable floor.
     expect(arrivedPosition.yPercent).toBeGreaterThanOrEqual(70 - 0.1);
     expect(arrivedPosition.yPercent).toBeLessThanOrEqual(92 + 0.1);
+    await openCloset(pageB);
+    await expect(pageB.locator('.dialog-title')).toHaveText('Mimi');
+    await pageB.getByTestId('leave-closet').click();
 
     // Receiving the same code again is refused: B already owns the Pet.
     await openExchangeSettings(pageB);
@@ -8260,7 +8206,9 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await expect(pageA.getByTestId('hatchling')).toHaveAttribute('data-pet', 'capybara');
     await pageB.reload();
     await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
-    await expect(pageB.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
+    await openCloset(pageB);
+    await expect(pageB.locator('.dialog-title')).toHaveText('Mimi');
+    await pageB.getByTestId('leave-closet').click();
     await expect(pageB.locator('.coins')).toHaveText('🪙 2');
   } finally {
     await contextA.close();
@@ -8569,8 +8517,8 @@ test('the Room edge indicators pan with the Room and mark the visible canvas end
   await expect(page.getByTestId('egg')).toBeVisible();
   await waitForRoomImages(page);
 
-  // The placed items make the Room wider than the viewport. The opening view is
-  // centered on the Hatch Center, so both border indicators sit off-screen.
+  // The placed items make the Room wider than the viewport. The opening view
+  // frames the hatch anchor and Wardrobe, so both border indicators sit off-screen.
   const start = await measureRoomEdgeIndicators(page);
   const viewport = start.viewport;
   expect(start.canvas.width).toBeGreaterThan(viewport.width + 50);

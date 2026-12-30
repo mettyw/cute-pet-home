@@ -2,7 +2,7 @@ import { displayPetName } from '../engine/pet';
 import { equipOutfit } from '../engine/shop';
 import type { Config, EngineState, PetState } from '../engine/types';
 import type { PetView } from './room';
-import { getClosetTitle, getItemName, translate, type Language } from '../i18n';
+import { getItemName, translate, type Language } from '../i18n';
 import { renderCloseUpStage } from './close-up';
 import { renderDialogLayout } from './dialog-layout';
 
@@ -43,13 +43,19 @@ export function renderCloset(
   onBuy: (id: string) => void,
   onEquip: () => void,
   onLeave: () => void,
+  onRenamePet: (pet: PetState) => void,
   language: Language,
 ): void {
+  const petName = displayPetName(pet.name) || translate(language, 'yourPet');
   const { content } = renderDialogLayout(root, {
     language,
-    title: getClosetTitle(language, displayPetName(pet.name) || translate(language, 'yourPet')),
+    title: petName,
     leaveTestId: 'leave-closet',
     onLeave,
+    edit: {
+      testId: 'edit-pet-name',
+      onEdit: () => onRenamePet(pet),
+    },
   });
 
   const stage = renderCloseUpStage({

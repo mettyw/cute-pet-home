@@ -7,27 +7,30 @@ export interface DialogLayoutOptions {
   onLeave: () => void;
   /** Accessible label and tooltip key for the top-left back button; defaults to `backToRoom`. */
   leaveLabelKey?: TranslationKey;
+  /** Optional edit action rendered after the title in the header line. */
+  edit?: { testId: string; onEdit: () => void };
 }
 
 export interface DialogLayout {
   content: HTMLElement;
 }
 
-function createDialogBackButton(
-  language: Language,
+function createHeaderIconButton(
+  className: string,
+  iconSrc: string,
+  label: string,
   testId: string,
-  onLeave: () => void,
-  labelKey: TranslationKey,
+  onClick: () => void,
 ): HTMLButtonElement {
-  const back = document.createElement('button');
-  back.type = 'button';
-  back.className = 'minigame-button dialog-back-button';
-  back.innerHTML = '<img src="assets/icons/arrow-left.svg" alt="" />';
-  back.title = translate(language, labelKey);
-  back.setAttribute('aria-label', translate(language, labelKey));
-  back.dataset.testid = testId;
-  back.addEventListener('click', onLeave);
-  return back;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `minigame-button ${className}`;
+  button.innerHTML = `<img src="${iconSrc}" alt="" />`;
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.dataset.testid = testId;
+  button.addEventListener('click', onClick);
+  return button;
 }
 
 function createDialogDecorations(): HTMLElement {
@@ -56,19 +59,36 @@ export function renderDialogLayout(
   const header = document.createElement('header');
   header.className = 'dialog-header';
   header.appendChild(
-    createDialogBackButton(
-      options.language,
+    createHeaderIconButton(
+      'dialog-back-button',
+      'assets/icons/arrow-left.svg',
+      translate(options.language, options.leaveLabelKey ?? 'backToRoom'),
       options.leaveTestId,
       options.onLeave,
-      options.leaveLabelKey ?? 'backToRoom',
     ),
   );
+
+  const heading = document.createElement('div');
+  heading.className = 'dialog-heading';
 
   const title = document.createElement('h2');
   title.className = 'dialog-title';
   title.textContent = options.title;
-  header.appendChild(title);
+  heading.appendChild(title);
 
+  if (options.edit) {
+    heading.appendChild(
+      createHeaderIconButton(
+        'dialog-edit-button',
+        'assets/icons/edit.svg',
+        translate(options.language, 'editPetName'),
+        options.edit.testId,
+        options.edit.onEdit,
+      ),
+    );
+  }
+
+  header.appendChild(heading);
   header.appendChild(createDialogDecorations());
   screen.appendChild(header);
 

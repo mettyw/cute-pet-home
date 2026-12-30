@@ -143,8 +143,8 @@ capybara, and reindeer.
   bought). Add one focused test mirroring the reindeer purchase flow: seed the kitten,
   capybara, and reindeer as grown, buy the zebra egg for 5 **Coins** and verify the
   *Eggs* category then shows the all-owned message, hatch and feed the zebra, assert the
-  grown `data-pet="zebra"` **Pet** renders its own sprite and Wardrobe name label alongside the other
-  **Pets**' labels with a coat from its own lists, buy and equip an outfit in the zebra's own
+  grown `data-pet="zebra"` **Pet** renders its own sprite alongside the other
+  **Pets**' sprites with a coat from its own lists, buy and equip an outfit in the zebra's own
   **Closet**, park it at a known position, and reload to verify its name, outfit, and
   position persist.
 - **No new engine unit tests.** The engine is already species-agnostic and its purchase,

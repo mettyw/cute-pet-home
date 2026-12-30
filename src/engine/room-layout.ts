@@ -12,6 +12,14 @@ export const DEFAULT_PET_SIZE_CQW = 27.5;
 export const DEFAULT_ROOM_HEIGHT_CQW = 200;
 /** Gap left between footprints when collision resolution shifts an item. */
 const COLLISION_GAP_CQW = 0.5;
+/**
+ * Growth-stage footprint anchor: the egg and Hatchling share this hatch-center
+ * position and rendered size range, mirroring `.egg-wrap`/`.hatchling` CSS
+ * (egg width 15/11 x pet size, aspect 120/100; Hatchling width 16/11 x pet size).
+ */
+const HATCH_ANCHOR_Y = 52;
+const HATCH_ANCHOR_WIDTH_PER_PET_SIZE = 16 / 11;
+const HATCH_ANCHOR_HEIGHT_PER_PET_SIZE = 18 / 11;
 export const ROOM_MIN_Y = 70;
 export const ROOM_MAX_Y = 92;
 
@@ -169,12 +177,40 @@ function resolvePlacement(
   };
 }
 
+/** Rendered footprint the growth-stage egg/Hatchling reserves at the hatch center. */
+export function hatchAnchorFootprint(petSizeCqw: number, roomHeightCqw: number): FootprintBox {
+  return footprintAt(
+    0,
+    HATCH_ANCHOR_Y,
+    petSizeCqw * HATCH_ANCHOR_WIDTH_PER_PET_SIZE,
+    petSizeCqw * HATCH_ANCHOR_HEIGHT_PER_PET_SIZE,
+    roomHeightCqw,
+  );
+}
+
 function boxesIntersect(a: FootprintBox, b: FootprintBox): boolean {
   const EPSILON = 1e-6;
   return (
     Math.min(a.right, b.right) - Math.max(a.left, b.left) > EPSILON &&
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > EPSILON
   );
+}
+
+/** Shifts any item intersecting the hatch anchor outward, away from the hatch center. */
+function resolveHatchAnchorIntersections(
+  items: ResolvedPlacedItem[],
+  anchor: FootprintBox,
+  roomHeightCqw: number,
+): void {
+  for (const item of items) {
+    if (!boxesIntersect(item.box, anchor)) continue;
+    if (item.x < 0) {
+      item.x += anchor.left - COLLISION_GAP_CQW - item.box.right;
+    } else {
+      item.x += anchor.right + COLLISION_GAP_CQW - item.box.left;
+    }
+    item.box = footprintAt(item.x, item.y, item.widthCqw, item.heightCqw, roomHeightCqw);
+  }
 }
 
 /** Chooses which item moves outward; the right-side item wins over a left-side one. */
@@ -234,6 +270,11 @@ export function calculateRoomLayout(
     .map((id) => resolvePlacement(config, id, petSizeCqw, roomHeightCqw))
     .filter((entry): entry is ResolvedPlacedItem => entry !== null);
 
+  resolveHatchAnchorIntersections(
+    resolved,
+    hatchAnchorFootprint(petSizeCqw, roomHeightCqw),
+    roomHeightCqw,
+  );
   resolveIntersections(resolved, roomHeightCqw);
 
   let left = -HALF_MIN_ROOM_WIDTH_CQW;

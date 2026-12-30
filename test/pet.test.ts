@@ -376,7 +376,7 @@ describe('item bottom borders', () => {
           id: 'trampoline',
           kind: 'room',
           price: 3,
-          position: { x: 0, y: 70 },
+          position: { x: 0, y: 72 },
           width: 10,
           interaction: 'bounce',
         },

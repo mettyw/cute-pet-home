@@ -109,7 +109,8 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
 | 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open) |
 | 0017 | Room edge tap-and-hold autoscroll and shared 8% edge zone (amends 0009 and 0014) |
-| 0018 | Per-section Coat palettes, dialog Room Item classification, and reused Exchange Code colour digits |
+| 0018 | Hatch-anchor clearance and opening framing of the egg with the Wardrobe (amends 0015) |
+| 0019 | Per-section Coat palettes, dialog Room Item classification, and reused Exchange Code colour digits |
 
 ## 4. Data model
 
@@ -228,8 +229,11 @@ egg/Hatchling center). Its width is derived from placed objects' resolved footpr
 plus a 2 cqw edge margin, never narrower than one viewport, and grows left/right as
 Room Items are placed. Every placed object has a center-relative placement:
 `position.x` is a signed cqw offset from the Hatch Center, `position.y` is top-down
-Room-height percent. Collision resolution shifts intersecting footprints outward until
-all boxes are disjoint. The canvas fits the resolved boxes plus margin.
+Room-height percent. The growth-stage egg/Hatchling footprint at the Hatch Center is a
+reserved immovable obstacle; placed objects intersecting it shift outward first, then
+collision resolution shifts intersecting placed footprints outward until all boxes are
+disjoint. The canvas fits the resolved boxes plus margin. The opening view frames the
+growth anchor and the always-present Wardrobe together within the pan bounds.
 
 ### Room panning and edge autoscroll (ADR-0009, 0014, 0017)
 
@@ -242,12 +246,11 @@ zone stops autoscroll and continues as a direct 1:1 pan; release, cancel, blur, 
 hidden page stop both. The shared zone, ramp, and `requestAnimationFrame` runner live in
 `ui/edge-autoscroll.ts`, with trusted pointer capture helpers in `ui/pointer-capture.ts`.
 
-### Wardrobe name labels
+### Pet names
 
-The Wardrobe also anchors one name label per Grown Pet above its resolved footprint inside
-the panning `.room` layer (`ui/room.ts`). The labels wrap without overlapping, stay clear
-of the Wardrobe's center drop target, pan with it, and truncate long names with an ellipsis.
-Tapping a label opens that Pet's rename prompt; the HUD shows no Pet names.
+Pet names are not rendered in the Room or the HUD. The Closet dialog header shows only the
+Pet's name next to the back button, with an edit icon after the name in the same line that
+opens the rename prompt (`ui/closet.ts`, `ui/dialog-layout.ts`).
 
 ### Floor-depth ordering
 

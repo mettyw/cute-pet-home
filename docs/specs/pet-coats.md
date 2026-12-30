@@ -6,7 +6,7 @@
 > spec and the pet-coats and makeup-mirror feature specs. Implements ADR-0002
 > (config-driven content), ADR-0003 (layered SVG assets), ADR-0006 (versioned save
 > migration), ADR-0007 (i18n), ADR-0010 (one of each Pet), ADR-0013 (random starting Pet),
-> and ADR-0018 (per-section coat palettes and reused Exchange Code colour digits).
+> and ADR-0019 (per-section coat palettes and reused Exchange Code colour digits).
 
 ## Coat
 
