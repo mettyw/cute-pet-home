@@ -62,6 +62,10 @@ export function renderMakeupMirror(root: HTMLElement, options: MakeupMirrorOptio
       language,
       displayPetName(pet.name) || translate(language, 'yourPet'),
     ),
+    subtitle: {
+      text: petDefinition(config, pet).displayName[language],
+      testId: 'mirror-pet-type',
+    },
     leaveTestId: 'leave-mirror',
     onLeave,
   });
