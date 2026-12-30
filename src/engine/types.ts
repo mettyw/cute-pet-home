@@ -75,10 +75,19 @@ export interface PetAssets {
   palettes: string;
 }
 
-/** An individual Pet's look: a palette ID plus a pattern ID, both scoped to its Pet Definition. */
+/** One of the independently recolorable parts of a Coat. */
+export type CoatSection = 'fur' | 'belly' | 'markings';
+
+/**
+ * An individual Pet's look: its drawn palette and pattern plus a chosen
+ * palette ID per Coat Section, all scoped to its Pet Definition.
+ */
 export interface Coat {
   palette: string;
   pattern: string;
+  fur: string;
+  belly: string;
+  markings: string;
 }
 
 export interface PetDefinition {
@@ -168,7 +177,7 @@ export interface PetState {
   /** Id of the Pet Definition. */
   id: string;
   name: string;
-  /** Drawn at Pet creation from the Pet Definition's allowed palettes and patterns; immutable. */
+  /** Drawn at Pet creation (base palette and pattern) plus per-section palette choices. */
   coat: Coat;
   stage: PetStage;
   /** Center-relative horizontal offset in cqw from the hatch center and top-down Room-height percent. */
@@ -219,7 +228,7 @@ export type PetSessionFields =
 export type SavedPet = Omit<PetState, PetSessionFields>;
 
 export interface SaveState {
-  version: 7;
+  version: 8;
   pets: SavedPet[];
   coins: number;
   cookies: number;

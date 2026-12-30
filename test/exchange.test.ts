@@ -107,6 +107,11 @@ const shippedConfig = JSON.parse(
 const BASE36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const CHECKSUM_RADIX = 36n ** 3n;
 
+/** A Coat whose sections all still use its drawn base palette. */
+function uncustomizedCoat(palette: string, pattern: string) {
+  return { palette, pattern, fur: palette, belly: palette, markings: palette };
+}
+
 function withRandom<T>(value: number, run: () => T): T {
   const random = vi.spyOn(Math, 'random').mockReturnValue(value);
   try {
@@ -119,14 +124,16 @@ function withRandom<T>(value: number, run: () => T): T {
 /**
  * Independent encoder for the published version 1 format, used to build codes
  * with field values the normal encoder would never produce (bad version,
- * reserved colour digits, out-of-range indices, malformed names).
+ * out-of-range indices, crafted section offsets, malformed names).
  */
 function craftCode(fields: {
   version?: number;
   petIndex?: number;
   paletteIndex?: number;
   patternIndex?: number;
-  reserved?: number;
+  furOffset?: number;
+  bellyOffset?: number;
+  markingsOffset?: number;
   name?: string;
   nameDigits?: number[];
 }): string {
@@ -135,7 +142,9 @@ function craftCode(fields: {
     petIndex = 0,
     paletteIndex = 0,
     patternIndex = 0,
-    reserved = 0,
+    furOffset = 0,
+    bellyOffset = 0,
+    markingsOffset = 0,
     name = 'mimi',
     nameDigits,
   } = fields;
@@ -148,7 +157,9 @@ function craftCode(fields: {
   for (let index = 0; index < 16; index++) {
     nameValue = nameValue * 27n + BigInt(digits[index] ?? 0);
   }
-  const colours = BigInt(paletteIndex * 4096 + patternIndex * 512 + reserved);
+  const colours = BigInt(
+    paletteIndex * 4096 + patternIndex * 512 + furOffset * 64 + bellyOffset * 8 + markingsOffset,
+  );
   const value =
     ((BigInt(version) * 1296n + BigInt(petIndex)) * 32768n + colours) * 27n ** 16n + nameValue;
   const data = value.toString(36).toUpperCase().padStart(22, '0');
@@ -181,7 +192,7 @@ describe('Exchange Code encoding and decoding', () => {
   it('formats a canonical code as 25 base-36 characters in five hyphenated groups', () => {
     const code = encodeExchangeCode(config, {
       id: 'kitten',
-      coat: { palette: 'ginger', pattern: 'tabby' },
+      coat: uncustomizedCoat('ginger', 'tabby'),
       name: 'mimi',
     });
     expect(code).toMatch(/^[0-9A-Z]{5}(-[0-9A-Z]{5}){4}$/);
@@ -195,13 +206,13 @@ describe('Exchange Code encoding and decoding', () => {
         for (const pattern of definition.patterns) {
           const code = encodeExchangeCode(shippedConfig, {
             id: definition.id,
-            coat: { palette, pattern },
+            coat: uncustomizedCoat(palette, pattern),
             name: 'mimi',
           });
           expect(decodeExchangeCode(shippedConfig, code)).toEqual({
             ok: true,
             petId: definition.id,
-            coat: { palette, pattern },
+            coat: uncustomizedCoat(palette, pattern),
             name: 'mimi',
           });
         }
@@ -213,7 +224,7 @@ describe('Exchange Code encoding and decoding', () => {
     for (const name of ['a', 'z', 'abcdefghijklmnop', 'zelda']) {
       const code = encodeExchangeCode(config, {
         id: 'puppy',
-        coat: { palette: 'tan', pattern: 'plain' },
+        coat: uncustomizedCoat('tan', 'plain'),
         name,
       });
       expect(decodeExchangeCode(config, code)).toMatchObject({ ok: true, name });
@@ -241,13 +252,13 @@ describe('Exchange Code encoding and decoding', () => {
     };
     const code = encodeExchangeCode(manyPets, {
       id: 'pet-99',
-      coat: { palette: 'p7', pattern: 'q7' },
+      coat: uncustomizedCoat('p7', 'q7'),
       name: 'abcdefghijklmnop',
     });
     expect(decodeExchangeCode(manyPets, code)).toEqual({
       ok: true,
       petId: 'pet-99',
-      coat: { palette: 'p7', pattern: 'q7' },
+      coat: uncustomizedCoat('p7', 'q7'),
       name: 'abcdefghijklmnop',
     });
   });
@@ -255,7 +266,7 @@ describe('Exchange Code encoding and decoding', () => {
   it('accepts typed input regardless of case, surrounding or inner whitespace, and hyphen separators', () => {
     const code = encodeExchangeCode(config, {
       id: 'kitten',
-      coat: { palette: 'smoke', pattern: 'socks' },
+      coat: uncustomizedCoat('smoke', 'socks'),
       name: 'luna',
     });
     const typed = `  ${code.toLowerCase().replace(/-/g, ' ')}  `;
@@ -264,11 +275,20 @@ describe('Exchange Code encoding and decoding', () => {
     expect(decodeExchangeCode(config, code.toLowerCase())).toMatchObject({ ok: true });
   });
 
-  it('refuses to encode a Pet with no definition, an unknown coat half, or a name outside the Pet Name rule', () => {
-    const valid = { id: 'kitten', coat: { palette: 'cream', pattern: 'plain' }, name: 'mimi' };
+  it('refuses to encode a Pet with no definition, an unknown coat half or section, or a name outside the Pet Name rule', () => {
+    const valid = { id: 'kitten', coat: uncustomizedCoat('cream', 'plain'), name: 'mimi' };
     expect(() => encodeExchangeCode(config, { ...valid, id: 'dragon' })).toThrow();
-    expect(() => encodeExchangeCode(config, { ...valid, coat: { palette: 'blue', pattern: 'plain' } })).toThrow();
-    expect(() => encodeExchangeCode(config, { ...valid, coat: { palette: 'cream', pattern: 'zigzag' } })).toThrow();
+    expect(() => encodeExchangeCode(config, { ...valid, coat: { ...valid.coat, palette: 'blue' } })).toThrow();
+    expect(() => encodeExchangeCode(config, { ...valid, coat: { ...valid.coat, pattern: 'zigzag' } })).toThrow();
+    expect(() => encodeExchangeCode(config, { ...valid, coat: { ...valid.coat, fur: 'blue' } })).toThrow();
+    expect(() => encodeExchangeCode(config, { ...valid, coat: { ...valid.coat, belly: 'blue' } })).toThrow();
+    expect(() =>
+      encodeExchangeCode(config, {
+        id: 'puppy',
+        coat: { ...uncustomizedCoat('tan', 'plain'), markings: 'cream' },
+        name: 'rex',
+      }),
+    ).toThrow();
     expect(() => encodeExchangeCode(config, { ...valid, name: '' })).toThrow();
     expect(() => encodeExchangeCode(config, { ...valid, name: 'Mimi' })).toThrow();
     expect(() => encodeExchangeCode(config, { ...valid, name: 'a'.repeat(17) })).toThrow();
@@ -278,7 +298,7 @@ describe('Exchange Code encoding and decoding', () => {
   it('rejects codes with the wrong length or characters', () => {
     const code = encodeExchangeCode(config, {
       id: 'kitten',
-      coat: { palette: 'cream', pattern: 'plain' },
+      coat: uncustomizedCoat('cream', 'plain'),
       name: 'mimi',
     });
     expect(decodeExchangeCode(config, '')).toEqual({ ok: false, reason: 'invalid-code' });
@@ -291,7 +311,7 @@ describe('Exchange Code encoding and decoding', () => {
   it('rejects a code with a bad checksum', () => {
     const code = encodeExchangeCode(config, {
       id: 'kitten',
-      coat: { palette: 'cream', pattern: 'plain' },
+      coat: uncustomizedCoat('cream', 'plain'),
       name: 'mimi',
     });
     const flipped = code[0] === '0' ? '1' : '0';
@@ -317,13 +337,134 @@ describe('Exchange Code encoding and decoding', () => {
     });
   });
 
-  it('rejects non-zero reserved colour digits', () => {
-    for (const reserved of [1, 7, 64, 511]) {
-      expect(decodeExchangeCode(config, craftCode({ reserved })), `reserved ${reserved}`).toEqual({
-        ok: false,
-        reason: 'invalid-code',
+  it('decodes the three colour digits as Fur, Belly, and Markings offsets from the base palette', () => {
+    expect(
+      decodeExchangeCode(
+        config,
+        craftCode({
+          petIndex: 0,
+          paletteIndex: 0,
+          patternIndex: 1,
+          furOffset: 1,
+          bellyOffset: 2,
+          markingsOffset: 3,
+        }),
+      ),
+    ).toEqual({
+      ok: true,
+      petId: 'kitten',
+      coat: {
+        palette: 'cream',
+        pattern: 'tabby',
+        fur: 'ginger',
+        belly: 'smoke',
+        markings: 'tuxedo',
+      },
+      name: 'mimi',
+    });
+  });
+
+  it('decodes legacy zero colour digits to the uncustomized base-palette look', () => {
+    expect(
+      decodeExchangeCode(config, craftCode({ petIndex: 0, paletteIndex: 2, patternIndex: 1 })),
+    ).toEqual({
+      ok: true,
+      petId: 'kitten',
+      coat: uncustomizedCoat('smoke', 'tabby'),
+      name: 'mimi',
+    });
+  });
+
+  it('round-trips customized section choices at boundary palette indices', () => {
+    const kitten = shippedConfig.pets.list.find((definition) => definition.id === 'kitten')!;
+    const cases = [
+      {
+        palette: kitten.palettes[0],
+        pattern: kitten.patterns[0],
+        fur: kitten.palettes[kitten.palettes.length - 1],
+        belly: kitten.palettes[1],
+        markings: kitten.palettes[2],
+      },
+      {
+        palette: kitten.palettes[kitten.palettes.length - 1],
+        pattern: kitten.patterns[kitten.patterns.length - 1],
+        fur: kitten.palettes[0],
+        belly: kitten.palettes[kitten.palettes.length - 2],
+        markings: kitten.palettes[1],
+      },
+    ];
+    for (const coat of cases) {
+      const code = encodeExchangeCode(shippedConfig, {
+        id: 'kitten',
+        coat,
+        name: 'mimi',
+      });
+      expect(decodeExchangeCode(shippedConfig, code)).toEqual({
+        ok: true,
+        petId: 'kitten',
+        coat,
+        name: 'mimi',
       });
     }
+
+    const eightPalettes: Config = {
+      ...config,
+      pets: {
+        list: [
+          {
+            ...config.pets.list[0],
+            palettes: ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'],
+            patterns: ['plain', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7'],
+          },
+        ],
+      },
+    };
+    const eightCases = [
+      { palette: 'p0', pattern: 'q1', fur: 'p7', belly: 'p1', markings: 'p4' },
+      { palette: 'p7', pattern: 'plain', fur: 'p0', belly: 'p6', markings: 'p1' },
+    ];
+    for (const coat of eightCases) {
+      const code = encodeExchangeCode(eightPalettes, { id: 'kitten', coat, name: 'mimi' });
+      expect(decodeExchangeCode(eightPalettes, code)).toEqual({
+        ok: true,
+        petId: 'kitten',
+        coat,
+        name: 'mimi',
+      });
+    }
+  });
+
+  it('rejects crafted codes whose decoded section palette index is outside the definition list', () => {
+    // Puppy has two palettes: offset 2 from index 0 lands outside the list.
+    for (const field of ['furOffset', 'bellyOffset', 'markingsOffset'] as const) {
+      expect(decodeExchangeCode(config, craftCode({ petIndex: 1, [field]: 2 })), field).toEqual({
+        ok: false,
+        reason: 'invalid-coat',
+      });
+    }
+    // Modulo-8 wrap may land outside a short palette list as well.
+    expect(decodeExchangeCode(config, craftCode({ petIndex: 0, paletteIndex: 3, furOffset: 1 }))).toEqual({
+      ok: false,
+      reason: 'invalid-coat',
+    });
+    // A modulo-8 wrap that lands inside the list decodes successfully.
+    expect(
+      decodeExchangeCode(
+        config,
+        craftCode({
+          petIndex: 0,
+          paletteIndex: 3,
+          furOffset: 6,
+          bellyOffset: 7,
+          markingsOffset: 5,
+        }),
+      ),
+    ).toEqual({
+      ok: true,
+      petId: 'kitten',
+      coat: { palette: 'tuxedo', pattern: 'plain', fur: 'ginger', belly: 'smoke', markings: 'cream' },
+      name: 'mimi',
+    });
   });
 
   it('rejects a Pet Definition index outside the configured pets', () => {
@@ -375,7 +516,7 @@ describe('Exchange Code encoding and decoding', () => {
 describe('Exchange links', () => {
   const puppyCode = encodeExchangeCode(config, {
     id: 'puppy',
-    coat: { palette: 'brown', pattern: 'spots' },
+    coat: uncustomizedCoat('brown', 'spots'),
     name: 'rex',
   });
 
@@ -398,7 +539,7 @@ describe('Exchange links', () => {
     expect(decodeExchangeCode(config, link)).toEqual({
       ok: true,
       petId: 'puppy',
-      coat: { palette: 'brown', pattern: 'spots' },
+      coat: uncustomizedCoat('brown', 'spots'),
       name: 'rex',
     });
     expect(decodeExchangeCode(config, link.toLowerCase())).toMatchObject({ ok: true });
@@ -416,7 +557,7 @@ describe('Exchange links', () => {
     expect(state.pets[1]).toMatchObject({
       id: 'puppy',
       name: 'rex',
-      coat: { palette: 'brown', pattern: 'spots' },
+      coat: uncustomizedCoat('brown', 'spots'),
       stage: 'grown',
     });
   });
@@ -465,7 +606,7 @@ describe('receiving a Pet', () => {
   const puppyCode = (name = 'rex') =>
     encodeExchangeCode(config, {
       id: 'puppy',
-      coat: { palette: 'brown', pattern: 'spots' },
+      coat: uncustomizedCoat('brown', 'spots'),
       name,
     });
 
@@ -484,7 +625,7 @@ describe('receiving a Pet', () => {
     expect(received).toMatchObject({
       id: 'puppy',
       name: 'rex',
-      coat: { palette: 'brown', pattern: 'spots' },
+      coat: uncustomizedCoat('brown', 'spots'),
       stage: 'grown',
       position: { x: 0, y: 60 },
       eggTapsDone: 0,
@@ -535,7 +676,7 @@ describe('receiving a Pet', () => {
       const before = JSON.stringify(toSave(state));
       const code = encodeExchangeCode(config, {
         id: 'kitten',
-        coat: { palette: 'cream', pattern: 'plain' },
+        coat: uncustomizedCoat('cream', 'plain'),
         name: 'mimi',
       });
       expect(receivePet(state, config, code), stage).toEqual({ ok: false, reason: 'already-owned' });
@@ -555,6 +696,12 @@ describe('receiving a Pet', () => {
       ok: false,
       reason: 'invalid-coat',
     });
+    expect(
+      receivePet(state, config, craftCode({ petIndex: 1, paletteIndex: 0, furOffset: 2 })),
+    ).toEqual({
+      ok: false,
+      reason: 'invalid-coat',
+    });
     expect(JSON.stringify(toSave(state))).toBe(before);
   });
 
@@ -566,7 +713,7 @@ describe('receiving a Pet', () => {
     expect(received).toMatchObject({
       id: 'puppy',
       name: 'rex',
-      coat: { palette: 'brown', pattern: 'spots' },
+      coat: uncustomizedCoat('brown', 'spots'),
       stage: 'grown',
       position: { x: 0, y: 60 },
       ownedOutfits: [],
