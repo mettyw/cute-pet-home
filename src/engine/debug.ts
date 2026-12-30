@@ -43,3 +43,10 @@ export function resetPurchases(state: EngineState, config: Config): void {
     pet.equippedOutfits = [];
   }
 }
+
+/** Removes the most recently acquired Pet, keeping at least one Pet. */
+export function deletePet(state: EngineState): boolean {
+  if (state.pets.length <= 1) return false;
+  state.pets.pop();
+  return true;
+}
