@@ -228,7 +228,7 @@ A solo, kawaii 2D browser game. The player receives a free starter egg containin
 204. As a developer, I want the code to use only `0-9 A-Z` with `-` group separators, so that it fits QR alphanumeric mode and is easy to read and type.
 205. As a developer, I want the code to stay within 240 bits, so that QR codes stay small and scannable.
 206. As a developer, I want the packed payload to hold a version, a Pet Definition index, five base-8 colour digits, a 16-letter name, and a 3-character checksum, so that at least 100 Pets and 5 colour choices with 8 possibilities each fit with room to spare.
-207. As a developer, I want the three reserved colour digits to wait for a future fixed-choice colour picker, so that the code version need not change for it.
+207. As a developer, I want the three previously reserved colour digits to encode the **Fur**, **Belly**, and **Markings** palette choices as offsets relative to the base palette, so that customized **Coat Sections** travel without bumping the code version.
 208. As a developer, I want a 3-character checksum to reject typos in entered codes, so that mistyped codes are caught before a Pet is created.
 209. As a developer, I want code input normalised (case, whitespace, separators) and validated against the device's config, so that code entry and QR scans behave identically.
 210. As a developer, I want to reject a code whose Pet Definition index, palette index, or pattern index is outside the receiving device's config, so that mismatched game versions fail safely.
@@ -239,7 +239,7 @@ A solo, kawaii 2D browser game. The player receives a free starter egg containin
 215. As a developer, I want the Pet Name rule enforced by a save migration and by assignment/rename, so that every Grown Pet is always encodable.
 216. As a developer, I want the QR encoder and camera decoder in small bundled UI adapters, so that the engine keeps zero runtime dependencies.
 217. As a developer, I want browser e2e coverage of a complete exchange with codes between two browser contexts, so that the flow is proven end to end without needing a camera.
-218. As a developer, I want existing fixtures and tests updated deliberately for save version 7, config fixtures, and name rules, so that the suite stays deterministic and green.
+218. As a developer, I want existing fixtures and tests updated deliberately for save version 8, Coat Sections, config fixtures, and name rules, so that the suite stays deterministic and green.
 219. As a player, I want opening an Exchange Code link to start the game with the received Grown Pet already in my save, so that a normal QR scanner needs no extra navigation.
 220. As a developer, I want the Exchange Code link built at runtime from the current page URL, so that it works wherever the game is served without configuration.
 221. As a player, I want the room to autoscroll left or right while I tap and hold the last 8% of the left or right room edge, so that I can pan across the wide room without repeated background drags.
@@ -295,6 +295,7 @@ A solo, kawaii 2D browser game. The player receives a free starter egg containin
 271. As a player, I want missing, malformed, or unknown section color data in a save to fall back deterministically to the **Pet**'s resolved base **Palette** without redrawing anything, so that saves always load reliably.
 272. As a developer, I want the color-change rule to stay species-agnostic and driven by the **Pet Definition**'s **Palettes**, so that adding a **Pet** automatically gets makeup-mirror color options with no engine change.
 273. As a player using a keyboard or assistive technology, I want section categories and color options to be real operable buttons with accessible labels and visible active and selected states, so that I can use the dialog without relying on color alone.
+274. As a developer, I want the **Closet** and **Makeup Mirror** close-up stages to share one implementation, so that both dialogs render the **Pet** and its outfit overlays identically as the **Coat** rules evolve.
 
 ## Implementation Decisions
 

@@ -110,9 +110,12 @@ Choosing an option calls the pure engine `setCoatSection` rule, then the host sa
 re-renders the dialog so the shared close-up Pet, category patch, and selected option
 update together while Coins and ownership stay untouched. Palette patches fall back
 safely when a role is missing or invalid. The host (`main.ts`) keeps the active section
-in session state (defaulting to the first visible section, clamped to visible sections
-when the pattern has no markings, never saved), clears it on reset, retains it across
-mirror openings, and re-renders the dialog on language changes.
+in session state (defaulting to the first visible section, clamped to the visible sections
+whenever the mirror renders for a Pet whose pattern hides the active section, never
+saved), clears it on reset, retains it across mirror openings, and re-renders the dialog
+on language changes. Across a dialog re-render the editor restores focus to the rebuilt
+control with the same test id, so choosing an option via keyboard leaves focus on the
+newly selected option and repeated keyboard changes work.
 
 ## 3. Key architectural decisions (ADRs)
 
@@ -135,7 +138,7 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0013 | Random starting Pet and every Pet purchasable |
 | 0014 | Pet drag edge autoscroll (amends 0009, amended by 0017) |
 | 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
-| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open) |
+| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open; amended by 0019: reserved colour digits carry Fur/Belly/Markings palette offsets) |
 | 0017 | Room edge tap-and-hold autoscroll and shared 8% edge zone (amends 0009 and 0014) |
 | 0018 | Hatch-anchor clearance and opening framing of the egg with the Wardrobe (amends 0015) |
 | 0019 | Per-section Coat palettes, dialog Room Item classification, and reused Exchange Code colour digits |
@@ -357,5 +360,6 @@ Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any cha
 
 Uses the glossary terms in `GLOSSARY.md`: Pet, Pet Name, Pet Definition, Starter Egg,
 Hatchling, Baby Stage, Bottle Prompt, Grown Pet, Room, Minigame, Coin, Cosmetic, Closet,
-Wardrobe, Room Item, Room Prompt, Snack, Desire, Super-happy, Accessory Category, Coat,
-Coat Section, Palette, Pattern, Pet Exchange, Exchange Code, Thank-you Code.
+Wardrobe, Room Item, Makeup Mirror, Room Prompt, Snack, Desire, Super-happy, Accessory
+Category, Coat, Coat Section, Palette, Pattern, Pet Exchange, Exchange Code,
+Thank-you Code.

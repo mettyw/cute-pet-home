@@ -1,6 +1,6 @@
 # Spec: Makeup mirror — user-selectable coat colors
 
-**Status:** ready-for-agent
+**Status:** implemented
 
 > A purchasable **Makeup Mirror** lets the player recolor a **Grown Pet**'s **Coat**
 > sections for free in a **Closet**-style close-up dialog. The **Coat** keeps its drawn

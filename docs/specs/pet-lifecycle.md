@@ -30,11 +30,16 @@ Desires, reacts to taps, plays with Room Items, eats Snacks, and stays grown for
 
 ## Coat
 
-Every Pet gets its own Coat: a species-appropriate Palette (colors) plus a Pattern
+Every Pet gets its own Coat: a species-appropriate base Palette (colors) and Pattern
 (markings), drawn independently and uniformly from the Pet Definition's allowed lists at
-Pet creation. The Coat is stored with the Pet and is immutable for the life of the save.
-It shows on the Hatchling, the Grown Pet in the Room, the Closet close-up, and the
-Cookie Jump pet. Eggs keep their species-standard shell.
+Pet creation, plus one chosen Palette per Coat Section (Fur, Belly, Markings) that starts
+equal to the drawn Palette. The base Palette and Pattern are stored with the Pet and are
+never redrawn; the Coat Section choices may be changed for free through the Makeup
+Mirror dialog. The Coat shows on the Hatchling, the Grown Pet in the Room, the Closet
+close-up, the Makeup Mirror close-up, and the Cookie Jump pet. Eggs keep their
+species-standard shell. The Makeup Mirror is not a play interaction: dropping a Grown Pet
+on it opens its dialog without starting a play interaction, showing hearts, changing
+expression, or satisfying a Desire.
 
 ## Wander
 

@@ -308,29 +308,24 @@ async function openMakeupMirror(page: Page, petId = 'kitten'): Promise<void> {
   const mirror = catalogPlacement('makeup-mirror');
   await panRoomToCqw(page, mirror.x);
   await waitForRoomImages(page);
+  // Once the Room is panned to the mirror the Pet can be off-screen or behind
+  // a placed object, so grab it by element dispatch; movement and drop go
+  // through the shared drag helpers.
   await page.evaluate((id) => {
     const pet = document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${id}"]`)!;
-    const mirrorEl = document.querySelector<HTMLElement>('[data-testid="placed-makeup-mirror"]')!;
-    const petBounds = pet.getBoundingClientRect();
-    const mirrorBounds = mirrorEl.getBoundingClientRect();
-    const start = {
-      pointerId: 11,
-      pointerType: 'touch',
-      clientX: petBounds.x + petBounds.width / 2,
-      clientY: petBounds.y + petBounds.height / 2,
-      bubbles: true,
-    };
-    const end = {
-      pointerId: 11,
-      pointerType: 'touch',
-      clientX: mirrorBounds.x + mirrorBounds.width / 2,
-      clientY: mirrorBounds.y + mirrorBounds.height / 2,
-      bubbles: true,
-    };
-    pet.dispatchEvent(new PointerEvent('pointerdown', start));
-    window.dispatchEvent(new PointerEvent('pointermove', end));
-    window.dispatchEvent(new PointerEvent('pointerup', end));
+    const bounds = pet.getBoundingClientRect();
+    pet.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        pointerId: 11,
+        pointerType: 'touch',
+        clientX: bounds.x + bounds.width / 2,
+        clientY: bounds.y + bounds.height / 2,
+        bubbles: true,
+      }),
+    );
   }, petId);
+  await movePetDragToCqw(page, petId, mirror.x, mirror.y, 11);
+  await endPetDragAtCqw(page, mirror.x, mirror.y, 11);
   await expect(page.getByTestId('mirror-stage')).toBeVisible();
 }
 
@@ -1790,6 +1785,7 @@ test('dropping a Grown Pet on the Makeup Mirror opens its close-up dialog withou
   await expect(page.getByTestId('mirror-stage')).toBeHidden();
   await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
   await expect(pet).toHaveAttribute('data-expression', 'neutral');
+  await expect(pet).not.toHaveAttribute('data-reacting', 'true');
   expect(await pet.getAttribute('data-interaction')).toBeNull();
   await expect(page.getByTestId('pet-hearts')).toHaveCount(0);
   await expect(page.getByTestId('celebration')).toHaveCount(0);
@@ -2023,7 +2019,8 @@ test('the makeup dialog shows localized section categories with current-color pa
     'interactedItems',
   ]);
 
-  // A plain-pattern Pet has no Markings category; hidden state falls back to Fur.
+  // A plain-pattern Pet has no Markings category; the host clamps the active
+  // section to a visible one, so returning to the patterned Pet starts on Fur.
   await openMakeupMirror(page, 'capybara');
   await expect(page.getByTestId('mirror-category-rail').getByRole('button')).toHaveCount(2);
   await expect(page.getByTestId('mirror-category-markings')).toHaveCount(0);
@@ -2036,6 +2033,13 @@ test('the makeup dialog shows localized section categories with current-color pa
     'data-color',
     capybara.ash.bellyDark,
   );
+  await page.getByTestId('leave-mirror').click();
+  await openMakeupMirror(page, 'kitten');
+  await expect(page.getByTestId('mirror-category-fur')).toHaveClass(/active/);
+  await expect(page.getByTestId('mirror-category-markings')).not.toHaveClass(/active/);
+  await page.getByTestId('leave-mirror').click();
+  await openMakeupMirror(page, 'capybara');
+  await expect(page.getByTestId('mirror-category-fur')).toHaveClass(/active/);
   await page.getByTestId('mirror-category-belly').click();
   await page.getByTestId('leave-mirror').click();
   await openMakeupMirror(page, 'capybara');
@@ -2385,6 +2389,66 @@ test('choosing a makeup color applies immediately, saves, persists, and shows on
     markings: 'smoke',
   });
   await page.getByTestId('leave-minigame').click();
+});
+
+test('keyboard focus stays on the selected color option across the dialog re-render', async ({ page }) => {
+  const mirror = catalogPlacement('makeup-mirror');
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, {
+      position: { x: mirror.x + 20, y: 85 },
+      coat: {
+        palette: 'ginger',
+        pattern: 'tabby',
+        fur: 'ginger',
+        belly: 'tuxedo',
+        markings: 'ginger',
+      },
+    });
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+  });
+  const activeTestId = () =>
+    page.evaluate(
+      () => (document.activeElement as HTMLElement | null)?.dataset.testid ?? null,
+    );
+
+  await openMakeupMirror(page);
+  const bellyCategory = page.getByTestId('mirror-category-belly');
+  await bellyCategory.focus();
+  await page.keyboard.press('Enter');
+  await expect(bellyCategory).toHaveClass(/active/);
+  await expect(bellyCategory).toHaveAttribute('aria-pressed', 'true');
+  expect(await activeTestId()).toBe('mirror-category-belly');
+
+  // Choosing an option by keyboard re-renders the dialog and keeps focus on
+  // the newly selected option.
+  const creamOption = page.getByTestId('mirror-option-belly-cream');
+  await creamOption.focus();
+  expect(await activeTestId()).toBe('mirror-option-belly-cream');
+  await page.keyboard.press('Enter');
+  await expect(creamOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(creamOption).toHaveClass(/active/);
+  await expect(page.getByTestId('mirror-category-patch-belly')).toHaveAttribute(
+    'data-color',
+    paletteAsset('kitten').cream.bellyDark,
+  );
+  expect(await activeTestId()).toBe('mirror-option-belly-cream');
+
+  // Repeated keyboard changes continue from the focused option.
+  await page.keyboard.press('Tab');
+  expect(await activeTestId()).toBe('mirror-option-belly-ginger');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('mirror-option-belly-ginger')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByTestId('mirror-option-belly-cream')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  expect(await activeTestId()).toBe('mirror-option-belly-ginger');
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(saved.pets[0].coat.belly).toBe('ginger');
 });
 
 test('resetting the game clears the makeup mirror dialog and its active section', async ({ page }) => {
@@ -3637,6 +3701,57 @@ test('two grown pets have their own name, reaction, and drag', async ({ page }) 
   expect(drag.after).toMatch(/left: 31\.8\d*%;/);
   expect(drag.after).toMatch(/top: 84%;/);
   expect(drag.kittenAfter).toBe(drag.kittenBefore);
+});
+
+test('pet pointer gestures share one tap-or-drag threshold', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, { position: { x: -20, y: 82 } });
+    addSecondPet(save, { stage: 'grown', position: { x: 20, y: 82 } });
+  });
+  await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
+
+  const result = await page.evaluate(() => {
+    const gesture = (petId: string, dx: number, pointerId: number) => {
+      const pet = document.querySelector<HTMLElement>(
+        `[data-testid="pet"][data-pet="${petId}"]`,
+      )!;
+      const bounds = pet.getBoundingClientRect();
+      const x = bounds.x + bounds.width / 2;
+      const y = bounds.y + bounds.height / 2;
+      const point = (offset: number) => ({
+        pointerId,
+        pointerType: 'touch',
+        clientX: x + offset,
+        clientY: y,
+        bubbles: true,
+      });
+      pet.dispatchEvent(new PointerEvent('pointerdown', point(0)));
+      window.dispatchEvent(new PointerEvent('pointermove', point(dx)));
+      window.dispatchEvent(new PointerEvent('pointerup', point(dx)));
+    };
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    gesture('kitten', 3, 41);
+    const kittenReacted =
+      document
+        .querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!
+        .getAttribute('data-reacting') === 'true';
+    const before = helpers.petRoomPosition('capybara');
+    gesture('capybara', 5, 42);
+    const after = helpers.petRoomPosition('capybara');
+    const capybaraReacted =
+      document
+        .querySelector<HTMLElement>('[data-testid="pet"][data-pet="capybara"]')!
+        .getAttribute('data-reacting') === 'true';
+    return {
+      kittenReacted,
+      capybaraReacted,
+      capybaraMoved: after.xCqw - before.xCqw,
+    };
+  });
+
+  expect(result.kittenReacted).toBe(true);
+  expect(result.capybaraReacted).toBe(false);
+  expect(result.capybaraMoved).toBeGreaterThan(0.05);
 });
 
 test('touch dragging follows the pointer and drop moves the kitten', async ({ page }) => {

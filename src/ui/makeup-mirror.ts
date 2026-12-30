@@ -23,19 +23,39 @@ function applyPatchColor(element: HTMLElement, color: string | null): void {
   }
 }
 
+export interface MakeupMirrorOptions {
+  state: EngineState;
+  config: Config;
+  activeSection: CoatSection;
+  onSectionChange: (section: CoatSection) => void;
+  pet: PetState;
+  petView: PetView;
+  onColorChange: () => void;
+  onLeave: () => void;
+  language: Language;
+}
+
 /** The Makeup Mirror close-up and Coat Section color editor for one dropped Grown Pet. */
-export function renderMakeupMirror(
-  root: HTMLElement,
-  state: EngineState,
-  config: Config,
-  activeSection: CoatSection,
-  onSectionChange: (section: CoatSection) => void,
-  pet: PetState,
-  petView: PetView,
-  onColorChange: () => void,
-  onLeave: () => void,
-  language: Language,
-): void {
+export function renderMakeupMirror(root: HTMLElement, options: MakeupMirrorOptions): void {
+  const {
+    state,
+    config,
+    activeSection,
+    onSectionChange,
+    pet,
+    petView,
+    onColorChange,
+    onLeave,
+    language,
+  } = options;
+
+  // Restore focus to the rebuilt control with the same test id after the dialog
+  // re-render so keyboard users stay on the option or category they used.
+  const focusedTestId =
+    document.activeElement instanceof HTMLElement && root.contains(document.activeElement)
+      ? document.activeElement.dataset.testid ?? null
+      : null;
+
   const { content } = renderDialogLayout(root, {
     language,
     title: getMakeupMirrorTitle(
@@ -144,4 +164,11 @@ export function renderMakeupMirror(
   refreshSection();
   content.appendChild(rail);
   content.appendChild(list);
+
+  if (focusedTestId) {
+    const focusTarget = Array.from(
+      root.querySelectorAll<HTMLElement>('[data-testid]'),
+    ).find((element) => element.dataset.testid === focusedTestId);
+    focusTarget?.focus();
+  }
 }
