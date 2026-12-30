@@ -100,7 +100,7 @@ A room **Cosmetic** that appears at its defined center-relative placement when p
 _Avoid_: Furniture (when referring to every kind of room cosmetic)
 
 **Makeup Mirror**:
-A purchasable, permanent **Room Item** (7 **Coins**) whose drop dialog shows a **Grown Pet** in the shared **Closet** close-up stage. It is a drop-dialog object with no pet play or autonomous interaction: it is never a **Desire** or autonomous play target, has no play interaction spot, and has no **Room Prompt**.
+A purchasable, permanent **Room Item** (7 **Coins**) whose drop dialog shows a **Grown Pet** in the shared **Closet** close-up stage and edits its **Coat Section** colors for free. It is a drop-dialog object with no pet play or autonomous interaction: it is never a **Desire** or autonomous play target, has no play interaction spot, and has no **Room Prompt**.
 _Avoid_: Vanity (in player-facing text unless localized copy chooses it as the item name)
 
 **Room Prompt**:

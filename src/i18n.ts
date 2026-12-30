@@ -37,6 +37,12 @@ const translations = {
     categoryHats: 'Mützen',
     categoryScarfs: 'Schals',
     categoryShoes: 'Schuhe',
+    mirrorSectionFur: 'Fell',
+    mirrorSectionBelly: 'Bauch',
+    mirrorSectionMarkings: 'Muster',
+    mirrorPatchFur: 'Aktuelle Fellfarbe',
+    mirrorPatchBelly: 'Aktuelle Bauchfarbe',
+    mirrorPatchMarkings: 'Aktuelle Musterfarbe',
     takeOff: 'Ablegen',
     wear: 'Anziehen',
     starterEgg: 'Starter-Ei',
@@ -135,6 +141,12 @@ const translations = {
     categoryHats: 'Hats',
     categoryScarfs: 'Scarfs',
     categoryShoes: 'Shoes',
+    mirrorSectionFur: 'Fur',
+    mirrorSectionBelly: 'Belly',
+    mirrorSectionMarkings: 'Markings',
+    mirrorPatchFur: 'Current fur color',
+    mirrorPatchBelly: 'Current belly color',
+    mirrorPatchMarkings: 'Current markings color',
     takeOff: 'Take off',
     wear: 'Wear',
     starterEgg: 'Starter Egg',
@@ -279,6 +291,51 @@ export function getMakeupMirrorTitle(language: Language, petName: string): strin
   return language === 'de'
     ? `${petName}s Schminkspiegel`
     : `${petName}'s makeup mirror`;
+}
+
+export type MirrorSection = 'fur' | 'belly' | 'markings';
+
+function mirrorSectionKey(section: MirrorSection): TranslationKey {
+  switch (section) {
+    case 'fur':
+      return 'mirrorSectionFur';
+    case 'belly':
+      return 'mirrorSectionBelly';
+    case 'markings':
+      return 'mirrorSectionMarkings';
+  }
+}
+
+function mirrorPatchKey(section: MirrorSection): TranslationKey {
+  switch (section) {
+    case 'fur':
+      return 'mirrorPatchFur';
+    case 'belly':
+      return 'mirrorPatchBelly';
+    case 'markings':
+      return 'mirrorPatchMarkings';
+  }
+}
+
+export function getMirrorSectionLabel(language: Language, section: MirrorSection): string {
+  return translate(language, mirrorSectionKey(section));
+}
+
+export function getMirrorPatchLabel(language: Language, section: MirrorSection): string {
+  return translate(language, mirrorPatchKey(section));
+}
+
+/** Accessible option label naming its section and position, never the palette ID. */
+export function getMirrorOptionLabel(
+  language: Language,
+  section: MirrorSection,
+  index: number,
+  total: number,
+): string {
+  const label = getMirrorSectionLabel(language, section);
+  return language === 'de'
+    ? `${label}: Farbe ${index} von ${total}`
+    : `${label}: color ${index} of ${total}`;
 }
 
 

@@ -25,17 +25,21 @@ yet for coins (including the kitten if another pet was drawn as the starter); bo
 hatch and grow up the same way, and every grown pet lives in the room together. Two short,
 no-pressure minigames (memory and cannon) each award exactly one coin per completed round.
 Coins buy stable, always-available cosmetics: pet outfits (sunglasses, shoes, hats,
-scarfs), room items (sofa, trampoline, swing) that appear at defined center-relative
-placements in a Room that grows to fit them without overlap, pet eggs, and cookies that a
-pet can eat. The grown pet shows facial expressions, occasionally develops a snack or
-item desire, and becomes super happy with hearts when a desire is fulfilled. The game is
-available in German (default) and English, saves automatically in the browser, collects no
-data, and never nags. All gameplay numbers and content data live in one
-developer-maintained JSON config loaded at startup. Every Pet also has a random,
-device-local Coat — an animal-appropriate Palette plus a Pattern — drawn when the Pet is
-created and stored in the save; the Coat shows on its Hatchling, its Grown Pet in the
-Room, its Closet close-up, the Pet Exchange send chooser, and the Cookie Jump Minigame,
-while eggs keep their species-standard shell. The Settings dialog directly offers **Send a Pet** and **Receive a Pet** for a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as a QR code encoding a game link built from the current page URL, so a normal QR scanner opens the game with the **Pet** received directly (the in-game camera can scan it too), and redeeming the **Thank-you Code** QR shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. A debug menu is available only with the `?debug` GET parameter.
+scarfs), room items (sofa, trampoline, swing, and the 7-coin permanent Makeup Mirror) that
+appear at defined center-relative placements in a Room that grows to fit them without
+overlap, pet eggs, and cookies that a pet can eat. Dropping a Grown Pet on the Makeup
+Mirror opens a close-up dialog that shares the Closet's close-up stage and lets the player
+pick fixed-choice Coat Section colors for free; choosing a color costs no Coins, saves
+immediately, and never changes the drawn base Palette or Pattern. The grown pet shows
+facial expressions, occasionally develops a snack or item desire, and becomes super happy
+with hearts when a desire is fulfilled. The game is available in German (default) and
+English, saves automatically in the browser, collects no data, and never nags. All
+gameplay numbers and content data live in one developer-maintained JSON config loaded at
+startup. Every Pet also has a random, device-local Coat — an animal-appropriate drawn
+Palette and Pattern plus a chosen Palette per Coat Section (Fur, Belly, Markings) that
+starts equal to the drawn Palette — stored in the save; the Coat shows on its Hatchling,
+its Grown Pet in the Room, its Closet and Makeup Mirror close-ups, the Pet Exchange send
+chooser, and the Cookie Jump Minigame, while eggs keep their species-standard shell. The Settings dialog directly offers **Send a Pet** and **Receive a Pet** for a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as a QR code encoding a game link built from the current page URL, so a normal QR scanner opens the game with the **Pet** received directly (the in-game camera can scan it too), and redeeming the **Thank-you Code** QR shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. A debug menu is available only with the `?debug` GET parameter.
 
 ## Core principles
 
@@ -64,5 +68,9 @@ while eggs keep their species-standard shell. The Settings dialog directly offer
 - Sound design and music.
 - Additional languages beyond German and English.
 - Choosing a specific starting Pet for a new save or rerolling the starting Pet.
-- A Coat picker, reroll, color editor, or display of palette/pattern names.
+- Arbitrary **Coat** color editing, a free color wheel or hex input, new palette values or
+  option lists beyond each **Pet Definition**'s existing **Palettes**, **Pattern**
+  selection, reroll, or display of palette/pattern names; the **Coat**'s base **Palette**
+  and **Pattern** stay a random saved look and only the fixed-choice per-section
+  **Palette** picker in the **Makeup Mirror** is allowed.
 - Coat inheritance or breeding, a shared global or cross-species palette pool.

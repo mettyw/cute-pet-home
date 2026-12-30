@@ -3,6 +3,8 @@ import {
   applyPetCoat,
   resolvePetCoat,
   sanitizePetPalettes,
+  sectionPatchColor,
+  visibleCoatSections,
   type PetCoatView,
 } from '../src/ui/pet-coat';
 import type { Coat } from '../src/engine/types';
@@ -44,7 +46,7 @@ const view: PetCoatView = {
     smoke,
   },
   defaultPalette: 'cream',
-  patterns: ['plain', 'tabby'],
+  patterns: ['plain', 'tabby', 'socks'],
 };
 
 function coat(
@@ -271,6 +273,47 @@ describe('applying a coat to a rendered root', () => {
       ['--pet-belly-light', cream.bellyLight],
       ['--pet-belly-dark', cream.bellyDark],
     ]);
+  });
+
+  it('lists fur, belly, and markings for patterned coats and omits markings for plain coats', () => {
+    expect(visibleCoatSections(coat('ginger', 'tabby'), view)).toEqual([
+      'fur',
+      'belly',
+      'markings',
+    ]);
+    expect(visibleCoatSections(coat('ginger', 'socks'), view)).toEqual([
+      'fur',
+      'belly',
+      'markings',
+    ]);
+    expect(visibleCoatSections(coat('ginger', 'plain'), view)).toEqual(['fur', 'belly']);
+    // Unknown patterns resolve to plain, so markings stay hidden.
+    expect(visibleCoatSections(coat('ginger', 'bogus'), view)).toEqual(['fur', 'belly']);
+  });
+
+  it('resolves each section patch color from the representative palette role', () => {
+    expect(sectionPatchColor(view, 'ginger', 'fur')).toBe('#e8a25c');
+    expect(sectionPatchColor(view, 'ginger', 'belly')).toBe('#f5e2c2');
+    expect(sectionPatchColor(view, 'ginger', 'markings')).toBe('#9c5a24');
+    expect(sectionPatchColor(view, 'smoke', 'fur')).toBe('#c9c4c7');
+    expect(sectionPatchColor(view, 'smoke', 'belly')).toBe('#e4dfe1');
+    expect(sectionPatchColor(view, 'smoke', 'markings')).toBe('#6e686c');
+  });
+
+  it('falls back safely to no patch color when a palette or representative role is invalid', () => {
+    expect(sectionPatchColor(view, 'missing', 'fur')).toBeNull();
+    const malformed = {
+      ...view,
+      palettes: {
+        ginger: { furMid: 'not-a-color', bellyDark: '#12345', marking: null },
+      },
+    } as unknown as PetCoatView;
+    expect(sectionPatchColor(malformed, 'ginger', 'fur')).toBeNull();
+    expect(sectionPatchColor(malformed, 'ginger', 'belly')).toBeNull();
+    expect(sectionPatchColor(malformed, 'ginger', 'markings')).toBeNull();
+    expect(
+      sectionPatchColor({ ...view, palettes: null } as unknown as PetCoatView, 'cream', 'fur'),
+    ).toBeNull();
   });
 
   it('leaves the SVG fallbacks untouched when the palette entry is malformed', () => {

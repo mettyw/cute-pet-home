@@ -55,7 +55,7 @@ import {
 import { loadSave, persistSave } from './engine/storage';
 import { buyCookies, buyOutfit, buyPetEgg, buyRoomItem, placeRoomItem, removeRoomItem } from './engine/shop';
 import { checkPrompts, recordInteraction } from './engine/prompts';
-import type { Config, EngineState, PetState } from './engine/types';
+import type { CoatSection, Config, EngineState, PetState } from './engine/types';
 import { renderCatalog, type ShopCategory } from './ui/catalog';
 import { renderDebugMenu } from './ui/debug';
 import { renderCloset } from './ui/closet';
@@ -196,6 +196,8 @@ async function main(): Promise<void> {
   let exchangeReturnToSettings = false;
   let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
+  /** The Makeup Mirror's active Coat Section; session-only, defaults to Fur. */
+  let activeMirrorSection: CoatSection = 'fur';
   /** Frame the new egg and Wardrobe together when the shop closes. */
   let frameOpeningOnLeave = false;
   /** The Pet whose Closet is open. */
@@ -323,8 +325,18 @@ async function main(): Promise<void> {
     } else if (mirrorPet) {
       renderMakeupMirror(
         roomRoot,
+        state,
+        config,
+        activeMirrorSection,
+        (section) => {
+          activeMirrorSection = section;
+        },
         mirrorPet,
         petViews[mirrorPet.id],
+        () => {
+          save();
+          render();
+        },
         () => {
           showMirror = false;
           mirrorPetId = null;
@@ -619,6 +631,7 @@ async function main(): Promise<void> {
     exchangeView = { screen: 'send-list', notice: null };
     closetPetId = null;
     mirrorPetId = null;
+    activeMirrorSection = 'fur';
     frameOpeningOnLeave = false;
     save();
     render();

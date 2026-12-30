@@ -35,6 +35,13 @@ export const COAT_SECTION_ROLES: Readonly<Record<CoatSection, readonly PaletteRo
   markings: ['marking'],
 };
 
+/** Representative role shown on a section's category and option color patches. */
+export const COAT_SECTION_PATCH_ROLES: Readonly<Record<CoatSection, PaletteRole>> = {
+  fur: 'furMid',
+  belly: 'bellyDark',
+  markings: 'marking',
+};
+
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -77,6 +84,33 @@ export function resolvePetCoat(coat: Coat, view: PetCoatView): Coat {
   const paletteIds = isPlainObject(view.palettes) ? Object.keys(view.palettes) : [];
   const patterns = Array.isArray(view.patterns) ? view.patterns : [];
   return resolveCoatParts(coat, paletteIds, patterns, view.defaultPalette);
+}
+
+/**
+ * The Coat Sections offered by the Makeup Mirror for a Pet, in dialog order:
+ * Fur and Belly always, Markings only when the resolved Pattern has a marking
+ * layer (any non-`plain` pattern).
+ */
+export function visibleCoatSections(coat: Coat, view: PetCoatView): CoatSection[] {
+  const showMarkings = resolvePetCoat(coat, view).pattern !== 'plain';
+  return COAT_SECTIONS.filter((section) => section !== 'markings' || showMarkings);
+}
+
+/**
+ * Representative role color for a section option patch from the loaded palette
+ * definition asset, or null when the palette or role is missing/invalid so the
+ * patch can fall back safely.
+ */
+export function sectionPatchColor(
+  view: PetCoatView,
+  paletteId: string,
+  section: CoatSection,
+): string | null {
+  if (!isPlainObject(view.palettes)) return null;
+  const palette = view.palettes[paletteId];
+  if (!isPlainObject(palette)) return null;
+  const color = palette[COAT_SECTION_PATCH_ROLES[section]];
+  return typeof color === 'string' && HEX_COLOR.test(color) ? color : null;
 }
 
 /**

@@ -65,6 +65,22 @@ changing state. It costs no Coins, requires no mirror-ownership state in the eng
 repeatable, and treats choosing the currently selected color as a valid no-op. It leaves
 the base palette, pattern, other sections, outfits, and every other Pet untouched.
 
+## Makeup Mirror color selection
+
+A Grown Pet's Coat Section colors are chosen for free in the Makeup Mirror dialog. Each
+visible section shows its current color as a patch using the representative role
+(`furMid` for Fur, `bellyDark` for Belly, `marking` for Markings) from its current section
+palette; Markings is omitted for the `plain` Pattern, while Fur and Belly always remain.
+Selecting a section shows the Pet Definition's configured `palettes` in config order as
+free color options for that section, each rendered as a patch in that palette's
+representative role for the section. Palette IDs are internal and never shown as
+player-facing names. Choosing an option applies that palette to that section of that Pet
+through `setCoatSection`, saves immediately, and refreshes the close-up Pet, section
+patch, and selected option; Coins, ownership, the base Palette, Pattern, other sections,
+and other Pets stay unchanged. The active section is host session state (defaulting to
+the first visible section) and is never saved. Patch colors come from the species palette
+definition asset and fall back safely when a role is missing or invalid.
+
 ## Palette roles
 
 Each palette defines seven coat roles: `furLight`, `furMid`, `furDark`, `bellyLight`,
