@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Dialog, type Page } from '@playwright/test';
-import { DECORATION_PLACEMENTS } from '../../src/engine/room-layout';
+import { CALL_EDGE_MARGIN_CQW } from '../../src/engine/pet';
+import {
+  calculateRoomLayout,
+  DECORATION_PLACEMENTS,
+  DEFAULT_PET_SIZE_CQW,
+} from '../../src/engine/room-layout';
 import { STORAGE_KEY } from '../../src/engine/storage';
 import type { Config, PetDefinition, SavedPet } from '../../src/engine/types';
 import { PALETTE_CSS_VARS, PALETTE_ROLES } from '../../src/ui/pet-coat';
@@ -9252,3 +9257,1263 @@ test('the Room edge indicators pan with the Room and mark the visible canvas end
   expect(back.right.x).toBeGreaterThan(viewport.x + viewport.width);
   expectIndicatorsOnCanvasBorders(back);
 });
+
+// ---------------------------------------------------------------------------
+// Whistle and Pet Call
+// ---------------------------------------------------------------------------
+
+const WHISTLE_VIEWPORTS = [
+  { name: 'phone', viewport: PHONE_VIEWPORT },
+  { name: 'desktop', viewport: DESKTOP_VIEWPORT },
+] as const;
+
+function petSizeForViewport(viewport: { width: number }): number {
+  return viewport.width >= 720 ? 22 : DEFAULT_PET_SIZE_CQW;
+}
+
+function rectsOverlap(
+  a: { x: number; y: number; width: number; height: number },
+  b: { left: number; top: number; right: number; bottom: number },
+  tolerance = 0.5,
+): boolean {
+  return (
+    Math.min(a.x + a.width, b.right) - Math.max(a.x, b.left) > tolerance &&
+    Math.min(a.y + a.height, b.bottom) - Math.max(a.y, b.top) > tolerance
+  );
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`the Whistle control sits fixed at the bottom-right of the Room without starting panning (${name})`, async ({ page }) => {
+    await startFrozenRoom(page, viewport, (save) => {
+      growPet(save, { position: { x: 0, y: 84 } });
+      addSecondPet(save, {
+        stage: 'hatchling',
+        name: 'Mocha',
+        position: { x: 20, y: 60 },
+      });
+      save.ownedItems = ['sofa', 'swing'];
+      save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'swing'];
+    });
+    const whistle = page.getByTestId('open-whistle');
+    await expect(whistle).toBeVisible();
+    expect(await whistle.evaluate((el) => el.tagName)).toBe('BUTTON');
+    await expect(whistle).toHaveAttribute('type', 'button');
+    await expect(whistle).toHaveAttribute('aria-label', 'Pfeife');
+    await expect(whistle).toHaveAttribute('title', 'Pfeife');
+    await expect(whistle).toHaveAttribute('aria-haspopup', 'dialog');
+
+    await whistle.focus();
+    await expect(whistle).toBeFocused();
+
+    const icon = whistle.locator('img');
+    await expect(icon).toHaveAttribute('src', 'assets/icons/whistle.svg');
+    expect(
+      await icon.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    ).toBe(true);
+
+    const style = await whistle.evaluate((el) => {
+      const computed = getComputedStyle(el);
+      return {
+        borderRadius: computed.borderRadius,
+        boxShadow: computed.boxShadow,
+      };
+    });
+    expect(style.borderRadius).toContain('50%');
+    expect(style.boxShadow).not.toBe('none');
+
+    const roomBox = (await page.locator('#room').boundingBox())!;
+    const box = (await whistle.boundingBox())!;
+    expect(box.x).toBeGreaterThan(roomBox.x + roomBox.width * 0.75);
+    expect(box.y).toBeGreaterThan(roomBox.y + roomBox.height * 0.75);
+    expect(box.x + box.width).toBeLessThanOrEqual(roomBox.x + roomBox.width + 0.5);
+    expect(box.y + box.height).toBeLessThanOrEqual(roomBox.y + roomBox.height + 0.5);
+
+    // The whistle paints above the Room artwork.
+    expect(
+      await page.evaluate(({ x, y }) => {
+        const hit = document.elementFromPoint(x, y);
+        return Boolean(hit?.closest('[data-testid="open-whistle"]'));
+      }, { x: box.x + box.width / 2, y: box.y + box.height / 2 }),
+    ).toBe(true);
+
+    // It never overlaps the snack box or any other fixed control.
+    await page.getByTestId('toggle-prompts').click();
+    await expect(page.locator('.prompt-card').first()).toBeVisible();
+    const fixedRects = await page.evaluate(() =>
+      [
+        '[data-testid="snack-box"]',
+        '[data-testid="bottle"]',
+        '[data-testid="open-minigame"]',
+        '[data-testid="open-catalog"]',
+        '[data-testid="toggle-prompts"]',
+        '.prompt-card',
+      ].flatMap((selector) =>
+        [...document.querySelectorAll<HTMLElement>(selector)].map((el) => {
+          const rect = el.getBoundingClientRect();
+          return {
+            selector,
+            left: rect.left,
+            top: rect.top,
+            right: rect.right,
+            bottom: rect.bottom,
+          };
+        }),
+      ),
+    );
+    expect(fixedRects.length).toBeGreaterThan(4);
+    for (const rect of fixedRects) {
+      expect(rectsOverlap(box, rect), `whistle overlaps ${rect.selector}`).toBe(false);
+    }
+
+    // The control does not pan with the Room and keeps its viewport position.
+    const pan = await panRoomWithMouse(page, 100);
+    expect(translateX(pan.after)).toBeCloseTo(translateX(pan.before) - 100, 0);
+    const panBeforeWhistle = await roomTranslateX(page);
+    const boxAfterPan = (await whistle.boundingBox())!;
+    expect(boxAfterPan.x).toBeCloseTo(box.x, 1);
+    expect(boxAfterPan.y).toBeCloseTo(box.y, 1);
+
+    // Pressing inside the right edge zone never starts panning or edge autoscroll;
+    // the chooser opens on click after the press ends, never on pointerdown.
+    await page.mouse.move(boxAfterPan.x + boxAfterPan.width - 4, boxAfterPan.y + boxAfterPan.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(300);
+    await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
+    expect(await roomTranslateX(page)).toBeCloseTo(panBeforeWhistle, 0);
+    await page.mouse.up();
+    await expect(page.getByTestId('leave-whistle')).toBeVisible();
+    await page.getByTestId('leave-whistle').click();
+    await expect(whistle).toBeVisible();
+    expect(await roomTranslateX(page)).toBeCloseTo(panBeforeWhistle, 0);
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`the Whistle is hidden with only an egg or a Hatchling and appears once a Pet is grown (${name})`, async ({ page }) => {
+  await page.setViewportSize(viewport);
+  await startFresh(page);
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.getByTestId('open-whistle')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.getByTestId('open-whistle')).toHaveCount(0);
+
+  await startWithSave(page, (save) => {
+    const pet = startingPet(save);
+    pet.stage = 'hatchling';
+    pet.name = 'mimi';
+    pet.babyFeedTarget = 2;
+    pet.babyFeedsDone = 0;
+    pet.babyPromptDue = true;
+  });
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+  await expect(page.getByTestId('open-whistle')).toHaveCount(0);
+
+  await feedHatchling(page, 2);
+  await expect(page.getByTestId('open-whistle')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('open-whistle')).toBeVisible();
+  });
+}
+
+async function openWhistleChooser(page: Page): Promise<void> {
+  await page.getByTestId('open-whistle').click();
+  await expect(page.getByTestId('leave-whistle')).toBeVisible();
+}
+
+async function petPosition(
+  page: Page,
+  petId: string,
+): Promise<{ xCqw: number; yPercent: number }> {
+  return page.evaluate((petId) => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    return helpers.petRoomPosition(petId);
+  }, petId);
+}
+
+async function seedWhistlePets(
+  page: Page,
+  viewport: { width: number; height: number },
+): Promise<void> {
+  await page.setViewportSize(viewport);
+  await routeConfig(page, freezePets);
+  await startWithSave(page, (save) => {
+    const pets = save.pets as SavedPet[];
+    const base = growPet(save, {
+      id: 'kitten',
+      name: 'mimi',
+      coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
+      position: { x: 0, y: 82 },
+    });
+    pets.push({
+      ...base,
+      id: 'capybara',
+      name: 'mocha',
+      stage: 'hatchling',
+      coat: { palette: 'golden', pattern: 'mottled', fur: 'golden', belly: 'golden', markings: 'golden' },
+      position: { x: 0, y: 60 },
+      babyFeedTarget: 2,
+      babyFeedsDone: 0,
+      babyPromptDue: true,
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
+    pets.push({
+      ...base,
+      id: 'reindeer',
+      name: 'maple',
+      stage: 'grown',
+      coat: { palette: 'fawn', pattern: 'dappled', fur: 'fawn', belly: 'fawn', markings: 'fawn' },
+      position: { x: 12, y: 84 },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
+    pets.push({
+      ...base,
+      id: 'zebra',
+      name: 'ziggy',
+      stage: 'grown',
+      coat: { palette: 'snow', pattern: 'stripes', fur: 'snow', belly: 'snow', markings: 'snow' },
+      position: { x: -12, y: 80 },
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`the Whistle chooser shares the dialog layout and lists Grown Pets in acquisition order (${name})`, async ({ page }) => {
+    await seedWhistlePets(page, viewport);
+    const room = page.locator('#room');
+    const roomBox = (await room.boundingBox())!;
+    const panBefore = await roomTranslateX(page);
+
+    await page.getByTestId('open-whistle').focus();
+    await page.keyboard.press('Enter');
+    const back = page.getByTestId('leave-whistle');
+    await expect(back).toBeVisible();
+    await expect(page.getByTestId('open-whistle')).toHaveCount(0);
+
+    // Shared dialog layout: icon-only back button top-left, title, sparkles.
+    await expect(back).toHaveText('');
+    await expect(back).toHaveAttribute('aria-label', 'Zurück zum Zimmer');
+    await expect(back).toHaveAttribute('title', 'Zurück zum Zimmer');
+    const backIcon = back.locator('img');
+    await expect(backIcon).toHaveAttribute('src', 'assets/icons/arrow-left.svg');
+    expect(
+      await backIcon.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    ).toBe(true);
+    const backBox = (await back.boundingBox())!;
+    expect(backBox.x).toBeGreaterThanOrEqual(roomBox.x);
+    expect(backBox.y).toBeGreaterThanOrEqual(roomBox.y);
+    expect(backBox.x).toBeLessThan(roomBox.x + roomBox.width / 4);
+    expect(backBox.y).toBeLessThan(roomBox.y + roomBox.height / 4);
+
+    const heading = room.getByRole('heading', { name: 'Haustier rufen' });
+    await expect(heading).toBeVisible();
+    const headingBox = (await heading.boundingBox())!;
+    expect(headingBox.x).toBeGreaterThanOrEqual(backBox.x + backBox.width);
+    expect(Math.abs(headingBox.y + headingBox.height / 2 - (backBox.y + backBox.height / 2))).toBeLessThan(8);
+
+    const decorations = room.getByTestId('dialog-decorations');
+    await expect(decorations).toBeVisible();
+    await expect(decorations).toHaveAttribute('aria-hidden', 'true');
+    expect((await decorations.textContent())?.trim().length).toBeGreaterThan(0);
+
+    // Every Grown Pet in acquisition order, never eggs or Hatchlings.
+    const options = page.getByTestId('whistle-pet');
+    await expect(options).toHaveCount(3);
+    expect(
+      await options.evaluateAll((els) => els.map((el) => el.getAttribute('data-pet'))),
+    ).toEqual(['kitten', 'reindeer', 'zebra']);
+    expect(await options.evaluateAll((els) => els.every((el) => el.tagName === 'BUTTON'))).toBe(true);
+    await expect(page.locator('[data-testid="whistle-pet"][data-pet="capybara"]')).toHaveCount(0);
+
+    // Full-width clickable picture options.
+    for (const option of await options.all()) {
+      const widths = await option.evaluate((el) => ({
+        option: el.getBoundingClientRect().width,
+        list: el.parentElement!.getBoundingClientRect().width,
+      }));
+      expect(widths.option).toBeCloseTo(widths.list, 0);
+    }
+
+    const kittenOption = page.locator('[data-testid="whistle-pet"][data-pet="kitten"]');
+    await expect(kittenOption).toContainText('Mimi');
+    await expect(kittenOption).toContainText('Kätzchen');
+    await expect(kittenOption).toHaveAccessibleName(/Mimi.*Kätzchen/);
+    await kittenOption.focus();
+    await expect(kittenOption).toBeFocused();
+    await back.focus();
+    await expect(back).toBeFocused();
+    const kittenCoat = await renderedCoatState(
+      page,
+      '[data-testid="whistle-pet"][data-pet="kitten"] .pet',
+    );
+    expect(kittenCoat.hasInlineSvg).toBe(true);
+    expect(kittenCoat.palette).toBe('ginger');
+    expect(kittenCoat.pattern).toBe('tabby');
+    expect(kittenCoat.visiblePatterns).toContain('tabby');
+    expect(kittenCoat.customProperties.furMid).not.toBe('');
+    expect(
+      await kittenOption.locator('.pet').evaluate((el) => {
+        const face = el.querySelector<SVGGElement>('.face-neutral');
+        return {
+          expression: (el as HTMLElement).dataset.expression,
+          faceVisible: face !== null && getComputedStyle(face).display !== 'none',
+        };
+      }),
+    ).toEqual({ expression: 'neutral', faceVisible: true });
+
+    const reindeerOption = page.locator('[data-testid="whistle-pet"][data-pet="reindeer"]');
+    await expect(reindeerOption).toContainText('Maple');
+    await expect(reindeerOption).toContainText('Rentier');
+    const reindeerCoat = await renderedCoatState(
+      page,
+      '[data-testid="whistle-pet"][data-pet="reindeer"] .pet',
+    );
+    expect(reindeerCoat.palette).toBe('fawn');
+    expect(reindeerCoat.pattern).toBe('dappled');
+    expect(reindeerCoat.visiblePatterns).toContain('dappled');
+
+    const zebraOption = page.locator('[data-testid="whistle-pet"][data-pet="zebra"]');
+    await expect(zebraOption).toContainText('Ziggy');
+    await expect(zebraOption).toContainText('Zebra');
+
+    // Back closes to the same Room without moving any Pet or changing the pan.
+    await back.click();
+    await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
+    await expect(page.getByTestId('open-whistle')).toBeVisible();
+    expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+
+    // English localization for the control, chooser title, back button, and species.
+    await switchLanguage(page, 'en');
+    await expect(page.getByTestId('open-whistle')).toHaveAttribute('aria-label', 'Whistle');
+    await expect(page.getByTestId('open-whistle')).toHaveAttribute('title', 'Whistle');
+    await openWhistleChooser(page);
+    await expect(page.getByTestId('leave-whistle')).toHaveAttribute('aria-label', 'Back to room');
+    await expect(page.getByTestId('leave-whistle')).toHaveAttribute('title', 'Back to room');
+    await expect(room.getByRole('heading', { name: 'Call a pet' })).toBeVisible();
+    await expect(kittenOption).toContainText('Kitten');
+    await expect(reindeerOption).toContainText('Reindeer');
+    await expect(zebraOption).toContainText('Zebra');
+    await page.getByTestId('leave-whistle').click();
+    await expect(page.getByTestId('open-whistle')).toBeVisible();
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`the Whistle chooser back button returns to the same Room without calling a Pet (${name})`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await routeConfig(page, (config) => {
+      config.pet.autonomousInteractionChance = 0;
+      config.pet.snackCravingChance = 0;
+      config.pet.itemDesireChance = 0;
+    });
+    await page.addInitScript(() => {
+      Math.random = () => 0.5;
+    });
+    const petSizeCqw = petSizeForViewport(viewport);
+    const layout = calculateRoomLayout(gameConfig, gameConfig.starterFurniture, petSizeCqw);
+    const midX = (layout.bounds.minX + layout.bounds.maxX) / 2;
+    const midY = (layout.bounds.minY + layout.bounds.maxY) / 2;
+    await startWithSave(page, (save) => {
+      growPet(save, {
+        id: 'kitten',
+        coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+        position: { x: midX, y: midY },
+      });
+    });
+    await waitForRoomImages(page);
+    const before = await petPosition(page, 'kitten');
+    const panBefore = await roomTranslateX(page);
+
+    await openWhistleChooser(page);
+    await page.getByTestId('leave-whistle').click();
+    await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
+    await expect(page.getByTestId('open-whistle')).toBeVisible();
+    await page.waitForTimeout(400);
+    const after = await petPosition(page, 'kitten');
+    expect(after.xCqw).toBeCloseTo(before.xCqw, 1);
+    expect(after.yPercent).toBeCloseTo(before.yPercent, 1);
+    expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+  });
+}
+
+test('real touch taps on the Whistle, its back button, and a Pet option do not ghost-tap another control', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await routeConfig(page, freezePets);
+  await startWithSave(page, (save) => {
+    growPet(save, {
+      id: 'kitten',
+      coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
+      position: { x: 0, y: 82 },
+    });
+  });
+
+  await touchTap(page, context, 'open-whistle');
+  await page.waitForTimeout(150);
+  await expect(page.getByTestId('leave-whistle')).toBeVisible();
+  await expect(page.getByTestId('open-whistle')).toHaveCount(0);
+  for (const testId of ['leave-minigame', 'leave-catalog', 'leave-closet', 'leave-exchange']) {
+    await expect(page.getByTestId(testId)).toHaveCount(0);
+  }
+
+  await touchTap(page, context, 'leave-whistle');
+  await page.waitForTimeout(150);
+  await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
+  await expect(page.getByTestId('open-whistle')).toBeVisible();
+  for (const testId of ['leave-minigame', 'leave-catalog', 'leave-closet', 'leave-exchange']) {
+    await expect(page.getByTestId(testId)).toHaveCount(0);
+  }
+
+  await touchTap(page, context, 'open-whistle');
+  await page.waitForTimeout(150);
+  await expect(page.getByTestId('leave-whistle')).toBeVisible();
+  await touchTap(page, context, 'whistle-pet');
+  await page.waitForTimeout(150);
+  await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
+  await expect(page.getByTestId('open-whistle')).toBeVisible();
+  for (const testId of [
+    'leave-minigame',
+    'leave-catalog',
+    'leave-closet',
+    'leave-exchange',
+    'leave-settings',
+  ]) {
+    await expect(page.getByTestId(testId)).toHaveCount(0);
+  }
+});
+
+async function callPetViaWhistle(page: Page, petId: string): Promise<void> {
+  await openWhistleChooser(page);
+  await page.locator(`[data-testid="whistle-pet"][data-pet="${petId}"]`).click();
+  await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
+  await expect(page.getByTestId('open-whistle')).toBeVisible();
+}
+
+async function visibleViewportCenterCqw(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    const room = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
+    return ((room.left + room.width / 2 - helpers.hatchCenterX()) / room.width) * 100;
+  });
+}
+
+function midFloorPosition(
+  placed: string[],
+  viewport: { width: number },
+): { x: number; y: number } {
+  const layout = calculateRoomLayout(gameConfig, placed, petSizeForViewport(viewport));
+  return {
+    x: (layout.bounds.minX + layout.bounds.maxX) / 2,
+    y: (layout.bounds.minY + layout.bounds.maxY) / 2,
+  };
+}
+
+interface CallRoomOptions {
+  random?: number;
+  placed?: string[];
+  configure?: (config: Config) => void;
+  seed: (save: Record<string, unknown>, placed: string[]) => void;
+}
+
+async function startCallRoom(
+  page: Page,
+  viewport: { width: number; height: number },
+  options: CallRoomOptions,
+): Promise<void> {
+  await page.setViewportSize(viewport);
+  await routeConfig(page, (config) => {
+    config.pet.autonomousInteractionChance = 0;
+    config.pet.snackCravingChance = 0;
+    config.pet.itemDesireChance = 0;
+    options.configure?.(config);
+  });
+  const random = options.random ?? 0.5;
+  await page.addInitScript((value) => {
+    Math.random = () => value;
+  }, random);
+  const placed = options.placed ?? [...gameConfig.starterFurniture];
+  await startWithSave(page, (save) => {
+    (save as { ownedItems: string[] }).ownedItems = placed.filter(
+      (id) => id !== 'rug' && id !== 'wardrobe' && id !== 'window',
+    );
+    (save as { placedFurniture: string[] }).placedFurniture = [...placed];
+    options.seed(save, placed);
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`calling a visible Grown Pet walks it to the viewport centre at wander speed, keeps its floor height, and resumes wandering (${name})`, async ({
+    page,
+  }) => {
+    const placed = [...gameConfig.starterFurniture, 'sofa'];
+    const mid = midFloorPosition(placed, viewport);
+    await startCallRoom(page, viewport, {
+      placed,
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: mid,
+        });
+        addSecondPet(save, {
+          coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
+          position: mid,
+        });
+      },
+    });
+    const kitten = page.locator('[data-testid="pet"][data-pet="kitten"]');
+    const other = page.locator('[data-testid="pet"][data-pet="capybara"]');
+    await expect(kitten).toBeVisible();
+    await expect(other).toBeVisible();
+    await waitForRoomImages(page);
+
+    const start = await petPosition(page, 'kitten');
+    const expectedCentre = await visibleViewportCenterCqw(page);
+    expect(Math.abs(expectedCentre - start.xCqw)).toBeGreaterThan(5);
+    const panBefore = await roomTranslateX(page);
+    const direction = expectedCentre > start.xCqw ? 'right' : 'left';
+
+    await installCallProbe(page, 'kitten');
+    await callPetViaWhistle(page, 'kitten');
+    await page.mouse.move(5, 5);
+    await expect(kitten).toHaveAttribute('data-walking', 'true');
+    await expect(kitten).toHaveAttribute('data-facing', direction);
+
+    // The Pet wrapper's CSS left/top transition trails the engine state, so
+    // the rendered approach settles a couple of cqw short of the centre.
+    await waitForCallProbeTrace(page, expectedCentre, {
+      near: 3,
+      away: 4,
+      timeout: 12000,
+    });
+    const { trace } = await readCallProbe(page);
+    expect(trace.length).toBeGreaterThan(10);
+    const ys = trace.map((point) => point.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
+    expect(Math.min(...ys)).toBeCloseTo(start.yPercent, 0);
+
+    const nearIndex = trace.findIndex(
+      (point) => Math.abs(point.x - expectedCentre) < 3,
+    );
+    expect(nearIndex).toBeGreaterThan(1);
+    const speeds: number[] = [];
+    for (let index = 1; index <= nearIndex; index++) {
+      const dt = (trace[index].t - trace[index - 1].t) / 1000;
+      if (dt <= 0.001) continue;
+      const dx = Math.abs(trace[index].x - trace[index - 1].x);
+      if (dx > 0.001) speeds.push(dx / dt);
+    }
+    speeds.sort((a, b) => a - b);
+    const medianSpeed = speeds[Math.floor(speeds.length / 2)];
+    expect(medianSpeed).toBeGreaterThan(gameConfig.pet.wanderSpeed * 0.8);
+    expect(medianSpeed).toBeLessThan(gameConfig.pet.wanderSpeed * 1.2);
+
+    expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+    const otherAfter = await petPosition(page, 'capybara');
+    expect(otherAfter.xCqw).toBeCloseTo(mid.x, 0);
+    expect(otherAfter.yPercent).toBeCloseTo(mid.y, 0);
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`calling a Pet that is partially visible at the viewport edge does not move it before it walks in (${name})`, async ({
+    page,
+  }) => {
+    const placed = [...gameConfig.starterFurniture];
+    const layout = calculateRoomLayout(gameConfig, placed, petSizeForViewport(viewport));
+    const edgeX = -25;
+    const random =
+      (edgeX - layout.bounds.minX) / (layout.bounds.maxX - layout.bounds.minX);
+    const edgeY =
+      layout.bounds.minY + random * (layout.bounds.maxY - layout.bounds.minY);
+    await startCallRoom(page, viewport, {
+      placed,
+      random,
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: { x: edgeX, y: edgeY },
+        });
+      },
+    });
+    await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+    await waitForRoomImages(page);
+    const before = await petPosition(page, 'kitten');
+    expect(before.xCqw).toBeCloseTo(edgeX, 0);
+    const expectedCentre = await visibleViewportCenterCqw(page);
+    expect(expectedCentre).toBeGreaterThan(edgeX + 5);
+
+    await callPetViaWhistle(page, 'kitten');
+    await page.mouse.move(5, 5);
+    const justAfter = await petPosition(page, 'kitten');
+    expect(Math.abs(justAfter.xCqw - edgeX)).toBeLessThan(1.5);
+    expect(justAfter.yPercent).toBeCloseTo(edgeY, 0);
+    await expect
+      .poll(async () => (await petPosition(page, 'kitten')).xCqw, { timeout: 4000 })
+      .toBeGreaterThan(edgeX + 2);
+    expect((await petPosition(page, 'kitten')).yPercent).toBeCloseTo(edgeY, 0);
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`calling a Pet busy with a Room Item interaction ends the interaction without satisfying its Desire or completing a prompt (${name})`, async ({
+    page,
+  }) => {
+    const placed = [...gameConfig.starterFurniture, 'trampoline'];
+    await startCallRoom(page, viewport, {
+      placed,
+      random: 0,
+      configure: (config) => {
+        config.pet.wanderSpeed = 15;
+        config.pet.autonomousInteractionChance = 1;
+        config.pet.itemDesireChance = 1;
+        config.pet.snackCravingChance = 0;
+        config.pet.itemDesireCooldownSeconds = 0.1;
+        config.pet.snackCravingCooldownSeconds = 0.1;
+        config.pet.itemDesireSeconds = 60;
+        config.pet.interactionSeconds = 30;
+        config.pet.expressionCooldownSeconds = 60;
+        config.pet.happyChance = 0;
+      },
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: { x: -75, y: 75 },
+        });
+        save.coins = 7;
+        save.cookies = 4;
+      },
+    });
+    const kitten = page.locator('[data-testid="pet"][data-pet="kitten"]');
+    await expect(kitten).toBeVisible();
+    await expect(kitten).toHaveAttribute('data-interaction', 'trampoline', {
+      timeout: 5000,
+    });
+    const desire = page.getByTestId('pet-desire');
+    await expect(desire).toBeVisible();
+    await expect(desire.locator('img')).toHaveAttribute('src', 'assets/items/trampoline.svg');
+    await expect(kitten).toHaveAttribute('data-expression', 'neutral');
+
+    await page.getByTestId('toggle-prompts').click();
+    await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
+    await expect(page.getByTestId('prompt-card-try-trampoline-done')).toHaveCount(0);
+    await panRoomToCqw(page, -60);
+    await waitForRoomImages(page);
+    const expectedCentre = await visibleViewportCenterCqw(page);
+    const beforeCall = await petPosition(page, 'kitten');
+
+    await callPetViaWhistle(page, 'kitten');
+    await page.mouse.move(5, 5);
+    await expect(kitten).not.toHaveAttribute('data-interaction', /.*/);
+    await page.waitForTimeout(400);
+    await expect(kitten).not.toHaveAttribute('data-interaction', /.*/);
+    await expect(desire).toBeVisible();
+    await expect(desire.locator('img')).toHaveAttribute('src', 'assets/items/trampoline.svg');
+    await expect(kitten).toHaveAttribute('data-expression', 'neutral');
+    await expect(page.getByTestId('pet-hearts')).toHaveCount(0);
+    await expect(page.locator('.coins')).toHaveText('🪙 7');
+    await expect(page.getByTestId('cookie-indicator')).toHaveText('🍪 4');
+    await expect(page.getByTestId('prompt-card-try-trampoline')).toBeVisible();
+    await expect(page.getByTestId('prompt-card-try-trampoline-done')).toHaveCount(0);
+
+    await expect
+      .poll(
+        async () =>
+          Math.abs((await petPosition(page, 'kitten')).xCqw - expectedCentre),
+        { timeout: 5000 },
+      )
+      .toBeLessThan(Math.abs(beforeCall.xCqw - expectedCentre));
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`dragging a called Pet cancels the call (${name})`, async ({ page }) => {
+    const placed = [...gameConfig.starterFurniture, 'sofa', 'swing'];
+    const mid = midFloorPosition(placed, viewport);
+    await startCallRoom(page, viewport, {
+      placed,
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: mid,
+        });
+      },
+    });
+    const kitten = page.locator('[data-testid="pet"][data-pet="kitten"]');
+    await expect(kitten).toBeVisible();
+    await waitForRoomImages(page);
+
+    await callPetViaWhistle(page, 'kitten');
+    await page.mouse.move(5, 5);
+    const expectedCentre = await visibleViewportCenterCqw(page);
+    expect(expectedCentre).toBeGreaterThan(mid.x + 5);
+    await expect
+      .poll(async () => (await petPosition(page, 'kitten')).xCqw, { timeout: 3000 })
+      .toBeGreaterThan(expectedCentre - 55);
+
+    // Grab the still-called Pet once it has entered the viewport and drop it
+    // between the old midpoint and the call target. If the call were still
+    // active it would walk right; the normal wander target is the midpoint, so
+    // it must walk left instead.
+    await startPetDrag(page, 'kitten');
+    await waitForRoomImages(page);
+    await movePetDragToCqw(page, 'kitten', 5, 88);
+    await endPetDragAtCqw(page, 5, 88);
+    await waitForRoomImages(page);
+    const dropped = await petPosition(page, 'kitten');
+    expect(dropped.xCqw).toBeCloseTo(5, 0);
+    await expect
+      .poll(async () => (await petPosition(page, 'kitten')).xCqw, { timeout: 4000 })
+      .toBeLessThan(3.5);
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`calling the same Pet again after panning recomputes its target (${name})`, async ({
+    page,
+  }) => {
+    const placed = [...gameConfig.starterFurniture, 'sofa'];
+    const mid = midFloorPosition(placed, viewport);
+    await startCallRoom(page, viewport, {
+      placed,
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: mid,
+        });
+      },
+    });
+    const kitten = page.locator('[data-testid="pet"][data-pet="kitten"]');
+    await expect(kitten).toBeVisible();
+    await waitForRoomImages(page);
+    const firstCentre = await visibleViewportCenterCqw(page);
+    expect(firstCentre).toBeLessThan(mid.x - 5);
+
+    await callPetViaWhistle(page, 'kitten');
+    await page.mouse.move(5, 5);
+    await expect
+      .poll(async () => (await petPosition(page, 'kitten')).xCqw, { timeout: 2000 })
+      .toBeLessThan(mid.x - 2);
+
+    // Pan the Room left so the viewport centre moves left of the first target.
+    await panRoomWithMouse(page, -100);
+    const secondCentre = await visibleViewportCenterCqw(page);
+    expect(secondCentre).toBeLessThan(firstCentre - 5);
+    const panAfter = await roomTranslateX(page);
+
+    await callPetViaWhistle(page, 'kitten');
+    await page.mouse.move(5, 5);
+    await expect
+      .poll(async () => (await petPosition(page, 'kitten')).xCqw, { timeout: 8000 })
+      .toBeLessThan(firstCentre - 4);
+    expect(await roomTranslateX(page)).toBeCloseTo(panAfter, 0);
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`calling a second Pet leaves the first call in progress (${name})`, async ({ page }) => {
+    const placed = [...gameConfig.starterFurniture, 'sofa'];
+    const mid = midFloorPosition(placed, viewport);
+    await startCallRoom(page, viewport, {
+      placed,
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: mid,
+        });
+        addSecondPet(save, {
+          coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
+          position: mid,
+        });
+      },
+    });
+    await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+    await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
+    await waitForRoomImages(page);
+
+    await callPetViaWhistle(page, 'kitten');
+    await page.mouse.move(5, 5);
+    await expect
+      .poll(async () => (await petPosition(page, 'kitten')).xCqw, { timeout: 2000 })
+      .toBeLessThan(mid.x - 2);
+    const kittenBeforeSecond = (await petPosition(page, 'kitten')).xCqw;
+
+    await callPetViaWhistle(page, 'capybara');
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(700);
+    expect((await petPosition(page, 'kitten')).xCqw).toBeLessThan(kittenBeforeSecond - 1.5);
+    expect((await petPosition(page, 'capybara')).xCqw).toBeLessThan(mid.x - 1.5);
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`calling a Pet has no pan, currency, Desire, expression, prompt, or save side effects (${name})`, async ({
+    page,
+  }) => {
+    const placed = [...gameConfig.starterFurniture, 'sofa'];
+    const mid = midFloorPosition(placed, viewport);
+    await startCallRoom(page, viewport, {
+      placed,
+      configure: (config) => {
+        config.pet.snackCravingChance = 1;
+        config.pet.itemDesireChance = 0;
+        config.pet.snackCravingCooldownSeconds = 0.1;
+        config.pet.snackCravingSeconds = 60;
+        config.pet.expressionCooldownSeconds = 60;
+        config.pet.happyChance = 0;
+      },
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: mid,
+        });
+        save.coins = 9;
+        save.cookies = 2;
+      },
+    });
+    await expect(page.getByTestId('pet-desire')).toBeVisible({ timeout: 3000 });
+    await waitForRoomImages(page);
+    const panBefore = await roomTranslateX(page);
+    await page.getByTestId('toggle-prompts').click();
+    await expect(page.locator('.prompt-card').first()).toBeVisible();
+
+    const kitten = page.locator('[data-testid="pet"][data-pet="kitten"]');
+    await callPetViaWhistle(page, 'kitten');
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(600);
+
+    await expect(page.locator('.coins')).toHaveText('🪙 9');
+    await expect(page.getByTestId('cookie-indicator')).toHaveText('🍪 2');
+    await expect(page.getByTestId('pet-desire')).toBeVisible();
+    await expect(kitten).toHaveAttribute('data-expression', 'neutral');
+    await expect(page.getByTestId('pet-hearts')).toHaveCount(0);
+    await expect(page.getByTestId('pet-cookie')).toHaveCount(0);
+    await expect(page.locator('[data-testid$="-done"]')).toHaveCount(0);
+    expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')));
+    const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+    expect(save.version).toBe(8);
+    expect(save.coins).toBe(9);
+    expect(save.cookies).toBe(2);
+    expect(save.completedPrompts).toEqual([]);
+    expect(save.interactedItems).toEqual([]);
+    const serialized = JSON.stringify(save);
+    expect(serialized).not.toMatch(/call|whistle/i);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Whistle: Calling a Pet from outside the viewport
+// ---------------------------------------------------------------------------
+
+const WIDE_CALL_PLACED = [
+  ...gameConfig.starterFurniture,
+  'sofa',
+  'trampoline',
+  'swing',
+];
+type CallSide = 'left' | 'right';
+
+interface CallProbeState {
+  clickAt: number | null;
+  postCall: { xCqw: number; yPercent: number } | null;
+  visibleAt: number | null;
+  visibleBox: { left: number; right: number } | null;
+  roomWidth: number;
+  trace: { t: number; x: number; y: number }[];
+}
+
+async function installCallProbe(page: Page, petId: string): Promise<void> {
+  await page.evaluate((targetPetId) => {
+    const room = document.querySelector<HTMLElement>('#room')!;
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    const probe = {
+      clickAt: null as number | null,
+      postCall: null as { xCqw: number; yPercent: number } | null,
+      visibleAt: null as number | null,
+      visibleBox: null as { left: number; right: number } | null,
+      roomWidth: room.getBoundingClientRect().width,
+      trace: [] as { t: number; x: number; y: number }[],
+      running: true,
+    };
+    (window as unknown as { __callProbe?: typeof probe }).__callProbe = probe;
+    const matchesOption = (event: Event) =>
+      Boolean((event.target as Element | null)?.closest('[data-testid="whistle-pet"]'));
+    window.addEventListener(
+      'click',
+      (event) => {
+        if (!matchesOption(event)) return;
+        probe.clickAt = performance.now();
+      },
+      { capture: true },
+    );
+    // Bubble phase runs after the option's click handler has called the Pet
+    // and re-rendered the Room, so this captures the exact auto-move position.
+    window.addEventListener('click', (event) => {
+      if (!matchesOption(event) || probe.clickAt === null) return;
+      const position = helpers.petRoomPosition(targetPetId);
+      probe.postCall = { xCqw: position.xCqw, yPercent: position.yPercent };
+    });
+    const sample = () => {
+      if (!probe.running) return;
+      if (probe.clickAt !== null) {
+        const pet = document.querySelector<HTMLElement>(
+          `[data-testid="pet"][data-pet="${targetPetId}"]`,
+        );
+        if (pet) {
+          const roomRect = room.getBoundingClientRect();
+          const rect = pet.getBoundingClientRect();
+          if (
+            probe.visibleAt === null &&
+            rect.right > roomRect.left + 0.01 &&
+            rect.left < roomRect.right - 0.01
+          ) {
+            probe.visibleAt = performance.now();
+            probe.visibleBox = {
+              left: rect.left - roomRect.left,
+              right: rect.right - roomRect.left,
+            };
+          }
+          const position = helpers.petRoomPosition(targetPetId);
+          probe.trace.push({
+            t: performance.now(),
+            x: position.xCqw,
+            y: position.yPercent,
+          });
+        }
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  }, petId);
+}
+
+async function readCallProbe(page: Page): Promise<CallProbeState> {
+  return page.evaluate(() => {
+    const holder = window as unknown as {
+      __callProbe?: CallProbeState & { running: boolean };
+    };
+    if (!holder.__callProbe) throw new Error('Missing call probe');
+    holder.__callProbe.running = false;
+    return holder.__callProbe;
+  });
+}
+
+async function waitForCallProbe(page: Page, timeout = 5000): Promise<CallProbeState> {
+  await page.waitForFunction(
+    () => {
+      const probe = (
+        window as unknown as { __callProbe?: { visibleAt: number | null } }
+      ).__callProbe;
+      return probe?.visibleAt != null;
+    },
+    undefined,
+    { timeout },
+  );
+  return readCallProbe(page);
+}
+
+interface CallProbeTraceOptions {
+  timeout?: number;
+  near?: number;
+  away?: number;
+}
+
+async function waitForCallProbeTrace(
+  page: Page,
+  centre: number,
+  options: CallProbeTraceOptions = {},
+): Promise<void> {
+  const { timeout = 8000, near = 4, away = 8 } = options;
+  await page.waitForFunction(
+    ({ centre, near, away }) => {
+      const probe = (
+        window as unknown as {
+          __callProbe?: { trace: { x: number }[] };
+        }
+      ).__callProbe;
+      if (!probe) return false;
+      const nearIndex = probe.trace.findIndex(
+        (point) => Math.abs(point.x - centre) < near,
+      );
+      if (nearIndex === -1) return false;
+      return probe.trace
+        .slice(nearIndex + 1)
+        .some((point) => Math.abs(point.x - centre) > away);
+    },
+    { centre, near, away },
+    { timeout },
+  );
+}
+
+async function petViewportBox(
+  page: Page,
+  petId: string,
+): Promise<{ left: number; right: number; viewportWidth: number }> {
+  return page.evaluate((id) => {
+    const room = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
+    const pet = document.querySelector<HTMLElement>(
+      `[data-testid="pet"][data-pet="${id}"]`,
+    )!;
+    const rect = pet.getBoundingClientRect();
+    return {
+      left: rect.left - room.left,
+      right: rect.right - room.left,
+      viewportWidth: room.width,
+    };
+  }, petId);
+}
+
+interface WideCallOptions {
+  configure?: (config: Config) => void;
+  random?: number;
+  panCentreCqw?: number;
+  seedY?: number;
+}
+
+async function startWideCallRoom(
+  page: Page,
+  viewport: { width: number; height: number },
+  side: CallSide,
+  options: WideCallOptions = {},
+): Promise<{ layout: ReturnType<typeof calculateRoomLayout>; petSize: number }> {
+  const petSize = petSizeForViewport(viewport);
+  const layout = calculateRoomLayout(gameConfig, WIDE_CALL_PLACED, petSize);
+  const petX = side === 'left' ? layout.bounds.minX : layout.bounds.maxX;
+  await startCallRoom(page, viewport, {
+    placed: WIDE_CALL_PLACED,
+    random: options.random ?? 0.5,
+    configure: options.configure,
+    seed: (save) => {
+      growPet(save, {
+        id: 'kitten',
+        name: 'mimi',
+        coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+        position: { x: petX, y: options.seedY ?? 82 },
+      });
+    },
+  });
+  await waitForRoomImages(page);
+  await panRoomToCqw(
+    page,
+    options.panCentreCqw ?? (side === 'left' ? layout.right - 50 : layout.left + 50),
+  );
+  await waitForRoomImages(page);
+  return { layout, petSize };
+}
+
+function expectEnteredFromSide(
+  probe: CallProbeState,
+  side: CallSide,
+  petSizePx: number,
+): void {
+  expect(probe.visibleBox).not.toBeNull();
+  const box = probe.visibleBox!;
+  if (side === 'left') {
+    expect(box.left).toBeLessThan(0);
+    expect(box.right).toBeGreaterThan(0);
+    expect(box.right).toBeLessThan(petSizePx);
+  } else {
+    expect(box.left).toBeLessThan(probe.roomWidth);
+    expect(box.right).toBeGreaterThan(probe.roomWidth);
+    expect(box.left).toBeGreaterThan(probe.roomWidth - petSizePx);
+  }
+}
+
+for (const side of ['left', 'right'] as const) {
+  for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+    test(`the Whistle auto-moves a Pet wholly ${side} of a panned wide Room just outside the ${side} edge so it is visible within 1 second (${name})`, async ({
+      page,
+    }) => {
+      const { layout, petSize } = await startWideCallRoom(page, viewport, side);
+      const before = await petViewportBox(page, 'kitten');
+      if (side === 'left') expect(before.right).toBeLessThan(0);
+      else expect(before.left).toBeGreaterThan(before.viewportWidth);
+      const start = await petPosition(page, 'kitten');
+      const panBefore = await roomTranslateX(page);
+
+      await installCallProbe(page, 'kitten');
+      await openWhistleChooser(page);
+      await page.locator('[data-testid="whistle-pet"][data-pet="kitten"]').click();
+      const probe = await waitForCallProbe(page);
+      expect(probe.postCall).not.toBeNull();
+      expect(probe.clickAt).not.toBeNull();
+
+      const viewportCentre = await visibleViewportCenterCqw(page);
+      const edgeX = side === 'left' ? viewportCentre - 50 : viewportCentre + 50;
+      const half = petSize / 2;
+      const expectedAutoMoveX =
+        side === 'left'
+          ? edgeX - half - CALL_EDGE_MARGIN_CQW
+          : edgeX + half + CALL_EDGE_MARGIN_CQW;
+      expect(Math.abs(probe.postCall!.xCqw - expectedAutoMoveX)).toBeLessThan(0.25);
+      expect(probe.postCall!.xCqw).toBeGreaterThanOrEqual(layout.bounds.minX - 0.01);
+      expect(probe.postCall!.xCqw).toBeLessThanOrEqual(layout.bounds.maxX + 0.01);
+      expect(Math.abs(probe.postCall!.yPercent - start.yPercent)).toBeLessThan(0.5);
+      if (side === 'left') {
+        expect(probe.postCall!.xCqw + half).toBeLessThan(edgeX);
+        expect(probe.postCall!.xCqw + half).toBeGreaterThan(
+          edgeX - CALL_EDGE_MARGIN_CQW - 0.25,
+        );
+      } else {
+        expect(probe.postCall!.xCqw - half).toBeGreaterThan(edgeX);
+        expect(probe.postCall!.xCqw - half).toBeLessThan(
+          edgeX + CALL_EDGE_MARGIN_CQW + 0.25,
+        );
+      }
+
+      const elapsed = probe.visibleAt! - probe.clickAt!;
+      expect(elapsed).toBeGreaterThanOrEqual(0);
+      expect(elapsed).toBeLessThan(1000);
+      expectEnteredFromSide(probe, side, (petSize / 100) * probe.roomWidth);
+
+      await expect(
+        page.locator('[data-testid="pet"][data-pet="kitten"]'),
+      ).toHaveAttribute('data-facing', side === 'left' ? 'right' : 'left');
+      const movedIn = expect.poll(
+        async () => (await petPosition(page, 'kitten')).xCqw,
+        { timeout: 3000 },
+      );
+      if (side === 'left') await movedIn.toBeGreaterThan(probe.postCall!.xCqw + 2);
+      else await movedIn.toBeLessThan(probe.postCall!.xCqw - 2);
+      expect((await petPosition(page, 'kitten')).yPercent).toBeCloseTo(start.yPercent, 0);
+      expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+    });
+  }
+}
+
+for (const side of ['left', 'right'] as const) {
+  for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+    test(`the Whistle walks a called Pet outside the ${side} side of a panned wide Room to the viewport centre at its floor height, then resumes wandering (${name})`, async ({
+      page,
+    }) => {
+      const { layout, petSize } = await startWideCallRoom(page, viewport, side, {
+        configure: (config) => {
+          config.pet.wanderSpeed = 20;
+        },
+      });
+      const start = await petPosition(page, 'kitten');
+      const centre = await visibleViewportCenterCqw(page);
+      const panBefore = await roomTranslateX(page);
+      const half = petSize / 2;
+      const expectedAutoMoveX =
+        side === 'left'
+          ? Math.max(layout.bounds.minX, centre - 50 - half - CALL_EDGE_MARGIN_CQW)
+          : Math.min(layout.bounds.maxX, centre + 50 + half + CALL_EDGE_MARGIN_CQW);
+
+      await installCallProbe(page, 'kitten');
+      await callPetViaWhistle(page, 'kitten');
+      await page.mouse.move(5, 5);
+      await waitForCallProbeTrace(page, centre);
+      const probe = await readCallProbe(page);
+      expect(probe.postCall).not.toBeNull();
+      expect(Math.abs(probe.postCall!.xCqw - expectedAutoMoveX)).toBeLessThan(0.25);
+      expect(Math.abs(probe.postCall!.yPercent - start.yPercent)).toBeLessThan(0.5);
+
+      const trace = probe.trace;
+      expect(trace.length).toBeGreaterThan(10);
+      expect(Math.abs(trace[0].x - expectedAutoMoveX)).toBeLessThan(2);
+      expect(Math.abs(trace[0].y - probe.postCall!.yPercent)).toBeLessThan(0.5);
+      const nearIndex = trace.findIndex((point) => Math.abs(point.x - centre) < 4);
+      expect(nearIndex).toBeGreaterThan(1);
+      const approach = trace.slice(0, nearIndex + 1);
+      const ys = approach.map((point) => point.y);
+      expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
+      expect(Math.min(...ys)).toBeCloseTo(probe.postCall!.yPercent, 0);
+      if (side === 'left') expect(approach[nearIndex].x).toBeGreaterThan(approach[0].x);
+      else expect(approach[nearIndex].x).toBeLessThan(approach[0].x);
+      const after = trace.slice(nearIndex + 1);
+      if (side === 'left') expect(after.some((point) => point.x < centre - 8)).toBe(true);
+      else expect(after.some((point) => point.x > centre + 8)).toBe(true);
+      expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+    });
+  }
+}
+
+for (const side of ['left', 'right'] as const) {
+  for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+    test(`the Whistle call at the ${side} canvas edge clamps a Pet outside the viewport into the walkable floor and still walks it to the viewport centre (${name})`, async ({
+      page,
+    }) => {
+      const petSize = petSizeForViewport(viewport);
+      const layout = calculateRoomLayout(gameConfig, WIDE_CALL_PLACED, petSize);
+      const panCentreCqw =
+        side === 'left'
+          ? layout.left + petSize + 50.5
+          : layout.right - petSize - 50.5;
+      const { layout: roomLayout, petSize: size } = await startWideCallRoom(
+        page,
+        viewport,
+        side,
+        {
+          configure: (config) => {
+            config.pet.wanderSpeed = 20;
+          },
+          random: side === 'left' ? 0 : 1,
+          seedY: side === 'left' ? layout.bounds.minY : layout.bounds.maxY,
+          panCentreCqw,
+        },
+      );
+      const before = await petViewportBox(page, 'kitten');
+      if (side === 'left') expect(before.right).toBeLessThan(0);
+      else expect(before.left).toBeGreaterThan(before.viewportWidth);
+      const start = await petPosition(page, 'kitten');
+      const centre = await visibleViewportCenterCqw(page);
+      const edge = side === 'left' ? centre - 50 : centre + 50;
+      const half = size / 2;
+      const desiredX =
+        side === 'left'
+          ? edge - half - CALL_EDGE_MARGIN_CQW
+          : edge + half + CALL_EDGE_MARGIN_CQW;
+      const clampedX = side === 'left' ? roomLayout.bounds.minX : roomLayout.bounds.maxX;
+      expect(side === 'left' ? desiredX < clampedX : desiredX > clampedX).toBe(true);
+      const panBefore = await roomTranslateX(page);
+
+      await installCallProbe(page, 'kitten');
+      await callPetViaWhistle(page, 'kitten');
+      await page.mouse.move(5, 5);
+      await waitForCallProbeTrace(page, centre);
+      const probe = await readCallProbe(page);
+      expect(probe.postCall).not.toBeNull();
+      expect(Math.abs(probe.postCall!.xCqw - clampedX)).toBeLessThan(0.25);
+      expect(probe.postCall!.xCqw).toBeGreaterThanOrEqual(roomLayout.bounds.minX - 0.01);
+      expect(probe.postCall!.xCqw).toBeLessThanOrEqual(roomLayout.bounds.maxX + 0.01);
+      expect(Math.abs(probe.postCall!.yPercent - start.yPercent)).toBeLessThan(0.5);
+
+      expect(probe.clickAt).not.toBeNull();
+      expect(probe.visibleAt).not.toBeNull();
+      expect(probe.visibleAt! - probe.clickAt!).toBeLessThan(1000);
+      expectEnteredFromSide(probe, side, (size / 100) * probe.roomWidth);
+
+      const trace = probe.trace;
+      const nearIndex = trace.findIndex((point) => Math.abs(point.x - centre) < 4);
+      expect(nearIndex).toBeGreaterThan(1);
+      const ys = trace.slice(0, nearIndex + 1).map((point) => point.y);
+      expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
+      expect(
+        trace.slice(nearIndex + 1).some((point) => Math.abs(point.x - centre) > 8),
+      ).toBe(true);
+      expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+    });
+  }
+}

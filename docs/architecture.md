@@ -35,7 +35,7 @@ time-limited content.
 src/
   engine/          Headless, pure game rules (testable without a browser)
     engine.ts      Engine state, createEngine, tick, resetGame, save/load
-    pet.ts         Pet stage machine, coat draw/resolution/section rules, wander, interaction, desire, expression
+    pet.ts         Pet stage machine, coat draw/resolution/section rules, wander, Pet Call planning, interaction, desire, expression
     shop.ts        Purchases: room items, pet eggs, outfits, cookies
     exchange.ts    Exchange Code codec, game-link build/parse, and Pet Exchange rules (send, receive, redeem)
     minigame.ts    Memory, cannon, cookie-jump round state
@@ -60,6 +60,7 @@ src/
     hud.ts         HUD (coin and cookie counters, settings button)
     settings.ts    Settings dialog (language, pet exchange send/receive actions, reset)
     exchange.ts    Pet Exchange dialog screens (send chooser, code, receive, received)
+    whistle.ts     Whistle chooser dialog (Grown Pet picture list, Pet Call trigger)
     qr-code.ts     QR code SVG rendering (uqr adapter)
     qr-scanner.ts  Camera QR scanning (BarcodeDetector fast path, jsqr fallback)
     debug.ts       Debug menu UI
@@ -166,7 +167,9 @@ Each `PetState` carries: `id`, `name`, `coat` (base palette, pattern, and Fur/Be
 (`egg` \| `hatchling` \| `grown`), `position` (center-relative cqw x + Room-height
 percent y), egg/baby progress, grown moods (expression, reaction, desire, interaction,
 eating, hearts), and `ownedOutfits` / `equippedOutfits`. Session-only fields
-(`lastTapAtSeconds`, moods, tap clock) start fresh on every load.
+(`lastTapAtSeconds`, moods, tap clock) start fresh on every load. Per-Pet **Pet Call**
+targets live in the UI's session-only motion map beside the wander and autonomous
+targets, never in `PetState` or the save.
 
 ### Config (`Config`)
 
@@ -283,6 +286,21 @@ zone stops autoscroll and continues as a direct 1:1 pan; release, cancel, blur, 
 hidden page stop both. The shared zone, ramp, and `requestAnimationFrame` runner live in
 `ui/edge-autoscroll.ts`, with trusted pointer capture helpers in `ui/pointer-capture.ts`.
 
+The **Whistle** control is a viewport-fixed round icon button at the bottom-right of the
+Room view, shown only while at least one **Grown Pet** exists and rendered as a fixed
+sibling of the panning `.room` layer so it never pans, never starts panning or edge
+autoscroll, and paints above Room content. It opens the shared-layout **Whistle chooser**
+(`ui/whistle.ts`), which lists every **Grown Pet** in acquisition order as a picture
+button with its **Coat**, **Pet Name**, and species. A **Pet Call** maps the visible
+100-cqw viewport span from the current layout and pan to a fixed target at the viewport
+centre and the Pet's floor height, and walks a visible Pet there with the existing
+wandering movement. A Pet whose rendered sprite box overlaps the span stays put; a wholly
+out-of-view Pet is auto-moved first to just outside the nearer horizontal viewport edge
+(half a Pet width plus a 1-cqw margin, clamped into the walkable floor bounds) and enters
+from that side, so it is visible in the viewport within 1 second of choosing it on phone
+and desktop sizes even across a wide Room. Calls are session-only UI motion state and
+never change the save or config.
+
 ### Pet names
 
 Pet names are not rendered in the Room or the HUD. The Closet dialog header shows only the
@@ -322,7 +340,13 @@ state is involved, and the seamless background tile is unchanged. See
    reacts to taps, plays with pet-play Room Items, eats Snacks. The **Makeup Mirror** is a
    drop-dialog Room Item: dropping a Grown Pet on it opens the Makeup Mirror dialog (shared
    with the Closet close-up stage) with no play interaction, hearts, expression change, or
-   Desire satisfaction, and it is never a Desire or autonomous play target.
+   Desire satisfaction, and it is never a Desire or autonomous play target. A Grown Pet can
+   also be called with the **Whistle** (**Pet Call**): calling a Pet sets a session-only
+   walk-to-viewport-centre target using the existing wandering movement, auto-moving a
+   wholly out-of-view Pet to just outside the nearer viewport edge (clamped into the
+   walkable floor bounds) so it is visible within 1 second, ends any active Room Item
+   interaction without satisfying a Desire or completing a prompt, and resumes normal
+   wandering on arrival; starting a drag cancels the call.
 
 ## 7. Persistence and migration
 
@@ -352,7 +376,15 @@ A new Pet is pure content: a Pet Definition in `public/config/game.json` plus SV
   test ids. The Pet Exchange tests also drive the hidden code-entry forms through their
   test ids (setting the value and submitting) so code entry stays covered while hidden
   from players, and open the send QR's game link in a receiver context so direct link
-  receipt is covered without a camera.
+  receipt is covered without a camera. The **Whistle** and **Pet Call** behavior is
+  covered only through this existing Playwright seam (no new unit seam or harness):
+  control placement and fixedness, hidden-until-grown, chooser layout/list/coating,
+  touch ghost-tap safety, visible-pet call geometry/speed/facing/floor height/resume,
+  out-of-view auto-move for Pets on either side of a panned wide Room (shipped-speed
+  1-second click-to-visible budget, nearer-side entry, canvas-edge clamping, and
+  arrival/resumption), interaction interruption, drag cancellation, re-call, multi-pet
+  independence, and side-effect/save guards are asserted through rendered UI and
+  browser-observable Pet positions at phone and desktop sizes.
 
 Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any change.
 
@@ -362,4 +394,4 @@ Uses the glossary terms in `GLOSSARY.md`: Pet, Pet Name, Pet Definition, Starter
 Hatchling, Baby Stage, Bottle Prompt, Grown Pet, Room, Minigame, Coin, Cosmetic, Closet,
 Wardrobe, Room Item, Makeup Mirror, Room Prompt, Snack, Desire, Super-happy, Accessory
 Category, Coat, Coat Section, Palette, Pattern, Pet Exchange, Exchange Code,
-Thank-you Code.
+Thank-you Code, Whistle, Whistle chooser, Pet Call.

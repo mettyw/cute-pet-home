@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="whistle-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd6e4"/>
+      <stop offset="1" stop-color="#ff9fb8"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="32" cy="57" rx="19" ry="3.2" fill="#e8a8c0" opacity="0.3"/>
+  <g stroke="#e0526f" stroke-width="3" stroke-linejoin="round">
+    <path d="M8 29 H27 V39 H8 Q4 39 4 34 Q4 29 8 29 Z" fill="url(#whistle-fill)"/>
+    <circle cx="42" cy="34" r="15" fill="url(#whistle-fill)"/>
+    <circle cx="39" cy="34" r="4.2" fill="#fff5f7" stroke-width="2.5"/>
+  </g>
+  <path d="M35 22 Q42 24 49 30" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.75"/>
+  <path d="M9 32 H20" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+  <path d="M57 17 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d"/>
+</svg>

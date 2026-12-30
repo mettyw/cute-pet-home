@@ -3,8 +3,10 @@ import type { Config } from './types';
 
 /** Horizontal layout unit: 1 cqw = 1% of the #room viewport width. */
 export const ROOM_EDGE_MARGIN_CQW = 2;
+/** Width of the visible Room viewport in cqw. */
+export const VIEWPORT_WIDTH_CQW = 100;
 /** The canvas is never narrower than one visible Room viewport. */
-export const MIN_ROOM_WIDTH_CQW = 100;
+export const MIN_ROOM_WIDTH_CQW = VIEWPORT_WIDTH_CQW;
 const HALF_MIN_ROOM_WIDTH_CQW = MIN_ROOM_WIDTH_CQW / 2;
 /** Mobile Grown Pet sprite width, used when no viewport size is supplied. */
 export const DEFAULT_PET_SIZE_CQW = 27.5;

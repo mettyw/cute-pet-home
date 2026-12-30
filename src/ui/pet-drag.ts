@@ -35,6 +35,8 @@ export interface PetDragHandlers {
   onDropOnObject?: (pet: PetState, itemId: string) => boolean;
   /** The Pet being dragged changed (drag started or ended). */
   onDragStateChange?: () => void;
+  /** A drag is starting on the given Pet. */
+  onDragStart?: (pet: PetState) => void;
 }
 
 export interface PetDragController {
@@ -150,6 +152,7 @@ export function createPetDragController(
     if (!pet || pet.stage !== 'grown') return;
     detachHtml5DragEnd();
     draggingPet = pet;
+    handlers.onDragStart?.(pet);
     activePointerId = event.pointerId;
     dragClientX = event.clientX;
     dragClientY = event.clientY;
@@ -320,6 +323,7 @@ export function createPetDragController(
     html5DraggedPet = pet;
     html5DragSource.addEventListener('dragend', handleHtml5DragEnd);
     draggingPet = pet;
+    handlers.onDragStart?.(pet);
     activePointerId = null;
     dragMoved = true;
     event.dataTransfer?.setData('text/plain', 'pet');

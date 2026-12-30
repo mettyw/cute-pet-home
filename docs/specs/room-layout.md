@@ -86,8 +86,26 @@ viewport's left edge, and the rug is reached by panning left. At desktop (1280×
 starter canvas spans `[-50, 75.7125]` cqw (width `125.7125`) and the opening view clamps
 to its right edge (Hatch Center about `24.3%` from the left). Resizing, purchases, and
 re-renders preserve the Hatch Center's screen position where the new pan bounds allow,
-and clamp otherwise. The HUD, action buttons, prompt cards, cookie jar, and bottle stay
-fixed and do not scroll with the room content.
+and clamp otherwise. The HUD, action buttons, prompt cards, cookie jar, bottle, and the
+**Whistle** control stay fixed and do not scroll with the room content.
+
+The **Whistle** is a viewport-fixed round icon button at the bottom-right of the Room view
+(shown only while at least one **Grown Pet** exists), rendered as a fixed sibling of the
+panning Room layer at the action-button stacking level so it never pans, never starts
+panning or edge autoscroll, and never overlaps the snack box or other fixed controls.
+
+A **Pet Call** uses the visible-viewport span mapping: 1 cqw is 1% of the Room view width,
+so the visible span is 100 cqw wide; its left edge is the current layout's left edge plus
+the current horizontal pan, and its horizontal midpoint is the **Pet Call** target's
+horizontal centre, clamped into the walkable floor bounds at the Pet's floor height. A
+Pet is visible when its rendered sprite box (current Grown Pet size, centred on its
+position) overlaps that span. A wholly out-of-view Pet is auto-moved to just outside the
+nearer horizontal viewport edge — its centre half a Pet width plus a 1-cqw edge margin
+beyond the edge, clamped into the walkable floor bounds — so it enters from that side and
+is visible in the viewport within 1 second of choosing it at the shipped wander speed on
+phone and desktop sizes; at a Room edge with no space outside the viewport the auto-move
+clamps to the nearest valid walkable position. The target is fixed at the moment of
+choosing; later panning does not move it.
 
 ## Pet names
 

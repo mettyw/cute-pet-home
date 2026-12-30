@@ -735,11 +735,19 @@ textarea {
   position: relative;
 }
 
-.tasks-button {
+.tasks-button,
+.whistle-button {
   position: absolute;
   right: 4%;
-  top: 4%;
   z-index: var(--z-action-buttons);
+}
+
+.tasks-button {
+  top: 4%;
+}
+
+.whistle-button {
+  bottom: 4%;
 }
 
 .tasks-badge {
@@ -1958,7 +1966,8 @@ textarea {
   box-shadow: 0 1px 0 #ffb3c6, 0 2px 4px rgba(107, 58, 78, 0.2);
 }
 
-.exchange-content {
+.exchange-content,
+.whistle-content {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2021,14 +2030,14 @@ textarea {
   text-align: center;
 }
 
-.exchange-pet-list {
+.pet-option-list {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   width: 100%;
 }
 
-.exchange-pet {
+.pet-option {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -2045,24 +2054,24 @@ textarea {
   box-shadow: 0 2px 0 #ffb3c6, 0 4px 8px rgba(107, 58, 78, 0.18);
 }
 
-.exchange-pet:active {
+.pet-option:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 #ffb3c6, 0 2px 4px rgba(107, 58, 78, 0.2);
 }
 
-.exchange-pet-avatar {
+.pet-option-avatar {
   flex: none;
   width: 3rem;
   height: 3rem;
 }
 
-.exchange-pet-avatar svg {
+.pet-option-avatar svg {
   display: block;
   width: 100%;
   height: auto;
 }
 
-.exchange-pet-info {
+.pet-option-info {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -2070,12 +2079,12 @@ textarea {
   min-width: 0;
 }
 
-.exchange-pet-name {
+.pet-option-name {
   font-size: 1rem;
   font-weight: 700;
 }
 
-.exchange-pet-species {
+.pet-option-species {
   font-size: 0.8rem;
   font-weight: 600;
   opacity: 0.85;

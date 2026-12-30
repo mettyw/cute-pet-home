@@ -38,6 +38,7 @@ in `issues/`.
 | Zebra pet | `.worktrees/zebra-pet/.scratch/zebra-pet/spec.md` | Implemented (worktree branch) | 0002, 0003, 0006, 0007, 0010, 0011, 0013 |
 | Pet exchange | `.scratch/pet-exchange/spec.md` | Implemented | 0002, 0006, 0007, 0010, 0011, 0013, 0016 |
 | Makeup mirror | `.scratch/makeup-mirror/spec.md` | Implemented | 0002, 0003, 0006, 0007, 0011, 0016, 0019 |
+| Whistle | `.scratch/whistle/spec.md` | Implemented | — |
 
 ## Architecture
 
