@@ -194,30 +194,63 @@ export function effectiveWanderSpeed(config: Config, pointerOver: boolean): numb
 /** Distance at which a called Pet has arrived at its viewport-centre target. */
 export const CALL_ARRIVAL_DISTANCE_CQW = 1;
 
+/** Gap between the viewport edge and an auto-moved Pet's sprite edge, in cqw. */
+export const CALL_EDGE_MARGIN_CQW = 1;
+
 export interface PetCallPlan {
+  /** Where a wholly out-of-view Pet is auto-moved before walking, else null. */
+  position: { x: number; y: number } | null;
   target: { x: number; y: number };
 }
 
 /**
- * Plans a Pet Call in center-relative cqw: the target is the horizontal centre
- * of the visible 100-cqw viewport span (mapped from the layout left edge and
- * the current pan), clamped to the walkable floor bounds, at the Pet's floor
- * height clamped into the walkable y-range.
+ * Plans a Pet Call in center-relative cqw: maps the visible 100-cqw viewport
+ * span from the layout left edge and current pan, then targets the span's
+ * horizontal centre at the Pet's clamped floor height. A Pet whose whole
+ * rendered sprite box lies outside the span is auto-moved to just outside the
+ * nearer viewport edge (half a Pet width plus the edge margin), clamped into
+ * the walkable floor bounds.
  */
 export function planPetCall(
   pet: Pick<PetState, 'position'>,
   layout: RoomLayout,
   panPx: number,
   viewportWidthPx: number,
+  petSizeCqw: number,
 ): PetCallPlan {
   const panCqw =
     viewportWidthPx > 0 ? (panPx / viewportWidthPx) * MIN_ROOM_WIDTH_CQW : 0;
-  const viewportCenter = layout.left + panCqw + MIN_ROOM_WIDTH_CQW / 2;
+  const viewportLeft = layout.left + panCqw;
+  const viewportRight = viewportLeft + MIN_ROOM_WIDTH_CQW;
   const bounds = layout.bounds;
+  const y = Math.min(Math.max(pet.position.y, bounds.minY), bounds.maxY);
+  const halfWidth = petSizeCqw / 2;
+  let position: { x: number; y: number } | null = null;
+  if (pet.position.x + halfWidth <= viewportLeft) {
+    position = {
+      x: Math.min(
+        Math.max(viewportLeft - halfWidth - CALL_EDGE_MARGIN_CQW, bounds.minX),
+        bounds.maxX,
+      ),
+      y,
+    };
+  } else if (pet.position.x - halfWidth >= viewportRight) {
+    position = {
+      x: Math.min(
+        Math.max(viewportRight + halfWidth + CALL_EDGE_MARGIN_CQW, bounds.minX),
+        bounds.maxX,
+      ),
+      y,
+    };
+  }
   return {
+    position,
     target: {
-      x: Math.min(Math.max(viewportCenter, bounds.minX), bounds.maxX),
-      y: Math.min(Math.max(pet.position.y, bounds.minY), bounds.maxY),
+      x: Math.min(
+        Math.max(viewportLeft + MIN_ROOM_WIDTH_CQW / 2, bounds.minX),
+        bounds.maxX,
+      ),
+      y,
     },
   };
 }

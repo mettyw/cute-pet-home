@@ -80,7 +80,7 @@ The dialog opened by the **Whistle**, listing every **Grown Pet** in acquisition
 _Avoid_: pet menu, selector
 
 **Pet Call**:
-Choosing a **Grown Pet** in the **Whistle chooser** so it walks to the horizontal centre of the current **Room** viewport at its floor height. A **Pet** already visible (including partially at a viewport edge) stays put and walks to the centre using the existing wandering movement; a call is session-only and has no side effects.
+Choosing a **Grown Pet** in the **Whistle chooser** so it walks to the horizontal centre of the current **Room** viewport at its floor height. A **Pet** already visible (including partially at a viewport edge) stays put and walks to the centre using the existing wandering movement; a **Pet** wholly outside the viewport is auto-moved first to just outside the nearer horizontal viewport edge (half a **Pet** width plus a small edge margin, clamped into the walkable floor bounds), so it enters from that side and is visible in the viewport within 1 second. A call is session-only and has no side effects.
 _Avoid_: summon, recall, command, teleport
 
 **Minigame**:

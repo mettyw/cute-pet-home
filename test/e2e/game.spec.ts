@@ -9019,3 +9019,389 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
     expect(serialized).not.toMatch(/call|whistle/i);
   });
 }
+
+// ---------------------------------------------------------------------------
+// Whistle: Calling a Pet from outside the viewport
+// ---------------------------------------------------------------------------
+
+const WIDE_CALL_PLACED = [
+  ...gameConfig.starterFurniture,
+  'sofa',
+  'trampoline',
+  'swing',
+];
+const CALL_EDGE_MARGIN_CQW = 1;
+type CallSide = 'left' | 'right';
+
+interface CallProbeState {
+  clickAt: number | null;
+  postCall: { xCqw: number; yPercent: number } | null;
+  visibleAt: number | null;
+  visibleBox: { left: number; right: number } | null;
+  roomWidth: number;
+  trace: { t: number; x: number; y: number }[];
+}
+
+async function installCallProbe(page: Page, petId: string): Promise<void> {
+  await page.evaluate((targetPetId) => {
+    const room = document.querySelector<HTMLElement>('#room')!;
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    const probe = {
+      clickAt: null as number | null,
+      postCall: null as { xCqw: number; yPercent: number } | null,
+      visibleAt: null as number | null,
+      visibleBox: null as { left: number; right: number } | null,
+      roomWidth: room.getBoundingClientRect().width,
+      trace: [] as { t: number; x: number; y: number }[],
+      running: true,
+    };
+    (window as unknown as { __callProbe?: typeof probe }).__callProbe = probe;
+    const matchesOption = (event: Event) =>
+      Boolean((event.target as Element | null)?.closest('[data-testid="whistle-pet"]'));
+    window.addEventListener(
+      'click',
+      (event) => {
+        if (!matchesOption(event)) return;
+        probe.clickAt = performance.now();
+      },
+      { capture: true },
+    );
+    // Bubble phase runs after the option's click handler has called the Pet
+    // and re-rendered the Room, so this captures the exact auto-move position.
+    window.addEventListener('click', (event) => {
+      if (!matchesOption(event) || probe.clickAt === null) return;
+      const position = helpers.petRoomPosition(targetPetId);
+      probe.postCall = { xCqw: position.xCqw, yPercent: position.yPercent };
+    });
+    const sample = () => {
+      if (!probe.running) return;
+      if (probe.clickAt !== null) {
+        const pet = document.querySelector<HTMLElement>(
+          `[data-testid="pet"][data-pet="${targetPetId}"]`,
+        );
+        if (pet) {
+          const roomRect = room.getBoundingClientRect();
+          const rect = pet.getBoundingClientRect();
+          if (
+            probe.visibleAt === null &&
+            rect.right > roomRect.left + 0.01 &&
+            rect.left < roomRect.right - 0.01
+          ) {
+            probe.visibleAt = performance.now();
+            probe.visibleBox = {
+              left: rect.left - roomRect.left,
+              right: rect.right - roomRect.left,
+            };
+          }
+          const position = helpers.petRoomPosition(targetPetId);
+          probe.trace.push({
+            t: performance.now(),
+            x: position.xCqw,
+            y: position.yPercent,
+          });
+        }
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  }, petId);
+}
+
+async function readCallProbe(page: Page): Promise<CallProbeState> {
+  return page.evaluate(() => {
+    const holder = window as unknown as {
+      __callProbe?: CallProbeState & { running: boolean };
+    };
+    if (!holder.__callProbe) throw new Error('Missing call probe');
+    holder.__callProbe.running = false;
+    return holder.__callProbe;
+  });
+}
+
+async function waitForCallProbe(page: Page, timeout = 5000): Promise<CallProbeState> {
+  await page.waitForFunction(
+    () => {
+      const probe = (
+        window as unknown as { __callProbe?: { visibleAt: number | null } }
+      ).__callProbe;
+      return probe?.visibleAt != null;
+    },
+    undefined,
+    { timeout },
+  );
+  return readCallProbe(page);
+}
+
+async function waitForCallProbeTrace(
+  page: Page,
+  centre: number,
+  timeout = 8000,
+): Promise<void> {
+  await page.waitForFunction(
+    (centre) => {
+      const probe = (
+        window as unknown as {
+          __callProbe?: { trace: { x: number }[] };
+        }
+      ).__callProbe;
+      if (!probe) return false;
+      const near = probe.trace.findIndex((point) => Math.abs(point.x - centre) < 4);
+      if (near === -1) return false;
+      return probe.trace.slice(near + 1).some((point) => Math.abs(point.x - centre) > 8);
+    },
+    centre,
+    { timeout },
+  );
+}
+
+async function petViewportBox(
+  page: Page,
+  petId: string,
+): Promise<{ left: number; right: number; viewportWidth: number }> {
+  return page.evaluate((id) => {
+    const room = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect();
+    const pet = document.querySelector<HTMLElement>(
+      `[data-testid="pet"][data-pet="${id}"]`,
+    )!;
+    const rect = pet.getBoundingClientRect();
+    return {
+      left: rect.left - room.left,
+      right: rect.right - room.left,
+      viewportWidth: room.width,
+    };
+  }, petId);
+}
+
+interface WideCallOptions {
+  configure?: (config: Config) => void;
+  random?: number;
+  panCentreCqw?: number;
+  seedY?: number;
+}
+
+async function startWideCallRoom(
+  page: Page,
+  viewport: { width: number; height: number },
+  side: CallSide,
+  options: WideCallOptions = {},
+): Promise<{ layout: ReturnType<typeof calculateRoomLayout>; petSize: number }> {
+  const petSize = petSizeForViewport(viewport);
+  const layout = calculateRoomLayout(gameConfig, WIDE_CALL_PLACED, petSize);
+  const petX = side === 'left' ? layout.bounds.minX : layout.bounds.maxX;
+  await startCallRoom(page, viewport, {
+    placed: WIDE_CALL_PLACED,
+    random: options.random ?? 0.5,
+    configure: options.configure,
+    seed: (save) => {
+      growPet(save, {
+        id: 'kitten',
+        name: 'mimi',
+        coat: { palette: 'cream', pattern: 'plain' },
+        position: { x: petX, y: options.seedY ?? 82 },
+      });
+    },
+  });
+  await waitForRoomImages(page);
+  await panRoomToCqw(
+    page,
+    options.panCentreCqw ?? (side === 'left' ? layout.right - 50 : layout.left + 50),
+  );
+  await waitForRoomImages(page);
+  return { layout, petSize };
+}
+
+function expectEnteredFromSide(
+  probe: CallProbeState,
+  side: CallSide,
+  petSizePx: number,
+): void {
+  expect(probe.visibleBox).not.toBeNull();
+  const box = probe.visibleBox!;
+  if (side === 'left') {
+    expect(box.left).toBeLessThan(0);
+    expect(box.right).toBeGreaterThan(0);
+    expect(box.right).toBeLessThan(petSizePx);
+  } else {
+    expect(box.left).toBeLessThan(probe.roomWidth);
+    expect(box.right).toBeGreaterThan(probe.roomWidth);
+    expect(box.left).toBeGreaterThan(probe.roomWidth - petSizePx);
+  }
+}
+
+for (const side of ['left', 'right'] as const) {
+  for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+    test(`the Whistle auto-moves a Pet wholly ${side} of a panned wide Room just outside the ${side} edge so it is visible within 1 second (${name})`, async ({
+      page,
+    }) => {
+      const { layout, petSize } = await startWideCallRoom(page, viewport, side);
+      const before = await petViewportBox(page, 'kitten');
+      if (side === 'left') expect(before.right).toBeLessThan(0);
+      else expect(before.left).toBeGreaterThan(before.viewportWidth);
+      const start = await petPosition(page, 'kitten');
+      const panBefore = await roomTranslateX(page);
+
+      await installCallProbe(page, 'kitten');
+      await openWhistleChooser(page);
+      await page.locator('[data-testid="whistle-pet"][data-pet="kitten"]').click();
+      const probe = await waitForCallProbe(page);
+      expect(probe.postCall).not.toBeNull();
+      expect(probe.clickAt).not.toBeNull();
+
+      const viewportCentre = await visibleViewportCenterCqw(page);
+      const edgeX = side === 'left' ? viewportCentre - 50 : viewportCentre + 50;
+      const half = petSize / 2;
+      const expectedAutoMoveX =
+        side === 'left'
+          ? edgeX - half - CALL_EDGE_MARGIN_CQW
+          : edgeX + half + CALL_EDGE_MARGIN_CQW;
+      expect(Math.abs(probe.postCall!.xCqw - expectedAutoMoveX)).toBeLessThan(0.25);
+      expect(probe.postCall!.xCqw).toBeGreaterThanOrEqual(layout.bounds.minX - 0.01);
+      expect(probe.postCall!.xCqw).toBeLessThanOrEqual(layout.bounds.maxX + 0.01);
+      expect(Math.abs(probe.postCall!.yPercent - start.yPercent)).toBeLessThan(0.5);
+      if (side === 'left') {
+        expect(probe.postCall!.xCqw + half).toBeLessThan(edgeX);
+        expect(probe.postCall!.xCqw + half).toBeGreaterThan(
+          edgeX - CALL_EDGE_MARGIN_CQW - 0.25,
+        );
+      } else {
+        expect(probe.postCall!.xCqw - half).toBeGreaterThan(edgeX);
+        expect(probe.postCall!.xCqw - half).toBeLessThan(
+          edgeX + CALL_EDGE_MARGIN_CQW + 0.25,
+        );
+      }
+
+      const elapsed = probe.visibleAt! - probe.clickAt!;
+      expect(elapsed).toBeGreaterThanOrEqual(0);
+      expect(elapsed).toBeLessThan(1000);
+      expectEnteredFromSide(probe, side, (petSize / 100) * probe.roomWidth);
+
+      await expect(
+        page.locator('[data-testid="pet"][data-pet="kitten"]'),
+      ).toHaveAttribute('data-facing', side === 'left' ? 'right' : 'left');
+      const movedIn = expect.poll(
+        async () => (await petPosition(page, 'kitten')).xCqw,
+        { timeout: 3000 },
+      );
+      if (side === 'left') await movedIn.toBeGreaterThan(probe.postCall!.xCqw + 2);
+      else await movedIn.toBeLessThan(probe.postCall!.xCqw - 2);
+      expect((await petPosition(page, 'kitten')).yPercent).toBeCloseTo(start.yPercent, 0);
+      expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+    });
+  }
+}
+
+for (const side of ['left', 'right'] as const) {
+  for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+    test(`the Whistle walks a called Pet outside the ${side} side of a panned wide Room to the viewport centre at its floor height, then resumes wandering (${name})`, async ({
+      page,
+    }) => {
+      const { layout, petSize } = await startWideCallRoom(page, viewport, side, {
+        configure: (config) => {
+          config.pet.wanderSpeed = 20;
+        },
+      });
+      const start = await petPosition(page, 'kitten');
+      const centre = await visibleViewportCenterCqw(page);
+      const panBefore = await roomTranslateX(page);
+      const half = petSize / 2;
+      const expectedAutoMoveX =
+        side === 'left'
+          ? Math.max(layout.bounds.minX, centre - 50 - half - CALL_EDGE_MARGIN_CQW)
+          : Math.min(layout.bounds.maxX, centre + 50 + half + CALL_EDGE_MARGIN_CQW);
+
+      await installCallProbe(page, 'kitten');
+      await callPetViaWhistle(page, 'kitten');
+      await page.mouse.move(5, 5);
+      await waitForCallProbeTrace(page, centre);
+      const probe = await readCallProbe(page);
+      expect(probe.postCall).not.toBeNull();
+      expect(Math.abs(probe.postCall!.xCqw - expectedAutoMoveX)).toBeLessThan(0.25);
+      expect(Math.abs(probe.postCall!.yPercent - start.yPercent)).toBeLessThan(0.5);
+
+      const trace = probe.trace;
+      expect(trace.length).toBeGreaterThan(10);
+      expect(Math.abs(trace[0].x - expectedAutoMoveX)).toBeLessThan(2);
+      expect(Math.abs(trace[0].y - probe.postCall!.yPercent)).toBeLessThan(0.5);
+      const nearIndex = trace.findIndex((point) => Math.abs(point.x - centre) < 4);
+      expect(nearIndex).toBeGreaterThan(1);
+      const approach = trace.slice(0, nearIndex + 1);
+      const ys = approach.map((point) => point.y);
+      expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
+      expect(Math.min(...ys)).toBeCloseTo(probe.postCall!.yPercent, 0);
+      if (side === 'left') expect(approach[nearIndex].x).toBeGreaterThan(approach[0].x);
+      else expect(approach[nearIndex].x).toBeLessThan(approach[0].x);
+      const after = trace.slice(nearIndex + 1);
+      if (side === 'left') expect(after.some((point) => point.x < centre - 8)).toBe(true);
+      else expect(after.some((point) => point.x > centre + 8)).toBe(true);
+      expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+    });
+  }
+}
+
+for (const side of ['left', 'right'] as const) {
+  for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+    test(`the Whistle call at the ${side} canvas edge clamps a Pet outside the viewport into the walkable floor and still walks it to the viewport centre (${name})`, async ({
+      page,
+    }) => {
+      const petSize = petSizeForViewport(viewport);
+      const layout = calculateRoomLayout(gameConfig, WIDE_CALL_PLACED, petSize);
+      const panCentreCqw =
+        side === 'left'
+          ? layout.left + petSize + 50.5
+          : layout.right - petSize - 50.5;
+      const { layout: roomLayout, petSize: size } = await startWideCallRoom(
+        page,
+        viewport,
+        side,
+        {
+          configure: (config) => {
+            config.pet.wanderSpeed = 20;
+          },
+          random: side === 'left' ? 0 : 1,
+          seedY: side === 'left' ? layout.bounds.minY : layout.bounds.maxY,
+          panCentreCqw,
+        },
+      );
+      const before = await petViewportBox(page, 'kitten');
+      if (side === 'left') expect(before.right).toBeLessThan(0);
+      else expect(before.left).toBeGreaterThan(before.viewportWidth);
+      const start = await petPosition(page, 'kitten');
+      const centre = await visibleViewportCenterCqw(page);
+      const edge = side === 'left' ? centre - 50 : centre + 50;
+      const half = size / 2;
+      const desiredX =
+        side === 'left'
+          ? edge - half - CALL_EDGE_MARGIN_CQW
+          : edge + half + CALL_EDGE_MARGIN_CQW;
+      const clampedX = side === 'left' ? roomLayout.bounds.minX : roomLayout.bounds.maxX;
+      expect(side === 'left' ? desiredX < clampedX : desiredX > clampedX).toBe(true);
+      const panBefore = await roomTranslateX(page);
+
+      await installCallProbe(page, 'kitten');
+      await callPetViaWhistle(page, 'kitten');
+      await page.mouse.move(5, 5);
+      await waitForCallProbeTrace(page, centre);
+      const probe = await readCallProbe(page);
+      expect(probe.postCall).not.toBeNull();
+      expect(Math.abs(probe.postCall!.xCqw - clampedX)).toBeLessThan(0.25);
+      expect(probe.postCall!.xCqw).toBeGreaterThanOrEqual(roomLayout.bounds.minX - 0.01);
+      expect(probe.postCall!.xCqw).toBeLessThanOrEqual(roomLayout.bounds.maxX + 0.01);
+      expect(Math.abs(probe.postCall!.yPercent - start.yPercent)).toBeLessThan(0.5);
+
+      expect(probe.clickAt).not.toBeNull();
+      expect(probe.visibleAt).not.toBeNull();
+      expect(probe.visibleAt! - probe.clickAt!).toBeLessThan(1000);
+      expectEnteredFromSide(probe, side, (size / 100) * probe.roomWidth);
+
+      const trace = probe.trace;
+      const nearIndex = trace.findIndex((point) => Math.abs(point.x - centre) < 4);
+      expect(nearIndex).toBeGreaterThan(1);
+      const ys = trace.slice(0, nearIndex + 1).map((point) => point.y);
+      expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
+      expect(
+        trace.slice(nearIndex + 1).some((point) => Math.abs(point.x - centre) > 8),
+      ).toBe(true);
+      expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+    });
+  }
+}

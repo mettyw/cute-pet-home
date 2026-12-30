@@ -58,11 +58,25 @@ unrestricted, and the Pet resumes barrier-aware wandering afterwards.
 Choosing a **Grown Pet** in the **Whistle chooser** sets a fixed **Pet Call** target for
 that Pet: the horizontal centre of the current **Room** viewport (the visible 100-cqw
 span mapped from the dynamic layout and current pan) at the Pet's floor height, clamped
-into the walkable floor bounds. A Pet already visible in the viewport (including
-partially visible at an edge) stays put and walks to the target using the existing
-wandering movement rule — wander speed, pointer-over slowdown, walkable floor bounds,
-item bottom-border routing, walk cycle, facing, and floor-depth ordering all apply
-unchanged — while skipping autonomous Room Item play and random wander targets.
+into the walkable floor bounds. The target is fixed at the moment of choosing; later
+panning does not move it. A Pet is visible in the viewport when its rendered sprite box
+(width equal to the current Grown Pet size, centred on its position) overlaps the
+visible span. A Pet already visible (including partially visible at a viewport edge)
+stays put and walks to the target using the existing wandering movement rule — wander
+speed, pointer-over slowdown, walkable floor bounds, item bottom-border routing, walk
+cycle, facing, and floor-depth ordering all apply unchanged — while skipping autonomous
+Room Item play and random wander targets.
+
+A Pet whose whole sprite box lies outside the visible span is immediately auto-moved to
+just outside the nearer horizontal viewport edge — its centre half a Pet width plus a
+small named edge margin (1 cqw) beyond that edge (left edge for a Pet on the left, right
+edge for a Pet on the right), at its current floor height, clamped into the walkable
+floor bounds — and then walks into view from that side. At a Room edge with no space
+outside the viewport the auto-move clamps to the nearest valid walkable position and the
+Pet still walks into the viewport and reaches its centre. Combined with the shipped
+wander speed and pointer-over slowdown, the edge margin makes the called Pet visible in
+the viewport within 1 second of pressing its chooser picture on phone and desktop sizes,
+even when it started far across a wide Room.
 
 The call ends when the Pet is within the existing 1 cqw wander arrival distance of the
 target (or cannot make progress), after which it resumes normal random wandering and

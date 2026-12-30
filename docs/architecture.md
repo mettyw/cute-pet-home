@@ -35,7 +35,7 @@ time-limited content.
 src/
   engine/          Headless, pure game rules (testable without a browser)
     engine.ts      Engine state, createEngine, tick, resetGame, save/load
-    pet.ts         Pet stage machine, coat, wander, interaction, desire, expression
+    pet.ts         Pet stage machine, coat, wander, Pet Call planning, interaction, desire, expression
     shop.ts        Purchases: room items, pet eggs, outfits, cookies
     exchange.ts    Exchange Code codec, game-link build/parse, and Pet Exchange rules (send, receive, redeem)
     minigame.ts    Memory, cannon, cookie-jump round state
@@ -238,8 +238,12 @@ autoscroll, and paints above Room content. It opens the shared-layout **Whistle 
 button with its **Coat**, **Pet Name**, and species. A **Pet Call** maps the visible
 100-cqw viewport span from the current layout and pan to a fixed target at the viewport
 centre and the Pet's floor height, and walks a visible Pet there with the existing
-wandering movement; calls are session-only UI motion state and never change the save or
-config.
+wandering movement. A Pet whose rendered sprite box overlaps the span stays put; a wholly
+out-of-view Pet is auto-moved first to just outside the nearer horizontal viewport edge
+(half a Pet width plus a 1-cqw margin, clamped into the walkable floor bounds) and enters
+from that side, so it is visible in the viewport within 1 second of choosing it on phone
+and desktop sizes even across a wide Room. Calls are session-only UI motion state and
+never change the save or config.
 
 ### Pet names
 
@@ -276,9 +280,11 @@ state is involved, and the seamless background tile is unchanged. See
 3. **Grown stage:** permanent; wanders autonomously, shows expressions, develops Desires,
    reacts to taps, plays with Room Items, eats Snacks, and can be called with the
    **Whistle** (**Pet Call**). Calling a Pet sets a session-only walk-to-viewport-centre
-   target using the existing wandering movement, ends any active Room Item interaction
-   without satisfying a Desire or completing a prompt, and resumes normal wandering on
-   arrival; starting a drag cancels the call.
+   target using the existing wandering movement, auto-moving a wholly out-of-view Pet to
+   just outside the nearer viewport edge (clamped into the walkable floor bounds) so it is
+   visible within 1 second, ends any active Room Item interaction without satisfying a
+   Desire or completing a prompt, and resumes normal wandering on arrival; starting a drag
+   cancels the call.
 
 ## 7. Persistence and migration
 
@@ -310,9 +316,11 @@ A new Pet is pure content: a Pet Definition in `public/config/game.json` plus SV
   covered only through this existing Playwright seam (no new unit seam or harness):
   control placement and fixedness, hidden-until-grown, chooser layout/list/coating,
   touch ghost-tap safety, visible-pet call geometry/speed/facing/floor height/resume,
-  interaction interruption, drag cancellation, re-call, multi-pet independence, and
-  side-effect/save guards are asserted through rendered UI and browser-observable Pet
-  positions at phone and desktop sizes.
+  out-of-view auto-move for Pets on either side of a panned wide Room (shipped-speed
+  1-second click-to-visible budget, nearer-side entry, canvas-edge clamping, and
+  arrival/resumption), interaction interruption, drag cancellation, re-call, multi-pet
+  independence, and side-effect/save guards are asserted through rendered UI and
+  browser-observable Pet positions at phone and desktop sizes.
 
 Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any change.
 
