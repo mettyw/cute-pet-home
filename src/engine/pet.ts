@@ -9,7 +9,7 @@ import {
   type RoomLayout,
   type WalkBounds,
 } from './room-layout';
-import type { Coat, Config, EngineState, PetDefinition, PetState } from './types';
+import type { Coat, CoatSection, Config, EngineState, PetDefinition, PetState } from './types';
 
 // Default walkable floor bounds for a one-viewport canvas centered on the hatch
 // center. Live bounds derive from the current dynamic Room layout: the canvas
@@ -40,19 +40,33 @@ export function petDefinition(config: Config, pet: PetState): PetDefinition {
 
 const DEFAULT_PATTERN = 'plain';
 
-/** Draws a Coat uniformly and independently from the Pet Definition's allowed lists. */
+export const COAT_SECTIONS: readonly CoatSection[] = ['fur', 'belly', 'markings'];
+
+function isCoatSection(value: unknown): value is CoatSection {
+  return typeof value === 'string' && (COAT_SECTIONS as readonly string[]).includes(value);
+}
+
+/**
+ * Draws a Coat uniformly and independently from the Pet Definition's allowed
+ * lists; every section starts on the drawn base palette.
+ */
 export function drawCoat(definition: PetDefinition): Coat {
+  const palette = definition.palettes[Math.floor(Math.random() * definition.palettes.length)];
   return {
-    palette: definition.palettes[Math.floor(Math.random() * definition.palettes.length)],
+    palette,
     pattern: definition.patterns[Math.floor(Math.random() * definition.patterns.length)],
+    fur: palette,
+    belly: palette,
+    markings: palette,
   };
 }
 
 /**
- * Resolves a saved Coat one axis at a time against the allowed palette and
- * pattern IDs, replacing only a missing, malformed, or unknown half with the
- * deterministic default (first palette; `plain`). Never draws randomly.
- * Shared by engine restore and the UI renderer so both apply the same rule.
+ * Resolves a saved Coat against the allowed palette and pattern IDs: the base
+ * palette falls back to the first allowed palette, the pattern to `plain`, and
+ * each missing, malformed, or unknown section choice to the resolved base
+ * palette. Never draws randomly. Shared by engine restore and the UI renderer
+ * so both apply the same rule.
  */
 export function resolveCoatParts(
   saved: unknown,
@@ -65,22 +79,52 @@ export function resolveCoatParts(
   const coat = (typeof saved === 'object' && saved !== null ? saved : {}) as {
     palette?: unknown;
     pattern?: unknown;
+    fur?: unknown;
+    belly?: unknown;
+    markings?: unknown;
   };
+  const palette =
+    typeof coat.palette === 'string' && paletteIds.includes(coat.palette)
+      ? coat.palette
+      : (defaultPalette ?? paletteIds[0] ?? '');
+  const section = (value: unknown): string =>
+    typeof value === 'string' && paletteIds.includes(value) ? value : palette;
   return {
-    palette:
-      typeof coat.palette === 'string' && paletteIds.includes(coat.palette)
-        ? coat.palette
-        : (defaultPalette ?? paletteIds[0] ?? ''),
+    palette,
     pattern:
       typeof coat.pattern === 'string' && patternIds.includes(coat.pattern)
         ? coat.pattern
         : DEFAULT_PATTERN,
+    fur: section(coat.fur),
+    belly: section(coat.belly),
+    markings: section(coat.markings),
   };
 }
 
 /** Restores a saved Coat against the Pet Definition's allowed lists. */
 export function resolveCoat(definition: PetDefinition, saved: unknown): Coat {
   return resolveCoatParts(saved, definition.palettes, definition.patterns);
+}
+
+/**
+ * Sets one Coat Section of one Pet to an allowed palette of its Pet Definition.
+ * Free, repeatable, and independent of any mirror ownership state; choosing the
+ * current palette is a valid no-op. Rejects unknown Pets, sections, or palettes
+ * without changing state.
+ */
+export function setCoatSection(
+  state: EngineState,
+  config: Config,
+  petId: string,
+  section: CoatSection,
+  palette: string,
+): boolean {
+  const pet = state.pets.find((entry) => entry.id === petId);
+  if (!pet || !isCoatSection(section)) return false;
+  const definition = petDefinition(config, pet);
+  if (!definition.palettes.includes(palette)) return false;
+  pet.coat[section] = palette;
+  return true;
 }
 
 /** Every Grown Pet, in the order the Pets were acquired. */

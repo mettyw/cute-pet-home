@@ -16,7 +16,7 @@ location. It is the entry point for understanding the game's design.
 | `docs/specs/persistence-save.md` | Save versioning, migration chain, restore | Current |
 | `docs/specs/localization.md` | German/English i18n, language selection | Current |
 | `docs/specs/debug-menu.md` | Debug menu behind `?debug` | Current |
-| `docs/specs/pet-coats.md` | Coats, palettes, patterns, per-pet random look | Current |
+| `docs/specs/pet-coats.md` | Coats, palettes, patterns, coat sections, per-pet look | Current |
 | `docs/specs/pet-exchange.md` | Pet Exchange, Exchange Code, Thank-you Code, QR display and camera scanning | Current |
 
 ## Feature specs (in `.scratch/`)
@@ -37,13 +37,14 @@ in `issues/`.
 | Room edge indicators | `.scratch/room-edge-indicator/spec.md` | Implemented | — |
 | Zebra pet | `.worktrees/zebra-pet/.scratch/zebra-pet/spec.md` | Implemented (worktree branch) | 0002, 0003, 0006, 0007, 0010, 0011, 0013 |
 | Pet exchange | `.scratch/pet-exchange/spec.md` | Implemented | 0002, 0006, 0007, 0010, 0011, 0013, 0016 |
+| Makeup mirror | `.scratch/makeup-mirror/spec.md` | In progress | 0002, 0003, 0006, 0007, 0011, 0016, 0018 |
 
 ## Architecture
 
 | Document | Domain |
 |----------|--------|
 | `docs/architecture.md` | Unified architecture (this index's companion) |
-| `docs/adr/` | 17 accepted architectural decision records |
+| `docs/adr/` | 18 accepted architectural decision records |
 | `GLOSSARY.md` | Domain vocabulary |
 | `docs/layout-scheme.md` | Room layout, depth layering, coordinate scheme |
 | `docs/pet-assets.md` | Pet SVG asset contract |

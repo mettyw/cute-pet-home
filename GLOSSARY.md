@@ -41,8 +41,12 @@ The horizontal origin of the dynamic **Room** layout: the x position where the e
 _Avoid_: Room center, spawn point
 
 **Coat**:
-An individual **Pet**'s look: a **Palette** plus a **Pattern**, drawn independently and uniformly from its **Pet Definition**'s allowed lists when the **Pet** is created, and stored with the **Pet** in the save for the life of the save. A **Coat** is immutable once drawn and purely cosmetic.
+An individual **Pet**'s look: its drawn **Palette** and **Pattern** plus a chosen **Palette** ID for each **Coat Section** (**Fur**, **Belly**, **Markings**). The base **Palette** and **Pattern** are drawn once when the **Pet** is created and never redrawn; the section choices start equal to the drawn **Palette** and may be changed for free through the **Makeup Mirror**. A **Coat** is stored with the **Pet** in the save and is purely cosmetic.
 _Avoid_: Skin, variant, skin color, color scheme
+
+**Coat Section**:
+One of the independently recolorable parts of a **Coat** — **Fur**, **Belly**, or **Markings**. Each section controls a disjoint group of palette-role colors (**Fur**: `furLight`, `furMid`, `furDark`, `outline`; **Belly**: `bellyLight`, `bellyDark`; **Markings**: `marking`) and offers the **Pet Definition**'s **Palettes** as its fixed color choices. Choosing a section's color never changes the drawn base **Palette** or **Pattern**.
+_Avoid_: skin part, body part
 
 **Palette**:
 The named, species-appropriate color theme of a **Coat**, declared as a lowercase kebab-case ID in its **Pet Definition** and colored in the art layer. The first listed palette of a **Pet Definition** is its deterministic fallback default.

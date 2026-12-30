@@ -2,22 +2,25 @@
 
 **Status:** current
 
-> Consolidates the Coat, Palette, and Pattern rules from the living game spec and the
-> pet-coats feature spec. Implements ADR-0002 (config-driven content), ADR-0003 (layered
-> SVG assets), ADR-0006 (versioned save migration), ADR-0007 (i18n), ADR-0010 (one of each
-> Pet), and ADR-0013 (random starting Pet).
+> Consolidates the Coat, Palette, Pattern, and Coat Section rules from the living game
+> spec and the pet-coats and makeup-mirror feature specs. Implements ADR-0002
+> (config-driven content), ADR-0003 (layered SVG assets), ADR-0006 (versioned save
+> migration), ADR-0007 (i18n), ADR-0010 (one of each Pet), ADR-0013 (random starting Pet),
+> and ADR-0018 (per-section coat palettes and reused Exchange Code colour digits).
 
 ## Coat
 
-A **Coat** is an individual Pet's look: a **Palette** plus a **Pattern**. A Palette is a
-named set of species-appropriate colors for the coat roles; a Pattern is a named set of
-markings authored on the animal's base art, including `plain` (no markings).
+A **Coat** is an individual Pet's look: its drawn **Palette** and **Pattern** plus a
+chosen **Palette** ID for each **Coat Section** (**Fur**, **Belly**, **Markings**). A
+Palette is a named set of species-appropriate colors for the coat roles; a Pattern is a
+named set of markings authored on the animal's base art, including `plain` (no markings).
 
 ## Draw
 
-A Coat is drawn independently and uniformly from the Pet Definition's allowed palettes and
-patterns when the Pet is created (fresh save's starter, bought egg, or reset). The draw
-happens locally on the device at the moment the Pet is created and is stored in that save.
+The base Palette and Pattern are drawn independently and uniformly from the Pet
+Definition's allowed lists when the Pet is created (fresh save's starter, bought egg, or
+reset); all three section choices start equal to the drawn Palette. The draw happens
+locally on the device at the moment the Pet is created and is stored in that save.
 Reloading never redraws it.
 
 ## Palettes
@@ -42,6 +45,26 @@ pattern, listed first):
 - Capybara: plain, mottled, dark-legs
 - Reindeer: plain, dappled, saddle, dark-legs
 
+## Coat Sections
+
+Each Coat carries three section palette choices, each a Palette ID from the Pet
+Definition's `palettes` list:
+
+| Coat Section | Key | Palette roles controlled |
+|---|---|---|
+| Fur | `fur` | `furLight`, `furMid`, `furDark`, `outline` |
+| Belly | `belly` | `bellyLight`, `bellyDark` |
+| Markings | `markings` | `marking` |
+
+The mapping is fixed and covers every palette role exactly once. Every section offers the
+species' configured Palettes in config order as its fixed color choices; no new colors,
+palette option lists, or asset formats are added. Setting a section color is a pure
+engine operation that validates the section and palette against the Pet Definition,
+updates only that Pet's chosen section, and rejects unknown sections or palettes without
+changing state. It costs no Coins, requires no mirror-ownership state in the engine, is
+repeatable, and treats choosing the currently selected color as a valid no-op. It leaves
+the base palette, pattern, other sections, outfits, and every other Pet untouched.
+
 ## Palette roles
 
 Each palette defines seven coat roles: `furLight`, `furMid`, `furDark`, `bellyLight`,
@@ -56,36 +79,57 @@ sprite and the Hatchling SVG, painted only with the palette's `marking` role. `p
 no layer. Pattern layers stay inside the coat silhouette, beneath face features, the four
 expression groups, and outfit overlays.
 
+## Resolution and fallback
+
+The base Palette resolves first: a missing, malformed, or unknown value falls back to the
+Pet Definition's first palette. The Pattern falls back to `plain`. Each section choice is
+then validated against the definition's palette list; a missing, malformed, or unknown
+section falls back to the resolved base palette. Resolution never draws randomly and is
+shared by engine restore and UI rendering, so both apply the same rule.
+
 ## Rendering
 
-The rendered Pet roots carry `data-pet`, `data-palette`, and `data-pattern` and receive
-the active palette's seven role colors as `--pet-*` CSS custom properties. Unknown
-palette/pattern values fall back to the species default palette and `plain`.
+The rendered Pet roots carry `data-pet`, `data-palette` (the drawn/base palette), and
+`data-pattern` (the drawn pattern). Each section applies its chosen palette's role colors
+as the existing `--pet-*` CSS custom properties: **Fur** sets `furLight`, `furMid`,
+`furDark`, and `outline`; **Belly** sets `bellyLight` and `bellyDark`; **Markings** sets
+`marking`. Missing or invalid roles leave the SVG fallback colors in place.
 
 ## Persistence
 
-The save version is 7. Each saved Pet carries its coat. v4 → v5 migration draws one random
-coat per saved Pet; v5 → v6 converts positions; v6 → v7 normalises Pet names. Reloads
-never redraw the coat.
+The save version is 8. Each saved Pet carries its coat: base palette, pattern, and its
+three section palette choices. v4 → v5 migration draws one random coat per saved Pet
+(sections equal the drawn palette); v5 → v6 converts positions; v6 → v7 normalises Pet
+names; v7 → v8 copies each saved Pet's palette ID into all three section choices, leaving
+every other field unchanged. Reloads never redraw the coat; restoring resolves missing or
+invalid sections to the resolved base palette. Reset draws a fresh Pet whose sections all
+equal its freshly drawn palette; the debug purchase reset leaves section choices
+untouched.
 
 ## Capacity limits
 
-The **Exchange Code** format carries a Coat as palette and pattern indices within five
-base-8 colour digits (palette, pattern, and three reserved slots for a later fixed-choice
-colour picker). The config shape test therefore caps `pets.list` at 100 **Pet
-Definitions** and each definition at 8 palettes and 8 patterns; the shipped animals stay
-well inside those limits.
+The **Exchange Code** format carries a Coat within five base-8 colour digits: palette
+index, pattern index, and the Fur, Belly, and Markings palette index offsets relative to
+the base palette index modulo 8. The config shape test therefore caps `pets.list` at 100
+**Pet Definitions** and each definition at 8 palettes and 8 patterns; the shipped animals
+stay well inside those limits.
 
 ## Cross-device coats
 
 A **Coat** crosses devices only through a **Pet Exchange**: the **Exchange Code** carries
-the palette and pattern indices of the sent **Grown Pet**, and the receiving device
-resolves them against its own **Pet Definition**. There is no cloud sync, account, or
+the palette, pattern, and relative section palette indices of the sent **Grown Pet**, and
+the receiving device decodes them against its own **Pet Definition**. Legacy codes whose
+three section digits are `000` decode to the uncustomized look (all sections use the base
+palette); a decoded section palette index outside the receiving definition's palette list
+rejects as `invalid-coat` with no state change. There is no cloud sync, account, or
 general save export/import.
 
 ## Out of scope
 
-- Player-facing coat picker, reroll, color editor, or display of palette/pattern names.
+- Arbitrary coat color editing, free color wheels or hex input, reroll, new palette values
+  or option lists beyond the Pet Definition's existing Palettes, pattern selection, or
+  display of palette/pattern names; only the fixed-choice per-section Palette picker is
+  in scope.
 - Tinting the egg shell or shop egg preview with the Pet's Coat.
 - Shared global palette pool or cross-species palettes.
 - Heredity, breeding, or passing coats from parents to offspring.

@@ -1850,7 +1850,7 @@ test('the Makeup Mirror dialog shares the Closet close-up stage, coat, and equip
   });
   await startWithSave(page, (save) => {
     growPet(save, {
-      coat: { palette: 'ginger', pattern: 'tabby' },
+      coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
       ownedOutfits: ['sunglasses-cool', 'hat-beanie'],
       equippedOutfits: ['sunglasses-cool', 'hat-beanie'],
     });
@@ -2588,7 +2588,7 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
         ...kitten,
         id: 'capybara',
         name: 'Mocha',
-        coat: { palette: 'golden', pattern: 'plain' },
+        coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
         position: { x: -20, y: 82 },
         ownedOutfits: [],
         equippedOutfits: [],
@@ -2597,7 +2597,7 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
         ...kitten,
         id: 'reindeer',
         name: 'Maple',
-        coat: { palette: 'fawn', pattern: 'plain' },
+        coat: { palette: 'fawn', pattern: 'plain', fur: 'fawn', belly: 'fawn', markings: 'fawn' },
         position: { x: 20, y: 78 },
         ownedOutfits: [],
         equippedOutfits: [],
@@ -4717,7 +4717,7 @@ test('a fresh save draws its starting pet from all configured pets and shows its
   await startFresh(page, { starterRandom: 0.4 });
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
   const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
-  expect(save.version).toBe(7);
+  expect(save.version).toBe(8);
   expect(save.pets).toHaveLength(1);
   expect((save.pets as { id: string }[])[0].id).toBe('capybara');
   await expect(page.getByTestId('egg').locator('#cy-shell')).toHaveCount(1);
@@ -4777,7 +4777,7 @@ test('the Starter Egg and Hatchling use the active pet assets from config', asyn
   await expect(page.getByTestId('egg').locator('.custom-egg-marker')).toHaveCount(1);
   const savedCoat = await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key)!) as {
-      pets: { coat: { palette: string; pattern: string } }[];
+      pets: { coat: { palette: string; pattern: string; fur: string; belly: string; markings: string } }[];
     };
     return save.pets[0].coat;
   }, SAVE_KEY);
@@ -4837,10 +4837,17 @@ test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cooki
   const readSavedCoat = () =>
     page.evaluate((key) => {
       const save = JSON.parse(localStorage.getItem(key)!) as {
-        pets: { coat: { palette: string; pattern: string } }[];
+        pets: { coat: { palette: string; pattern: string; fur: string; belly: string; markings: string } }[];
       };
       return save.pets[0].coat;
     }, SAVE_KEY);
+  const drawnCoat = (palette: string, pattern: string) => ({
+    palette,
+    pattern,
+    fur: palette,
+    belly: palette,
+    markings: palette,
+  });
   const expectPalette = (state: RenderedCoatState, paletteId: string) => {
     expect(state.palette).toBe(paletteId);
     const palette = kittenPalettes[paletteId];
@@ -4850,7 +4857,7 @@ test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cooki
   };
 
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect.poll(readSavedCoat).toEqual({ palette: 'ginger', pattern: 'socks' });
+  await expect.poll(readSavedCoat).toEqual(drawnCoat('ginger', 'socks'));
 
   // Hatch naturally so the Hatchling renders with the same coat.
   const egg = page.getByTestId('egg');
@@ -4883,7 +4890,7 @@ test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cooki
     .evaluate((el) => getComputedStyle(el).animationName);
   expect(hatchEyeAnimation).toContain('eye-blink');
 
-  await expect.poll(readSavedCoat).toEqual({ palette: 'ginger', pattern: 'socks' });
+  await expect.poll(readSavedCoat).toEqual(drawnCoat('ginger', 'socks'));
   await feedHatchling(page);
 
   const roomPet = page.locator('[data-testid="pet"][data-pet="kitten"]');
@@ -4900,7 +4907,7 @@ test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cooki
   await expect(roomPet).toBeVisible();
   const reloadedRoomState = await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]');
   expect(reloadedRoomState).toEqual(roomState);
-  expect(await readSavedCoat()).toEqual({ palette: 'ginger', pattern: 'socks' });
+  expect(await readSavedCoat()).toEqual(drawnCoat('ginger', 'socks'));
 
   // Closet close-up shows the same coat.
   await openCloset(page);
@@ -4950,7 +4957,7 @@ test('a drawn coat shows on the Hatchling, Grown Pet, Closet close-up, and Cooki
     document.querySelector<HTMLButtonElement>('[data-testid="debug-reset-game"]')!.click();
   }, [0, 0.5, 0.8, 0, 0]);
   await expect(page.getByTestId('egg')).toBeVisible();
-  await expect.poll(readSavedCoat).toEqual({ palette: 'smoke', pattern: 'calico' });
+  await expect.poll(readSavedCoat).toEqual(drawnCoat('smoke', 'calico'));
 
   // The reset hatchling renders the freshly drawn coat.
   page.once('dialog', (dialog) => {
@@ -4978,7 +4985,9 @@ test('a malformed palette asset resolves from the configured Pet asset path and 
     }),
   );
   await startWithSave(page, (save) => {
-    growPet(save, { coat: { palette: 'ginger', pattern: 'plain' } });
+    growPet(save, {
+      coat: { palette: 'ginger', pattern: 'plain', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
+    });
   });
 
   const roomPet = page.locator('[data-testid="pet"][data-pet="kitten"]');
@@ -5012,6 +5021,76 @@ test('a malformed palette asset resolves from the configured Pet asset path and 
     expect(nullAssetState.customProperties[role], `${role} unset`).toBe('');
   }
   expect(nullAssetState.visiblePatterns).toEqual([]);
+});
+
+test('saved Coat section palettes render on the Grown Pet in the Room and its Closet close-up', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  ) as Config;
+  freezePets(config);
+  config.pet.expressionCooldownSeconds = 999;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+
+  const kittenPalettes = JSON.parse(
+    readFileSync(
+      new URL(`../../public/${config.pets.list[0].assets.palettes}`, import.meta.url),
+      'utf-8',
+    ),
+  ) as Record<string, Record<string, string>>;
+
+  await startWithSave(page, (save) => {
+    growPet(save, {
+      coat: {
+        palette: 'ginger',
+        pattern: 'tabby',
+        fur: 'smoke',
+        belly: 'cream',
+        markings: 'tuxedo',
+      },
+    });
+  });
+
+  const expectSections = (state: RenderedCoatState) => {
+    expect(state.palette).toBe('ginger');
+    expect(state.pattern).toBe('tabby');
+    for (const role of ['furLight', 'furMid', 'furDark', 'outline'] as const) {
+      expect(state.customProperties[role], `${role} from Fur palette`).toBe(
+        kittenPalettes.smoke[role],
+      );
+    }
+    for (const role of ['bellyLight', 'bellyDark'] as const) {
+      expect(state.customProperties[role], `${role} from Belly palette`).toBe(
+        kittenPalettes.cream[role],
+      );
+    }
+    expect(state.customProperties.marking, 'marking from Markings palette').toBe(
+      kittenPalettes.tuxedo.marking,
+    );
+  };
+
+  const roomPet = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(roomPet).toBeVisible();
+  const roomState = await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]');
+  expectSections(roomState);
+  expect(roomState.visiblePatterns).toEqual(['tabby']);
+
+  await openCloset(page);
+  const closetState = await renderedCoatState(page, '[data-testid="closet-pet"]');
+  expectSections(closetState);
+  expect(closetState.visiblePatterns).toEqual(['tabby']);
+  await page.getByTestId('leave-closet').click();
+
+  await page.reload();
+  await expect(roomPet).toBeVisible();
+  expectSections(await renderedCoatState(page, '[data-testid="pet"][data-pet="kitten"]'));
+  const saved = await savedGame(page);
+  expect(saved.pets[0].coat).toEqual({
+    palette: 'ginger',
+    pattern: 'tabby',
+    fur: 'smoke',
+    belly: 'cream',
+    markings: 'tuxedo',
+  });
 });
 
 test('each interactable is at least ~2× pet sprite width, stays in the Room canvas, and does not overlap', async ({ page }) => {
@@ -7932,7 +8011,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
       kitten.id = 'kitten';
       kitten.stage = 'grown';
       kitten.name = 'mimi';
-      kitten.coat = { palette: 'ginger', pattern: 'tabby' };
+      kitten.coat = { palette: 'ginger', pattern: 'tabby', fur: 'smoke', belly: 'cream', markings: 'tuxedo' };
       kitten.position = { x: -20, y: 82 };
       kitten.ownedOutfits = ['sunglasses-cool'];
       kitten.equippedOutfits = ['sunglasses-cool'];
@@ -7940,7 +8019,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
         ...kitten,
         id: 'capybara',
         name: 'mocha',
-        coat: { palette: 'golden', pattern: 'plain' },
+        coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
         stage: 'hatchling',
         position: { x: 20, y: 82 },
         babyFeedTarget: 2,
@@ -7959,7 +8038,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
         ...pets[0],
         id: 'reindeer',
         name: 'maple',
-        coat: { palette: 'fawn', pattern: 'plain' },
+        coat: { palette: 'fawn', pattern: 'plain', fur: 'fawn', belly: 'fawn', markings: 'fawn' },
         stage: 'grown',
         position: { x: 0, y: 80 },
         ownedOutfits: [],
@@ -8103,13 +8182,13 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     expect(thankYouCode).toBe(exchangeCode);
 
     const receivedSave = await savedGame(pageB);
-    expect(receivedSave.version).toBe(7);
+    expect(receivedSave.version).toBe(8);
     expect(receivedSave.coins).toBe(2);
     const receivedPet = receivedSave.pets.find((pet) => pet.id === 'kitten')!;
     expect(receivedPet).toMatchObject({
       id: 'kitten',
       name: 'mimi',
-      coat: { palette: 'ginger', pattern: 'tabby' },
+      coat: { palette: 'ginger', pattern: 'tabby', fur: 'smoke', belly: 'cream', markings: 'tuxedo' },
       stage: 'grown',
       ownedOutfits: [],
       equippedOutfits: [],
@@ -8208,13 +8287,13 @@ test('an Exchange Code QR link opens the game and receives the Grown Pet directl
       kitten.id = 'kitten';
       kitten.stage = 'grown';
       kitten.name = 'mimi';
-      kitten.coat = { palette: 'ginger', pattern: 'tabby' };
+      kitten.coat = { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' };
       kitten.position = { x: -20, y: 82 };
       pets.push({
         ...kitten,
         id: 'capybara',
         name: 'mocha',
-        coat: { palette: 'golden', pattern: 'plain' },
+        coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
         stage: 'grown',
         position: { x: 20, y: 82 },
         ownedOutfits: [],
@@ -8229,7 +8308,7 @@ test('an Exchange Code QR link opens the game and receives the Grown Pet directl
         ...pets[0],
         id: 'reindeer',
         name: 'maple',
-        coat: { palette: 'fawn', pattern: 'plain' },
+        coat: { palette: 'fawn', pattern: 'plain', fur: 'fawn', belly: 'fawn', markings: 'fawn' },
         stage: 'grown',
         position: { x: 0, y: 80 },
         ownedOutfits: [],
@@ -8267,7 +8346,7 @@ test('an Exchange Code QR link opens the game and receives the Grown Pet directl
     expect(receivedPet).toMatchObject({
       id: 'kitten',
       name: 'mimi',
-      coat: { palette: 'ginger', pattern: 'tabby' },
+      coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
       stage: 'grown',
       ownedOutfits: [],
       equippedOutfits: [],
@@ -8326,7 +8405,7 @@ test('a v4 save migrates Pet positions to center-relative v6 coordinates in the 
     .poll(async () =>
       page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').version, SAVE_KEY),
     )
-    .toBe(7);
+    .toBe(8);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
   expect(saved.pets).toHaveLength(2);
   expect(saved.pets[0].name).toBe('mimi');
@@ -8338,9 +8417,15 @@ test('a v4 save migrates Pet positions to center-relative v6 coordinates in the 
   const kittenDef = gameConfig.pets.list.find((definition) => definition.id === saved.pets[0].id)!;
   expect(kittenDef.palettes).toContain(saved.pets[0].coat.palette);
   expect(kittenDef.patterns).toContain(saved.pets[0].coat.pattern);
+  expect(saved.pets[0].coat.fur).toBe(saved.pets[0].coat.palette);
+  expect(saved.pets[0].coat.belly).toBe(saved.pets[0].coat.palette);
+  expect(saved.pets[0].coat.markings).toBe(saved.pets[0].coat.palette);
   const otherDef = gameConfig.pets.list.find((definition) => definition.id === saved.pets[1].id)!;
   expect(otherDef.palettes).toContain(saved.pets[1].coat.palette);
   expect(otherDef.patterns).toContain(saved.pets[1].coat.pattern);
+  expect(saved.pets[1].coat.fur).toBe(saved.pets[1].coat.palette);
+  expect(saved.pets[1].coat.belly).toBe(saved.pets[1].coat.palette);
+  expect(saved.pets[1].coat.markings).toBe(saved.pets[1].coat.palette);
 
   const rendered = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
@@ -8360,7 +8445,7 @@ test('a v5 Coat save keeps its coat and migrates Pet positions to center-relativ
     pet.stage = 'grown';
     pet.name = 'Mimi';
     pet.position = { x: 40, y: 80 };
-    pet.coat = { palette: 'ginger', pattern: 'socks' };
+    pet.coat = { palette: 'ginger', pattern: 'socks' } as unknown as SavedPet['coat'];
   });
   await expect(page.getByTestId('pet')).toBeVisible();
   await waitForRoomImages(page);
@@ -8369,12 +8454,18 @@ test('a v5 Coat save keeps its coat and migrates Pet positions to center-relativ
     .poll(async () =>
       page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').version, SAVE_KEY),
     )
-    .toBe(7);
+    .toBe(8);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
   expect(saved.pets[0].name).toBe('mimi');
   expect(saved.pets[0].position.x).toBeCloseTo(-30, 5);
   expect(saved.pets[0].position.y).toBe(80);
-  expect(saved.pets[0].coat).toEqual({ palette: 'ginger', pattern: 'socks' });
+  expect(saved.pets[0].coat).toEqual({
+    palette: 'ginger',
+    pattern: 'socks',
+    fur: 'ginger',
+    belly: 'ginger',
+    markings: 'ginger',
+  });
 
   const rendered = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
