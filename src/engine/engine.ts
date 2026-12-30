@@ -174,7 +174,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
 
 export function toSave(state: EngineState): SaveState {
   return {
-    version: 7,
+    version: 8,
     pets: state.pets.map(petToSave),
     coins: state.coins,
     cookies: state.cookies,

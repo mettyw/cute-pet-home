@@ -10,6 +10,7 @@ import {
 } from '../src/engine/debug';
 import { createEngine, createEgg, resetGame, tick } from '../src/engine/engine';
 import { buyOutfit, buyRoomItem } from '../src/engine/shop';
+import { setCoatSection } from '../src/engine/pet';
 import type { Config } from '../src/engine/types';
 import { pet } from './helpers';
 
@@ -158,6 +159,28 @@ describe('debug actions', () => {
     expect(pet(state).equippedOutfits).toEqual([]);
     expect(state.placedFurniture).toEqual(config.starterFurniture);
     expect(state.coins).toBe(coinsBefore);
+  });
+
+  it('resets purchases without touching coat section choices', () => {
+    const state = createEngine(config, null);
+    state.coins = 10;
+    buyRoomItem(state, config, 'sofa');
+    buyOutfit(state, pet(state), config, 'sunglasses');
+    expect(setCoatSection(state, config, 'kitten', 'fur', 'tuxedo')).toBe(true);
+    expect(setCoatSection(state, config, 'kitten', 'belly', 'ginger')).toBe(true);
+    expect(setCoatSection(state, config, 'kitten', 'markings', 'smoke')).toBe(true);
+    const coatBefore = { ...pet(state).coat };
+
+    resetPurchases(state, config);
+
+    expect(pet(state).coat).toEqual(coatBefore);
+    expect(pet(state).coat).toMatchObject({
+      fur: 'tuxedo',
+      belly: 'ginger',
+      markings: 'smoke',
+    });
+    expect(state.ownedItems).toEqual([]);
+    expect(state.placedFurniture).toEqual(config.starterFurniture);
   });
 
   it('resets the whole game to a fresh egg', () => {
