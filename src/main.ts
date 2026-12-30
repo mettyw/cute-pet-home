@@ -47,6 +47,7 @@ import {
 import { isDebugEnabled } from './engine/debug';
 import {
   calculateRoomLayout,
+  hatchAnchorFootprint,
   roomXToPercent,
   type RoomLayout,
   type WalkBounds,
@@ -907,15 +908,29 @@ async function main(): Promise<void> {
     applyPan();
   }
 
-  /** Centers the hatch center axis in the viewport. */
+  /**
+   * Frames the growth-stage anchor together with the Wardrobe when the view
+   * opens, falling back to the hatch center if no Wardrobe is resolved.
+   */
   function centerRoom(): void {
     const layout = activeLayout();
     const layer = roomLayer();
     if (!layer) return;
     const layerWidth = layer.getBoundingClientRect().width;
     const viewportWidth = roomRoot.getBoundingClientRect().width;
-    const hatchPx = (layerWidth * layout.centerPercent) / 100;
-    panX = Math.min(Math.max(hatchPx - viewportWidth / 2, 0), maxPan());
+    const wardrobe = layout.items.find((item) => {
+      const entry = catalogItem(config, item.id);
+      return entry !== undefined && isClosetFixture(entry);
+    });
+    let focusX = 0;
+    if (wardrobe) {
+      const anchor = hatchAnchorFootprint(readPetSizeCqw(), readRoomHeightCqw(roomRoot));
+      const left = Math.min(anchor.left, wardrobe.footprint.left);
+      const right = Math.max(anchor.right, wardrobe.footprint.right);
+      focusX = (left + right) / 2;
+    }
+    const focusPx = (roomXToPercent(focusX, layout) / 100) * layerWidth;
+    panX = Math.min(Math.max(focusPx - viewportWidth / 2, 0), maxPan());
     applyPan();
   }
 

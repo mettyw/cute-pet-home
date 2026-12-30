@@ -205,8 +205,11 @@ egg/Hatchling center). Its width is derived from placed objects' resolved footpr
 plus a 2 cqw edge margin, never narrower than one viewport, and grows left/right as
 Room Items are placed. Every placed object has a center-relative placement:
 `position.x` is a signed cqw offset from the Hatch Center, `position.y` is top-down
-Room-height percent. Collision resolution shifts intersecting footprints outward until
-all boxes are disjoint. The canvas fits the resolved boxes plus margin.
+Room-height percent. The growth-stage egg/Hatchling footprint at the Hatch Center is a
+reserved immovable obstacle; placed objects intersecting it shift outward first, then
+collision resolution shifts intersecting placed footprints outward until all boxes are
+disjoint. The canvas fits the resolved boxes plus margin. The opening view frames the
+growth anchor and the always-present Wardrobe together within the pan bounds.
 
 ### Room panning and edge autoscroll (ADR-0009, 0014, 0017)
 

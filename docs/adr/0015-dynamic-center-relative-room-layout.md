@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted
+Accepted; amended by ADR-0018 (hatch-anchor clearance, revised Wardrobe/sofa placements,
+and opening framing of the egg and Wardrobe together).
 
 ## Context
 
@@ -56,20 +57,19 @@ sizes) continue to apply.
   `src/engine/room-layout.ts` with fixed cqw widths. Outfits ignore Room placement.
   Rendered positions derive from the placement and shared layout; an item is never
   moved unless collision resolution shifts it at the current viewport aspect. Current
-  placements: wardrobe `18.4375, 62` (width `2.15`); sofa `86.04, 66` (`2.33`);
+  placements: wardrobe `50.0625, 62` (width `2.15`); sofa `117.665, 66` (`2.33`);
   trampoline `-83.63, 78` (`2.3`); swing `-151, 74` (`2.4`); rug `-26, 88` (`40` cqw);
   window `60, 12` (`18` cqw). Catalog widths are multiples of `--pet-size` (ADR-0012,
   `27.5` cqw mobile / `22` cqw desktop), while offsets are viewport cqw, so sizes in
   cqw (and therefore some relative spacing) change at the pet-size breakpoint.
-- **Initial portrait framing.** On load, and after buying an egg when leaving the shop,
-  the view centres on the Hatch Center. With only the starter rug and Wardrobe placed
-  at the reference phone aspect (390×844), the Wardrobe's right footprint edge plus the
-  `2` cqw margin reaches exactly `+50` cqw, so the starter canvas is exactly one
-  viewport (`[-50, 50]` cqw) with no pan; the rug's center sits `24` cqw (about a
-  quarter of the viewport width) from the left border and the Hatch Center is centered.
-  At shorter or differently shaped viewports collision resolution may shift the
-  Wardrobe outward and expand the canvas slightly beyond one viewport; the Hatch Center
-  stays centered and panning reaches every item.
+- **Initial portrait framing (amended by ADR-0018).** On load, on reset, and after
+  buying an egg when leaving the shop, the view frames the growth-stage anchor and the
+  always-present Wardrobe together (the union span centered in the viewport, clamped to
+  the canvas pan bounds). At the reference phone aspect (390×844) the starter canvas
+  spans `[-50, 81.625]` cqw (width `131.625`) so the egg and Wardrobe are visible side
+  by side without overlap and the rug is reached by panning left; at desktop (1280×720)
+  it spans `[-50, 75.7125]` cqw (width `125.7125`) and clamps to the right canvas edge.
+  Layout changes preserve the Hatch Center's screen position.
 - **Collision-aware non-overlap contract.** No two placed objects may have intersecting
   rendered footprints for any subset of placed objects, in any purchase order, at the
   phone/desktop sizes, shorter portrait aspects, and landscape/rotation viewports, or
