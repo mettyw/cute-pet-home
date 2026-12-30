@@ -51,8 +51,9 @@ The pet-relative sizing decision stays unchanged (`width × --pet-size`). ADR-00
 replaced the fixed-canvas placement scheme:
 
 - Catalog placements are center-relative cqw offsets from the Hatch Center plus a
-  Room-height percent: wardrobe `50.0625, 62`; sofa `117.665, 66`; trampoline `-83.63, 78`;
-  swing `-151, 74`; fallback rug `-26, 88` (`40cqw`); fallback window `60, 12` (`18cqw`).
+  Room-height percent: wardrobe `50.0625, 62`; sofa `117.665, 66`; trampoline `-132, 78`;
+  swing `-200, 74`; makeup-mirror `-75, 64`; fallback rug `-26, 88` (`40cqw`); fallback
+  window `60, 12` (`18cqw`).
 - Fallback sizes and placements live in `DECORATION_PLACEMENTS`
   (`src/engine/room-layout.ts`), not `FURNITURE_POSITIONS` (`src/ui/room.ts`).
 - The layout calculation accounts for each object's rendered footprint (width and SVG

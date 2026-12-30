@@ -1,11 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { normalizePetName } from '../src/engine/pet';
+import {
+  calculateRoomLayout,
+  hatchAnchorFootprint,
+  type FootprintBox,
+} from '../src/engine/room-layout';
 import type { Config } from '../src/engine/types';
 
 const config = JSON.parse(
   readFileSync(new URL('../public/config/game.json', import.meta.url), 'utf-8'),
 ) as Config;
+const makeupMirrorSvg = readFileSync(
+  new URL('../public/assets/items/makeup-mirror.svg', import.meta.url),
+  'utf-8',
+);
 
 describe('game config shape', () => {
   it('has every top-level section the Config type requires', () => {
@@ -152,5 +161,97 @@ describe('game config shape', () => {
       if (!item.interaction) continue;
       expect(item.width).toBeGreaterThan(0);
     }
+  });
+
+  it('ships the Makeup Mirror as a 7-coin permanent dialog room item', () => {
+    const mirror = config.catalog.find((item) => item.id === 'makeup-mirror');
+    expect(mirror).toMatchObject({
+      id: 'makeup-mirror',
+      kind: 'room',
+      price: 7,
+      interaction: 'mirror',
+    });
+    expect(config.starterFurniture).not.toContain('makeup-mirror');
+    expect(Number.isFinite(mirror!.position.x)).toBe(true);
+    expect(Number.isFinite(mirror!.position.y)).toBe(true);
+    expect(mirror!.width).toBeGreaterThan(0);
+  });
+
+  it('places the Makeup Mirror left of the Hatch Center, clear of anchor and other placements, and matches its SVG aspect ratio', () => {
+    const mirror = config.catalog.find((item) => item.id === 'makeup-mirror')!;
+    const wardrobe = config.catalog.find((item) => item.id === 'wardrobe')!;
+    const viewBox = makeupMirrorSvg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    expect(viewBox).not.toBeNull();
+    const viewBoxWidth = Number(viewBox![1]);
+    const viewBoxHeight = Number(viewBox![2]);
+    expect(mirror.position.x).toBeLessThan(0);
+    expect(mirror.position.x).toBeGreaterThan(
+      config.catalog.find((item) => item.id === 'trampoline')!.position.x,
+    );
+    expect(mirror.position.x).toBeGreaterThan(
+      config.catalog.find((item) => item.id === 'swing')!.position.x,
+    );
+    expect(wardrobe.position.x).toBeGreaterThan(0);
+
+    const overlaps = (a: FootprintBox, b: FootprintBox): boolean =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1e-6 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1e-6;
+    const placed = [
+      ...config.starterFurniture,
+      ...config.catalog.filter((item) => item.kind === 'room').map((item) => item.id),
+    ];
+    for (const [petSizeCqw, roomHeightCqw] of [
+      [27.5, 207.3],
+      [22, 94.6],
+    ] as const) {
+      const layout = calculateRoomLayout(config, placed, petSizeCqw, roomHeightCqw);
+      const anchor = hatchAnchorFootprint(petSizeCqw, roomHeightCqw);
+      const placedMirror = layout.items.find((item) => item.id === 'makeup-mirror')!;
+      // Already disjoint from the starter furniture, anchor, and other defined placements,
+      // so collision resolution leaves every defined placement in place.
+      for (const item of layout.items) {
+        if (config.catalog.some((entry) => entry.id === item.id)) {
+          expect(item.x, `${item.id} should not shift at reference size`).toBeCloseTo(
+            config.catalog.find((entry) => entry.id === item.id)!.position.x,
+            6,
+          );
+        }
+        expect(overlaps(item.footprint, anchor), `${item.id} overlaps hatch anchor`).toBe(false);
+      }
+      expect(placedMirror.x).toBeCloseTo(mirror.position.x, 6);
+      expect(placedMirror.footprint.right).toBeLessThan(0);
+      expect(placedMirror.footprint.right).toBeLessThan(anchor.left);
+      expect(placedMirror.heightCqw / placedMirror.widthCqw).toBeCloseTo(
+        viewBoxHeight / viewBoxWidth,
+        6,
+      );
+      for (let i = 0; i < layout.items.length; i++) {
+        for (let j = i + 1; j < layout.items.length; j++) {
+          expect(
+            overlaps(layout.items[i].footprint, layout.items[j].footprint),
+            `${layout.items[i].id} overlaps ${layout.items[j].id}`,
+          ).toBe(false);
+        }
+      }
+    }
+  });
+});
+
+describe('Makeup Mirror room item asset', () => {
+  it('follows the low-detail Room Items art contract', () => {
+    expect(makeupMirrorSvg).toMatch(/^<svg\b[^>]*viewBox="0 0 120 160"/);
+    expect(makeupMirrorSvg).not.toContain('<text');
+    expect(makeupMirrorSvg).not.toContain('<image');
+    expect(makeupMirrorSvg).not.toMatch(/#000(?![0-9a-f])/i);
+    const gradients = makeupMirrorSvg.match(/<(?:linear|radial)Gradient\b/g) ?? [];
+    expect(gradients.length).toBeGreaterThanOrEqual(1);
+    expect(gradients.length).toBeLessThanOrEqual(2);
+    const shadow = [...makeupMirrorSvg.matchAll(/<ellipse\b[^>]*\/>/g)]
+      .map((match) => match[0])
+      .find((tag) => tag.includes('#e8a8c0'));
+    expect(shadow).toBeTruthy();
+    const shadowOpacity = Number(shadow!.match(/opacity="([\d.]+)"/)?.[1]);
+    expect(shadowOpacity).toBeGreaterThanOrEqual(0.25);
+    expect(shadowOpacity).toBeLessThanOrEqual(0.35);
   });
 });

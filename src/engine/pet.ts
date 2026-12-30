@@ -1,4 +1,4 @@
-import { catalogItem, isInteractableRoomItem } from './catalog';
+import { catalogItem, isPetPlayRoomItem } from './catalog';
 import {
   DEFAULT_WALK_BOUNDS,
   interactionSpotAt,
@@ -457,7 +457,7 @@ export function showSuperHappy(pet: PetState, config: Config, nowSeconds: number
 function itemDesireCandidates(state: EngineState, config: Config): string[] {
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
-    return isInteractableRoomItem(catalogItem(config, id));
+    return isPetPlayRoomItem(catalogItem(config, id));
   });
 }
 
@@ -616,7 +616,7 @@ function interactionSpot(
   layout?: RoomLayout,
 ): { x: number; y: number } | null {
   const item = catalogItem(config, itemId);
-  if (!item || !isInteractableRoomItem(item)) return null;
+  if (!item || !isPetPlayRoomItem(item)) return null;
   const resolved = layout?.interactionSpots[itemId];
   if (resolved) return resolved;
   return interactionSpotAt(item.position);
@@ -678,7 +678,7 @@ function autonomousInteractionCandidates(state: EngineState, pet: PetState, conf
   return state.placedFurniture.filter((id) => {
     if (!state.ownedItems.includes(id)) return false;
     // Pets never crowd onto an item another Pet is playing with.
-    return isInteractableRoomItem(catalogItem(config, id)) &&
+    return isPetPlayRoomItem(catalogItem(config, id)) &&
       !isItemInUseByOtherPet(state, pet, id);
   });
 }

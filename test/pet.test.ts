@@ -1384,3 +1384,87 @@ describe('two grown pets', () => {
     expect(state.pets.map((entry) => entry.name)).toEqual(['luna', 'rex']);
   });
 });
+
+describe('Makeup Mirror interaction classification', () => {
+  const mirrorConfig: Config = {
+    ...config,
+    catalog: [
+      ...config.catalog,
+      {
+        id: 'makeup-mirror',
+        kind: 'room',
+        price: 7,
+        position: { x: -40, y: 74 },
+        width: 1.75,
+        interaction: 'mirror',
+      },
+    ],
+  };
+
+  function mirrorState(): EngineState {
+    const state = createEngine(mirrorConfig, null);
+    state.pets[0].stage = 'grown';
+    state.ownedItems.push('makeup-mirror');
+    state.placedFurniture.push('makeup-mirror');
+    return state;
+  }
+
+  it('is never an item Desire candidate', () => {
+    const state = mirrorState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.6);
+    try {
+      updatePetDesire(state, pet(state), mirrorConfig, mirrorConfig.pet.snackCravingCooldownSeconds);
+    } finally {
+      random.mockRestore();
+    }
+    expect(pet(state).desire).toBeNull();
+  });
+
+  it('is never picked for autonomous interaction', () => {
+    const state = mirrorState();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      expect(pickAutonomousInteraction(state, pet(state), mirrorConfig)).toBeNull();
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('cannot start a play interaction and creates no play interaction spot', () => {
+    const state = mirrorState();
+    expect(startPetInteraction(state, pet(state), mirrorConfig, 'makeup-mirror', 10)).toBe(false);
+    expect(pet(state).interaction).toBeNull();
+    expect(pet(state).expression).toBe('neutral');
+    expect(pet(state).hearts).toBe(false);
+    expect(interactionApproachSpot(mirrorConfig, 'makeup-mirror')).toBeNull();
+    const layout = calculateRoomLayout(mirrorConfig, ['makeup-mirror'], 10, 200);
+    expect(layout.interactionSpots).toEqual({});
+    expect(layout.itemBottomBorders).toHaveLength(1);
+  });
+
+  it('still blocks a Pet from wandering across its bottom border', () => {
+    const layout = calculateRoomLayout(mirrorConfig, ['makeup-mirror'], 10, 200);
+    const border = layout.itemBottomBorders[0];
+    const offset = layout.petGroundOffsetPercent;
+    const state = mirrorState();
+    pet(state).position = { x: -40, y: 88 };
+    // A narrow walkable strip inside the mirror's horizontal span leaves no side route.
+    const bounds = { minX: -45, maxX: -35, minY: 70, maxY: 92 };
+    movePetToward(pet(state), { x: -40, y: 70 }, 1000, 8, bounds, layout);
+    expect(pet(state).position.y + offset).toBeGreaterThan(border.bottomPercent);
+  });
+
+  it('leaves pet-play items as Desire, autonomous, and play-interaction targets', () => {
+    const state = mirrorState();
+    state.ownedItems.push('sofa');
+    state.placedFurniture.push('sofa');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      expect(pickAutonomousInteraction(state, pet(state), mirrorConfig)).toBe('sofa');
+      expect(startPetInteraction(state, pet(state), mirrorConfig, 'sofa', 10)).toBe(true);
+    } finally {
+      random.mockRestore();
+    }
+    expect(pet(state).interaction?.item).toBe('sofa');
+  });
+});

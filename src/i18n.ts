@@ -234,6 +234,7 @@ const itemNames: Record<Language, Record<string, string>> = {
     rug: 'Teppich',
     window: 'Fenster',
     wardrobe: 'Kleiderschrank',
+    'makeup-mirror': 'Schminkspiegel',
   },
   en: {
     sofa: 'Sofa',
@@ -247,6 +248,7 @@ const itemNames: Record<Language, Record<string, string>> = {
     rug: 'Rug',
     window: 'Window',
     wardrobe: 'Wardrobe',
+    'makeup-mirror': 'Makeup mirror',
   },
 };
 
@@ -272,6 +274,13 @@ export function getItemName(language: Language, itemId: string): string {
 export function getToyName(language: Language, toyId: string): string {
   return toyNames[language][toyId] ?? toyId;
 }
+
+export function getMakeupMirrorTitle(language: Language, petName: string): string {
+  return language === 'de'
+    ? `${petName}s Schminkspiegel`
+    : `${petName}'s makeup mirror`;
+}
+
 
 export function getPetEggName(language: Language, petName: string): string {
   return language === 'de' ? `${petName}-Ei` : `${petName} egg`;

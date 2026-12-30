@@ -39,7 +39,7 @@ describe('hatch anchor clearance', () => {
   });
 
   it('keeps every placed subset clear of the hatch anchor and each other across viewports', () => {
-    const placed = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
+    const placed = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing', 'makeup-mirror'];
     const viewports = [
       [27.5, 207.3],
       [27.5, 148.2],
@@ -63,6 +63,52 @@ describe('hatch anchor clearance', () => {
               false,
             );
           }
+        }
+      }
+    }
+  });
+
+  it('places the Makeup Mirror left of the Hatch Center and near the center vs other left items', () => {
+    const mirror = config.catalog.find((entry) => entry.id === 'makeup-mirror')!;
+    expect(mirror.position.x).toBeLessThan(0);
+    for (const id of ['trampoline', 'swing']) {
+      const other = config.catalog.find((entry) => entry.id === id)!;
+      expect(mirror.position.x, `mirror should be nearer center than ${id}`).toBeGreaterThan(
+        other.position.x,
+      );
+    }
+    const wardrobe = config.catalog.find((entry) => entry.id === 'wardrobe')!;
+    expect(mirror.position.x).toBeLessThan(0);
+    expect(wardrobe.position.x).toBeGreaterThan(0);
+  });
+
+  it('resolves all shipped placements without shifts, clear of the hatch anchor and disjoint', () => {
+    const placed = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing', 'makeup-mirror'];
+    for (const [petSizeCqw, roomHeightCqw] of [
+      [27.5, 207.3],
+      [22, 94.6],
+    ] as const) {
+      const layout = calculateRoomLayout(config, placed, petSizeCqw, roomHeightCqw);
+      const anchor = hatchAnchorFootprint(petSizeCqw, roomHeightCqw);
+      for (const item of layout.items) {
+        expect(overlaps(item.footprint, anchor), `${item.id} overlaps anchor`).toBe(false);
+        const configured = config.catalog.find((entry) => entry.id === item.id);
+        if (configured) {
+          expect(item.x, `${item.id} should not shift at reference size`).toBeCloseTo(
+            configured.position.x,
+            6,
+          );
+        }
+      }
+      const mirror = layout.items.find((item) => item.id === 'makeup-mirror')!;
+      expect(mirror.footprint.right).toBeLessThan(0);
+      expect(mirror.footprint.right).toBeLessThan(anchor.left);
+      for (let i = 0; i < layout.items.length; i++) {
+        for (let j = i + 1; j < layout.items.length; j++) {
+          expect(
+            overlaps(layout.items[i].footprint, layout.items[j].footprint),
+            `${layout.items[i].id} overlaps ${layout.items[j].id}`,
+          ).toBe(false);
         }
       }
     }

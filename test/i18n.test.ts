@@ -3,6 +3,7 @@ import {
   LANGUAGE_STORAGE_KEY,
   getStoredLanguage,
   getItemName,
+  getMakeupMirrorTitle,
   getExchangeArrivedNotice,
   getExchangeSentNotice,
   getPetEggName,
@@ -86,6 +87,14 @@ describe('language selection', () => {
     expect(translate('de', 'resetGameConfirm')).toContain('wirklich zurücksetzen');
     expect(translate('en', 'resetGameConfirm')).toContain('really want to reset');
   });
+
+  it('localizes the Makeup Mirror item name and dialog title in both languages', () => {
+    expect(getItemName('de', 'makeup-mirror')).toBe('Schminkspiegel');
+    expect(getItemName('en', 'makeup-mirror')).toBe('Makeup mirror');
+    expect(getMakeupMirrorTitle('de', 'Luna')).toBe('Lunas Schminkspiegel');
+    expect(getMakeupMirrorTitle('en', 'Luna')).toBe("Luna's makeup mirror");
+  });
+
 
   it('provides pet exchange strings and notices in both languages', () => {
     expect(translate('de', 'exchangeSend')).toBe('Haustier versenden');

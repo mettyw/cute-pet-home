@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160">
+  <defs>
+    <linearGradient id="makeup-mirror-frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9f0"/>
+      <stop offset="0.45" stop-color="#ffd6e0"/>
+      <stop offset="1" stop-color="#ffb3c6"/>
+    </linearGradient>
+    <linearGradient id="makeup-mirror-glass" x1="0.15" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0" stop-color="#d6f0ff"/>
+      <stop offset="0.55" stop-color="#a8dcff"/>
+      <stop offset="1" stop-color="#7fc8f5"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="60" cy="152" rx="40" ry="5" fill="#e8a8c0" opacity="0.3"/>
+  <rect x="25" y="141" width="70" height="10" rx="5" fill="#ffe066" stroke="#f0b429" stroke-width="2.5"/>
+  <rect x="53" y="124" width="14" height="20" rx="6" fill="#ffe066" stroke="#f0b429" stroke-width="2.5"/>
+  <rect x="17" y="7" width="86" height="122" rx="43" fill="url(#makeup-mirror-frame)" stroke="#f06e93" stroke-width="3"/>
+  <rect x="26" y="17" width="68" height="102" rx="34" fill="url(#makeup-mirror-glass)" stroke="#5aa9e6" stroke-width="2.5"/>
+  <ellipse cx="44" cy="43" rx="8" ry="18" fill="#fff" opacity="0.6" transform="rotate(-20 44 43)"/>
+  <circle cx="43" cy="70" r="4" fill="#fff" opacity="0.75"/>
+  <circle cx="33" cy="18" r="2.5" fill="#ffd93d" stroke="#f0b429" stroke-width="1.5"/>
+  <circle cx="87" cy="18" r="2.5" fill="#ffd93d" stroke="#f0b429" stroke-width="1.5"/>
+</svg>
