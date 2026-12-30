@@ -5,6 +5,7 @@ import {
   MIN_ROOM_WIDTH_CQW,
   ROOM_MAX_Y,
   ROOM_MIN_Y,
+  VIEWPORT_WIDTH_CQW,
   type ItemBottomBorder,
   type RoomLayout,
   type WalkBounds,
@@ -191,7 +192,7 @@ export function effectiveWanderSpeed(config: Config, pointerOver: boolean): numb
     : config.pet.wanderSpeed;
 }
 
-/** Distance at which a called Pet has arrived at its viewport-centre target. */
+/** Distance within which a Pet has arrived at a wander, approach, or call target. */
 export const CALL_ARRIVAL_DISTANCE_CQW = 1;
 
 /** Gap between the viewport edge and an auto-moved Pet's sprite edge, in cqw. */
@@ -204,12 +205,12 @@ export interface PetCallPlan {
 }
 
 /**
- * Plans a Pet Call in center-relative cqw: maps the visible 100-cqw viewport
- * span from the layout left edge and current pan, then targets the span's
- * horizontal centre at the Pet's clamped floor height. A Pet whose whole
- * rendered sprite box lies outside the span is auto-moved to just outside the
- * nearer viewport edge (half a Pet width plus the edge margin), clamped into
- * the walkable floor bounds.
+ * Plans a Pet Call in center-relative cqw: maps the visible viewport span from
+ * the layout left edge and current pan, then targets the span's horizontal
+ * centre at the Pet's clamped floor height. A Pet whose whole rendered sprite
+ * box lies outside the span is auto-moved to just outside the nearer viewport
+ * edge (half a Pet width plus the edge margin), clamped into the walkable
+ * floor bounds.
  */
 export function planPetCall(
   pet: Pick<PetState, 'position'>,
@@ -219,9 +220,9 @@ export function planPetCall(
   petSizeCqw: number,
 ): PetCallPlan {
   const panCqw =
-    viewportWidthPx > 0 ? (panPx / viewportWidthPx) * MIN_ROOM_WIDTH_CQW : 0;
+    viewportWidthPx > 0 ? (panPx / viewportWidthPx) * VIEWPORT_WIDTH_CQW : 0;
   const viewportLeft = layout.left + panCqw;
-  const viewportRight = viewportLeft + MIN_ROOM_WIDTH_CQW;
+  const viewportRight = viewportLeft + VIEWPORT_WIDTH_CQW;
   const bounds = layout.bounds;
   const y = Math.min(Math.max(pet.position.y, bounds.minY), bounds.maxY);
   const halfWidth = petSizeCqw / 2;
@@ -247,7 +248,7 @@ export function planPetCall(
     position,
     target: {
       x: Math.min(
-        Math.max(viewportLeft + MIN_ROOM_WIDTH_CQW / 2, bounds.minX),
+        Math.max(viewportLeft + VIEWPORT_WIDTH_CQW / 2, bounds.minX),
         bounds.maxX,
       ),
       y,
@@ -726,4 +727,9 @@ export function endPetInteractionIfDue(pet: PetState, nowSeconds: number): boole
     return true;
   }
   return false;
+}
+
+/** Ends an active Room Item interaction immediately without satisfying a Desire. */
+export function cancelPetInteraction(pet: PetState): void {
+  pet.interaction = null;
 }

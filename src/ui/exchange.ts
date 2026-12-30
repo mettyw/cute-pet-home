@@ -4,7 +4,7 @@ import {
   type ExchangeCodeRejection,
   type RedeemThankYouRejection,
 } from '../engine/exchange';
-import { displayPetName, petDefinition } from '../engine/pet';
+import { displayPetName } from '../engine/pet';
 import type { Config, EngineState } from '../engine/types';
 import {
   getExchangeArrivedNotice,
@@ -14,7 +14,7 @@ import {
   type TranslationKey,
 } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
-import { applyPetSprite } from './pet-coat';
+import { createPetOption } from './pet-option';
 import { renderQrSvg } from './qr-code';
 import { startQrScanner, type ScannerErrorReason } from './qr-scanner';
 import type { PetViews } from './room';
@@ -301,37 +301,18 @@ function renderSendList(
   } else {
     panel.appendChild(hint(translate(language, 'exchangeChoosePet')));
     const list = document.createElement('div');
-    list.className = 'exchange-pet-list';
+    list.className = 'pet-option-list';
     for (const pet of eligible) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'exchange-pet';
-      button.dataset.testid = 'exchange-pet';
-      button.dataset.pet = pet.id;
-
-      const petView = petViews[pet.id];
-      if (petView) {
-        const avatar = document.createElement('span');
-        avatar.className = 'pet exchange-pet-avatar';
-        avatar.dataset.testid = 'exchange-pet-avatar';
-        avatar.dataset.pet = pet.id;
-        avatar.dataset.expression = 'neutral';
-        avatar.setAttribute('aria-hidden', 'true');
-        applyPetSprite(avatar, pet.coat, petView, petView.spriteSvg);
-        button.appendChild(avatar);
-      }
-      const info = document.createElement('span');
-      info.className = 'exchange-pet-info';
-      const name = document.createElement('span');
-      name.className = 'exchange-pet-name';
-      name.textContent = displayPetName(pet.name);
-      const species = document.createElement('span');
-      species.className = 'exchange-pet-species';
-      species.textContent = petDefinition(config, pet).displayName[language];
-      info.append(name, species);
-      button.appendChild(info);
-      button.addEventListener('click', () => handlers.onChoosePet(pet.id));
-      list.appendChild(button);
+      list.appendChild(
+        createPetOption({
+          testIdPrefix: 'exchange',
+          pet,
+          config,
+          petViews,
+          language,
+          onClick: () => handlers.onChoosePet(pet.id),
+        }),
+      );
     }
     panel.appendChild(list);
   }
