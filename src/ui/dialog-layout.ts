@@ -3,6 +3,8 @@ import { translate, type Language, type TranslationKey } from '../i18n';
 export interface DialogLayoutOptions {
   language: Language;
   title: string;
+  /** Optional secondary line rendered below the title in the header. */
+  subtitle?: { text: string; testId?: string };
   leaveTestId: string;
   onLeave: () => void;
   /** Accessible label and tooltip key for the top-left back button; defaults to `backToRoom`. */
@@ -71,10 +73,23 @@ export function renderDialogLayout(
   const heading = document.createElement('div');
   heading.className = 'dialog-heading';
 
+  const titleGroup = document.createElement('div');
+  titleGroup.className = 'dialog-title-group';
+
   const title = document.createElement('h2');
   title.className = 'dialog-title';
   title.textContent = options.title;
-  heading.appendChild(title);
+  titleGroup.appendChild(title);
+
+  if (options.subtitle) {
+    const subtitle = document.createElement('p');
+    subtitle.className = 'dialog-subtitle';
+    if (options.subtitle.testId) subtitle.dataset.testid = options.subtitle.testId;
+    subtitle.textContent = options.subtitle.text;
+    titleGroup.appendChild(subtitle);
+  }
+
+  heading.appendChild(titleGroup);
 
   if (options.edit) {
     heading.appendChild(

@@ -812,6 +812,13 @@ textarea {
   min-width: 0;
 }
 
+.dialog-title-group {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .dialog-title {
   flex: 0 1 auto;
   min-width: 0;
@@ -821,6 +828,22 @@ textarea {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* The subtitle hangs below the title without growing the shared fixed header:
+   the back button stays centred on the title line and dialog content keeps its
+   usual top position. */
+.dialog-subtitle {
+  position: absolute;
+  top: calc(100% + 0.1rem);
+  left: 0;
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #6b3a4e;
+  opacity: 0.85;
+  white-space: nowrap;
 }
 
 .dialog-edit-button {

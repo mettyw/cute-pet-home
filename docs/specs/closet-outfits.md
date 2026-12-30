@@ -33,9 +33,10 @@ stage box and Pet sizing, the inline Pet sprite with its coat attributes and pal
 custom properties, its current expression, the accessible `role="img"` label, and
 equipped-outfit overlays in the same positions. The Closet header shows the Pet's name and
 the edit icon; the Makeup Mirror header shows a localized title naming the Pet (for
-example "Mimis Schminkspiegel" / "Mimi's makeup mirror") with only the top-left back
-button (`leave-mirror`, `backToRoom` label), so it has no outfit purchase or equip
-controls. The Makeup Mirror dialog opens when a Grown Pet is dropped on the placed
+example "Mimis Schminkspiegel" / "Mimi's makeup mirror") with a localized label naming the
+type of animal (the Pet Definition's `displayName`, for example "Kätzchen" / "Kitten")
+directly below the title in the same header as the top-left back button (`leave-mirror`,
+`backToRoom` label), so it has no outfit purchase or equip controls. The Makeup Mirror dialog opens when a Grown Pet is dropped on the placed
 Makeup Mirror Room Item; it records the room interaction like the Wardrobe does.
 
 The Makeup Mirror dialog has a vertical category rail with one button per visible Coat

@@ -1778,6 +1778,7 @@ test('dropping a Grown Pet on the Makeup Mirror opens its close-up dialog withou
   await expect(page.getByTestId('leave-mirror')).toBeVisible();
   await expect(page.getByTestId('leave-mirror')).toHaveAttribute('aria-label', 'Zurück zum Zimmer');
   await expect(page.locator('.dialog-title')).toHaveText('Mimis Schminkspiegel');
+  await expect(page.getByTestId('mirror-pet-type')).toHaveText('Kätzchen');
   await expect(page.getByTestId('celebration')).toHaveCount(0);
   expect(await page.getByTestId('mirror-pet').getAttribute('data-interaction')).toBeNull();
 
@@ -1870,6 +1871,16 @@ test('the Makeup Mirror dialog shares the Closet close-up stage, coat, and equip
   await openMakeupMirror(page);
   await expect(page.getByTestId('mirror-stage')).toBeVisible();
   await expect(page.getByTestId('mirror-pet')).toBeVisible();
+  // The localized animal type sits below the title in the header with the back button.
+  const mirrorType = page.getByTestId('mirror-pet-type');
+  await expect(mirrorType).toHaveText('Kätzchen');
+  await expect(page.locator('.dialog-header').getByTestId('mirror-pet-type')).toBeVisible();
+  const mirrorTitleBox = (await page.locator('.dialog-title').boundingBox())!;
+  const mirrorTypeBox = (await mirrorType.boundingBox())!;
+  const mirrorStageTopBox = (await page.getByTestId('mirror-stage').boundingBox())!;
+  expect(mirrorTypeBox.y).toBeGreaterThanOrEqual(mirrorTitleBox.y + mirrorTitleBox.height - 1);
+  expect(mirrorTypeBox.x).toBeGreaterThanOrEqual(mirrorTitleBox.x - 1);
+  expect(mirrorTypeBox.y + mirrorTypeBox.height).toBeLessThanOrEqual(mirrorStageTopBox.y);
   const mirrorCoat = await renderedCoatState(page, '[data-testid="mirror-pet"]');
   expect(mirrorCoat).toEqual(closetCoat);
   expect(mirrorCoat.palette).toBe('ginger');
@@ -1899,6 +1910,7 @@ test('the Makeup Mirror dialog shares the Closet close-up stage, coat, and equip
   await page.getByTestId('leave-settings').click();
   await expect(page.getByTestId('mirror-stage')).toBeVisible();
   await expect(page.locator('.dialog-title')).toHaveText("Mimi's makeup mirror");
+  await expect(page.getByTestId('mirror-pet-type')).toHaveText('Kitten');
   await expect(page.getByTestId('wearing-sunglasses-cool')).toHaveAttribute('alt', 'Cool sunglasses');
 });
 
@@ -2022,6 +2034,7 @@ test('the makeup dialog shows localized section categories with current-color pa
   // A plain-pattern Pet has no Markings category; the host clamps the active
   // section to a visible one, so returning to the patterned Pet starts on Fur.
   await openMakeupMirror(page, 'capybara');
+  await expect(page.getByTestId('mirror-pet-type')).toHaveText('Capybara');
   await expect(page.getByTestId('mirror-category-rail').getByRole('button')).toHaveCount(2);
   await expect(page.getByTestId('mirror-category-markings')).toHaveCount(0);
   await expect(page.getByTestId('mirror-category-fur')).toHaveClass(/active/);
