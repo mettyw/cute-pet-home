@@ -7,6 +7,16 @@ Shared anchors and SVG structure for every **Pet**'s **Grown Pet** sprite, **Hat
 Each **Pet Definition** references its sprite via `assets.sprite`.
 `test/pet-asset.test.ts` validates every configured pet automatically against this contract. The kitten (`public/assets/kitten.svg`) is the reference example.
 
+### Species distinctiveness
+
+Pets share the same anchor boxes and outfit overlays so every outfit fits every species, but each species must still be instantly recognizable by its own silhouette, features, and markings. The shared contract fixes *where* things attach (eyes, paws, tail, head, ears), not *what* the animal looks like.
+
+- **Silhouette and proportions.** Each species keeps the shared anchor boxes but may vary ear shape and placement, head width, body shape, tail set and carriage, and any species-defining appendages (antlers, mane, horns, tusks, trunk) within those boxes. Do not make every pet the same circle-head-plus-oval-body with only a color change.
+- **Species-defining features.** Give each animal its iconic trait: the reindeer's antlers, the zebra's stripes and upright mane, the capybara's blunt snout and small ears, the kitten's pointed ears and whiskers. These features are part of the base art, not hidden behind a pattern layer — a `plain` coat must still read as that species.
+- **Base art vs. pattern layers.** Species-defining markings that are always present (a zebra's stripes, a reindeer's antler shape) belong in the base art so they show on every coat. Pattern layers add optional variation on top and are hidden by default.
+- **Face and expression.** Keep the shared eye anchors and expression groups, but vary brow shape, muzzle, nose, mouth line, and cheek structure per species so faces read differently at pet size.
+- **No copy-paste features.** Do not copy a feature from one species onto another (cat whiskers on a reindeer, a mane on a kitten). Each feature must belong to the species it describes.
+
 `viewBox="0 0 120 120"`. The sprite is center-anchored (`translate(-50%, -50%)`), so its center (60, 60 SVG units) sits on `state.pets[].position`. To convert SVG units to percentages of the sprite box: `x% = svg_x / 1.2`, `y% = svg_y / 1.2` (relative to the sprite box, not the Room; the Pet's horizontal Room coordinate is a center-relative cqw offset, see `docs/layout-scheme.md`).
 
 The Grown Pet's rendered sprite width (`--pet-size`) is also the sizing unit for interactable room objects; see `docs/layout-scheme.md`.

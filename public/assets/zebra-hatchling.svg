@@ -71,6 +71,9 @@
     </g>
     <path d="M50 20 C49 13 53 10 56 13 C58 7 63 8 64 12 C67 7 72 10 71 15 C74 14 74 19 71 22 Z" fill="var(--pet-marking, #34302e)"/>
     <ellipse cx="60" cy="48" rx="34" ry="32" fill="url(#zb-hatch-fur)"/>
+    <!-- Base zebra stripes on the hatchling head: visible on every coat -->
+    <path d="M53 17 Q56 25 53 34 M60 16 Q57 26 60 37 M67 17 Q64 25 67 34" stroke="#34302e" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.85"/>
+    <path d="M28 44 Q34 46 37 51 M92 44 Q86 46 83 51" stroke="#34302e" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/>
     <path d="M27 44 Q32 22 60 16 Q88 22 93 44 Q60 33 27 44 Z" fill="var(--pet-outline, #b0a795)" opacity="0.32"/>
     <g id="zebra-hatch-pattern-stripes-head" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-hatch-clip-head)" display="none">
       <path d="M53 17 Q56 25 53 34" stroke="var(--pet-marking, #34302e)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>

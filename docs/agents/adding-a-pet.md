@@ -44,6 +44,16 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
    inside the animated head/ear/tail/paw groups or on the static body, beneath face
    features/expression groups/outfit overlays, ids prefixed with the pet id), and leave
    `plain` without a layer.
+   - **Species distinctiveness.** Each species keeps the shared anchor boxes but may vary
+     ear shape and placement, head width, body shape, tail set and carriage, and any
+     species-defining appendages (antlers, mane, horns, tusks, trunk) within those boxes.
+     Species-defining features (the reindeer's antlers, the zebra's stripes and upright
+     mane, the capybara's blunt snout and small ears, the kitten's pointed ears and
+     whiskers) are part of the base art, not hidden behind a pattern layer — a `plain`
+     coat must still read as that species. Do not copy a feature from one species onto
+     another (cat whiskers on a reindeer, a mane on a kitten). Keep the shared eye anchors
+     and expression groups, but vary brow shape, muzzle, nose, mouth line, and cheek
+     structure per species so faces read differently at pet size.
    - Done when `npm test -- test/pet-asset.test.ts` passes (it covers every configured
      pet, including palettes, marking layers, outfit-overlay coverage, and unique ids).
 

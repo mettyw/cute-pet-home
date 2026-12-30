@@ -220,7 +220,6 @@
       <path class="sparkle sparkle-4" d="M103 43 l1.2 3.2 3.2 1.2 -3.2 1.2 -1.2 3.2 -1.2 -3.2 -3.2 -1.2 3.2 -1.2 Z" fill="#ffb3cd"/>
       <path class="sparkle sparkle-5" d="M60 18 l1.5 3.8 3.8 1.5 -3.8 1.5 -1.5 3.8 -1.5 -3.8 -3.8 -1.5 3.8 -1.5 Z" fill="#ffd93d"/>
     </g>
-    <path d="M24 58 L13 56 M24 63 L11 64 M96 58 L107 56 M96 63 L109 64" stroke="var(--pet-outline, #b57c4a)" stroke-width="1.6" stroke-linecap="round" opacity="0.75"/>
   </g>
   <path d="M14 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 Z" fill="#ffd93d" opacity="0.9"/>
 </svg>
