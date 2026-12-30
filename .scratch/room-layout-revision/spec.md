@@ -1,6 +1,6 @@
 # Spec: Dynamic Room layout with center-derived item placements
 
-**Status:** implemented
+**Status:** implemented (amended by ADR-0018: hatch-anchor clearance, revised Wardrobe/sofa placements, and paired opening framing; see `docs/specs/room-layout.md` and `docs/adr/0018-hatch-anchor-clearance-and-opening-framing.md`)
 
 > Every ticket that changes behaviour must name the spec section it changes and ship the
 > spec update in the same commit (see `docs/agents/issue-tracker.md`). This feature

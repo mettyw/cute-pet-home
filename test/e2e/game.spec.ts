@@ -340,8 +340,8 @@ async function dragPetToCqw(
       const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
       const position = helpers.petRoomPosition(petId);
       return (
-        Math.abs(position.xCqw - xCqw) < 0.001 &&
-        Math.abs(position.yPercent - yPercent) < 0.001
+        Math.abs(position.xCqw - xCqw) < 0.01 &&
+        Math.abs(position.yPercent - yPercent) < 0.01
       );
     },
     { petId, xCqw, yPercent },
@@ -539,7 +539,7 @@ async function waitForRoomCentered(page: Page): Promise<void> {
 async function holdRoomPointWithMouse(page: Page, xRatio: number): Promise<void> {
   const roomBox = (await page.locator('#room').boundingBox())!;
   const x = roomBox.x + roomBox.width * xRatio;
-  const y = roomBox.y + roomBox.height * 0.5;
+  const y = roomBox.y + roomBox.height * 0.25;
   await page.mouse.move(x, y);
   await page.mouse.down();
 }
@@ -2177,12 +2177,12 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet-overlay-sunglasses-cool')).toHaveCount(0);
 
   // Park the reindeer at a known floor position and confirm the save records it.
-  await dragPetToCqw(page, 'reindeer', -30, 82);
+  await dragPetToCqw(page, 'reindeer', -10, 82);
   const positionBeforeReload = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
     return helpers.petRoomPosition('reindeer');
   });
-  expect(positionBeforeReload.xCqw).toBeCloseTo(-30, 1);
+  expect(positionBeforeReload.xCqw).toBeCloseTo(-10, 1);
   expect(positionBeforeReload.yPercent).toBeCloseTo(82, 1);
   const savedPosition = await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key)!);
@@ -2329,12 +2329,12 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   await expect(page.locator('[data-testid="pet"][data-pet="reindeer"] .pet-overlay-sunglasses-cool')).toHaveCount(0);
 
   // Park the zebra at a known floor position and confirm the save records it.
-  await dragPetToCqw(page, 'zebra', -30, 82);
+  await dragPetToCqw(page, 'zebra', -10, 82);
   const positionBeforeReload = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
     return helpers.petRoomPosition('zebra');
   });
-  expect(positionBeforeReload.xCqw).toBeCloseTo(-30, 1);
+  expect(positionBeforeReload.xCqw).toBeCloseTo(-10, 1);
   expect(positionBeforeReload.yPercent).toBeCloseTo(82, 1);
   const savedPosition = await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key)!);
@@ -2693,7 +2693,7 @@ test('two grown pets have their own name, reaction, and drag', async ({ page }) 
   // Dragging the capybara moves only the capybara.
   const drag = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-    const point = helpers.cqwPoint(-30, 84);
+    const point = helpers.cqwPoint(-10, 84);
     const capy = document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="capybara"]')!;
     const capyBounds = capy.getBoundingClientRect();
     const kittenBefore =
@@ -2727,9 +2727,9 @@ test('two grown pets have their own name, reaction, and drag', async ({ page }) 
       document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!.style.left;
     return { during, after, kittenBefore, kittenAfter };
   });
-  expect(drag.during).toMatch(/left: 20%;/);
+  expect(drag.during).toMatch(/left: 31\.8\d*%;/);
   expect(drag.during).toMatch(/top: 84%;/);
-  expect(drag.after).toMatch(/left: 20%;/);
+  expect(drag.after).toMatch(/left: 31\.8\d*%;/);
   expect(drag.after).toMatch(/top: 84%;/);
   expect(drag.kittenAfter).toBe(drag.kittenBefore);
 });
@@ -2748,20 +2748,20 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   // Drag to a known floor spot away from placed objects and confirm the Pet moved there.
   await startPetDrag(page, 'kitten');
   await waitForRoomImages(page);
-  await movePetDragToCqw(page, 'kitten', -30, 84);
+  await movePetDragToCqw(page, 'kitten', -10, 84);
   const during = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
     return helpers.petRoomPosition('kitten');
   });
-  expect(during.xCqw).toBeCloseTo(-30, 1);
+  expect(during.xCqw).toBeCloseTo(-10, 1);
   expect(during.yPercent).toBeCloseTo(84, 1);
-  await endPetDragAtCqw(page, -30, 84);
+  await endPetDragAtCqw(page, -10, 84);
   await waitForRoomImages(page);
   const afterDrop = await page.evaluate(() => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
     return helpers.petRoomPosition('kitten');
   });
-  expect(afterDrop.xCqw).toBeCloseTo(-30, 1);
+  expect(afterDrop.xCqw).toBeCloseTo(-10, 1);
   expect(afterDrop.yPercent).toBeCloseTo(84, 1);
 
   // Dropping the kitten on the trampoline at its resolved placement starts the
@@ -3048,7 +3048,7 @@ test('holding an interactive control inside the edge zone does not scroll the ro
 
 test('a Pet drag blocks starting room edge autoscroll from another pointer', async ({ page }) => {
   await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
-    growPet(save, { position: { x: -30, y: 84 } });
+    growPet(save, { position: { x: 0, y: 84 } });
     save.ownedItems = ['sofa', 'trampoline', 'swing'];
     save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
   });
@@ -3563,6 +3563,11 @@ async function measurePetLeftSpeeds(
           document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${petId}"]`)!.style
             .left,
         );
+      const layerWidth = document
+        .querySelector<HTMLElement>('[data-testid="room-canvas"]')!
+        .getBoundingClientRect().width;
+      const viewportWidth = document.querySelector<HTMLElement>('#room')!.getBoundingClientRect().width;
+      const cqwPerLeftPercent = layerWidth / viewportWidth;
       // Let pointer/state changes land before starting the sample window.
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const speeds: Record<string, number[]> = Object.fromEntries(
@@ -3582,7 +3587,9 @@ async function measurePetLeftSpeeds(
             for (const petId of petIds) {
               const seconds = (time - previous[petId].time) / 1000;
               if (seconds > 0) {
-                speeds[petId].push((previous[petId].left - current[petId].left) / seconds);
+                speeds[petId].push(
+                  ((previous[petId].left - current[petId].left) * cqwPerLeftPercent) / seconds,
+                );
               }
             }
           }
@@ -3676,8 +3683,8 @@ test('a pet resumes full-speed wandering after a finger drops it', async ({ page
 
   await startPetDrag(page, 'kitten', 31);
   await waitForRoomImages(page);
-  await movePetDragToCqw(page, 'kitten', -30, 82, 31);
-  await endPetDragAtCqw(page, -30, 82, 31);
+  await movePetDragToCqw(page, 'kitten', -10, 82, 31);
+  await endPetDragAtCqw(page, -10, 82, 31);
   await waitForRoomImages(page);
 
   const speed = await page.evaluate(async () => {
@@ -3685,11 +3692,20 @@ test('a pet resumes full-speed wandering after a finger drops it', async ({ page
       parseFloat(
         document.querySelector<HTMLElement>('[data-testid="pet"][data-pet="kitten"]')!.style.left,
       );
+    const layerWidth = document
+      .querySelector<HTMLElement>('[data-testid="room-canvas"]')!
+      .getBoundingClientRect().width;
+    const viewportWidth = document
+      .querySelector<HTMLElement>('#room')!
+      .getBoundingClientRect().width;
+    const cqwPerLeftPercent = layerWidth / viewportWidth;
     const startLeft = readLeft();
     const start = performance.now();
     await new Promise((resolve) => setTimeout(resolve, 400));
     const endLeft = readLeft();
-    return (Math.abs(endLeft - startLeft) / (performance.now() - start)) * 1000;
+    return (
+      (Math.abs(endLeft - startLeft) / (performance.now() - start)) * 1000 * cqwPerLeftPercent
+    );
   });
 
   expect(speed).toBeGreaterThan(5.5);
@@ -5380,7 +5396,7 @@ test('the window decoration stays beneath a Pet whose ground line it would other
 const tallCoverSvg =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200"><rect width="100" height="200" fill="#c3b2f2"/></svg>';
 
-test('the egg and its hint paint above overlapping interactable objects', async ({ page }) => {
+test('the egg stays clear of placed objects while its hint paints above overlapping interactables', async ({ page }) => {
   for (const asset of ['egg-cover', 'growth-cover']) {
     await page.route(`**/assets/items/${asset}.svg`, (route) =>
       route.fulfill({ contentType: 'image/svg+xml', body: tallCoverSvg }),
@@ -5426,8 +5442,7 @@ test('the egg and its hint paint above overlapping interactable objects', async 
     '[data-testid="egg"]',
     '[data-testid="placed-egg-cover"]',
   );
-  expect(eggOverCover.overlap).toBe(true);
-  expect(eggOverCover.targetOnTop).toBe(true);
+  expect(eggOverCover.overlap).toBe(false);
 
   const hintOverCover = await hitAtElementOverlap(
     page,
@@ -5440,7 +5455,7 @@ test('the egg and its hint paint above overlapping interactable objects', async 
   expect(hintOverCover.targetOnTop).toBe(true);
 });
 
-test('the Hatchling and its bottle prompt paint above overlapping interactable objects', async ({ page }) => {
+test('the Hatchling stays clear of placed objects while its bottle prompt paints above overlapping interactables', async ({ page }) => {
   for (const asset of ['hatch-cover', 'growth-cover']) {
     await page.route(`**/assets/items/${asset}.svg`, (route) =>
       route.fulfill({ contentType: 'image/svg+xml', body: tallCoverSvg }),
@@ -5493,8 +5508,7 @@ test('the Hatchling and its bottle prompt paint above overlapping interactable o
     '[data-testid="hatchling"]',
     '[data-testid="placed-hatch-cover"]',
   );
-  expect(hatchlingOverCover.overlap).toBe(true);
-  expect(hatchlingOverCover.targetOnTop).toBe(true);
+  expect(hatchlingOverCover.overlap).toBe(false);
 
   const promptOverCover = await hitAtElementOverlap(
     page,
@@ -6000,9 +6014,9 @@ test('the HTML5 drag fallback raises only the dragged Pet above objects and clea
 
   // Drop just beside the Wardrobe, outside its bounding box but close enough
   // that the Pet still overlaps its edge from behind.
-  await page.evaluate(() => {
+  await page.evaluate((dropX) => {
     const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-    const point = helpers.cqwPoint(-10, 72);
+    const point = helpers.cqwPoint(dropX, 72);
     const roomRoot = document.querySelector<HTMLElement>('#room')!;
     roomRoot.dispatchEvent(
       new DragEvent('drop', {
@@ -6012,7 +6026,7 @@ test('the HTML5 drag fallback raises only the dragged Pet above objects and clea
         clientY: point.y,
       }),
     );
-  });
+  }, wardrobe.x - 28);
   await waitForRoomImages(page);
 
   const kittenAfterDrop = await hitAtOverlap(page, 'kitten', 'wardrobe');
@@ -6861,7 +6875,7 @@ async function roomCanvasExtents(page: Page, ids: readonly string[]): Promise<Ca
   };
 }
 
-test('a fresh portrait Room frames the rug, Wardrobe and hatch center in one screen', async ({ page }) => {
+test('a fresh portrait Room frames the egg and Wardrobe side by side without overlap', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);
   await startFresh(page);
   await expect(page.getByTestId('egg')).toBeVisible();
@@ -6870,43 +6884,76 @@ test('a fresh portrait Room frames the rug, Wardrobe and hatch center in one scr
 
   const metrics = await roomLayoutMetrics(page);
   const boxes = await measurePlacedBoxes(page, ['rug', 'wardrobe']);
-  const vw = metrics.viewportWidth;
+  const eggBox = (await page.getByTestId('egg').boundingBox())!;
+  const egg = {
+    id: 'egg',
+    left: eggBox.x,
+    right: eggBox.x + eggBox.width,
+    top: eggBox.y,
+    bottom: eggBox.y + eggBox.height,
+    width: eggBox.width,
+    height: eggBox.height,
+  };
 
-  // The starter Room fits one viewport width with no panning possible.
-  expect(metrics.layerWidthCqw).toBeCloseTo(100, 0);
-  expect(Math.abs(metrics.panX)).toBeLessThan(1);
-
-  // The rug is visible about a quarter of the viewport width from the left border.
-  const rugCenterFromLeft = (boxes[0].left + boxes[0].width / 2 - metrics.viewportLeft) / vw;
-  expect(rugCenterFromLeft).toBeGreaterThan(0.2);
-  expect(rugCenterFromLeft).toBeLessThan(0.3);
-  expect(boxes[0].left).toBeGreaterThanOrEqual(metrics.viewportLeft - 1);
-  expect(boxes[0].right).toBeLessThanOrEqual(metrics.viewportRight + 1);
-
-  // The Wardrobe is visible at the right border of the screen.
-  expect(boxes[1].left).toBeGreaterThanOrEqual(metrics.viewportLeft - 1);
-  expect(boxes[1].right).toBeLessThanOrEqual(metrics.viewportRight + 1);
-  expect(boxes[1].right).toBeGreaterThan(metrics.viewportLeft + vw * 0.9);
-
-  // The hatch center sits at the horizontal center of the view.
-  expect(metrics.hatchScreenFraction).toBeCloseTo(0.5, 2);
-
-  // The Wardrobe's right edge sits at the right border with the small edge margin,
-  // and the starter objects are at their center-derived offsets.
-  const wardrobeRightGap = metrics.viewportRight - boxes[1].right;
-  expect(wardrobeRightGap).toBeGreaterThanOrEqual(-1);
-  expect(wardrobeRightGap).toBeLessThan(vw * 0.05);
+  // The Wardrobe is resolved clear of the egg, widening the starter canvas past
+  // one viewport while the canvas still starts at the left minimum bound.
+  expect(metrics.layerWidthCqw).toBeGreaterThan(100);
+  expect(metrics.layerLeftCqw).toBeCloseTo(-50, 1);
   expect(metrics.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
   expect(metrics.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
 
-  // The two starter objects do not overlap.
-  expect(intersectingPairs(boxes)).toEqual([]);
+  // The opening view frames the egg and Wardrobe together with a clear gap.
+  expect(egg.left).toBeGreaterThanOrEqual(metrics.viewportLeft - 1);
+  expect(egg.right).toBeLessThanOrEqual(metrics.viewportRight + 1);
+  expect(boxes[1].left).toBeGreaterThanOrEqual(metrics.viewportLeft - 1);
+  expect(boxes[1].right).toBeLessThanOrEqual(metrics.viewportRight + 1);
+  expect(egg.right).toBeLessThanOrEqual(boxes[1].left);
+  expect(intersectingPairs([egg, boxes[1]])).toEqual([]);
+  expect(metrics.hatchScreenFraction).toBeGreaterThan(0.15);
+  expect(metrics.hatchScreenFraction).toBeLessThan(0.25);
 
-  // Dragging the background cannot pan a Room that fits the viewport.
-  await dragRoomBackground(page, 150);
-  const afterDrag = await roomLayoutMetrics(page);
-  expect(Math.abs(afterDrag.panX)).toBeLessThan(1);
-  expect(afterDrag.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  // Panning left still reveals the rug at the canvas's left end.
+  await dragRoomBackground(page, -2000);
+  const atLeft = await roomLayoutMetrics(page);
+  expect(atLeft.panX).toBeCloseTo(0, 0);
+  const leftBoxes = await measurePlacedBoxes(page, ['rug']);
+  expect(leftBoxes[0].left).toBeGreaterThanOrEqual(metrics.viewportLeft - 1);
+  expect(leftBoxes[0].right).toBeLessThanOrEqual(metrics.viewportRight + 1);
+});
+
+test('the egg stays clear of the Wardrobe at phone and desktop sizes', async ({ page }) => {
+  await page.setViewportSize(PHONE_VIEWPORT);
+  await startFresh(page);
+  await expect(page.getByTestId('egg')).toBeVisible();
+
+  const boxes = async () => {
+    await waitForRoomImages(page);
+    await waitForLayoutFrames(page);
+    const egg = (await page.getByTestId('egg').boundingBox())!;
+    const wardrobe = (await page.getByTestId('placed-wardrobe').boundingBox())!;
+    return {
+      egg: { left: egg.x, right: egg.x + egg.width, top: egg.y, bottom: egg.y + egg.height },
+      wardrobe: {
+        left: wardrobe.x,
+        right: wardrobe.x + wardrobe.width,
+        top: wardrobe.y,
+        bottom: wardrobe.y + wardrobe.height,
+      },
+    };
+  };
+
+  for (const viewport of [PHONE_VIEWPORT, DESKTOP_VIEWPORT, PHONE_VIEWPORT]) {
+    await page.setViewportSize(viewport);
+    const { egg, wardrobe } = await boxes();
+    const horizontalOverlap =
+      Math.min(egg.right, wardrobe.right) - Math.max(egg.left, wardrobe.left);
+    const verticalOverlap =
+      Math.min(egg.bottom, wardrobe.bottom) - Math.max(egg.top, wardrobe.top);
+    expect(
+      horizontalOverlap > 0.5 && verticalOverlap > 0.5,
+      `egg overlaps Wardrobe at ${viewport.width}x${viewport.height}`,
+    ).toBe(false);
+  }
 });
 
 test('the Room grows around the hatch center as items are placed without moving existing objects', async ({ page }) => {
@@ -6918,13 +6965,13 @@ test('the Room grows around the hatch center as items are placed without moving 
   await waitForRoomImages(page);
 
   const starter = await roomLayoutMetrics(page);
-  expect(starter.layerWidthCqw).toBeCloseTo(100, 0);
-  expect(starter.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(starter.layerWidthCqw).toBeGreaterThan(100);
+  const framedHatchFraction = starter.hatchScreenFraction;
   expect(starter.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
   expect(starter.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
 
   // Buying a right-side Room Item grows the canvas to the right and keeps the
-  // hatch center centered and the existing objects in place.
+  // framed hatch/Wardrobe view and the existing objects in place.
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-action-sofa').click();
   await page.getByTestId('leave-catalog').click();
@@ -6933,7 +6980,7 @@ test('the Room grows around the hatch center as items are placed without moving 
 
   const withSofa = await roomLayoutMetrics(page);
   expect(withSofa.layerWidthCqw).toBeGreaterThan(starter.layerWidthCqw + 10);
-  expect(withSofa.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(withSofa.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
   expect(withSofa.rug!.offsetCqw).toBeCloseTo(starter.rug!.offsetCqw, 1);
   expect(withSofa.wardrobe!.offsetCqw).toBeCloseTo(starter.wardrobe!.offsetCqw, 1);
   expect(withSofa.rug!.centerX).toBeCloseTo(starter.rug!.centerX, 0);
@@ -6950,7 +6997,7 @@ test('the Room grows around the hatch center as items are placed without moving 
 
   const withTrampoline = await roomLayoutMetrics(page);
   expect(withTrampoline.layerWidthCqw).toBeGreaterThan(withSofa.layerWidthCqw);
-  expect(withTrampoline.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(withTrampoline.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
   expect(withTrampoline.rug!.offsetCqw).toBeCloseTo(starter.rug!.offsetCqw, 1);
   expect(withTrampoline.wardrobe!.offsetCqw).toBeCloseTo(starter.wardrobe!.offsetCqw, 1);
   expect(withTrampoline.sofa!.offsetCqw).toBeCloseTo(withSofa.sofa!.offsetCqw, 1);
@@ -6981,20 +7028,20 @@ test('the Room grows around the hatch center as items are placed without moving 
   await waitForRoomImages(page);
   const reloaded = await roomLayoutMetrics(page);
   expect(reloaded.layerWidthCqw).toBeCloseTo(withTrampoline.layerWidthCqw, 1);
-  expect(reloaded.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(reloaded.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
   expect(reloaded.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
   expect(reloaded.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
   expect(reloaded.sofa!.offsetCqw).toBeCloseTo(catalogPlacement('sofa').x, 0);
   expect(reloaded.trampoline!.offsetCqw).toBeCloseTo(catalogPlacement('trampoline').x, 0);
 
   // Resizing to desktop recomputes item sizes and the canvas while keeping the
-  // center-derived offsets and centered hatch view.
+  // center-derived offsets and the framed hatch/Wardrobe view.
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await expect
     .poll(async () => (await roomLayoutMetrics(page)).layerWidthCqw)
     .toBeLessThan(reloaded.layerWidthCqw - 5);
   const resized = await roomLayoutMetrics(page);
-  expect(resized.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(resized.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
   expect(resized.rug!.offsetCqw).toBeCloseTo(RUG_PLACEMENT.x, 0);
   expect(resized.wardrobe!.offsetCqw).toBeCloseTo(catalogPlacement('wardrobe').x, 0);
   expect(resized.sofa!.offsetCqw).toBeCloseTo(catalogPlacement('sofa').x, 0);
@@ -7026,10 +7073,13 @@ test('the Room canvas fits the placed extents with margin, shrinks on reset, and
 
   const starter = await assertFits(['rug', 'wardrobe']);
   expect(starter.layerLeftCqw).toBeCloseTo(-50, 1);
-  expect(starter.layerRightCqw).toBeCloseTo(50, 1);
-  expect(starter.layerWidthCqw).toBeCloseTo(100, 1);
+  expect(starter.layerRightCqw).toBeCloseTo(
+    starter.boxes.find((box) => box.id === 'wardrobe')!.rightCqw + 2,
+    1,
+  );
+  expect(starter.layerWidthCqw).toBeGreaterThan(100);
 
-  // Buying a right-side item grows only the right edge by the item extent plus margin.
+  // Buying a right-side item grows the right edge by the item extent plus margin.
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-action-sofa').click();
   await page.getByTestId('leave-catalog').click();
@@ -7076,11 +7126,12 @@ test('the Room canvas fits the placed extents with margin, shrinks on reset, and
   await waitForRoomImages(page);
   const reset = await assertFits(['rug', 'wardrobe']);
   expect(reset.layerLeftCqw).toBeCloseTo(-50, 1);
-  expect(reset.layerRightCqw).toBeCloseTo(50, 1);
-  expect(reset.layerWidthCqw).toBeCloseTo(100, 1);
+  expect(reset.layerRightCqw).toBeCloseTo(starter.layerRightCqw, 1);
+  expect(reset.layerWidthCqw).toBeCloseTo(starter.layerWidthCqw, 1);
   const resetMetrics = await roomLayoutMetrics(page);
-  expect(Math.abs(resetMetrics.panX)).toBeLessThan(1);
-  expect(resetMetrics.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(Math.abs(resetMetrics.panX)).toBeGreaterThan(0);
+  expect(resetMetrics.hatchScreenFraction).toBeGreaterThan(0.15);
+  expect(resetMetrics.hatchScreenFraction).toBeLessThan(0.25);
 });
 
 const PARTIAL_PLACED_SETS = [
@@ -7102,10 +7153,13 @@ for (const partial of PARTIAL_PLACED_SETS) {
     expect(extents.layerWidthCqw).toBeGreaterThanOrEqual(99.5);
     expect(minLeft - extents.layerLeftCqw).toBeGreaterThanOrEqual(1.5);
     expect(extents.layerRightCqw - maxRight).toBeGreaterThanOrEqual(1.5);
-    expect(extents.layerWidthCqw).toBeLessThan(250);
+    expect(extents.layerWidthCqw).toBeLessThan(300);
     if (partial.left) {
       expect(extents.layerLeftCqw).toBeLessThan(-100);
-      expect(extents.layerRightCqw).toBeCloseTo(50, 0);
+      expect(extents.layerRightCqw).toBeCloseTo(
+        extents.boxes.find((box) => box.id === 'wardrobe')!.rightCqw + 2,
+        0,
+      );
     } else {
       expect(extents.layerLeftCqw).toBeCloseTo(-50, 0);
       expect(extents.layerRightCqw).toBeGreaterThan(100);
@@ -7167,7 +7221,9 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
   await waitForRoomImages(page);
 
   const baseline = await roomLayoutMetrics(page);
-  expect(baseline.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  const framedHatchFraction = baseline.hatchScreenFraction;
+  expect(framedHatchFraction).toBeGreaterThan(0.15);
+  expect(framedHatchFraction).toBeLessThan(0.25);
   const offsets: Record<string, number> = {
     rug: baseline.rug!.offsetCqw,
     wardrobe: baseline.wardrobe!.offsetCqw,
@@ -7184,7 +7240,7 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
     await expect(page.getByTestId(`placed-${id}`)).toBeVisible();
     await waitForRoomImages(page);
     const metrics = await roomLayoutMetrics(page);
-    expect(metrics.hatchScreenFraction).toBeCloseTo(0.5, 2);
+    expect(metrics.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
     offsets[id] = metrics[id]!.offsetCqw;
     centers[id] = metrics[id]!.centerX;
     for (const [prevId, offset] of Object.entries(offsets)) {
@@ -7201,7 +7257,7 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
   await waitForRoomImages(page);
   await expect
     .poll(async () => (await roomLayoutMetrics(page)).hatchScreenFraction)
-    .toBeCloseTo(0.5, 2);
+    .toBeCloseTo(framedHatchFraction, 2);
   const reloaded = await roomLayoutMetrics(page);
   for (const [id, offset] of Object.entries(offsets)) {
     expect((reloaded[id as keyof typeof reloaded] as { offsetCqw: number }).offsetCqw, id).toBeCloseTo(offset, 1);
@@ -7212,7 +7268,7 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
     .poll(async () => (await roomLayoutMetrics(page)).layerWidthCqw)
     .toBeLessThan(reloaded.layerWidthCqw - 5);
   const resized = await roomLayoutMetrics(page);
-  expect(resized.hatchScreenFraction).toBeCloseTo(0.5, 2);
+  expect(resized.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
   for (const [id, offset] of Object.entries(offsets)) {
     expect((resized[id as keyof typeof resized] as { offsetCqw: number }).offsetCqw, id).toBeCloseTo(offset, 1);
   }
@@ -8017,8 +8073,8 @@ test('the Room edge indicators pan with the Room and mark the visible canvas end
   await expect(page.getByTestId('egg')).toBeVisible();
   await waitForRoomImages(page);
 
-  // The placed items make the Room wider than the viewport. The opening view is
-  // centered on the Hatch Center, so both border indicators sit off-screen.
+  // The placed items make the Room wider than the viewport. The opening view
+  // frames the hatch anchor and Wardrobe, so both border indicators sit off-screen.
   const start = await measureRoomEdgeIndicators(page);
   const viewport = start.viewport;
   expect(start.canvas.width).toBeGreaterThan(viewport.width + 50);

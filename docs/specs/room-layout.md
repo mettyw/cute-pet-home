@@ -4,9 +4,10 @@
 
 > Consolidates the Room layout, depth layering, placements, and panning rules from the
 > living game spec and the pet-depth-layering feature spec. Implements ADR-0015
-> (dynamic center-relative Room layout), ADR-0009 (pointer-drag room panning, amended by
-> 0014 and 0017), ADR-0012 (room item scale reference), and ADR-0004 (room percentage
-> coordinates, superseded by 0015).
+> (dynamic center-relative Room layout), ADR-0018 (hatch-anchor clearance and opening
+> framing), ADR-0009 (pointer-drag room panning, amended by 0014 and 0017), ADR-0012
+> (room item scale reference), and ADR-0004 (room percentage coordinates, superseded by
+> 0015).
 
 ## Dynamic center-relative layout (ADR-0015)
 
@@ -28,6 +29,16 @@ fallback window/rug decorations — has a defined center-relative placement:
 Buying an item never moves an existing object unless collision resolution must shift a
 colliding footprint at the current viewport, and the Hatch Center never moves.
 
+The growth-stage anchor at the Hatch Center reserves the egg/Hatchling footprint as an
+immovable layout obstacle: width `16/11 × pet size` (`40` cqw phone / `32` cqw desktop),
+height `18/11 × pet size` (`45` / `36` cqw), centered at `52%` Room height, mirroring
+the `.egg-wrap`/`.hatchling` CSS sizes so the egg and Hatchling stay clear of every
+placed object. Any placed object whose footprint intersects this anchor is shifted
+outward (left for negative `x`, right otherwise) to leave a `0.5` cqw gap before
+item-item resolution; subsequent shifts only move outward, preserving the clearance.
+The anchor is reserved in every Pet stage so placements stay stable across hatching and
+growth.
+
 The shared layout computes each placed object's 2D rendered footprint (width, SVG-aspect
 height, and Room-height percent mapped through the current Room height in cqw) and
 resolves intersecting footprints deterministically by shifting the right-side item
@@ -35,9 +46,9 @@ outward right, or the later item outward away from the Hatch Center, with a smal
 until all boxes are disjoint. Already-disjoint items are never shifted, and the canvas
 then fits the resolved boxes plus margin.
 
-No two placed objects may have intersecting rendered footprints for any subset of placed
-objects at phone/desktop sizes, shorter portrait and landscape aspects, or after
-resize/orientation.
+No placed object may intersect the growth-stage anchor, and no two placed objects may
+have intersecting rendered footprints for any subset of placed objects at phone/desktop
+sizes, shorter portrait and landscape aspects, or after resize/orientation.
 
 The Room background (`public/assets/room.svg`) is a horizontally seamless 1200×600 tile
 repeated horizontally at full Room height across the dynamic canvas width so the wall,
@@ -65,9 +76,18 @@ as a direct drag pan), and never starts on interactive elements (buttons, pets, 
 items, bottle, snack box, egg, hatchling, prompt cards, bubbles).
 Background drags that start outside the edge zones stay a direct 1:1 pan.
 
-Loading the game and buying an egg recenter the view on the Hatch Center. The HUD, action
-buttons, prompt cards, cookie jar, and bottle stay fixed and do not scroll with the room
-content.
+Loading the game, resetting the game, and leaving the shop after buying an egg frame the
+growth-stage anchor and the always-present Wardrobe together: the view centers the
+horizontal span of their resolved footprints, with the pan clamped to the canvas bounds.
+On the reference portrait phone (390×844) the starter Wardrobe resolves at `50.0625, 62`,
+so the starter canvas spans `[-50, 81.625]` cqw (width `131.625`): the egg and Wardrobe
+appear side by side with a clear gap, the Hatch Center sits about `20.2%` from the
+viewport's left edge, and the rug is reached by panning left. At desktop (1280×720) the
+starter canvas spans `[-50, 75.7125]` cqw (width `125.7125`) and the opening view clamps
+to its right edge (Hatch Center about `24.3%` from the left). Resizing, purchases, and
+re-renders preserve the Hatch Center's screen position where the new pan bounds allow,
+and clamp otherwise. The HUD, action buttons, prompt cards, cookie jar, and bottle stay
+fixed and do not scroll with the room content.
 
 ## Pet names
 
@@ -128,9 +148,11 @@ the Grown Pet's sprite width (`--pet-size`, `27.5cqw` mobile / `22cqw` desktop) 
 
 Catalog `width` for room items and fixtures is a multiple of the Grown Pet's sprite
 width; horizontal offsets are viewport cqw. Current catalog placements are wardrobe
-`18.4375, 62` (width `2.15`), sofa `86.04, 66` (`2.33`), trampoline `-83.63, 78` (`2.3`),
-and swing `-151, 74` (`2.4`), with a 2 cqw edge margin and a minimum canvas width of one
-viewport.
+`50.0625, 62` (width `2.15`), sofa `117.665, 66` (`2.33`), trampoline `-83.63, 78`
+(`2.3`), and swing `-151, 74` (`2.4`), with a 2 cqw edge margin and a minimum canvas
+width of one viewport. The Wardrobe and sofa placements leave the reference phone and
+desktop layouts free of collision shifts; the hatch anchor and resolver still guarantee
+clearance at every viewport.
 
 ## Walkable floor bounds
 
@@ -178,7 +200,8 @@ stacking are unaffected.
 
 The egg, Hatchling, and their in-room prompt bubbles are not depth-sorted: they paint in a
 uniform growth layer above all floor-depth participants, and a dragged Pet is lifted above
-that layer.
+that layer. The egg and Hatchling sit in the reserved hatch-anchor footprint, clear of
+every placed object.
 
 ### Drag and interaction exceptions
 
