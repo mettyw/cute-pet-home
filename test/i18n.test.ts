@@ -3,7 +3,6 @@ import {
   LANGUAGE_STORAGE_KEY,
   getStoredLanguage,
   getItemName,
-  getClosetTitle,
   getExchangeArrivedNotice,
   getExchangeSentNotice,
   getPetEggName,
@@ -54,10 +53,8 @@ describe('language selection', () => {
   it('uses neutral pet wording for generic UI strings', () => {
     expect(translate('de', 'yourPet')).toBe('Dein Haustier');
     expect(translate('en', 'yourPet')).toBe('Your pet');
-    expect(translate('de', 'namePet')).toBe('Nenne dein Haustier');
-    expect(translate('en', 'namePet')).toBe('Name your pet');
-    expect(translate('de', 'renamePet')).toBe('Dein Haustier umbenennen');
-    expect(translate('en', 'renamePet')).toBe('Rename your pet');
+    expect(translate('de', 'editPetName')).toBe('Name bearbeiten');
+    expect(translate('en', 'editPetName')).toBe('Edit name');
     expect(translate('de', 'renamePrompt')).toBe('Wie soll dein Haustier heißen?');
     expect(translate('en', 'renamePrompt')).toBe('What is your pet called?');
     expect(translate('de', 'closetPetAlt')).toBe('Dein Haustier aus der Nähe');
@@ -88,11 +85,6 @@ describe('language selection', () => {
     expect(translate('en', 'resetGame')).toBe('Reset game');
     expect(translate('de', 'resetGameConfirm')).toContain('wirklich zurücksetzen');
     expect(translate('en', 'resetGameConfirm')).toContain('really want to reset');
-  });
-
-  it('formats the closet heading naturally in both languages', () => {
-    expect(getClosetTitle('de', 'Luna')).toBe('Lunas Schrank');
-    expect(getClosetTitle('en', 'Luna')).toBe("Luna's closet");
   });
 
   it('provides pet exchange strings and notices in both languages', () => {

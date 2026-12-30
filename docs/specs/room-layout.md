@@ -62,20 +62,19 @@ in the same 8% edge zone autoscrolls the room left or right with the same ramp: 
 on pointerdown inside the zone (primary button, room view only), stops on release,
 pointercancel, window blur, hidden page, or when the pointer leaves the zone (continuing
 as a direct drag pan), and never starts on interactive elements (buttons, pets, room
-items, bottle, snack box, egg, hatchling, prompt cards, bubbles, wardrobe name labels).
+items, bottle, snack box, egg, hatchling, prompt cards, bubbles).
 Background drags that start outside the edge zones stay a direct 1:1 pan.
 
 Loading the game and buying an egg recenter the view on the Hatch Center. The HUD, action
 buttons, prompt cards, cookie jar, and bottle stay fixed and do not scroll with the room
 content.
 
-## Wardrobe name labels
+## Pet names
 
-One name label per Grown Pet is anchored above the Wardrobe inside the `.room` pan layer,
-tied to the Wardrobe's resolved layout box. The labels wrap without overlapping, truncate
-long names with an ellipsis, pan with the Wardrobe, and stay clear of the center drop
-target so dropping a Grown Pet on the Wardrobe still opens its Closet. Tapping a label
-opens the rename prompt for that Pet. The HUD no longer shows Pet names.
+Pet names are not drawn in the Room or the HUD: the Wardrobe renders no name labels, and
+the HUD shows only the counters and the settings button. Each Pet's name is shown and
+editable in its Closet dialog header (see `docs/specs/closet-outfits.md`), where an edit
+icon after the name opens that Pet's rename prompt.
 
 ## Room edge indicators
 
