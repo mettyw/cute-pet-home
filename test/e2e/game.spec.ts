@@ -21,6 +21,13 @@ function catalogPlacement(id: string): { x: number; y: number } {
   return item.position;
 }
 
+/** Reads a species palette definition asset for patch-color assertions. */
+function paletteAsset(petId: string): Record<string, Record<string, string>> {
+  return JSON.parse(
+    readFileSync(new URL(`../../public/assets/${petId}-palettes.json`, import.meta.url), 'utf-8'),
+  ) as Record<string, Record<string, string>>;
+}
+
 interface RoomTestHelpers {
   hatchCenterX(): number;
   cqwPoint(xCqw: number, yPercent: number): { x: number; y: number };
@@ -1917,6 +1924,564 @@ test('a touch tap on the makeup mirror back button returns to the room without o
   await expect(page.getByTestId('leave-minigame')).toHaveCount(0);
   await expect(page.getByTestId('leave-catalog')).toHaveCount(0);
   await expect(page.getByTestId('leave-closet')).toHaveCount(0);
+});
+
+test('the makeup dialog shows localized section categories with current-color patches, hiding markings for plain coats', async ({ page }) => {
+  const mirror = catalogPlacement('makeup-mirror');
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, {
+      position: { x: mirror.x + 15, y: 78 },
+      coat: {
+        palette: 'ginger',
+        pattern: 'tabby',
+        fur: 'cream',
+        belly: 'smoke',
+        markings: 'ginger',
+      },
+    });
+    addSecondPet(save, {
+      stage: 'grown',
+      name: 'Mocha',
+      position: { x: mirror.x + 45, y: 86 },
+      coat: {
+        palette: 'golden',
+        pattern: 'plain',
+        fur: 'tawny',
+        belly: 'ash',
+        markings: 'golden',
+      },
+    });
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+  });
+  const kitten = paletteAsset('kitten');
+  const capybara = paletteAsset('capybara');
+
+  await openMakeupMirror(page, 'kitten');
+  const rail = page.getByTestId('mirror-category-rail');
+  await expect(rail).toBeVisible();
+  await expect(rail.getByRole('button')).toHaveCount(3);
+  const furButton = page.getByTestId('mirror-category-fur');
+  const bellyButton = page.getByTestId('mirror-category-belly');
+  const markingsButton = page.getByTestId('mirror-category-markings');
+  await expect(furButton).toHaveText('Fell');
+  await expect(bellyButton).toHaveText('Bauch');
+  await expect(markingsButton).toHaveText('Muster');
+  // The first visible section is active by default using the Closet active style.
+  await expect(furButton).toHaveClass(/active/);
+  await expect(furButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(furButton).toHaveCSS('background-color', 'rgb(255, 214, 224)');
+  await expect(bellyButton).not.toHaveClass(/active/);
+  await expect(bellyButton).toHaveAttribute('aria-pressed', 'false');
+  await expect(bellyButton).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  // Patches use each section's current palette in its representative role.
+  const furPatch = page.getByTestId('mirror-category-patch-fur');
+  const bellyPatch = page.getByTestId('mirror-category-patch-belly');
+  const markingsPatch = page.getByTestId('mirror-category-patch-markings');
+  await expect(furPatch).toHaveAttribute('data-color', kitten.cream.furMid);
+  await expect(bellyPatch).toHaveAttribute('data-color', kitten.smoke.bellyDark);
+  await expect(markingsPatch).toHaveAttribute('data-color', kitten.ginger.marking);
+  await expect(furPatch).toHaveAttribute('role', 'img');
+  await expect(furPatch).toHaveAttribute('aria-label', 'Aktuelle Fellfarbe');
+
+  // Selecting a category keeps its active marker through language switches.
+  await bellyButton.click();
+  await expect(bellyButton).toHaveClass(/active/);
+  await expect(furButton).not.toHaveClass(/active/);
+  await switchLanguage(page, 'en');
+  await expect(page.getByTestId('mirror-stage')).toBeVisible();
+  await expect(furButton).toHaveText('Fur');
+  await expect(bellyButton).toHaveText('Belly');
+  await expect(markingsButton).toHaveText('Markings');
+  await expect(bellyButton).toHaveClass(/active/);
+  await expect(furPatch).toHaveAttribute('aria-label', 'Current fur color');
+  await expect(page.getByTestId('mirror-option-belly-cream')).toHaveAttribute(
+    'aria-label',
+    'Belly: color 1 of 4',
+  );
+  await switchLanguage(page, 'de');
+  await expect(page.getByTestId('mirror-category-belly')).toHaveClass(/active/);
+  await page.getByTestId('leave-mirror').click();
+  await expect(page.getByTestId('mirror-stage')).toBeHidden();
+
+  // Reopening remembers the session's active section without saving it.
+  await openMakeupMirror(page, 'kitten');
+  await expect(page.getByTestId('mirror-category-belly')).toHaveClass(/active/);
+  await page.getByTestId('mirror-category-markings').click();
+  await expect(page.getByTestId('mirror-category-markings')).toHaveClass(/active/);
+  await page.getByTestId('leave-mirror').click();
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(saved.activeSection).toBeUndefined();
+  expect(Object.keys(saved)).toEqual([
+    'version',
+    'pets',
+    'coins',
+    'cookies',
+    'ownedItems',
+    'placedFurniture',
+    'completedPrompts',
+    'interactedItems',
+  ]);
+
+  // A plain-pattern Pet has no Markings category; hidden state falls back to Fur.
+  await openMakeupMirror(page, 'capybara');
+  await expect(page.getByTestId('mirror-category-rail').getByRole('button')).toHaveCount(2);
+  await expect(page.getByTestId('mirror-category-markings')).toHaveCount(0);
+  await expect(page.getByTestId('mirror-category-fur')).toHaveClass(/active/);
+  await expect(page.getByTestId('mirror-category-patch-fur')).toHaveAttribute(
+    'data-color',
+    capybara.tawny.furMid,
+  );
+  await expect(page.getByTestId('mirror-category-patch-belly')).toHaveAttribute(
+    'data-color',
+    capybara.ash.bellyDark,
+  );
+  await page.getByTestId('mirror-category-belly').click();
+  await page.getByTestId('leave-mirror').click();
+  await openMakeupMirror(page, 'capybara');
+  await expect(page.getByTestId('mirror-category-belly')).toHaveClass(/active/);
+});
+
+test('the makeup mirror lists free palette swatches in config order with selected state and accessible labels', async ({ page }) => {
+  const mirror = catalogPlacement('makeup-mirror');
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, {
+      position: { x: mirror.x + 20, y: 85 },
+      coat: {
+        palette: 'ginger',
+        pattern: 'tabby',
+        fur: 'ginger',
+        belly: 'cream',
+        markings: 'ginger',
+      },
+    });
+    save.coins = 9;
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+  });
+  const palettes = paletteAsset('kitten');
+  const paletteOrder = ['cream', 'ginger', 'smoke', 'tuxedo'];
+
+  await openMakeupMirror(page);
+  const list = page.getByTestId('mirror-list');
+  await expect(list).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 9');
+
+  const optionIds = async () =>
+    list.locator('button').evaluateAll((buttons) =>
+      buttons.map((button) => (button as HTMLElement).dataset.testid),
+    );
+  const expectOptions = async (
+    section: 'fur' | 'belly' | 'markings',
+    role: 'furMid' | 'bellyDark' | 'marking',
+    selectedPalette: string,
+    sectionLabel: string,
+  ) => {
+    await expect(list.getByRole('button')).toHaveCount(paletteOrder.length);
+    expect(await optionIds()).toEqual(
+      paletteOrder.map((paletteId) => `mirror-option-${section}-${paletteId}`),
+    );
+    expect(await list.locator('button:disabled').count()).toBe(0);
+    expect((await list.innerText()).trim()).toBe('');
+    for (const [index, paletteId] of paletteOrder.entries()) {
+      const option = page.getByTestId(`mirror-option-${section}-${paletteId}`);
+      await expect(option).toBeEnabled();
+      await expect(option).toHaveAttribute('data-color', palettes[paletteId][role]);
+      await expect(option.locator('.mirror-option-patch')).toHaveCSS(
+        'background-color',
+        `rgb(${[
+          palettes[paletteId][role].slice(1, 3),
+          palettes[paletteId][role].slice(3, 5),
+          palettes[paletteId][role].slice(5, 7),
+        ]
+          .map((part) => Number.parseInt(part, 16))
+          .join(', ')})`,
+      );
+      const ariaLabel = await option.getAttribute('aria-label');
+      expect(ariaLabel).toContain(sectionLabel);
+      expect(ariaLabel).toContain(`${index + 1}`);
+      for (const palette of paletteOrder) {
+        expect(ariaLabel?.toLowerCase()).not.toContain(palette);
+      }
+      const selected = paletteId === selectedPalette;
+      await expect(option).toHaveAttribute('aria-pressed', String(selected));
+      await expect(option).toHaveClass(selected ? /active/ : /^(?!.*active)/);
+      const marker = await option.evaluate(
+        (el) => getComputedStyle(el, '::after').content,
+      );
+      expect(marker).toBe(selected ? '"✓"' : 'none');
+    }
+  };
+
+  await expectOptions('fur', 'furMid', 'ginger', 'Fell');
+  // The dialog shows no prices, coin icons, or buy/wear actions.
+  const visibleText = await page.locator('.dialog-screen').innerText();
+  expect(visibleText).not.toContain('🪙');
+  expect(visibleText).not.toMatch(/\b(buy|wear|price|kaufen|anziehen|tragen|preis)\b/i);
+  for (const palette of paletteOrder) {
+    expect(visibleText.toLowerCase()).not.toContain(palette);
+  }
+
+  await page.getByTestId('mirror-category-belly').click();
+  await expectOptions('belly', 'bellyDark', 'cream', 'Bauch');
+
+  await page.getByTestId('mirror-category-markings').click();
+  await expectOptions('markings', 'marking', 'ginger', 'Muster');
+  await expect(page.locator('.coins')).toHaveText('🪙 9');
+});
+
+test('choosing a makeup color applies immediately, saves, persists, and shows on the pet everywhere', async ({ page }) => {
+  const mirror = catalogPlacement('makeup-mirror');
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, {
+      position: { x: mirror.x + 15, y: 78 },
+      coat: {
+        palette: 'ginger',
+        pattern: 'tabby',
+        fur: 'ginger',
+        belly: 'ginger',
+        markings: 'ginger',
+      },
+    });
+    addSecondPet(save, {
+      stage: 'grown',
+      name: 'Mocha',
+      position: { x: mirror.x + 45, y: 86 },
+      coat: {
+        palette: 'golden',
+        pattern: 'mottled',
+        fur: 'golden',
+        belly: 'golden',
+        markings: 'golden',
+      },
+    });
+    save.coins = 12;
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+  });
+  const kittenPalettes = paletteAsset('kitten');
+  const capybaraPalettes = paletteAsset('capybara');
+  interface SavedCoat {
+    palette: string;
+    pattern: string;
+    fur: string;
+    belly: string;
+    markings: string;
+  }
+  interface SavedGame {
+    pets: { id: string; coat: SavedCoat; ownedOutfits: string[]; equippedOutfits: string[] }[];
+    coins: number;
+    ownedItems: string[];
+    placedFurniture: string[];
+    interactedItems: string[];
+  }
+  const readSaved = () =>
+    page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY) as Promise<SavedGame>;
+  const coatSections = (sections: { fur: string; belly: string; markings: string }) => ({
+    furLight: kittenPalettes[sections.fur].furLight,
+    furMid: kittenPalettes[sections.fur].furMid,
+    furDark: kittenPalettes[sections.fur].furDark,
+    outline: kittenPalettes[sections.fur].outline,
+    bellyLight: kittenPalettes[sections.belly].bellyLight,
+    bellyDark: kittenPalettes[sections.belly].bellyDark,
+    marking: kittenPalettes[sections.markings].marking,
+  });
+  const expectKittenCoat = async (
+    selector: string,
+    sections: { fur: string; belly: string; markings: string },
+  ) => {
+    const state = await renderedCoatState(page, selector);
+    expect(state.palette).toBe('ginger');
+    expect(state.pattern).toBe('tabby');
+    expect(state.visiblePatterns).toEqual(['tabby']);
+    expect(state.customProperties).toEqual(coatSections(sections));
+  };
+
+  await openMakeupMirror(page, 'kitten');
+  await expectKittenCoat('[data-testid="mirror-pet"]', {
+    fur: 'ginger',
+    belly: 'ginger',
+    markings: 'ginger',
+  });
+  const before = await readSaved();
+
+  // Belly: choose cream; other sections, base palette, and pattern stay put.
+  await page.getByTestId('mirror-category-belly').click();
+  await page.getByTestId('mirror-option-belly-cream').click();
+  await expectKittenCoat('[data-testid="mirror-pet"]', {
+    fur: 'ginger',
+    belly: 'cream',
+    markings: 'ginger',
+  });
+  await expect(page.getByTestId('mirror-category-patch-belly')).toHaveAttribute(
+    'data-color',
+    kittenPalettes.cream.bellyDark,
+  );
+  await expect(page.getByTestId('mirror-category-patch-fur')).toHaveAttribute(
+    'data-color',
+    kittenPalettes.ginger.furMid,
+  );
+  await expect(page.getByTestId('mirror-category-patch-markings')).toHaveAttribute(
+    'data-color',
+    kittenPalettes.ginger.marking,
+  );
+  await expect(page.getByTestId('mirror-option-belly-cream')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('mirror-option-belly-cream')).toHaveClass(/active/);
+  await expect(page.getByTestId('mirror-option-belly-ginger')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.coins')).toHaveText('🪙 12');
+  let saved = await readSaved();
+  expect(saved.coins).toBe(before.coins);
+  expect(saved.ownedItems).toEqual(before.ownedItems);
+  expect(saved.placedFurniture).toEqual(before.placedFurniture);
+  expect(saved.interactedItems).toEqual(before.interactedItems);
+  expect(saved.pets[0].coat).toEqual({
+    palette: 'ginger',
+    pattern: 'tabby',
+    fur: 'ginger',
+    belly: 'cream',
+    markings: 'ginger',
+  });
+  expect(saved.pets[0].ownedOutfits).toEqual(before.pets[0].ownedOutfits);
+  expect(saved.pets[0].equippedOutfits).toEqual(before.pets[0].equippedOutfits);
+  expect(saved.pets[1]).toEqual(before.pets[1]);
+
+  // Choosing the already-selected color again is a harmless no-op.
+  await page.getByTestId('mirror-option-belly-cream').click();
+  await expectKittenCoat('[data-testid="mirror-pet"]', {
+    fur: 'ginger',
+    belly: 'cream',
+    markings: 'ginger',
+  });
+  await expect(page.locator('.coins')).toHaveText('🪙 12');
+  await expect((await readSaved()).pets[0].coat).toEqual(saved.pets[0].coat);
+
+  // Fur: choose tuxedo, then Markings: choose smoke; repeated changes work.
+  await page.getByTestId('mirror-category-fur').click();
+  await page.getByTestId('mirror-option-fur-tuxedo').click();
+  await expectKittenCoat('[data-testid="mirror-pet"]', {
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'ginger',
+  });
+  await expect(page.getByTestId('mirror-category-patch-fur')).toHaveAttribute(
+    'data-color',
+    kittenPalettes.tuxedo.furMid,
+  );
+  await expect(page.getByTestId('mirror-option-fur-tuxedo')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('mirror-option-fur-ginger')).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByTestId('mirror-category-markings').click();
+  await page.getByTestId('mirror-option-markings-smoke').click();
+  await expectKittenCoat('[data-testid="mirror-pet"]', {
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'smoke',
+  });
+  await expect(page.getByTestId('mirror-category-patch-markings')).toHaveAttribute(
+    'data-color',
+    kittenPalettes.smoke.marking,
+  );
+  await expect(page.getByTestId('mirror-option-markings-smoke')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('mirror-option-markings-ginger').click();
+  await expectKittenCoat('[data-testid="mirror-pet"]', {
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'ginger',
+  });
+  await page.getByTestId('mirror-option-markings-smoke').click();
+  await expectKittenCoat('[data-testid="mirror-pet"]', {
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'smoke',
+  });
+  await expect(page.locator('.coins')).toHaveText('🪙 12');
+  saved = await readSaved();
+  expect(saved.coins).toBe(12);
+  expect(saved.ownedItems).toEqual(before.ownedItems);
+  expect(saved.placedFurniture).toEqual(before.placedFurniture);
+  expect(saved.interactedItems).toEqual(before.interactedItems);
+  expect(saved.pets[0].coat).toEqual({
+    palette: 'ginger',
+    pattern: 'tabby',
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'smoke',
+  });
+  expect(saved.pets[1]).toEqual(before.pets[1]);
+
+  // Room pet shows the customization; the other pet keeps its own look.
+  await page.getByTestId('leave-mirror').click();
+  await expect(page.getByTestId('mirror-stage')).toBeHidden();
+  await expectKittenCoat('[data-testid="pet"][data-pet="kitten"]', {
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'smoke',
+  });
+  const capybaraState = await renderedCoatState(page, '[data-testid="pet"][data-pet="capybara"]');
+  expect(capybaraState.palette).toBe('golden');
+  expect(capybaraState.pattern).toBe('mottled');
+  expect(capybaraState.customProperties).toEqual({
+    furLight: capybaraPalettes.golden.furLight,
+    furMid: capybaraPalettes.golden.furMid,
+    furDark: capybaraPalettes.golden.furDark,
+    outline: capybaraPalettes.golden.outline,
+    bellyLight: capybaraPalettes.golden.bellyLight,
+    bellyDark: capybaraPalettes.golden.bellyDark,
+    marking: capybaraPalettes.golden.marking,
+  });
+
+  // Reload keeps the customized coat and renders it everywhere.
+  await page.reload();
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+  expect((await readSaved()).pets[0].coat).toEqual({
+    palette: 'ginger',
+    pattern: 'tabby',
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'smoke',
+  });
+  await expectKittenCoat('[data-testid="pet"][data-pet="kitten"]', {
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'smoke',
+  });
+
+  await openCloset(page);
+  await expectKittenCoat('[data-testid="closet-pet"]', {
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'smoke',
+  });
+  await page.getByTestId('leave-closet').click();
+
+  await openMakeupMirror(page);
+  await expectKittenCoat('[data-testid="mirror-pet"]', {
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'smoke',
+  });
+  await expect(page.getByTestId('mirror-category-patch-fur')).toHaveAttribute(
+    'data-color',
+    kittenPalettes.tuxedo.furMid,
+  );
+  await expect(page.getByTestId('mirror-category-patch-belly')).toHaveAttribute(
+    'data-color',
+    kittenPalettes.cream.bellyDark,
+  );
+  await expect(page.getByTestId('mirror-category-patch-markings')).toHaveAttribute(
+    'data-color',
+    kittenPalettes.smoke.marking,
+  );
+  await page.getByTestId('leave-mirror').click();
+
+  await page.evaluate(() => {
+    Math.random = () => 0.99;
+  });
+  await page.getByTestId('open-minigame').click();
+  await expect(page.getByTestId('cookie-jump-scene')).toBeVisible();
+  await expectKittenCoat('[data-testid="cookie-jump-pet"]', {
+    fur: 'tuxedo',
+    belly: 'cream',
+    markings: 'smoke',
+  });
+  await page.getByTestId('leave-minigame').click();
+});
+
+test('resetting the game clears the makeup mirror dialog and its active section', async ({ page }) => {
+  const mirror = catalogPlacement('makeup-mirror');
+  await startFrozenRoom(
+    page,
+    DESKTOP_VIEWPORT,
+    (save) => {
+      growPet(save, { position: { x: mirror.x + 20, y: 85 } });
+      save.coins = 5;
+      save.ownedItems = ['makeup-mirror'];
+      save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+    },
+    (config) => {
+      config.startingCoins = 10;
+    },
+  );
+
+  await openMakeupMirror(page);
+  await page.getByTestId('mirror-category-belly').click();
+  await expect(page.getByTestId('mirror-category-belly')).toHaveClass(/active/);
+  await page.getByTestId('leave-mirror').click();
+  await openMakeupMirror(page);
+  await expect(page.getByTestId('mirror-category-belly')).toHaveClass(/active/);
+
+  // Reset while the mirror dialog is open closes it and clears its session state.
+  await page.getByTestId('open-settings').click();
+  await expect(page.getByTestId('settings-overlay')).toBeVisible();
+  page.once('dialog', (dialog) => void dialog.accept());
+  await page.getByTestId('reset-game').click();
+  await expect(page.getByTestId('settings-overlay')).toHaveCount(0);
+  await expect(page.getByTestId('egg')).toBeVisible();
+  await expect(page.getByTestId('mirror-stage')).toBeHidden();
+  await expect(page.getByTestId('mirror-category-rail')).toHaveCount(0);
+  const freshPetId = await page.evaluate(
+    (key) => (JSON.parse(localStorage.getItem(key)!) as { pets: { id: string }[] }).pets[0].id,
+    SAVE_KEY,
+  );
+
+  // Grow the fresh Pet, buy the mirror again, and reopen with Fur active again.
+  await page.goto('/?debug');
+  await expect(page.getByTestId('debug-menu')).toBeVisible();
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await page.getByTestId('debug-instant-hatch').click();
+  await expect(page.getByTestId('hatchling')).toBeVisible();
+  await page.getByTestId('debug-grow-up').click();
+  await expect(page.locator(`[data-testid="pet"][data-pet="${freshPetId}"]`)).toBeVisible();
+  await page.getByTestId('open-catalog').click();
+  await expect(page.getByTestId('catalog-action-makeup-mirror')).toBeEnabled();
+  await page.getByTestId('catalog-action-makeup-mirror').click();
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
+
+  await openMakeupMirror(page, freshPetId);
+  await expect(page.getByTestId('mirror-category-fur')).toHaveClass(/active/);
+  await expect(page.getByTestId('mirror-category-belly')).not.toHaveClass(/active/);
+});
+
+test('makeup mirror patches fall back safely when a palette role is invalid', async ({ page }) => {
+  const mirror = catalogPlacement('makeup-mirror');
+  const malformed = paletteAsset('kitten');
+  malformed.ginger.furMid = 'not-a-color';
+  await routeConfig(page, freezePets);
+  await page.route('**/assets/kitten-palettes.json', (route) =>
+    route.fulfill({ json: malformed }),
+  );
+  await startWithSave(page, (save) => {
+    growPet(save, {
+      position: { x: mirror.x + 20, y: 85 },
+      coat: {
+        palette: 'ginger',
+        pattern: 'tabby',
+        fur: 'ginger',
+        belly: 'ginger',
+        markings: 'ginger',
+      },
+    });
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+  });
+
+  await openMakeupMirror(page);
+  const furPatch = page.getByTestId('mirror-category-patch-fur');
+  const bellyPatch = page.getByTestId('mirror-category-patch-belly');
+  await expect(furPatch).toHaveAttribute('data-color', '');
+  await expect(furPatch).toHaveCSS('background-color', 'rgb(245, 230, 234)');
+  await expect(bellyPatch).toHaveAttribute('data-color', malformed.ginger.bellyDark);
+  const gingerOption = page.getByTestId('mirror-option-fur-ginger');
+  await expect(gingerOption).toHaveAttribute('data-color', '');
+  await expect(gingerOption.locator('.mirror-option-patch')).toHaveCSS(
+    'background-color',
+    'rgb(245, 230, 234)',
+  );
+  await expect(page.getByTestId('mirror-option-fur-cream')).toHaveAttribute(
+    'data-color',
+    malformed.cream.furMid,
+  );
 });
 
 test('the Makeup Mirror never becomes a Desire or autonomous play target in the browser', async ({ page }) => {

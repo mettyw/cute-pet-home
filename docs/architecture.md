@@ -52,10 +52,10 @@ src/
     pet-drag.ts    Pet drag controller with edge autoscroll
     edge-autoscroll.ts Shared edge zone, speed ramp, and RAF autoscroll runner
     pointer-capture.ts Shared trusted pointer capture helpers
-    pet-coat.ts    Palette loading, coat section resolution, CSS custom property application
+    pet-coat.ts    Palette loading, coat section resolution, patch colors, CSS custom property application
     close-up.ts    Shared close-up Pet stage used by the Closet and Makeup Mirror dialogs
     closet.ts      Closet close-up view
-    makeup-mirror.ts Makeup Mirror close-up dialog
+    makeup-mirror.ts Makeup Mirror close-up and Coat Section color editor dialog
     catalog.ts     Shop and closet catalog rendering
     hud.ts         HUD (coin and cookie counters, settings button)
     settings.ts    Settings dialog (language, pet exchange send/receive actions, reset)
@@ -85,6 +85,34 @@ The engine is **headless and pure with respect to time**: it advances only when 
 calls `tick(state, seconds)`. The host pauses clock-driven behaviour when the page is
 hidden. Randomness is drawn inside the engine via `Math.random()` and recorded in the
 save where it must survive a reload (tap target, feed target, starting pet, coat).
+
+### Dialog views and the shared close-up editor
+
+`ui/dialog-layout.ts` owns the shared header, top-left back button, title, and decorations
+used by the shop, Closet, Makeup Mirror, minigame, Settings, and exchange screens.
+`ui/close-up.ts` owns the shared close-up Pet stage used by both the Closet and Makeup
+Mirror: the stage box and Pet sizing, the inline Pet sprite with its coat attributes and
+palette custom properties, expression, accessible `role="img"` label, and equipped-outfit
+overlays. The Closet and Makeup Mirror dialogs differ only in their content beneath that
+shared header and stage.
+
+`ui/makeup-mirror.ts` builds the Makeup Mirror color editor on those shared pieces. It
+renders a vertical category rail with one button per visible Coat Section
+(`visibleCoatSections`: Fur and Belly always, Markings only for non-`plain` patterns) and
+a current-color patch per section resolved from the species palette definition asset via
+the section's representative role (`sectionPatchColor`: `furMid`, `bellyDark`, `marking`),
+with German/English section labels and accessible patch labels. Selecting a category
+fills a horizontal free option list with one button per Pet Definition palette in config
+order; each option uses the representative-role patch color, an accessible section and
+position label with no palette ID leakage, active styling and `aria-pressed` for the
+current selection, and no price, coin, Buy/Wear, or disabled-affordability state.
+Choosing an option calls the pure engine `setCoatSection` rule, then the host saves and
+re-renders the dialog so the shared close-up Pet, category patch, and selected option
+update together while Coins and ownership stay untouched. Palette patches fall back
+safely when a role is missing or invalid. The host (`main.ts`) keeps the active section
+in session state (defaulting to the first visible section, clamped to visible sections
+when the pattern has no markings, never saved), clears it on reset, retains it across
+mirror openings, and re-renders the dialog on language changes.
 
 ## 3. Key architectural decisions (ADRs)
 
@@ -180,7 +208,13 @@ deterministically: unknown/missing base palette → the definition's first palet
 pattern → `plain`; missing/malformed/unknown section → the resolved base palette. Rendered
 Pet roots apply each section palette's roles as `--pet-*` custom properties while
 `data-palette` stays the drawn base palette and `data-pattern` the drawn pattern; missing
-or invalid roles leave the SVG fallback colors in place.
+or invalid roles leave the SVG fallback colors in place. The Makeup Mirror dialog
+(`ui/makeup-mirror.ts`) edits these section choices on the shared close-up stage: its
+category rail shows current section colors as representative-role patches and its
+horizontal option list offers the Pet Definition's palettes for free in config order;
+palette IDs stay internal, the active section is session-only UI state, and choosing an
+option applies via `setCoatSection`, saves, and re-renders the dialog so the Pet and all
+patches update immediately.
 
 ### Pet Exchange
 

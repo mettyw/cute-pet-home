@@ -12,7 +12,7 @@ location. It is the entry point for understanding the game's design.
 | `docs/specs/room-layout.md` | Room canvas, depth layering, placements, panning | Current |
 | `docs/specs/economy-catalog.md` | Coins, shop, catalog, prices, purchases | Current |
 | `docs/specs/minigames.md` | Memory, cannon, cookie-jump minigames | Current |
-| `docs/specs/closet-outfits.md` | Closet, outfits, per-pet ownership, wardrobe | Current |
+| `docs/specs/closet-outfits.md` | Closet, outfits, per-pet ownership, wardrobe, shared close-up and Makeup Mirror dialog | Current |
 | `docs/specs/persistence-save.md` | Save versioning, migration chain, restore | Current |
 | `docs/specs/localization.md` | German/English i18n, language selection | Current |
 | `docs/specs/debug-menu.md` | Debug menu behind `?debug` | Current |
@@ -37,7 +37,7 @@ in `issues/`.
 | Room edge indicators | `.scratch/room-edge-indicator/spec.md` | Implemented | — |
 | Zebra pet | `.worktrees/zebra-pet/.scratch/zebra-pet/spec.md` | Implemented (worktree branch) | 0002, 0003, 0006, 0007, 0010, 0011, 0013 |
 | Pet exchange | `.scratch/pet-exchange/spec.md` | Implemented | 0002, 0006, 0007, 0010, 0011, 0013, 0016 |
-| Makeup mirror | `.scratch/makeup-mirror/spec.md` | In progress | 0002, 0003, 0006, 0007, 0011, 0016, 0019 |
+| Makeup mirror | `.scratch/makeup-mirror/spec.md` | Implemented | 0002, 0003, 0006, 0007, 0011, 0016, 0019 |
 
 ## Architecture
 
