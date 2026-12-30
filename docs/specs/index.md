@@ -37,6 +37,7 @@ in `issues/`.
 | Room edge indicators | `.scratch/room-edge-indicator/spec.md` | Implemented | — |
 | Zebra pet | `.worktrees/zebra-pet/.scratch/zebra-pet/spec.md` | Implemented (worktree branch) | 0002, 0003, 0006, 0007, 0010, 0011, 0013 |
 | Pet exchange | `.scratch/pet-exchange/spec.md` | Implemented | 0002, 0006, 0007, 0010, 0011, 0013, 0016 |
+| Whistle | `.scratch/whistle/spec.md` | Implemented | — |
 
 ## Architecture
 

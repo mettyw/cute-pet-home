@@ -71,6 +71,18 @@ _Avoid_: Payment, tip
 The pet's home space that the player decorates with **Cosmetics**. Its canvas is dynamic and anchored at the **Hatch Center**: it frames the egg and **Wardrobe** side by side on the reference portrait phone, grows left and right as **Room Items** are placed, and keeps the reserved egg/**Hatchling** footprint clear so neither placed objects nor the growth-stage anchor overlap.
 _Avoid_: House (when referring to the customizable play space)
 
+**Whistle**:
+The fixed bottom-right control on the **Room** screen that opens the **Whistle chooser** to call a **Grown Pet**. It is shown only while the player has at least one **Grown Pet**, and it is free and unlimited with no cooldown.
+_Avoid_: bell, horn, call button
+
+**Whistle chooser**:
+The dialog opened by the **Whistle**, listing every **Grown Pet** in acquisition order as a picture button with its **Coat**, **Pet Name**, and species; choosing one calls that **Grown Pet**, while the back button returns to the **Room** without calling anyone.
+_Avoid_: pet menu, selector
+
+**Pet Call**:
+Choosing a **Grown Pet** in the **Whistle chooser** so it walks to the horizontal centre of the current **Room** viewport at its floor height. A **Pet** already visible (including partially at a viewport edge) stays put and walks to the centre using the existing wandering movement; a call is session-only and has no side effects.
+_Avoid_: summon, recall, command, teleport
+
 **Minigame**:
 A short, replayable activity that awards **Coins** when completed.
 _Avoid_: Task, chore

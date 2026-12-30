@@ -328,6 +328,19 @@ export function renderRoom(
   }
 
   if (grownPets(state).length > 0) {
+    // The Whistle sits fixed at the bottom-right of the Room view, only while
+    // at least one Grown Pet can be called.
+    const whistleButton = document.createElement('button');
+    whistleButton.type = 'button';
+    whistleButton.className = 'minigame-button whistle-button';
+    whistleButton.innerHTML = '<img src="assets/icons/whistle.svg" alt="" />';
+    whistleButton.title = translate(language, 'whistle');
+    whistleButton.setAttribute('aria-label', translate(language, 'whistle'));
+    whistleButton.setAttribute('aria-haspopup', 'dialog');
+    whistleButton.dataset.testid = 'open-whistle';
+    // Fixed sibling of the panning Room layer, above Room content.
+    root.appendChild(whistleButton);
+
     const snackBox = document.createElement('div');
     snackBox.className = 'snack-box';
     snackBox.dataset.testid = 'snack-box';

@@ -1,6 +1,7 @@
 import { catalogItem, isClosetFixture } from './engine/catalog';
 import { createEngine, giveBottle, resetGame, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
+  CALL_ARRIVAL_DISTANCE_CQW,
   displayPetName,
   effectiveWanderSpeed,
   endPetInteractionIfDue,
@@ -19,6 +20,7 @@ import {
   petReaction,
   petWanderTarget,
   pickAutonomousInteraction,
+  planPetCall,
   setPetName,
   setPetPosition,
   startPetInteraction,
@@ -60,6 +62,7 @@ import { renderCatalog, type ShopCategory } from './ui/catalog';
 import { renderDebugMenu } from './ui/debug';
 import { renderCloset } from './ui/closet';
 import { renderHud } from './ui/hud';
+import { renderWhistle } from './ui/whistle';
 import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
 import { renderMemoryGame } from './ui/memory';
@@ -143,6 +146,7 @@ async function loadPetViews(config: Config): Promise<PetViews> {
 interface PetMotion {
   wanderTarget: { x: number; y: number } | null;
   autonomousTarget: string | null;
+  callTarget: { x: number; y: number } | null;
   facing: 'left' | 'right';
   lastWalkAt: number;
 }
@@ -165,7 +169,13 @@ async function main(): Promise<void> {
   function motionFor(pet: PetState): PetMotion {
     let motion = motions.get(pet.id);
     if (!motion) {
-      motion = { wanderTarget: null, autonomousTarget: null, facing: 'right', lastWalkAt: -1 };
+      motion = {
+        wanderTarget: null,
+        autonomousTarget: null,
+        callTarget: null,
+        facing: 'right',
+        lastWalkAt: -1,
+      };
       motions.set(pet.id, motion);
     }
     return motion;
@@ -186,6 +196,7 @@ async function main(): Promise<void> {
 
   let showCatalog = false;
   let showCloset = false;
+  let showWhistle = false;
   let showPrompts = false;
   let showSettings = false;
   let showExchange = false;
@@ -363,6 +374,23 @@ async function main(): Promise<void> {
         },
         language,
       );
+    } else if (showWhistle) {
+      renderWhistle(
+        roomRoot,
+        state,
+        config,
+        petViews,
+        {
+          onLeave: () => {
+            showWhistle = false;
+            render();
+          },
+          onCallPet: (petId) => {
+            callPet(petId);
+          },
+        },
+        language,
+      );
     } else {
       const { previous, previousViewportWidth, layout } = refreshRoomLayout();
       renderRoom(roomRoot, state, config, petViews, {
@@ -411,6 +439,27 @@ async function main(): Promise<void> {
     }
     setBackgroundInert(showSettings);
     promptNewHatchlings();
+  }
+
+  function callPet(petId: string): void {
+    const pet = petById(state, petId);
+    if (!pet || pet.stage !== 'grown') return;
+    const layout = activeLayout();
+    const plan = planPetCall(
+      pet,
+      layout,
+      panX,
+      roomRoot.getBoundingClientRect().width,
+    );
+    const motion = motionFor(pet);
+    // Calling stops an active Room Item interaction without satisfying a
+    // Desire or completing a prompt.
+    pet.interaction = null;
+    motion.callTarget = { ...plan.target };
+    motion.wanderTarget = null;
+    motion.autonomousTarget = null;
+    showWhistle = false;
+    render();
   }
 
   function mountSettings(): void {
@@ -592,6 +641,7 @@ async function main(): Promise<void> {
     motions.clear();
     showCatalog = false;
     showCloset = false;
+    showWhistle = false;
     showSettings = false;
     showExchange = false;
     exchangeReturnToSettings = false;
@@ -759,6 +809,10 @@ async function main(): Promise<void> {
       showCatalog = true;
       render();
     }
+    if (target.closest('[data-testid="open-whistle"]')) {
+      showWhistle = true;
+      render();
+    }
   });
 
   // Only the bottle, the snack box and the pets are draggable game pieces;
@@ -859,6 +913,9 @@ async function main(): Promise<void> {
     },
     onAutonomousTarget: (pet, target) => {
       motionFor(pet).autonomousTarget = target;
+    },
+    onDragStart: (pet) => {
+      motionFor(pet).callTarget = null;
     },
     panRoomBy: panBy,
     // The Wardrobe and any future fixture open a Pet's Closet on drop.
@@ -1150,8 +1207,22 @@ async function main(): Promise<void> {
       return;
     }
     if (petDrag.draggedPet() === pet) {
+      motion.callTarget = null;
       motion.autonomousTarget = null;
       return;
+    }
+    if (motion.callTarget) {
+      const target = motion.callTarget;
+      const arrived = () =>
+        Math.hypot(target.x - pet.position.x, target.y - pet.position.y) <
+        CALL_ARRIVAL_DISTANCE_CQW;
+      if (!arrived()) {
+        const moved = movePetToward(pet, target, delta, speed, bounds, layout);
+        if (!arrived() && (moved || speed * delta === 0)) return;
+      }
+      motion.callTarget = null;
+      motion.wanderTarget = null;
+      motion.autonomousTarget = null;
     }
 
     if (!motion.autonomousTarget) {
@@ -1294,8 +1365,8 @@ async function main(): Promise<void> {
 
     if (mustRender) {
       save();
-      // The exchange dialog hides the Room; keep code entry and focus intact.
-      if (!showExchange) render();
+      // The exchange and Whistle dialogs hide the Room; keep their UI intact.
+      if (!showExchange && !showWhistle) render();
     } else if (mustSave) {
       lastWanderSaveAt = elapsed;
       save();
