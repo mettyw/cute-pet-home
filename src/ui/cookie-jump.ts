@@ -3,7 +3,7 @@ import { displayPetName } from '../engine/pet';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { translate, type Language } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
-import { applyPetCoat } from './pet-coat';
+import { applyPetSprite } from './pet-coat';
 import type { PetView } from './room';
 
 const PET_SIZE = 16; // percent of scene width
@@ -65,8 +65,7 @@ export function renderCookieJumpGame(
     'aria-label',
     displayPetName(activePet.name) || petView.displayName[language] || translate(language, 'pet'),
   );
-  applyPetCoat(pet, activePet.coat, petView);
-  pet.innerHTML = petView.spriteSvg;
+  applyPetSprite(pet, activePet.coat, petView, petView.spriteSvg);
   scene.appendChild(pet);
 
   content.appendChild(scene);

@@ -100,6 +100,7 @@ import {
   setStoredLanguage,
   translate,
   type Language,
+  type TranslationKey,
 } from './i18n';
 
 async function loadPetPalettes(assetPath: string): Promise<PetPalettes> {
@@ -444,9 +445,15 @@ async function main(): Promise<void> {
     focusSettingsButton();
   }
 
+  function exchangeBackLabelKey(): TranslationKey {
+    if (exchangeView.screen === 'send-code') return 'exchangeBackToChooser';
+    return exchangeReturnToSettings ? 'exchangeBackToSettings' : 'backToRoom';
+  }
+
   function exchangeHandlers(): ExchangeHandlers {
     return {
       onBack: exchangeBack,
+      backLabelKey: exchangeBackLabelKey(),
       onChoosePet: (petId) => {
         const pet = state.pets.find((entry) => entry.id === petId);
         if (!pet || !canSendPet(state, config, petId)) return;
@@ -512,6 +519,7 @@ async function main(): Promise<void> {
   }
 
   function exchangeBack(): void {
+    stopExchangeScanner();
     if (exchangeView.screen === 'send-code') {
       exchangeView = { screen: 'send-list', notice: null };
       render();
@@ -621,7 +629,7 @@ async function main(): Promise<void> {
       return;
     }
     if (event.key === 'Escape' && showExchange) {
-      exchangeBack();
+      closeExchange();
       return;
     }
     if (event.repeat) return;

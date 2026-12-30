@@ -4,7 +4,7 @@ Rules for interactive controls, labels, and attention markers. For SVG art, see 
 
 ## Dialog screens
 
-The shop, closet, and minigame screens share the fixed dialog layout built by `src/ui/dialog-layout.ts`: a header with the top-left arrow-left back button, the title, and decorative sparkles, with the screen content centered below. Use that shared layout for any new dialog screen: keep the back button icon-only with the `backToRoom` accessible label and a screen-specific leave test id, and keep the header fixed above the content instead of adding a bottom back button. Dialog-opening controls and the shared back button activate on `click` after the pointer/tap ends, never on `pointerdown`, so a screen change cannot re-render under a live touch and let its trailing click hit a control on the new screen.
+The shop, closet, and minigame screens share the fixed dialog layout built by `src/ui/dialog-layout.ts`: a header with the top-left arrow-left back button, the title, and decorative sparkles, with the screen content centered below. Use that shared layout for any new dialog screen: keep the back button icon-only with a screen-specific leave test id and an accessible label/tooltip matching where it leads (`backToRoom` by default, or a destination-specific key for multi-step dialogs such as the Pet Exchange chooser or Settings), and keep the header fixed above the content instead of adding a bottom back button. Dialog-opening controls and the shared back button activate on `click` after the pointer/tap ends, never on `pointerdown`, so a screen change cannot re-render under a live touch and let its trailing click hit a control on the new screen.
 
 ## UI shadows (buttons and labels)
 

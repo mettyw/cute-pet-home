@@ -150,5 +150,9 @@ describe('language selection', () => {
       'Die Kamera konnte nicht gestartet werden.',
     );
     expect(translate('en', 'exchangeScannerFailed')).toBe('The camera could not be started.');
+    expect(translate('de', 'exchangeBackToChooser')).toBe('Zurück zur Haustierauswahl');
+    expect(translate('en', 'exchangeBackToChooser')).toBe('Back to pet selection');
+    expect(translate('de', 'exchangeBackToSettings')).toBe('Zurück zu den Einstellungen');
+    expect(translate('en', 'exchangeBackToSettings')).toBe('Back to settings');
   });
 });

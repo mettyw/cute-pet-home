@@ -14,7 +14,7 @@ import {
   type TranslationKey,
 } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
-import { applyPetCoat } from './pet-coat';
+import { applyPetSprite } from './pet-coat';
 import { renderQrSvg } from './qr-code';
 import { startQrScanner, type ScannerErrorReason } from './qr-scanner';
 import type { PetViews } from './room';
@@ -35,6 +35,8 @@ export type ExchangeView =
 
 export interface ExchangeHandlers {
   onBack: () => void;
+  /** Accessible label/tooltip key describing where the top-left back button goes. */
+  backLabelKey: TranslationKey;
   onChoosePet: (petId: string) => void;
   onRedeem: (petId: string, exchangeCode: string, input: string) => void;
   onReceive: (input: string) => void;
@@ -307,16 +309,15 @@ function renderSendList(
       button.dataset.testid = 'exchange-pet';
       button.dataset.pet = pet.id;
 
-      const view = petViews[pet.id];
-      if (view) {
+      const petView = petViews[pet.id];
+      if (petView) {
         const avatar = document.createElement('span');
         avatar.className = 'pet exchange-pet-avatar';
         avatar.dataset.testid = 'exchange-pet-avatar';
         avatar.dataset.pet = pet.id;
         avatar.dataset.expression = 'neutral';
         avatar.setAttribute('aria-hidden', 'true');
-        applyPetCoat(avatar, pet.coat, view);
-        avatar.innerHTML = view.spriteSvg;
+        applyPetSprite(avatar, pet.coat, petView, petView.spriteSvg);
         button.appendChild(avatar);
       }
       const info = document.createElement('span');
@@ -457,6 +458,7 @@ export function renderExchange(
     title: translate(language, SCREEN_TITLES[view.screen]),
     leaveTestId: 'leave-exchange',
     onLeave: handlers.onBack,
+    leaveLabelKey: handlers.backLabelKey,
   });
 
   const panel = document.createElement('div');

@@ -9,7 +9,7 @@ import {
 } from '../engine/room-layout';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { getItemName, getPetEggName, translate, type Language, type TranslationKey } from '../i18n';
-import { applyPetCoat, type PetPalettes } from './pet-coat';
+import { applyPetCoat, applyPetSprite, type PetPalettes } from './pet-coat';
 import {
   EGG_WRAP_CLASS,
   INTERACTABLE_ATTR,
@@ -351,8 +351,7 @@ export function renderRoom(
     hatchling.setAttribute('role', 'img');
     hatchling.setAttribute('aria-label', translate(language, 'hatchling'));
     hatchling.draggable = false;
-    applyPetCoat(hatchling, growing.coat, growingView);
-    hatchling.innerHTML = growingView.hatchlingSvg;
+    applyPetSprite(hatchling, growing.coat, growingView, growingView.hatchlingSvg);
     room.appendChild(hatchling);
 
     if (growing.babyPromptDue) {

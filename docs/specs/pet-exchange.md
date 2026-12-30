@@ -85,7 +85,8 @@ per-reason errors; on success it reports the arriving **Pet** and shows the **Th
 Code** QR code (encoding the canonical code) with a Done action, without a code text
 box. The top-left back button navigates one step up the flow: from the code screen to
 the Pet chooser, and from the chooser, Receive, or received screen back to Settings (or
-to the Room when the exchange was opened from a game link). Opening a game link from a
+to the Room when the exchange was opened from a game link); its accessible label and
+tooltip name that destination. Escape still closes the exchange dialog to the Room. Opening a game link from a
 normal QR scanner starts the game, receives the **Pet**, and shows the received screen
 directly; a rejected link shows the Receive screen with its error instead. All text is
 localised in German and English. QR codes are rendered as SVG by the bundled `uqr`

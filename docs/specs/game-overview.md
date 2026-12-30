@@ -34,8 +34,8 @@ data, and never nags. All gameplay numbers and content data live in one
 developer-maintained JSON config loaded at startup. Every Pet also has a random,
 device-local Coat — an animal-appropriate Palette plus a Pattern — drawn when the Pet is
 created and stored in the save; the Coat shows on its Hatchling, its Grown Pet in the
-Room, its Closet close-up, and the Cookie Jump Minigame, while eggs keep their
-species-standard shell. The Settings dialog directly offers **Send a Pet** and **Receive a Pet** for a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as a QR code encoding a game link built from the current page URL, so a normal QR scanner opens the game with the **Pet** received directly (the in-game camera can scan it too), and redeeming the **Thank-you Code** QR shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. A debug menu is available only with the `?debug` GET parameter.
+Room, its Closet close-up, the Pet Exchange send chooser, and the Cookie Jump Minigame,
+while eggs keep their species-standard shell. The Settings dialog directly offers **Send a Pet** and **Receive a Pet** for a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as a QR code encoding a game link built from the current page URL, so a normal QR scanner opens the game with the **Pet** received directly (the in-game camera can scan it too), and redeeming the **Thank-you Code** QR shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. A debug menu is available only with the `?debug` GET parameter.
 
 ## Core principles
 
