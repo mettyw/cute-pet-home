@@ -8,6 +8,7 @@ import {
   fireCannon,
   flipCard,
   isCannonRoundComplete,
+  isCookieJumpInWindow,
   isCookieJumpRoundComplete,
   isMemoryRoundComplete,
   leaveMinigame,
@@ -387,6 +388,40 @@ describe('cookie-jump round setup', () => {
     expect(xs[0]).toBe(config.cookieJump.cookieXRange[0]);
     expect(xs[1]).toBe(config.cookieJump.cookieXRange[1]);
     expect(xs[2]).toBe(config.cookieJump.cookieXRange[0]);
+  });
+});
+
+describe('cookie-jump timing window', () => {
+  it('is ready while the target cookie is inside the catch window and not once it passes', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    const target = round.cookies[round.targetCookieIndex];
+    const halfWindow = (config.cookieJump.scrollSpeed * config.cookieJump.jumpWindowSeconds) / 2;
+
+    round.scrollY = target.y - 40 - halfWindow * 2;
+    expect(isCookieJumpInWindow(round, config)).toBe(false);
+
+    round.scrollY = target.y - 40;
+    expect(isCookieJumpInWindow(round, config)).toBe(true);
+
+    round.scrollY = target.y - 40 + halfWindow * 2;
+    expect(isCookieJumpInWindow(round, config)).toBe(false);
+  });
+
+  it('is not ready during a jump or after a miss', () => {
+    const state = createEngine(config, null);
+    startCookieJumpRound(state, config);
+    const round = cookieJumpRound(state);
+    const target = round.cookies[round.targetCookieIndex];
+
+    round.scrollY = target.y - 40;
+    jumpCookie(state);
+    expect(isCookieJumpInWindow(round, config)).toBe(false);
+
+    round.jumped = false;
+    round.missed = true;
+    expect(isCookieJumpInWindow(round, config)).toBe(false);
   });
 });
 
