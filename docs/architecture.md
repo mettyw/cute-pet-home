@@ -58,6 +58,7 @@ src/
     hud.ts         HUD (coin and cookie counters, settings button)
     settings.ts    Settings dialog (language, pet exchange send/receive actions, reset)
     exchange.ts    Pet Exchange dialog screens (send chooser, code, receive, received)
+    whistle.ts     Whistle chooser dialog (Grown Pet picture list, Pet Call trigger)
     qr-code.ts     QR code SVG rendering (uqr adapter)
     qr-scanner.ts  Camera QR scanning (BarcodeDetector fast path, jsqr fallback)
     debug.ts       Debug menu UI
@@ -132,7 +133,9 @@ Each `PetState` carries: `id`, `name`, `coat` (palette + pattern), `stage`
 (`egg` \| `hatchling` \| `grown`), `position` (center-relative cqw x + Room-height
 percent y), egg/baby progress, grown moods (expression, reaction, desire, interaction,
 eating, hearts), and `ownedOutfits` / `equippedOutfits`. Session-only fields
-(`lastTapAtSeconds`, moods, tap clock) start fresh on every load.
+(`lastTapAtSeconds`, moods, tap clock) start fresh on every load. Per-Pet **Pet Call**
+targets live in the UI's session-only motion map beside the wander and autonomous
+targets, never in `PetState` or the save.
 
 ### Config (`Config`)
 
@@ -227,6 +230,17 @@ zone stops autoscroll and continues as a direct 1:1 pan; release, cancel, blur, 
 hidden page stop both. The shared zone, ramp, and `requestAnimationFrame` runner live in
 `ui/edge-autoscroll.ts`, with trusted pointer capture helpers in `ui/pointer-capture.ts`.
 
+The **Whistle** control is a viewport-fixed round icon button at the bottom-right of the
+Room view, shown only while at least one **Grown Pet** exists and rendered as a fixed
+sibling of the panning `.room` layer so it never pans, never starts panning or edge
+autoscroll, and paints above Room content. It opens the shared-layout **Whistle chooser**
+(`ui/whistle.ts`), which lists every **Grown Pet** in acquisition order as a picture
+button with its **Coat**, **Pet Name**, and species. A **Pet Call** maps the visible
+100-cqw viewport span from the current layout and pan to a fixed target at the viewport
+centre and the Pet's floor height, and walks a visible Pet there with the existing
+wandering movement; calls are session-only UI motion state and never change the save or
+config.
+
 ### Pet names
 
 Pet names are not rendered in the Room or the HUD. The Closet dialog header shows only the
@@ -260,7 +274,11 @@ state is involved, and the seamless background tile is unchanged. See
 2. **Baby stage:** random bottle feeds (2–4); a prompt stays due until fed; grows up
    after the last feed.
 3. **Grown stage:** permanent; wanders autonomously, shows expressions, develops Desires,
-   reacts to taps, plays with Room Items, eats Snacks.
+   reacts to taps, plays with Room Items, eats Snacks, and can be called with the
+   **Whistle** (**Pet Call**). Calling a Pet sets a session-only walk-to-viewport-centre
+   target using the existing wandering movement, ends any active Room Item interaction
+   without satisfying a Desire or completing a prompt, and resumes normal wandering on
+   arrival; starting a drag cancels the call.
 
 ## 7. Persistence and migration
 
@@ -288,7 +306,13 @@ A new Pet is pure content: a Pet Definition in `public/config/game.json` plus SV
   test ids. The Pet Exchange tests also drive the hidden code-entry forms through their
   test ids (setting the value and submitting) so code entry stays covered while hidden
   from players, and open the send QR's game link in a receiver context so direct link
-  receipt is covered without a camera.
+  receipt is covered without a camera. The **Whistle** and **Pet Call** behavior is
+  covered only through this existing Playwright seam (no new unit seam or harness):
+  control placement and fixedness, hidden-until-grown, chooser layout/list/coating,
+  touch ghost-tap safety, visible-pet call geometry/speed/facing/floor height/resume,
+  interaction interruption, drag cancellation, re-call, multi-pet independence, and
+  side-effect/save guards are asserted through rendered UI and browser-observable Pet
+  positions at phone and desktop sizes.
 
 Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any change.
 
@@ -297,4 +321,5 @@ Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any cha
 Uses the glossary terms in `GLOSSARY.md`: Pet, Pet Name, Pet Definition, Starter Egg,
 Hatchling, Baby Stage, Bottle Prompt, Grown Pet, Room, Minigame, Coin, Cosmetic, Closet,
 Wardrobe, Room Item, Room Prompt, Snack, Desire, Super-happy, Accessory Category, Coat,
-Palette, Pattern, Pet Exchange, Exchange Code, Thank-you Code.
+Palette, Pattern, Pet Exchange, Exchange Code, Thank-you Code, Whistle, Whistle chooser,
+Pet Call.

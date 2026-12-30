@@ -191,6 +191,37 @@ export function effectiveWanderSpeed(config: Config, pointerOver: boolean): numb
     : config.pet.wanderSpeed;
 }
 
+/** Distance at which a called Pet has arrived at its viewport-centre target. */
+export const CALL_ARRIVAL_DISTANCE_CQW = 1;
+
+export interface PetCallPlan {
+  target: { x: number; y: number };
+}
+
+/**
+ * Plans a Pet Call in center-relative cqw: the target is the horizontal centre
+ * of the visible 100-cqw viewport span (mapped from the layout left edge and
+ * the current pan), clamped to the walkable floor bounds, at the Pet's floor
+ * height clamped into the walkable y-range.
+ */
+export function planPetCall(
+  pet: Pick<PetState, 'position'>,
+  layout: RoomLayout,
+  panPx: number,
+  viewportWidthPx: number,
+): PetCallPlan {
+  const panCqw =
+    viewportWidthPx > 0 ? (panPx / viewportWidthPx) * MIN_ROOM_WIDTH_CQW : 0;
+  const viewportCenter = layout.left + panCqw + MIN_ROOM_WIDTH_CQW / 2;
+  const bounds = layout.bounds;
+  return {
+    target: {
+      x: Math.min(Math.max(viewportCenter, bounds.minX), bounds.maxX),
+      y: Math.min(Math.max(pet.position.y, bounds.minY), bounds.maxY),
+    },
+  };
+}
+
 const BORDER_DETOUR_CLEARANCE_CQW = 0.05;
 // Keeps a blocked Pet strictly on its current side of a bottom border, with
 // enough clearance that integer-pixel depth rounding cannot put the item on

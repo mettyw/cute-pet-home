@@ -53,6 +53,28 @@ an unreachable autonomous approach) rather than stalling. Non-interactable decor
 (rug, window) do not block walking, dragging or interaction snapping remains
 unrestricted, and the Pet resumes barrier-aware wandering afterwards.
 
+### Call
+
+Choosing a **Grown Pet** in the **Whistle chooser** sets a fixed **Pet Call** target for
+that Pet: the horizontal centre of the current **Room** viewport (the visible 100-cqw
+span mapped from the dynamic layout and current pan) at the Pet's floor height, clamped
+into the walkable floor bounds. A Pet already visible in the viewport (including
+partially visible at an edge) stays put and walks to the target using the existing
+wandering movement rule — wander speed, pointer-over slowdown, walkable floor bounds,
+item bottom-border routing, walk cycle, facing, and floor-depth ordering all apply
+unchanged — while skipping autonomous Room Item play and random wander targets.
+
+The call ends when the Pet is within the existing 1 cqw wander arrival distance of the
+target (or cannot make progress), after which it resumes normal random wandering and
+autonomous play. Calling a Pet that is in an active Room Item interaction ends that
+interaction without satisfying a **Desire**, completing a **Room Prompt**, or awarding
+anything. Starting to drag a called Pet cancels the call, and dropping behaves as before;
+calling the same Pet again recomputes the target for the current viewport and resets its
+call target, while calling another Pet leaves the first call in progress. A call is
+session-only motion state stored beside the per-Pet wander targets, never saved; it adds
+no save or config changes and causes no pan, **Coins**, **Cookies**, **Desires**,
+expressions, or **Room Prompt** side effects.
+
 ## Expressions
 
 The Pet shows facial expressions (neutral, happy, very happy, super happy) with a cooldown
