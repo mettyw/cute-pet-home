@@ -1,10 +1,12 @@
-import { translate, type Language } from '../i18n';
+import { translate, type Language, type TranslationKey } from '../i18n';
 
 export interface DialogLayoutOptions {
   language: Language;
   title: string;
   leaveTestId: string;
   onLeave: () => void;
+  /** Accessible label and tooltip key for the top-left back button; defaults to `backToRoom`. */
+  leaveLabelKey?: TranslationKey;
 }
 
 export interface DialogLayout {
@@ -15,13 +17,14 @@ function createDialogBackButton(
   language: Language,
   testId: string,
   onLeave: () => void,
+  labelKey: TranslationKey,
 ): HTMLButtonElement {
   const back = document.createElement('button');
   back.type = 'button';
   back.className = 'minigame-button dialog-back-button';
   back.innerHTML = '<img src="assets/icons/arrow-left.svg" alt="" />';
-  back.title = translate(language, 'backToRoom');
-  back.setAttribute('aria-label', translate(language, 'backToRoom'));
+  back.title = translate(language, labelKey);
+  back.setAttribute('aria-label', translate(language, labelKey));
   back.dataset.testid = testId;
   back.addEventListener('click', onLeave);
   return back;
@@ -53,7 +56,12 @@ export function renderDialogLayout(
   const header = document.createElement('header');
   header.className = 'dialog-header';
   header.appendChild(
-    createDialogBackButton(options.language, options.leaveTestId, options.onLeave),
+    createDialogBackButton(
+      options.language,
+      options.leaveTestId,
+      options.onLeave,
+      options.leaveLabelKey ?? 'backToRoom',
+    ),
   );
 
   const title = document.createElement('h2');

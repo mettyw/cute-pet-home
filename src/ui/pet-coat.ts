@@ -85,3 +85,14 @@ export function applyPetCoat(root: HTMLElement, coat: Coat, view: PetCoatView): 
     }
   }
 }
+
+/** Applies the coat to a rendered Pet root and inlines its sprite SVG. */
+export function applyPetSprite(
+  root: HTMLElement,
+  coat: Coat,
+  view: PetCoatView,
+  spriteSvg: string,
+): void {
+  applyPetCoat(root, coat, view);
+  root.innerHTML = spriteSvg;
+}

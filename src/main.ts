@@ -100,6 +100,7 @@ import {
   setStoredLanguage,
   translate,
   type Language,
+  type TranslationKey,
 } from './i18n';
 
 async function loadPetPalettes(assetPath: string): Promise<PetPalettes> {
@@ -192,7 +193,9 @@ async function main(): Promise<void> {
   let showPrompts = false;
   let showSettings = false;
   let showExchange = false;
-  let exchangeView: ExchangeView = { screen: 'menu' };
+  let exchangeView: ExchangeView = { screen: 'send-list', notice: null };
+  /** Whether leaving a top-level exchange screen returns to Settings. */
+  let exchangeReturnToSettings = false;
   let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
   /** Centre the Room on the new egg when the shop closes. */
@@ -206,7 +209,15 @@ async function main(): Promise<void> {
       ? (petById(state, closetPetId ?? '') ?? grownPets(state)[0])
       : undefined;
     if (showExchange) {
-      renderExchange(roomRoot, state, config, exchangeView, exchangeHandlers(), language);
+      renderExchange(
+        roomRoot,
+        state,
+        config,
+        petViews,
+        exchangeView,
+        exchangeHandlers(),
+        language,
+      );
     } else if (round?.kind === 'memory') {
       renderMemoryGame(
         roomRoot,
@@ -405,7 +416,8 @@ async function main(): Promise<void> {
   function mountSettings(): void {
     renderSettings(settingsRoot, language, {
       onClose: closeSettings,
-      onOpenExchange: openExchange,
+      onSendPet: () => openExchangeFromSettings('send'),
+      onReceivePet: () => openExchangeFromSettings('receive'),
       onLanguageChange: (selectedLanguage) => {
         language = selectedLanguage;
         setStoredLanguage(localStorage, selectedLanguage);
@@ -433,21 +445,15 @@ async function main(): Promise<void> {
     focusSettingsButton();
   }
 
+  function exchangeBackLabelKey(): TranslationKey {
+    if (exchangeView.screen === 'send-code') return 'exchangeBackToChooser';
+    return exchangeReturnToSettings ? 'exchangeBackToSettings' : 'backToRoom';
+  }
+
   function exchangeHandlers(): ExchangeHandlers {
     return {
-      onClose: closeExchange,
-      onShowMenu: () => {
-        exchangeView = { screen: 'menu' };
-        render();
-      },
-      onShowSend: () => {
-        exchangeView = { screen: 'send-list', notice: null };
-        render();
-      },
-      onShowReceive: () => {
-        exchangeView = { screen: 'receive', input: '', error: null };
-        render();
-      },
+      onBack: exchangeBack,
+      backLabelKey: exchangeBackLabelKey(),
       onChoosePet: (petId) => {
         const pet = state.pets.find((entry) => entry.id === petId);
         if (!pet || !canSendPet(state, config, petId)) return;
@@ -499,18 +505,48 @@ async function main(): Promise<void> {
     };
   }
 
-  function openExchange(): void {
+  function openExchangeFromSettings(mode: 'send' | 'receive'): void {
     showSettings = false;
     clearSettings(settingsRoot);
     showExchange = true;
-    exchangeView = { screen: 'menu' };
+    exchangeReturnToSettings = true;
+    exchangeView =
+      mode === 'send'
+        ? { screen: 'send-list', notice: null }
+        : { screen: 'receive', input: '', error: null };
     render();
+    roomRoot.querySelector<HTMLElement>('[data-testid="leave-exchange"]')?.focus();
+  }
+
+  function exchangeBack(): void {
+    stopExchangeScanner();
+    if (exchangeView.screen === 'send-code') {
+      exchangeView = { screen: 'send-list', notice: null };
+      render();
+      roomRoot.querySelector<HTMLElement>('[data-testid="leave-exchange"]')?.focus();
+      return;
+    }
+    if (exchangeReturnToSettings) {
+      const focusTestId =
+        exchangeView.screen === 'send-list'
+          ? 'exchange-send-action'
+          : 'exchange-receive-action';
+      showExchange = false;
+      exchangeReturnToSettings = false;
+      exchangeView = { screen: 'send-list', notice: null };
+      showSettings = true;
+      render();
+      settingsRoot.querySelector<HTMLElement>(`[data-testid="${focusTestId}"]`)?.focus();
+      return;
+    }
+    closeExchange();
   }
 
   function closeExchange(): void {
     stopExchangeScanner();
     showExchange = false;
-    exchangeView = { screen: 'menu' };
+    exchangeReturnToSettings = false;
+    exchangeView = { screen: 'send-list', notice: null };
     render();
   }
 
@@ -529,6 +565,7 @@ async function main(): Promise<void> {
     showSettings = false;
     clearSettings(settingsRoot);
     showExchange = true;
+    exchangeReturnToSettings = false;
     exchangeView = result.ok
       ? {
           screen: 'received',
@@ -557,7 +594,8 @@ async function main(): Promise<void> {
     showCloset = false;
     showSettings = false;
     showExchange = false;
-    exchangeView = { screen: 'menu' };
+    exchangeReturnToSettings = false;
+    exchangeView = { screen: 'send-list', notice: null };
     closetPetId = null;
     centerRoomOnLeave = false;
     save();

@@ -56,8 +56,8 @@ src/
     closet.ts      Closet close-up view
     catalog.ts     Shop and closet catalog rendering
     hud.ts         HUD (coin and cookie counters, settings button)
-    settings.ts    Settings dialog (language, pet exchange entry, reset)
-    exchange.ts    Pet Exchange dialog screens (menu, send, receive, redeem)
+    settings.ts    Settings dialog (language, pet exchange send/receive actions, reset)
+    exchange.ts    Pet Exchange dialog screens (send chooser, code, receive, received)
     qr-code.ts     QR code SVG rendering (uqr adapter)
     qr-scanner.ts  Camera QR scanning (BarcodeDetector fast path, jsqr fallback)
     debug.ts       Debug menu UI
@@ -171,9 +171,9 @@ A one-way move of one **Grown Pet** between two devices (ADR-0016). The **Exchan
 is a self-contained, versioned string: 25 base-36 characters (`0-9 A-Z`) in five groups
 of five separated by hyphens, packing the version, the zero-based **Pet Definition**
 index, five base-8 colour digits (palette index, pattern index, three reserved), a
-16-letter **Pet Name**, and a 3-character checksum. The sending device shows the code as
-text and as a QR code encoding a game link built at runtime from the current page URL
-with `?exchange=<code>`; opening that link consumes and strips the parameter and runs the
+16-letter **Pet Name**, and a 3-character checksum. The sending device shows the code
+only as a QR code encoding a game link built at runtime from the current page URL with
+`?exchange=<code>`; opening that link consumes and strips the parameter and runs the
 same receive path, persisting the received screen with the **Thank-you Code**. The
 receiving device (by link, in-app camera scan, or hidden code form) decodes the raw code
 or link against its own config and adds the **Grown Pet** at the Hatch Center start spot
@@ -183,11 +183,15 @@ displays the same code as the **Thank-you Code** (its QR stays the raw canonical
 redeeming it on the sending device removes the sent **Pet** and adds
 `exchange.thankYouCoins` **Coins** atomically while another **Pet** remains. The codec,
 game-link build/parse, and exchange rules live in the pure engine. The Settings dialog
-opens the exchange dialog (shared dialog layout): a menu with Send a Pet and Receive a
-Pet, a send picker showing the chosen **Pet**'s code as a QR code and text with a hidden
-**Thank-you Code** entry form, and a receive screen with a hidden code entry form; both
-screens offer a scan action and the receive success screen shows the arriving **Pet**'s
-**Thank-you Code**. QR codes are rendered as SVG by the bundled `uqr` encoder in
+shows Send a Pet and Receive a Pet directly (no secondary Pet Exchange menu); each opens
+the shared-layout exchange dialog. Send shows a chooser of eligible Grown Pets with each
+Pet's sprite and Coat plus name and species, then the chosen **Pet**'s code as a QR code
+only (no code text box) with a hidden **Thank-you Code** entry form; Receive has a
+hidden code entry form; both screens offer a scan action and the receive success screen
+shows the arriving **Pet**'s **Thank-you Code** QR (no text box). The top-left back button
+returns from the code screen to the chooser and from the top-level exchange screens to
+Settings (or closes to the Room for a game link); there is no bottom back-to-choices
+button or grown-only hint label. QR codes are rendered as SVG by the bundled `uqr` encoder in
 `ui/qr-code.ts`, and the Send and Receive screens can scan codes with the camera through
 `ui/qr-scanner.ts` (`getUserMedia`, `BarcodeDetector` for `qr_code` where available,
 bundled `jsqr` decoder fallback). Scanned strings (raw codes or game links) use the same

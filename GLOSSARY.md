@@ -53,15 +53,15 @@ The named set of markings on a **Pet**'s base art, including `plain` for no mark
 _Avoid_: Marking, variant
 
 **Pet Exchange**:
-The one-way move of one **Grown Pet** from one device's save to another's. The sending device shows the **Exchange Code**, the receiving device reads it (by scanning the QR code, opening its game link with a normal QR scanner, or entering the code) and receives the **Pet** at the center of its **Room**, and the sending device redeems the **Thank-you Code** to let the **Pet** leave and collect the coin bonus. Outfits stay on the sending device.
+The one-way move of one **Grown Pet** from one device's save to another's. Settings offers **Send a Pet** and **Receive a Pet** directly, the send chooser shows each eligible **Pet** itself, the sending device shows the **Exchange Code** as a QR code, the receiving device reads it (by scanning the QR code, opening its game link with a normal QR scanner, or entering the code) and receives the **Pet** at the center of its **Room**, and the sending device redeems the **Thank-you Code** QR to let the **Pet** leave and collect the coin bonus. Outfits stay on the sending device.
 _Avoid_: Sharing (when it implies a copy), swap, trade
 
 **Exchange Code**:
-The self-contained code for a **Pet Exchange**, shown as readable text and as a QR code on the send screen whose content is a game link built from the current page URL with the code in its `exchange` query parameter. The code itself carries the **Pet Definition**, **Coat**, and name of the **Pet** being sent; it involves no server and no server-stored or expiring link. Opening the QR's game link launches the game and receives the **Pet** directly.
+The self-contained code for a **Pet Exchange**, shown as a QR code on the send screen whose content is a game link built from the current page URL with the code in its `exchange` query parameter. The code itself carries the **Pet Definition**, **Coat**, and name of the **Pet** being sent; it involves no server and no server-stored or expiring link. Opening the QR's game link launches the game and receives the **Pet** directly.
 _Avoid_: Share link, pet link (when it implies a server-hosted or expiring link)
 
 **Thank-you Code**:
-The code the receiving device shows after receiving a **Pet** in a **Pet Exchange** (as text and as a QR code encoding the same code string). When the sending device redeems it while the **Exchange Code** for that **Pet** is open, the **Pet** leaves the sending device and its **Coins** are topped up by the thank-you bonus.
+The code the receiving device shows after receiving a **Pet** in a **Pet Exchange** (as a QR code encoding the same code string). When the sending device redeems it while the **Exchange Code** for that **Pet** is open, the **Pet** leaves the sending device and its **Coins** are topped up by the thank-you bonus.
 _Avoid_: Payment, tip
 
 **Room**:
