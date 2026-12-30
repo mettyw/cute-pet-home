@@ -1,6 +1,6 @@
 # Spec: Whistle — call a Pet into the viewport
 
-**Status:** ready-for-agent
+**Status:** implemented
 
 > Every ticket that changes behaviour must name the spec section it changes and ship the
 > spec update in the same commit (see `docs/agents/issue-tracker.md`). This feature adds a

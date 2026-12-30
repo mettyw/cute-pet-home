@@ -12,6 +12,6 @@
     <circle cx="39" cy="34" r="4.2" fill="#fff5f7" stroke-width="2.5"/>
   </g>
   <path d="M35 22 Q42 24 49 30" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.75"/>
-  <path d="M9 32 H20" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+  <path d="M9 32 H20" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
   <path d="M57 17 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d"/>
 </svg>

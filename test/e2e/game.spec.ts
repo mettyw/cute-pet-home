@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Dialog, type Page } from '@playwright/test';
-import { calculateRoomLayout, DECORATION_PLACEMENTS } from '../../src/engine/room-layout';
+import { CALL_EDGE_MARGIN_CQW } from '../../src/engine/pet';
+import {
+  calculateRoomLayout,
+  DECORATION_PLACEMENTS,
+  DEFAULT_PET_SIZE_CQW,
+} from '../../src/engine/room-layout';
 import { STORAGE_KEY } from '../../src/engine/storage';
 import type { Config, PetDefinition, SavedPet } from '../../src/engine/types';
 import { PALETTE_CSS_VARS, PALETTE_ROLES } from '../../src/ui/pet-coat';
@@ -8125,6 +8130,10 @@ const WHISTLE_VIEWPORTS = [
   { name: 'desktop', viewport: DESKTOP_VIEWPORT },
 ] as const;
 
+function petSizeForViewport(viewport: { width: number }): number {
+  return viewport.width >= 720 ? 22 : DEFAULT_PET_SIZE_CQW;
+}
+
 function rectsOverlap(
   a: { x: number; y: number; width: number; height: number },
   b: { left: number; top: number; right: number; bottom: number },
@@ -8467,7 +8476,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
     await page.addInitScript(() => {
       Math.random = () => 0.5;
     });
-    const petSizeCqw = viewport.width >= 720 ? 22 : 27.5;
+    const petSizeCqw = petSizeForViewport(viewport);
     const layout = calculateRoomLayout(gameConfig, gameConfig.starterFurniture, petSizeCqw);
     const midX = (layout.bounds.minX + layout.bounds.maxX) / 2;
     const midY = (layout.bounds.minY + layout.bounds.maxY) / 2;
@@ -8557,10 +8566,6 @@ async function visibleViewportCenterCqw(page: Page): Promise<number> {
   });
 }
 
-function petSizeForViewport(viewport: { width: number }): number {
-  return viewport.width >= 720 ? 22 : 27.5;
-}
-
 function midFloorPosition(
   placed: string[],
   viewport: { width: number },
@@ -8638,61 +8643,20 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
     const panBefore = await roomTranslateX(page);
     const direction = expectedCentre > start.xCqw ? 'right' : 'left';
 
-    await page.evaluate(() => {
-      const trace = {
-        points: [] as { t: number; x: number; y: number }[],
-        running: true,
-      };
-      (window as unknown as { __petTrace?: typeof trace }).__petTrace = trace;
-      const sample = () => {
-        const helpers = (
-          window as unknown as {
-            __roomTest: RoomTestHelpers;
-          }
-        ).__roomTest;
-        const pet = document.querySelector('[data-testid="pet"][data-pet="kitten"]');
-        if (pet) {
-          const position = helpers.petRoomPosition('kitten');
-          trace.points.push({ t: performance.now(), x: position.xCqw, y: position.yPercent });
-        }
-        if (trace.running) requestAnimationFrame(sample);
-      };
-      requestAnimationFrame(sample);
-    });
-
+    await installCallProbe(page, 'kitten');
     await callPetViaWhistle(page, 'kitten');
     await page.mouse.move(5, 5);
     await expect(kitten).toHaveAttribute('data-walking', 'true');
     await expect(kitten).toHaveAttribute('data-facing', direction);
 
-    await page.waitForFunction(
-      ({ expectedCentre }) => {
-        const trace = (
-          window as unknown as {
-            __petTrace?: { points: { x: number }[] };
-          }
-        ).__petTrace;
-        if (!trace) return false;
-        // The Pet wrapper's CSS left/top transition trails the engine state, so
-        // the rendered approach settles a couple of cqw short of the centre.
-        const nearIndex = trace.points.findIndex(
-          (point) => Math.abs(point.x - expectedCentre) < 3,
-        );
-        if (nearIndex === -1) return false;
-        return trace.points
-          .slice(nearIndex + 1)
-          .some((point) => Math.abs(point.x - expectedCentre) > 4);
-      },
-      { expectedCentre },
-      { timeout: 12000 },
-    );
-    const trace = await page.evaluate(() => {
-      const holder = window as unknown as {
-        __petTrace?: { points: { t: number; x: number; y: number }[]; running: boolean };
-      };
-      holder.__petTrace!.running = false;
-      return holder.__petTrace!.points;
+    // The Pet wrapper's CSS left/top transition trails the engine state, so
+    // the rendered approach settles a couple of cqw short of the centre.
+    await waitForCallProbeTrace(page, expectedCentre, {
+      near: 3,
+      away: 4,
+      timeout: 12000,
     });
+    const { trace } = await readCallProbe(page);
     expect(trace.length).toBeGreaterThan(10);
     const ys = trace.map((point) => point.y);
     expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
@@ -9030,7 +8994,6 @@ const WIDE_CALL_PLACED = [
   'trampoline',
   'swing',
 ];
-const CALL_EDGE_MARGIN_CQW = 1;
 type CallSide = 'left' | 'right';
 
 interface CallProbeState {
@@ -9132,24 +9095,35 @@ async function waitForCallProbe(page: Page, timeout = 5000): Promise<CallProbeSt
   return readCallProbe(page);
 }
 
+interface CallProbeTraceOptions {
+  timeout?: number;
+  near?: number;
+  away?: number;
+}
+
 async function waitForCallProbeTrace(
   page: Page,
   centre: number,
-  timeout = 8000,
+  options: CallProbeTraceOptions = {},
 ): Promise<void> {
+  const { timeout = 8000, near = 4, away = 8 } = options;
   await page.waitForFunction(
-    (centre) => {
+    ({ centre, near, away }) => {
       const probe = (
         window as unknown as {
           __callProbe?: { trace: { x: number }[] };
         }
       ).__callProbe;
       if (!probe) return false;
-      const near = probe.trace.findIndex((point) => Math.abs(point.x - centre) < 4);
-      if (near === -1) return false;
-      return probe.trace.slice(near + 1).some((point) => Math.abs(point.x - centre) > 8);
+      const nearIndex = probe.trace.findIndex(
+        (point) => Math.abs(point.x - centre) < near,
+      );
+      if (nearIndex === -1) return false;
+      return probe.trace
+        .slice(nearIndex + 1)
+        .some((point) => Math.abs(point.x - centre) > away);
     },
-    centre,
+    { centre, near, away },
     { timeout },
   );
 }

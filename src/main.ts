@@ -2,6 +2,7 @@ import { catalogItem, isClosetFixture } from './engine/catalog';
 import { createEngine, giveBottle, resetGame, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
   CALL_ARRIVAL_DISTANCE_CQW,
+  cancelPetInteraction,
   displayPetName,
   effectiveWanderSpeed,
   endPetInteractionIfDue,
@@ -455,7 +456,7 @@ async function main(): Promise<void> {
     const motion = motionFor(pet);
     // Calling stops an active Room Item interaction without satisfying a
     // Desire or completing a prompt.
-    pet.interaction = null;
+    cancelPetInteraction(pet);
     if (plan.position) {
       setPetPosition(pet, plan.position.x, plan.position.y, layout.bounds);
     }
@@ -1231,7 +1232,11 @@ async function main(): Promise<void> {
 
     if (!motion.autonomousTarget) {
       const target = motion.wanderTarget;
-      if (!target || Math.hypot(target.x - pet.position.x, target.y - pet.position.y) < 1) {
+      if (
+        !target ||
+        Math.hypot(target.x - pet.position.x, target.y - pet.position.y) <
+          CALL_ARRIVAL_DISTANCE_CQW
+      ) {
         const picked = pickAutonomousInteraction(state, pet, config);
         if (picked) {
           motion.autonomousTarget = picked;
@@ -1253,7 +1258,10 @@ async function main(): Promise<void> {
         motion.autonomousTarget = null;
       } else {
         const moved = movePetToward(pet, spot, delta, speed, bounds, layout);
-        if (Math.hypot(spot.x - pet.position.x, spot.y - pet.position.y) < 1) {
+        if (
+          Math.hypot(spot.x - pet.position.x, spot.y - pet.position.y) <
+          CALL_ARRIVAL_DISTANCE_CQW
+        ) {
           startPetInteraction(
             state,
             pet,
