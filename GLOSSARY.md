@@ -37,7 +37,10 @@ A **Pet**'s name: 1–16 letters `a–z`, stored lowercase and rendered with its
 _Avoid_: Nickname, label
 
 **Hatch Center**:
-The horizontal origin of the dynamic **Room** layout: the x position where the egg and **Hatchling** appear (center-relative cqw coordinate 0, positive right). Placements are defined relative to it, collision resolution shifts colliding objects away from it, its growth-stage footprint is reserved so placed objects never cover the egg or **Hatchling**, and the initial view frames it together with the **Wardrobe**.
+The horizontal origin of the dynamic **Room** layout: the x position where the egg and **Hatchling** appear (center-relative cqw coordinate 0, positive right). Placements are defined relative to it, collision resolution shifts colliding objects away from it, its **Hatch Anchor** footprint is reserved so placed objects never cover the egg or **Hatchling**, and the initial view frames it together with the **Wardrobe**.
+
+**Hatch Anchor**:
+The reserved growth-stage footprint centered on the **Hatch Center** that covers the rendered egg and **Hatchling** sizes (width `16/11 × pet size`, height `18/11 × pet size`, at `52%` Room height). Layout collision resolution shifts any intersecting placed object outward to leave a `0.5` cqw gap from it in every Pet stage.
 _Avoid_: Room center, spawn point
 
 **Coat**:

@@ -4,9 +4,10 @@
 
 > Consolidates the Room layout, depth layering, placements, and panning rules from the
 > living game spec and the pet-depth-layering feature spec. Implements ADR-0015
-> (dynamic center-relative Room layout), ADR-0009 (pointer-drag room panning, amended by
-> 0014 and 0017), ADR-0012 (room item scale reference), and ADR-0004 (room percentage
-> coordinates, superseded by 0015).
+> (dynamic center-relative Room layout), ADR-0018 (hatch-anchor clearance and opening
+> framing), ADR-0009 (pointer-drag room panning, amended by 0014 and 0017), ADR-0012
+> (room item scale reference), and ADR-0004 (room percentage coordinates, superseded by
+> 0015).
 
 ## Dynamic center-relative layout (ADR-0015)
 
@@ -84,8 +85,9 @@ appear side by side with a clear gap, the Hatch Center sits about `20.2%` from t
 viewport's left edge, and the rug is reached by panning left. At desktop (1280×720) the
 starter canvas spans `[-50, 75.7125]` cqw (width `125.7125`) and the opening view clamps
 to its right edge (Hatch Center about `24.3%` from the left). Resizing, purchases, and
-re-renders preserve the Hatch Center's screen position. The HUD, action buttons, prompt
-cards, cookie jar, and bottle stay fixed and do not scroll with the room content.
+re-renders preserve the Hatch Center's screen position where the new pan bounds allow,
+and clamp otherwise. The HUD, action buttons, prompt cards, cookie jar, and bottle stay
+fixed and do not scroll with the room content.
 
 ## Wardrobe name labels
 

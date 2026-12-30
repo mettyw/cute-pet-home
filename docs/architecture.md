@@ -107,6 +107,7 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
 | 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open) |
 | 0017 | Room edge tap-and-hold autoscroll and shared 8% edge zone (amends 0009 and 0014) |
+| 0018 | Hatch-anchor clearance and opening framing of the egg with the Wardrobe (amends 0015) |
 
 ## 4. Data model
 

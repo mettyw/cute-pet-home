@@ -114,9 +114,10 @@ sizes) continue to apply.
 - **Drag panning preserved.** ADR-0009's pointer-drag panning remains: mouse, touch,
   and pen drag on the Room background only, with no mouse wheel and no scrollbar. The
   pan is preserved and clamped when the layout changes, the Hatch Center keeps its
-  screen position when the Room grows or shrinks, loading the game centers the Hatch
-  Center, and buying an egg recenters on leaving the shop. Fixed viewport UI (HUD,
-  action buttons, prompt cards, cookie jar, bottle) does not pan.
+  screen position when the Room grows or shrinks where the pan bounds allow, and loading
+  the game or leaving the shop after buying an egg frames the growth anchor together
+  with the Wardrobe (ADR-0018). Fixed viewport UI (HUD, action buttons, prompt cards,
+  cookie jar, bottle) does not pan.
 - **Permanent interactable Room Items.** A catalog Room Item with a non-null
   `interaction` (sofa, trampoline, swing today) is permanent once bought:
   `removeRoomItem` refuses fixtures, starter furniture, and interactable Room Items;

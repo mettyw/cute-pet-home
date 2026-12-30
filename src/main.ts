@@ -196,8 +196,8 @@ async function main(): Promise<void> {
   let exchangeView: ExchangeView = { screen: 'menu' };
   let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
-  /** Centre the Room on the new egg when the shop closes. */
-  let centerRoomOnLeave = false;
+  /** Frame the new egg and Wardrobe together when the shop closes. */
+  let frameOpeningOnLeave = false;
   /** The Pet whose Closet is open. */
   let closetPetId: string | null = null;
 
@@ -340,7 +340,7 @@ async function main(): Promise<void> {
         },
         (petId) => {
           if (buyPetEgg(state, config, petId)) {
-            centerRoomOnLeave = true;
+            frameOpeningOnLeave = true;
             save();
             render();
           }
@@ -349,9 +349,9 @@ async function main(): Promise<void> {
           showCatalog = false;
           save();
           render();
-          if (centerRoomOnLeave) {
-            centerRoomOnLeave = false;
-            centerRoom();
+          if (frameOpeningOnLeave) {
+            frameOpeningOnLeave = false;
+            frameOpeningView();
           }
         },
         language,
@@ -564,10 +564,10 @@ async function main(): Promise<void> {
     showExchange = false;
     exchangeView = { screen: 'menu' };
     closetPetId = null;
-    centerRoomOnLeave = false;
+    frameOpeningOnLeave = false;
     save();
     render();
-    centerRoom();
+    frameOpeningView();
     if (settingsWasOpen) focusSettingsButton();
   }
 
@@ -912,7 +912,7 @@ async function main(): Promise<void> {
    * Frames the growth-stage anchor together with the Wardrobe when the view
    * opens, falling back to the hatch center if no Wardrobe is resolved.
    */
-  function centerRoom(): void {
+  function frameOpeningView(): void {
     const layout = activeLayout();
     const layer = roomLayer();
     if (!layer) return;
@@ -1286,10 +1286,10 @@ async function main(): Promise<void> {
   render();
   save();
 
-  // Start the viewport centered on the hatch center so the egg/new egg sits in
-  // the middle of the screen instead of off-screen at pan 0.
+  // Frame the egg/Hatchling anchor and the Wardrobe together so the new egg
+  // and fixture open side by side instead of overlapping at pan 0.
   requestAnimationFrame(() => {
-    centerRoom();
+    frameOpeningView();
   });
 
   requestAnimationFrame(frame);

@@ -38,7 +38,7 @@ describe('hatch anchor clearance', () => {
     }
   });
 
-  it('keeps every placed object clear of the hatch anchor and each other across viewports', () => {
+  it('keeps every placed subset clear of the hatch anchor and each other across viewports', () => {
     const placed = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
     const viewports = [
       [27.5, 207.3],
@@ -47,22 +47,22 @@ describe('hatch anchor clearance', () => {
       [22, 94.6],
       [22, 68.0],
     ] as const;
-    for (const [petSizeCqw, roomHeightCqw] of viewports) {
-      const layout = calculateRoomLayout(config, placed, petSizeCqw, roomHeightCqw);
-      const anchor = hatchAnchorFootprint(petSizeCqw, roomHeightCqw);
-      const boxes = layout.items.map((item) => item.footprint);
-      for (const box of boxes) {
-        expect(
-          overlaps(box, anchor),
-          `item overlaps hatch anchor at ${petSizeCqw} / ${roomHeightCqw}`,
-        ).toBe(false);
-      }
-      for (let i = 0; i < boxes.length; i++) {
-        for (let j = i + 1; j < boxes.length; j++) {
-          expect(
-            overlaps(boxes[i], boxes[j]),
-            `items ${i} and ${j} overlap at ${petSizeCqw} / ${roomHeightCqw}`,
-          ).toBe(false);
+    for (let mask = 1; mask < 1 << placed.length; mask++) {
+      const subset = placed.filter((_, index) => (mask & (1 << index)) !== 0);
+      for (const [petSizeCqw, roomHeightCqw] of viewports) {
+        const layout = calculateRoomLayout(config, subset, petSizeCqw, roomHeightCqw);
+        const anchor = hatchAnchorFootprint(petSizeCqw, roomHeightCqw);
+        const boxes = layout.items.map((item) => item.footprint);
+        const context = `${subset.join(',')} at ${petSizeCqw} / ${roomHeightCqw}`;
+        for (const box of boxes) {
+          expect(overlaps(box, anchor), `item overlaps hatch anchor: ${context}`).toBe(false);
+        }
+        for (let i = 0; i < boxes.length; i++) {
+          for (let j = i + 1; j < boxes.length; j++) {
+            expect(overlaps(boxes[i], boxes[j]), `items ${i} and ${j} overlap: ${context}`).toBe(
+              false,
+            );
+          }
         }
       }
     }

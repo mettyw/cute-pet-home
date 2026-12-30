@@ -5510,7 +5510,7 @@ test('the window decoration stays beneath a Pet whose ground line it would other
 const tallCoverSvg =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200"><rect width="100" height="200" fill="#c3b2f2"/></svg>';
 
-test('the egg and its hint paint above overlapping interactable objects', async ({ page }) => {
+test('the egg stays clear of placed objects while its hint paints above overlapping interactables', async ({ page }) => {
   for (const asset of ['egg-cover', 'growth-cover']) {
     await page.route(`**/assets/items/${asset}.svg`, (route) =>
       route.fulfill({ contentType: 'image/svg+xml', body: tallCoverSvg }),
@@ -5569,7 +5569,7 @@ test('the egg and its hint paint above overlapping interactable objects', async 
   expect(hintOverCover.targetOnTop).toBe(true);
 });
 
-test('the Hatchling and its bottle prompt paint above overlapping interactable objects', async ({ page }) => {
+test('the Hatchling stays clear of placed objects while its bottle prompt paints above overlapping interactables', async ({ page }) => {
   for (const asset of ['hatch-cover', 'growth-cover']) {
     await page.route(`**/assets/items/${asset}.svg`, (route) =>
       route.fulfill({ contentType: 'image/svg+xml', body: tallCoverSvg }),

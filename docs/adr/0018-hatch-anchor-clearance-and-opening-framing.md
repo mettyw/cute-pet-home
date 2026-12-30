@@ -41,7 +41,7 @@ objects non-overlapping across viewport aspects.
   reached by panning left. On desktop (1280×720) the starter canvas spans
   `[-50, 75.7125]` cqw (width `125.7125`) and the opening view clamps to its right edge
   (Hatch Center about `24.3%` from the left). Layout changes preserve the Hatch Center's
-  screen position as before.
+  screen position where the new pan bounds allow and clamp otherwise, as before.
 
 ## Consequences
 

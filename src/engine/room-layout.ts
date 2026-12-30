@@ -17,7 +17,7 @@ const COLLISION_GAP_CQW = 0.5;
  * position and rendered size range, mirroring `.egg-wrap`/`.hatchling` CSS
  * (egg width 15/11 x pet size, aspect 120/100; Hatchling width 16/11 x pet size).
  */
-export const HATCH_ANCHOR_Y = 52;
+const HATCH_ANCHOR_Y = 52;
 const HATCH_ANCHOR_WIDTH_PER_PET_SIZE = 16 / 11;
 const HATCH_ANCHOR_HEIGHT_PER_PET_SIZE = 18 / 11;
 export const ROOM_MIN_Y = 70;
