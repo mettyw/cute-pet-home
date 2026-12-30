@@ -1,10 +1,11 @@
-import { addDebugCoins, addDebugCookies, growUp, instantHatch, resetPurchases } from '../engine/debug';
+import { addDebugCoins, addDebugCookies, deletePet, growUp, instantHatch, resetPurchases } from '../engine/debug';
 import type { Config, EngineState } from '../engine/types';
 import { translate, type Language, type TranslationKey } from '../i18n';
 
 export interface DebugMenuHandlers {
   onChange: () => void;
   onResetGame: () => void;
+  onDeletePet: () => void;
   onHide: () => void;
 }
 
@@ -45,6 +46,10 @@ export function renderDebugMenu(
     ['debug-reset-purchases', 'debugResetPurchases', () => {
       resetPurchases(state, config);
       handlers.onChange();
+    }],
+    ['debug-delete-pet', 'debugDeletePet', () => {
+      const deleted = deletePet(state);
+      if (deleted) handlers.onChange();
     }],
     ['debug-reset-game', 'debugResetGame', handlers.onResetGame],
   ];

@@ -394,6 +394,10 @@ async function main(): Promise<void> {
             render();
           },
           onResetGame: resetGameToFreshState,
+          onDeletePet: () => {
+            save();
+            render();
+          },
           onHide: () => {
             debugVisible = false;
             debugRoot.innerHTML = '';

@@ -67,6 +67,10 @@
   </g>
   <ellipse cx="60" cy="100" rx="28" ry="17" fill="url(#zb-fur)"/>
   <ellipse cx="60" cy="101" rx="18" ry="10" fill="url(#zb-cream)"/>
+  <!-- Base zebra leg stripes: visible on every coat, part of the species silhouette -->
+  <path d="M42 86 Q38 99 44 115 M50 85 Q46 99 52 116 M60 84 Q56 99 62 117 M70 85 Q66 99 72 116 M80 87 Q76 99 82 113" stroke="#34302e" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.85"/>
+  <!-- Upright zebra mane: species-defining feature, visible on every coat -->
+  <path d="M50 14 Q55 20 52 28 M58 16 Q63 22 60 30 M66 14 Q71 20 68 28" stroke="#34302e" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>
   <path d="M52 96 q2 -3 4 0 M58 95 q2 -3 4 0 M65 97 q2 -3 4 0" stroke="var(--pet-outline, #b0a795)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.45"/>
   <g id="zebra-pattern-stripes-body" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-body)" display="none">
     <path d="M40 86 Q36 99 42 115" stroke="var(--pet-marking, #34302e)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>

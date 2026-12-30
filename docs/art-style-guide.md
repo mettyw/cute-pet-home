@@ -20,6 +20,16 @@ Design system for every SVG under `public/assets/`. Follow the checklist at the 
 | Yellow (stars, sparkles) | `#fff0a8`, `#ffe066`, `#ffd93d`, `#f0b429` |
 | Outlines | one step darker than the fill, never pure black |
 
+## Species distinctiveness
+
+Pets share the same anchor boxes and outfit overlays so every outfit fits every species, but each species must still be instantly recognizable by its own silhouette, features, and markings. The shared contract fixes *where* things attach (eyes, paws, tail, head, ears), not *what* the animal looks like.
+
+- **Silhouette and proportions.** Each species keeps the shared anchor boxes but may vary ear shape and placement, head width, body shape, tail set and carriage, and any species-defining appendages (antlers, mane, horns, tusks, trunk) within those boxes. Do not make every pet the same circle-head-plus-oval-body with only a color change.
+- **Species-defining features.** Give each animal its iconic trait: the reindeer's antlers, the zebra's stripes and upright mane, the capybara's blunt snout and small ears, the kitten's pointed ears and whiskers. These features are part of the base art, not hidden behind a pattern layer — a `plain` coat must still read as that species.
+- **Base art vs. pattern layers.** Species-defining markings that are always present (a zebra's stripes, a reindeer's antler shape) belong in the base art so they show on every coat. Pattern layers (`tabby`, `stripes`, `socks`, `dappled`, `saddle`, `dark-legs`, `mottled`, `calico`, `dorsal`) add optional variation on top and are hidden by default.
+- **Face and expression.** Keep the shared eye anchors and expression groups, but vary brow shape, muzzle, nose, mouth line, and cheek structure per species so faces read differently at pet size.
+- **No copy-paste features.** Do not copy a feature from one species onto another (cat whiskers on a reindeer, a mane on a kitten). Each feature must belong to the species it describes.
+
 ## Coat palettes and patterns
 
 Every **Pet** gets a random **Coat** (a **Palette** plus a **Pattern**), so every palette/pattern combination must look finished. The role-to-art mapping and asset shape are in `docs/pet-assets.md`.
@@ -37,6 +47,7 @@ Every **Pet** gets a random **Coat** (a **Palette** plus a **Pattern**), so ever
 ### Pattern authoring
 
 - Every configured non-plain **Pattern** gets clipped marking layers in both the **Grown Pet** sprite and the **Hatchling**; `plain` has no layer and stays the clean base art.
+- **Base art first.** Species-defining markings that are always present (a zebra's stripes, a reindeer's antler shape) belong in the base art so they show on every coat, including `plain`. Pattern layers add optional variation on top and are hidden by default.
 - Paint markings only with the palette `marking` role, and clip each layer to the animal's coat silhouette (head, body, tail, paws, ears).
 - Put markings inside the animated group they belong to (head, ears, tail, paws) or on the static body so they move with the animal, and layer them beneath face features, expression groups, and outfit overlays.
 - Keep markings soft and readable at pet size — rounded stripes, gentle patches, subtle spots with moderate opacity — and make sure they look good in every palette the animal allows.
