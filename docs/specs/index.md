@@ -37,14 +37,14 @@ in `issues/`.
 | Room edge indicators | `.scratch/room-edge-indicator/spec.md` | Implemented | — |
 | Zebra pet | `.worktrees/zebra-pet/.scratch/zebra-pet/spec.md` | Implemented (worktree branch) | 0002, 0003, 0006, 0007, 0010, 0011, 0013 |
 | Pet exchange | `.scratch/pet-exchange/spec.md` | Implemented | 0002, 0006, 0007, 0010, 0011, 0013, 0016 |
-| Makeup mirror | `.scratch/makeup-mirror/spec.md` | In progress | 0002, 0003, 0006, 0007, 0011, 0016, 0018 |
+| Makeup mirror | `.scratch/makeup-mirror/spec.md` | In progress | 0002, 0003, 0006, 0007, 0011, 0016, 0019 |
 
 ## Architecture
 
 | Document | Domain |
 |----------|--------|
 | `docs/architecture.md` | Unified architecture (this index's companion) |
-| `docs/adr/` | 18 accepted architectural decision records |
+| `docs/adr/` | 19 accepted architectural decision records |
 | `GLOSSARY.md` | Domain vocabulary |
 | `docs/layout-scheme.md` | Room layout, depth layering, coordinate scheme |
 | `docs/pet-assets.md` | Pet SVG asset contract |

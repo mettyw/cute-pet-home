@@ -133,9 +133,9 @@ the kitten and capybara.
   reindeer egg from the *Eggs* category, verify the 5-**Coin** price and that the egg
   renders the reindeer egg asset, play through tapping, hatching, **Bottle Prompts**,
   and growth, and assert the grown `data-pet="reindeer"` **Pet** appears with its own
-  sprite and Wardrobe name label alongside the other **Pets**' labels. The test captures the hatch naming
+  sprite alongside the other **Pets**' sprites. The test captures the hatch naming
   prompt, checks its message and that its default name is one of the reindeer's
-  `defaultNames`, and accepts a chosen name that the Wardrobe name label and saved pet record
+  `defaultNames`, and accepts a chosen name that the Closet dialog header and saved pet record
   reflect. It then buys and equips an outfit in the reindeer's own **Closet** (asserting
   the outfit stays on the reindeer only), parks the reindeer at a known floor position
   and checks the save records it, and reloads to assert the chosen name, outfit, and

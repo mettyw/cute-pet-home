@@ -11,7 +11,7 @@
 
 The Room canvas is dynamic and anchored at the Hatch Center. Its width grows left and
 right as Room Items are placed, and it is never narrower than one viewport. When the
-canvas fits exactly one viewport (e.g. the starter Room with just the rug and Wardrobe)
+canvas fits exactly one viewport
 its wall and floor artwork runs to the edge of the room view with no visual cue that the
 Room ends there. When the canvas is wider than the viewport, panning simply stops at an
 invisible canvas border. The player has no visual indicator that they have reached the

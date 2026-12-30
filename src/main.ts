@@ -47,6 +47,7 @@ import {
 import { isDebugEnabled } from './engine/debug';
 import {
   calculateRoomLayout,
+  hatchAnchorFootprint,
   roomXToPercent,
   type RoomLayout,
   type WalkBounds,
@@ -71,12 +72,7 @@ import {
   type PetViews,
 } from './ui/room';
 import { sanitizePetPalettes, type PetPalettes } from './ui/pet-coat';
-import {
-  PET_SELECTOR,
-  PLACED_ITEM_SELECTOR,
-  ROOM_LAYER_SELECTOR,
-  WARDROBE_NAMES_SELECTOR,
-} from './ui/room-contract';
+import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
 import { clearSettings, renderSettings } from './ui/settings';
 import {
   renderExchange,
@@ -198,8 +194,8 @@ async function main(): Promise<void> {
   let exchangeReturnToSettings = false;
   let activeCatalogCategory: ShopCategory = 'room';
   let activeClosetCategory: 'sunglasses' | 'hats' | 'scarfs' | 'shoes' = 'sunglasses';
-  /** Centre the Room on the new egg when the shop closes. */
-  let centerRoomOnLeave = false;
+  /** Frame the new egg and Wardrobe together when the shop closes. */
+  let frameOpeningOnLeave = false;
   /** The Pet whose Closet is open. */
   let closetPetId: string | null = null;
 
@@ -314,6 +310,7 @@ async function main(): Promise<void> {
           save();
           render();
         },
+        promptPetName,
         language,
       );
     } else if (showCatalog) {
@@ -350,7 +347,7 @@ async function main(): Promise<void> {
         },
         (petId) => {
           if (buyPetEgg(state, config, petId)) {
-            centerRoomOnLeave = true;
+            frameOpeningOnLeave = true;
             save();
             render();
           }
@@ -359,9 +356,9 @@ async function main(): Promise<void> {
           showCatalog = false;
           save();
           render();
-          if (centerRoomOnLeave) {
-            centerRoomOnLeave = false;
-            centerRoom();
+          if (frameOpeningOnLeave) {
+            frameOpeningOnLeave = false;
+            frameOpeningView();
           }
         },
         language,
@@ -374,7 +371,6 @@ async function main(): Promise<void> {
         showPrompts,
         layout,
         onRoomGeometryChange: refreshRoomDepth,
-        onRenamePet: promptPetName,
       });
       // renderRoom recreates the .room pan layer, so synchronize the pan to
       // the new layout (preserving the hatch center's place in the view) after
@@ -601,10 +597,10 @@ async function main(): Promise<void> {
     exchangeReturnToSettings = false;
     exchangeView = { screen: 'send-list', notice: null };
     closetPetId = null;
-    centerRoomOnLeave = false;
+    frameOpeningOnLeave = false;
     save();
     render();
-    centerRoom();
+    frameOpeningView();
     if (settingsWasOpen) focusSettingsButton();
   }
 
@@ -945,15 +941,29 @@ async function main(): Promise<void> {
     applyPan();
   }
 
-  /** Centers the hatch center axis in the viewport. */
-  function centerRoom(): void {
+  /**
+   * Frames the growth-stage anchor together with the Wardrobe when the view
+   * opens, falling back to the hatch center if no Wardrobe is resolved.
+   */
+  function frameOpeningView(): void {
     const layout = activeLayout();
     const layer = roomLayer();
     if (!layer) return;
     const layerWidth = layer.getBoundingClientRect().width;
     const viewportWidth = roomRoot.getBoundingClientRect().width;
-    const hatchPx = (layerWidth * layout.centerPercent) / 100;
-    panX = Math.min(Math.max(hatchPx - viewportWidth / 2, 0), maxPan());
+    const wardrobe = layout.items.find((item) => {
+      const entry = catalogItem(config, item.id);
+      return entry !== undefined && isClosetFixture(entry);
+    });
+    let focusX = 0;
+    if (wardrobe) {
+      const anchor = hatchAnchorFootprint(readPetSizeCqw(), readRoomHeightCqw(roomRoot));
+      const left = Math.min(anchor.left, wardrobe.footprint.left);
+      const right = Math.max(anchor.right, wardrobe.footprint.right);
+      focusX = (left + right) / 2;
+    }
+    const focusPx = (roomXToPercent(focusX, layout) / 100) * layerWidth;
+    panX = Math.min(Math.max(focusPx - viewportWidth / 2, 0), maxPan());
     applyPan();
   }
 
@@ -1030,8 +1040,8 @@ async function main(): Promise<void> {
   }
 
   // Drag or tap-hold panning of the room background. Interactive elements
-  // (buttons, pets, bottle, snack-box, egg, prompt cards, hatchling, wardrobe
-  // name labels) never start a pan or edge autoscroll.
+  // (buttons, pets, bottle, snack-box, egg, prompt cards, hatchling) never
+  // start a pan or edge autoscroll.
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     const interactive =
@@ -1041,7 +1051,6 @@ async function main(): Promise<void> {
       target.closest('[data-testid="egg"]') ||
       target.closest('[data-testid="hatchling"]') ||
       target.closest(PLACED_ITEM_SELECTOR) ||
-      target.closest(WARDROBE_NAMES_SELECTOR) ||
       target.closest('.minigame-button') ||
       target.closest('.tasks-button') ||
       target.closest('.prompt-card') ||
@@ -1309,10 +1318,10 @@ async function main(): Promise<void> {
   render();
   save();
 
-  // Start the viewport centered on the hatch center so the egg/new egg sits in
-  // the middle of the screen instead of off-screen at pan 0.
+  // Frame the egg/Hatchling anchor and the Wardrobe together so the new egg
+  // and fixture open side by side instead of overlapping at pan 0.
   requestAnimationFrame(() => {
-    centerRoom();
+    frameOpeningView();
   });
 
   requestAnimationFrame(frame);
