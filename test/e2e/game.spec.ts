@@ -830,7 +830,6 @@ test('the settings icon sits at the right of the HUD and opens a dialog overlay 
   await overlay.getByTestId('reset-game').click();
   await expect(overlay).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 9');
-  await expect(page.getByTestId('pet-name')).toBeVisible();
 
   // Accepting resets to a fresh game, closes the dialog, and persists.
   page.once('dialog', (dialog) => void dialog.accept());
@@ -838,7 +837,6 @@ test('the settings icon sits at the right of the HUD and opens a dialog overlay 
   await expect(overlay).toHaveCount(0);
   await expect(page.getByTestId('egg')).toBeVisible();
   await expect(page.locator('.coins')).toHaveText('🪙 1');
-  await expect(page.getByTestId('pet-name')).toHaveCount(0);
   await expect(page.locator('#room')).toHaveJSProperty('inert', false);
   await expect(settingsButton).toBeFocused();
 
@@ -882,13 +880,11 @@ test('the cookie indicator and settings icon leave room for large counts on phon
   await page.setViewportSize({ width: 360, height: 640 });
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
-    startingPet(save).name = 'wwwwwwwwwwwwwwww';
     save.coins = 123;
     save.cookies = 456;
   });
 
   const hud = page.locator('#hud');
-  const name = page.getByTestId('pet-name');
   for (const width of [320, 360, 375, 390]) {
     await page.setViewportSize({ width, height: 640 });
     await waitForLayoutFrames(page);
@@ -903,15 +899,6 @@ test('the cookie indicator and settings icon leave room for large counts on phon
       `cookie indicator overlaps the settings button at ${width}px`,
     ).toBeLessThanOrEqual(settingsBox.x);
     expect(settingsBox.x + settingsBox.width).toBeLessThanOrEqual(hudBox.x + hudBox.width);
-
-    // The long name stays at the Wardrobe, truncating inside the label.
-    const labelBox = (await name.boundingBox())!;
-    const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
-    expect(labelBox.x).toBeGreaterThanOrEqual(wardrobeBox.x - 1);
-    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(
-      wardrobeBox.x + wardrobeBox.width + 1,
-    );
-    expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   }
 });
 
@@ -971,15 +958,12 @@ test('a kitten that grows up mid-session gets a default name immediately', async
 
   await expect(page.getByTestId('pet')).toBeVisible();
 
-  // The kitten must show a default name the moment it grows up, without a reload.
-  const name = page.getByTestId('pet-name');
-  await expect(name).toBeVisible({ timeout: 8000 });
-  await expect(name).toHaveText(prompt.defaultValue);
+  // The kitten gets a default name the moment it grows up, without a reload.
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue.toLowerCase());
 
   // The name round-trips through a reload.
   await page.reload();
-  await expect(name).toBeVisible();
-  await expect(name).toHaveText(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page)).toBe(prompt.defaultValue.toLowerCase());
 });
 
 test('the egg never hatches on a timer, only after its taps', async ({ page }) => {
@@ -1061,10 +1045,12 @@ test('hatching the egg opens the naming dialog with a default name and saves a c
   expect(reopened).toEqual([]);
   expect(await savedPetName(page)).toBe('snowball');
 
-  // The saved name flows into the Grown Pet's name label.
+  // The saved name flows into the Grown Pet's Closet dialog header.
   await page.keyboard.press('d');
   await page.getByTestId('debug-grow-up').click();
-  await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
+  await expect(page.getByTestId('pet')).toBeVisible();
+  await openCloset(page);
+  await expect(page.locator('.dialog-title')).toHaveText('Snowball');
 });
 
 test('accepting the suggested default name in the naming dialog keeps it', async ({ page }) => {
@@ -1170,9 +1156,9 @@ test('an older hatchling save without a name gets a default name at grow-up with
 
   await feedHatchling(page);
 
-  const name = page.getByTestId('pet-name');
-  await expect(name).toBeVisible({ timeout: 8000 });
-  expect(kittenNames).toContain((await name.textContent()) ?? '');
+  await expect(page.getByTestId('pet')).toBeVisible({ timeout: 8000 });
+  await openCloset(page);
+  expect(kittenNames).toContain((await page.locator('.dialog-title').textContent()) ?? '');
   expect(dialogs).toEqual([]);
 });
 
@@ -1422,7 +1408,9 @@ test('the debug menu appears only with the debug parameter and its actions work'
 
   await page.getByTestId('debug-grow-up').click();
   await expect(page.getByTestId('pet')).toBeVisible();
-  await expect(page.getByTestId('pet-name')).toHaveText(prompt.defaultValue);
+  await openCloset(page);
+  await expect(page.locator('.dialog-title')).toHaveText(prompt.defaultValue);
+  await page.getByTestId('leave-closet').click();
   // 3 starting cookies + 3 from the debug action = 6, capped display at 3.
   await expect(page.getByTestId('snack-box')).toHaveAttribute('data-cookies', '3');
 
@@ -2078,22 +2066,18 @@ test('a bought capybara egg hatches and grows up beside the kitten', async ({ pa
   // Each Pet renders its own sprite, not the other's.
   await expect(capybara.locator('.pet svg #cy-iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet svg #iris')).toHaveCount(1);
-  // Both pets have their own name label at the Wardrobe; the capybara keeps its default.
-  await expect(page.getByTestId('pet-name')).toHaveCount(2);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText(
-    prompt.defaultValue,
-  );
-  expect(await page.getByTestId('pet-name').allTextContents()).toEqual([
-    expect.any(String),
-    prompt.defaultValue,
-  ]);
+  // Names are no longer drawn over the Wardrobe; each Pet's name shows in its Closet.
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  await openCloset(page, 'capybara');
+  await expect(page.locator('.dialog-title')).toHaveText(prompt.defaultValue);
+  await page.getByTestId('leave-closet').click();
 
   await page.reload();
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
-  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText(
-    prompt.defaultValue,
-  );
+  await openCloset(page, 'capybara');
+  await expect(page.locator('.dialog-title')).toHaveText(prompt.defaultValue);
+  await page.getByTestId('leave-closet').click();
 });
 
 test('a bought reindeer egg hatches, grows up, and gets its own outfit beside the kitten and capybara', async ({ page }) => {
@@ -2174,16 +2158,12 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect(reindeer.locator('.pet svg #rd-iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet svg #iris')).toHaveCount(1);
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet svg #cy-iris')).toHaveCount(1);
-  // Every grown Pet has its own name label at the Wardrobe; the reindeer keeps the name chosen at hatch.
-  await expect(page.getByTestId('pet-name')).toHaveCount(3);
-  const reindeerName = page.locator('[data-testid="pet-name"][data-pet="reindeer"]');
-  await expect(reindeerName).toBeVisible();
-  await expect(reindeerName).toHaveText(reindeerChosenName);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText('Mocha');
+  // Names are not drawn over the Wardrobe; each Pet's name shows in its Closet.
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
 
-  // The reindeer's own Closet opens from the Wardrobe, and outfits stay per Pet.
+  // The reindeer's own Closet opens from the Wardrobe with the name chosen at hatch, and outfits stay per Pet.
   await openCloset(page, 'reindeer');
+  await expect(page.locator('.dialog-title')).toHaveText(reindeerChosenName);
   await expect(page.locator('.closet-pet svg #rd-iris')).toHaveCount(1);
   await expect(page.getByTestId('closet-action-sunglasses-cool')).toHaveText('Kaufen 🪙 2');
   await page.getByTestId('closet-action-sunglasses-cool').click();
@@ -2219,10 +2199,7 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
   await expect(reloadedReindeer.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
-  await expect(page.getByTestId('pet-name')).toHaveCount(3);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="reindeer"]')).toHaveText(
-    reindeerChosenName,
-  );
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
   await expect.poll(() => savedPetName(page, 'reindeer')).toBe('rudolph');
   await expect(page.locator('.coins')).toHaveText('🪙 1');
   const positionAfterReload = await page.evaluate(() => {
@@ -2231,6 +2208,9 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   });
   expect(positionAfterReload.xCqw).toBeCloseTo(positionBeforeReload.xCqw, 1);
   expect(positionAfterReload.yPercent).toBeCloseTo(positionBeforeReload.yPercent, 1);
+  await openCloset(page, 'reindeer');
+  await expect(page.locator('.dialog-title')).toHaveText(reindeerChosenName);
+  await page.getByTestId('leave-closet').click();
 });
 
 test('a bought zebra egg hatches, grows up, and gets its own outfit beside the other pets', async ({ page }) => {
@@ -2329,17 +2309,12 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   // The zebra's coat is drawn from its own definition's palettes and patterns.
   expect(zebraDefinition.palettes).toContain(await zebra.getAttribute('data-palette'));
   expect(zebraDefinition.patterns).toContain(await zebra.getAttribute('data-pattern'));
-  // Every grown Pet has its own name label at the Wardrobe; the zebra keeps the name chosen at hatch.
-  await expect(page.getByTestId('pet-name')).toHaveCount(4);
-  const zebraName = page.locator('[data-testid="pet-name"][data-pet="zebra"]');
-  await expect(zebraName).toBeVisible();
-  await expect(zebraName).toHaveText(zebraChosenName);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText('Mocha');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="reindeer"]')).toHaveText('Maple');
+  // Names are not drawn over the Wardrobe; each Pet's name shows in its Closet.
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
 
-  // The zebra's own Closet opens from the Wardrobe, and outfits stay per Pet.
+  // The zebra's own Closet opens from the Wardrobe with the name chosen at hatch, and outfits stay per Pet.
   await openCloset(page, 'zebra');
+  await expect(page.locator('.dialog-title')).toHaveText(zebraChosenName);
   await expect(page.locator('.closet-pet svg #zb-iris')).toHaveCount(1);
   await expect(page.getByTestId('closet-action-sunglasses-cool')).toHaveText('Kaufen 🪙 2');
   await page.getByTestId('closet-action-sunglasses-cool').click();
@@ -2377,10 +2352,7 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
   await expect(page.locator('[data-testid="pet"][data-pet="reindeer"]')).toBeVisible();
   await expect(reloadedZebra.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
-  await expect(page.getByTestId('pet-name')).toHaveCount(4);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="zebra"]')).toHaveText(
-    zebraChosenName,
-  );
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
   await expect.poll(() => savedPetName(page, 'zebra')).toBe('zebedee');
   await expect(page.locator('.coins')).toHaveText('🪙 1');
   const positionAfterReload = await page.evaluate(() => {
@@ -2389,6 +2361,9 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   });
   expect(positionAfterReload.xCqw).toBeCloseTo(positionBeforeReload.xCqw, 1);
   expect(positionAfterReload.yPercent).toBeCloseTo(positionBeforeReload.yPercent, 1);
+  await openCloset(page, 'zebra');
+  await expect(page.locator('.dialog-title')).toHaveText(zebraChosenName);
+  await page.getByTestId('leave-closet').click();
 });
 
 test('closet categories exist and switching changes visible items', async ({ page }) => {
@@ -2489,7 +2464,7 @@ test('dialog screens share the top-left arrow back button and fixed layout', asy
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
 
   await openCloset(page);
-  await expectDialogLayout('leave-closet', 'Mimis Schrank');
+  await expectDialogLayout('leave-closet', 'Mimi');
   await page.getByTestId('leave-closet').click();
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
 
@@ -2523,35 +2498,45 @@ test('dialog screens share the top-left arrow back button and fixed layout', asy
   expect(Math.max(...titleTops) - Math.min(...titleTops)).toBeLessThan(2);
 });
 
-test("the pet's name can be changed by tapping it", async ({ page }) => {
+test('the pet name is shown and editable in its Closet dialog', async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
+    startingPet(save).name = 'mimi';
   });
 
-  // A default name is assigned at startup, so only the label shows; before
-  // the fix the name button was gone and the name could never be edited.
-  const label = page.getByTestId('pet-name');
-  await expect(label).toBeVisible();
-  await expect(page.locator('#room').getByTestId('pet-name')).toBeVisible();
-  await expect(page.getByTestId('name-pet')).toBeHidden();
+  // No name labels are drawn over the Wardrobe or in the HUD.
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.getByTestId('name-pet')).toHaveCount(0);
+  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
+
+  await openCloset(page);
+  const title = page.locator('.dialog-title');
+  await expect(title).toHaveText('Mimi');
+  const edit = page.getByTestId('edit-pet-name');
+  await expect(edit).toBeVisible();
+  await expect(edit).toHaveAttribute('aria-label', 'Name bearbeiten');
+  await expect(edit).toHaveAttribute('title', 'Name bearbeiten');
+  await expect(edit.locator('img')).toHaveAttribute('src', 'assets/icons/edit.svg');
 
   page.once('dialog', (dialog) => dialog.accept('Snowball'));
-  await label.click();
-  await expect(label).toHaveText('Snowball');
+  await edit.click();
+  await expect(title).toHaveText('Snowball');
   await expect.poll(() => savedPetName(page)).toBe('snowball');
-
-  // The renamed Pet opens its Closet with the new name in the title.
-  await openCloset(page);
-  await expect(page.locator('.dialog-title')).toHaveText('Snowballs Schrank');
+  // The Closet stays open on the renamed Pet.
+  await expect(page.getByTestId('closet-stage')).toBeVisible();
   await page.getByTestId('leave-closet').click();
 
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId('pet-name')).toHaveText('Snowball');
+  await openCloset(page);
+  await expect(page.locator('.dialog-title')).toHaveText('Snowball');
 });
 
-test('an unnamed grown Pet keeps the name-pet fallback at the Wardrobe', async ({ page }) => {
+test('an unnamed grown Pet shows a fallback title in its Closet and can be named there', async ({
+  page,
+}) => {
   // Default names that normalise to nothing leave the Grown Pet unnamed, so
-  // the fallback button renders at the Wardrobe until the player names it.
+  // the Closet header shows the generic fallback until the player names it.
   await routeConfig(page, (config) => {
     const kitten = config.pets.list.find((pet) => pet.id === 'kitten');
     if (kitten) kitten.defaultNames = ['!!!'];
@@ -2561,74 +2546,66 @@ test('an unnamed grown Pet keeps the name-pet fallback at the Wardrobe', async (
     startingPet(save).name = '';
   });
 
-  const fallback = page.locator('#room [data-testid="name-pet"]');
-  await expect(fallback).toHaveCount(1);
-  await expect(fallback).toBeVisible();
-  await expect(fallback).toHaveAttribute('data-pet', 'kitten');
-  await expect(fallback).toHaveText('Nenne dein Haustier');
-  await expect(page.locator('#hud').getByTestId('name-pet')).toHaveCount(0);
-  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
-  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  await expect(page.getByTestId('name-pet')).toHaveCount(0);
+  await openCloset(page);
+  const title = page.locator('.dialog-title');
+  await expect(title).toHaveText('Dein Haustier');
 
-  // The fallback sits above the Wardrobe like the normal rename label.
-  const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
-  const fallbackBox = (await fallback.boundingBox())!;
-  expect(
-    Math.abs(fallbackBox.x + fallbackBox.width / 2 - (wardrobeBox.x + wardrobeBox.width / 2)),
-  ).toBeLessThan(6);
-  expect(fallbackBox.y + fallbackBox.height).toBeLessThanOrEqual(wardrobeBox.y + 1);
-
-  // Tapping it opens the rename prompt and swaps to the named label.
   page.once('dialog', (dialog) => dialog.accept('Snowball'));
-  await fallback.click();
-  await expect(fallback).toHaveCount(0);
-  const label = page.locator('#room [data-testid="pet-name"][data-pet="kitten"]');
-  await expect(label).toHaveText('Snowball');
+  await page.getByTestId('edit-pet-name').click();
+  await expect(title).toHaveText('Snowball');
   await expect.poll(() => savedPetName(page)).toBe('snowball');
 });
 
-test('Pet name labels sit at the Wardrobe at phone and desktop sizes', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('the Closet header shows only the Pet name with an edit icon after it at phone and desktop sizes', async ({
+  page,
+}) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
-    startingPet(save).name = 'Mimi';
+    startingPet(save).name = 'wwwwwwwwwwwwwwww';
   });
-
-  const label = page.getByTestId('pet-name');
-  const wardrobe = page.getByTestId('placed-wardrobe');
-  await expect(label).toBeVisible();
-  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
-  await expect(page.locator('#hud').getByTestId('name-pet')).toHaveCount(0);
-  await expect(page.locator('#room').getByTestId('pet-name')).toHaveCount(1);
 
   for (const viewport of [
     { width: 390, height: 844 },
     { width: 1280, height: 720 },
   ]) {
     await page.setViewportSize(viewport);
-    await waitForRoomImages(page);
-    await waitForLayoutFrames(page);
+    await openCloset(page);
+    const title = page.locator('.dialog-title');
+    const back = page.getByTestId('leave-closet');
+    const edit = page.getByTestId('edit-pet-name');
+    await expect(title).toHaveText('W' + 'w'.repeat(15));
+    await expect(title).not.toContainText('Schrank');
 
-    const wardrobeBox = (await wardrobe.boundingBox())!;
-    const labelBox = (await label.boundingBox())!;
+    const titleBox = (await title.boundingBox())!;
+    const backBox = (await back.boundingBox())!;
+    const editBox = (await edit.boundingBox())!;
     const roomBox = (await page.locator('#room').boundingBox())!;
 
-    // The label is centered above the Wardrobe with a small gap, not covering
-    // the Wardrobe's center drop target.
+    // Back button, name, and edit icon share one line, in that order.
+    expect(titleBox.x).toBeGreaterThanOrEqual(backBox.x + backBox.width - 1);
+    expect(editBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width - 1);
+    expect(editBox.x - (titleBox.x + titleBox.width)).toBeLessThan(24);
     expect(
-      Math.abs(labelBox.x + labelBox.width / 2 - (wardrobeBox.x + wardrobeBox.width / 2)),
-      `label center over Wardrobe at ${viewport.width}px`,
+      Math.abs(
+        titleBox.y + titleBox.height / 2 - (editBox.y + editBox.height / 2),
+      ),
     ).toBeLessThan(6);
-    expect(labelBox.y + labelBox.height, `label above Wardrobe at ${viewport.width}px`).toBeLessThanOrEqual(
-      wardrobeBox.y + 1,
-    );
-    expect(wardrobeBox.y - (labelBox.y + labelBox.height)).toBeLessThan(20);
-    expect(labelBox.x).toBeGreaterThanOrEqual(roomBox.x);
-    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(roomBox.x + roomBox.width);
+    expect(
+      Math.abs(titleBox.y + titleBox.height / 2 - (backBox.y + backBox.height / 2)),
+    ).toBeLessThan(8);
+    expect(editBox.x + editBox.width).toBeLessThanOrEqual(roomBox.x + roomBox.width);
+
+    // On a phone the long name truncates inside the header instead of
+    // pushing the edit icon off screen.
+    if (viewport.width <= 400) {
+      expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    }
+    await page.getByTestId('leave-closet').click();
   }
 });
 
-test('multiple grown pets show separate name labels at the Wardrobe', async ({ page }) => {
+test('each grown pet shows its own name in its Closet dialog', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startWithSave(page, (save) => {
     const pets = save.pets as SavedPet[];
@@ -2637,7 +2614,6 @@ test('multiple grown pets show separate name labels at the Wardrobe', async ({ p
     for (const [id, name] of [
       ['capybara', 'Mocha'],
       ['reindeer', 'Maple'],
-      ['zebra', 'Zebra'],
     ] as const) {
       pets.push({
         ...pets[0],
@@ -2650,124 +2626,16 @@ test('multiple grown pets show separate name labels at the Wardrobe', async ({ p
     }
   });
 
-  const labels = page.getByTestId('pet-name');
-  await expect(labels).toHaveCount(4);
-  await expect(page.locator('#hud').getByTestId('pet-name')).toHaveCount(0);
-  await expect(page.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="capybara"]')).toHaveText('Mocha');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="reindeer"]')).toHaveText('Maple');
-  await expect(page.locator('[data-testid="pet-name"][data-pet="zebra"]')).toHaveText('Zebra');
-
-  for (const viewport of [
-    { width: 390, height: 844 },
-    { width: 1280, height: 720 },
-  ]) {
-    await page.setViewportSize(viewport);
-    await waitForRoomImages(page);
-    await waitForLayoutFrames(page);
-    const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
-    const boxes = await labels.evaluateAll((elements) =>
-      elements.map((element) => {
-        const box = element.getBoundingClientRect();
-        return {
-          x: box.x,
-          y: box.y,
-          right: box.right,
-          bottom: box.bottom,
-        };
-      }),
-    );
-    for (let i = 0; i < boxes.length; i++) {
-      expect(boxes[i].bottom, `label ${i} above Wardrobe`).toBeLessThanOrEqual(wardrobeBox.y + 1);
-      for (let j = i + 1; j < boxes.length; j++) {
-        const a = boxes[i];
-        const b = boxes[j];
-        const overlaps =
-          Math.max(a.x, b.x) < Math.min(a.right, b.right) &&
-          Math.max(a.y, b.y) < Math.min(a.bottom, b.bottom);
-        expect(overlaps, `labels ${i} and ${j} overlap at ${viewport.width}px`).toBe(false);
-      }
-    }
-    const wardrobeCenter = {
-      x: wardrobeBox.x + wardrobeBox.width / 2,
-      y: wardrobeBox.y + wardrobeBox.height / 2,
-    };
-    const centerHitsWardrobe = await page.evaluate(({ x, y }) => {
-      const hit = document.elementFromPoint(x, y);
-      return hit?.closest('[data-testid="placed-wardrobe"]') !== null;
-    }, wardrobeCenter);
-    expect(centerHitsWardrobe, `Wardrobe center drop target clear at ${viewport.width}px`).toBe(
-      true,
-    );
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  for (const [id, name] of [
+    ['kitten', 'Mimi'],
+    ['capybara', 'Mocha'],
+    ['reindeer', 'Maple'],
+  ] as const) {
+    await openCloset(page, id);
+    await expect(page.locator('.dialog-title')).toHaveText(name);
+    await page.getByTestId('leave-closet').click();
   }
-
-  // Dropping a Pet on the Wardrobe still opens its Closet.
-  await openCloset(page, 'kitten');
-  await expect(page.getByTestId('closet-stage')).toBeVisible();
-});
-
-test('Wardrobe name labels pan with the Wardrobe and label gestures do not pan the room', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await startWithSave(page, (save) => {
-    startingPet(save).stage = 'grown';
-    save.ownedItems = ['sofa', 'swing'];
-    save.placedFurniture = ['rug', 'wardrobe', 'sofa', 'swing'];
-  });
-  await waitForRoomImages(page);
-
-  const label = page.getByTestId('pet-name');
-  const wardrobe = page.getByTestId('placed-wardrobe');
-  await expect(label).toBeVisible();
-  const labelBefore = (await label.boundingBox())!;
-  const wardrobeBefore = (await wardrobe.boundingBox())!;
-
-  const pan = await panRoomWithMouse(page, 100);
-  const delta = translateX(pan.after) - translateX(pan.before);
-  expect(delta).not.toBe(0);
-  const labelAfter = (await label.boundingBox())!;
-  const wardrobeAfter = (await wardrobe.boundingBox())!;
-  expect(labelAfter.x - labelBefore.x).toBeCloseTo(delta, 0);
-  expect(wardrobeAfter.x - wardrobeBefore.x).toBeCloseTo(delta, 0);
-
-  const layer = page.locator('[data-testid="room-canvas"]');
-  const transformBefore = await layer.evaluate((el) => getComputedStyle(el).transform);
-  const labelBox = (await label.boundingBox())!;
-  await page.evaluate(
-    ({ x, y }) => {
-      const nameLabel = document.querySelector<HTMLElement>('[data-testid="pet-name"]')!;
-      nameLabel.dispatchEvent(
-        new PointerEvent('pointerdown', {
-          pointerId: 77,
-          pointerType: 'touch',
-          clientX: x,
-          clientY: y,
-          bubbles: true,
-        }),
-      );
-      window.dispatchEvent(
-        new PointerEvent('pointermove', {
-          pointerId: 77,
-          pointerType: 'touch',
-          clientX: x + 80,
-          clientY: y,
-          bubbles: true,
-        }),
-      );
-      window.dispatchEvent(
-        new PointerEvent('pointerup', {
-          pointerId: 77,
-          pointerType: 'touch',
-          clientX: x + 80,
-          clientY: y,
-          bubbles: true,
-        }),
-      );
-    },
-    { x: labelBox.x + labelBox.width / 2, y: labelBox.y + labelBox.height / 2 },
-  );
-  expect(await layer.evaluate((el) => getComputedStyle(el).transform)).toBe(transformBefore);
 });
 
 test('two grown pets have their own name, reaction, and drag', async ({ page }) => {
@@ -2790,7 +2658,7 @@ test('two grown pets have their own name, reaction, and drag', async ({ page }) 
   const capybara = page.locator('[data-testid="pet"][data-pet="capybara"]');
   await expect(kitten).toBeVisible();
   await expect(capybara).toBeVisible();
-  await expect(page.getByTestId('pet-name')).toHaveText(['Mimi', 'Mocha']);
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
 
   // Tapping the capybara makes only the capybara react.
   await page.evaluate(() => {
@@ -2809,10 +2677,18 @@ test('two grown pets have their own name, reaction, and drag', async ({ page }) 
   await expect(capybara).toHaveAttribute('data-reacting', 'true');
   await expect(kitten).not.toHaveAttribute('data-reacting', 'true');
 
-  // Renaming the capybara leaves the kitten's name alone.
+  // Renaming the capybara through its Closet leaves the kitten's name alone.
+  await openCloset(page, 'capybara');
+  await expect(page.locator('.dialog-title')).toHaveText('Mocha');
   page.once('dialog', (dialog) => dialog.accept('Nori'));
-  await page.locator('[data-testid="pet-name"][data-pet="capybara"]').click();
-  await expect(page.getByTestId('pet-name')).toHaveText(['Mimi', 'Nori']);
+  await page.getByTestId('edit-pet-name').click();
+  await expect(page.locator('.dialog-title')).toHaveText('Nori');
+  await page.getByTestId('leave-closet').click();
+  expect(await savedPetName(page, 'capybara')).toBe('nori');
+  expect(await savedPetName(page, 'kitten')).toBe('mimi');
+  await openCloset(page, 'kitten');
+  await expect(page.locator('.dialog-title')).toHaveText('Mimi');
+  await page.getByTestId('leave-closet').click();
 
   // Dragging the capybara moves only the capybara.
   const drag = await page.evaluate(() => {
@@ -4301,11 +4177,11 @@ test('controls sit in the upper area; the HUD shows only counters and settings',
     save.coins = 5;
   });
 
-  // Name labels moved to the Wardrobe in the Room; the HUD has none.
+  // Pet names are not drawn in the HUD or over the Wardrobe; they live in the Closet dialog.
   const hud = page.locator('#hud');
   await expect(hud.getByTestId('pet-name')).toHaveCount(0);
   await expect(hud.getByTestId('name-pet')).toHaveCount(0);
-  await expect(page.locator('#room').getByTestId('pet-name')).toBeVisible();
+  await expect(page.locator('#room').getByTestId('pet-name')).toHaveCount(0);
 
   // The settings hamburger sits at the HUD right; language moved into its dialog.
   await expect(hud.getByTestId('open-settings')).toBeVisible();
@@ -7792,7 +7668,6 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await expect(pageB.getByTestId('leave-exchange')).toHaveCount(0);
     const arrived = pageB.locator('[data-testid="pet"][data-pet="kitten"]');
     await expect(arrived).toBeVisible();
-    await expect(pageB.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
     await expect(arrived).toHaveAttribute('data-palette', 'ginger');
     await expect(arrived).toHaveAttribute('data-pattern', 'tabby');
     await expect(arrived.locator('.pet-overlay-sunglasses-cool')).toHaveCount(0);
@@ -7804,6 +7679,9 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     // The saved arrival spot is y 60; the Room clamps a Grown Pet onto the walkable floor.
     expect(arrivedPosition.yPercent).toBeGreaterThanOrEqual(70 - 0.1);
     expect(arrivedPosition.yPercent).toBeLessThanOrEqual(92 + 0.1);
+    await openCloset(pageB);
+    await expect(pageB.locator('.dialog-title')).toHaveText('Mimi');
+    await pageB.getByTestId('leave-closet').click();
 
     // Receiving the same code again is refused: B already owns the Pet.
     await openExchangeSettings(pageB);
@@ -7840,7 +7718,9 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await expect(pageA.getByTestId('hatchling')).toHaveAttribute('data-pet', 'capybara');
     await pageB.reload();
     await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
-    await expect(pageB.locator('[data-testid="pet-name"][data-pet="kitten"]')).toHaveText('Mimi');
+    await openCloset(pageB);
+    await expect(pageB.locator('.dialog-title')).toHaveText('Mimi');
+    await pageB.getByTestId('leave-closet').click();
     await expect(pageB.locator('.coins')).toHaveText('🪙 2');
   } finally {
     await contextA.close();

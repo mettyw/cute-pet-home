@@ -223,12 +223,11 @@ zone stops autoscroll and continues as a direct 1:1 pan; release, cancel, blur, 
 hidden page stop both. The shared zone, ramp, and `requestAnimationFrame` runner live in
 `ui/edge-autoscroll.ts`, with trusted pointer capture helpers in `ui/pointer-capture.ts`.
 
-### Wardrobe name labels
+### Pet names
 
-The Wardrobe also anchors one name label per Grown Pet above its resolved footprint inside
-the panning `.room` layer (`ui/room.ts`). The labels wrap without overlapping, stay clear
-of the Wardrobe's center drop target, pan with it, and truncate long names with an ellipsis.
-Tapping a label opens that Pet's rename prompt; the HUD shows no Pet names.
+Pet names are not rendered in the Room or the HUD. The Closet dialog header shows only the
+Pet's name next to the back button, with an edit icon after the name in the same line that
+opens the rename prompt (`ui/closet.ts`, `ui/dialog-layout.ts`).
 
 ### Floor-depth ordering
 
