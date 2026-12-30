@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   addDebugCoins,
   addDebugCookies,
+  deletePet,
   growUp,
   instantHatch,
   isDebugEnabled,
   resetPurchases,
 } from '../src/engine/debug';
-import { createEngine, resetGame, tick } from '../src/engine/engine';
+import { createEngine, createEgg, resetGame, tick } from '../src/engine/engine';
 import { buyOutfit, buyRoomItem } from '../src/engine/shop';
 import type { Config } from '../src/engine/types';
 import { pet } from './helpers';
@@ -177,5 +178,28 @@ describe('debug actions', () => {
     expect(pet(state).equippedOutfits).toEqual([]);
     expect(state.placedFurniture).toEqual(config.starterFurniture);
     expect(pet(state).eggTapsDone).toBe(0);
+  });
+
+  it('deletes the last pet when more than one pet exists', () => {
+    const state = createEngine(config, null);
+    instantHatch(state);
+    growUp(state, config);
+    state.pets.push(createEgg(config, 'kitten'));
+    expect(state.pets).toHaveLength(2);
+
+    const deleted = deletePet(state);
+
+    expect(deleted).toBe(true);
+    expect(state.pets).toHaveLength(1);
+    expect(state.pets[0].stage).toBe('grown');
+  });
+
+  it('does not delete the last remaining pet', () => {
+    const state = createEngine(config, null);
+
+    const deleted = deletePet(state);
+
+    expect(deleted).toBe(false);
+    expect(state.pets).toHaveLength(1);
   });
 });
