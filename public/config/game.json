@@ -143,6 +143,14 @@
       "interaction": "swing"
     },
     {
+      "id": "makeup-mirror",
+      "kind": "room",
+      "price": 7,
+      "position": { "x": 160, "y": 64 },
+      "width": 1.75,
+      "interaction": "mirror"
+    },
+    {
       "id": "sunglasses-cool",
       "kind": "outfit",
       "price": 2,

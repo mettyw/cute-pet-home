@@ -546,3 +546,71 @@ describe('buying a pet egg', () => {
     ]);
   });
 });
+
+describe('Makeup Mirror purchase and permanence', () => {
+  const mirrorConfig: Config = {
+    ...config,
+    catalog: [
+      ...config.catalog,
+      {
+        id: 'makeup-mirror',
+        kind: 'room',
+        price: 7,
+        position: { x: -80, y: 64 },
+        width: 1.75,
+        interaction: 'mirror',
+      },
+    ],
+  };
+
+  it('cannot be bought with fewer than 7 coins', () => {
+    const state = stateWithCoins(6);
+    expect(buyRoomItem(state, mirrorConfig, 'makeup-mirror')).toBe(false);
+    expect(state.coins).toBe(6);
+    expect(state.ownedItems).not.toContain('makeup-mirror');
+    expect(state.placedFurniture).not.toContain('makeup-mirror');
+  });
+
+  it('deducts exactly 7 coins and auto-places it', () => {
+    const state = stateWithCoins(8);
+    expect(buyRoomItem(state, mirrorConfig, 'makeup-mirror')).toBe(true);
+    expect(state.coins).toBe(1);
+    expect(state.ownedItems).toContain('makeup-mirror');
+    expect(state.placedFurniture).toContain('makeup-mirror');
+  });
+
+  it('refuses a duplicate purchase without charging again', () => {
+    const state = stateWithCoins(14);
+    expect(buyRoomItem(state, mirrorConfig, 'makeup-mirror')).toBe(true);
+    expect(buyRoomItem(state, mirrorConfig, 'makeup-mirror')).toBe(false);
+    expect(state.coins).toBe(7);
+    expect(state.ownedItems.filter((id) => id === 'makeup-mirror')).toHaveLength(1);
+    expect(state.placedFurniture.filter((id) => id === 'makeup-mirror')).toHaveLength(1);
+  });
+
+  it('is permanent and refuses removal once bought', () => {
+    const state = stateWithCoins(7);
+    expect(buyRoomItem(state, mirrorConfig, 'makeup-mirror')).toBe(true);
+    expect(removeRoomItem(state, mirrorConfig, 'makeup-mirror')).toBe(false);
+    expect(state.ownedItems).toContain('makeup-mirror');
+    expect(state.placedFurniture).toContain('makeup-mirror');
+  });
+
+  it('keeps ownership and placement across a save round-trip', () => {
+    const state = stateWithCoins(7);
+    buyRoomItem(state, mirrorConfig, 'makeup-mirror');
+    const restored = createEngine(mirrorConfig, toSave(state));
+    expect(restored.ownedItems).toContain('makeup-mirror');
+    expect(restored.placedFurniture).toContain('makeup-mirror');
+  });
+
+  it('re-places an owned mirror that an older save did not list as placed', () => {
+    const state = stateWithCoins(0);
+    const save = toSave(state);
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug'];
+    const restored = createEngine(mirrorConfig, save);
+    expect(restored.ownedItems).toEqual(['makeup-mirror']);
+    expect(restored.placedFurniture).toEqual(['rug', 'makeup-mirror']);
+  });
+});

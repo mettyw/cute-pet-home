@@ -160,6 +160,34 @@ describe('debug actions', () => {
     expect(state.coins).toBe(coinsBefore);
   });
 
+  it('removes the Makeup Mirror from owned and placed items on purchase reset', () => {
+    const mirrorConfig: Config = {
+      ...config,
+      catalog: [
+        ...config.catalog,
+        {
+          id: 'makeup-mirror',
+          kind: 'room',
+          price: 7,
+          position: { x: -80, y: 64 },
+          width: 1.75,
+          interaction: 'mirror',
+        },
+      ],
+    };
+    const state = createEngine(mirrorConfig, null);
+    state.coins = 7;
+    expect(buyRoomItem(state, mirrorConfig, 'makeup-mirror')).toBe(true);
+    expect(state.ownedItems).toContain('makeup-mirror');
+    expect(state.placedFurniture).toContain('makeup-mirror');
+
+    resetPurchases(state, mirrorConfig);
+
+    expect(state.ownedItems).not.toContain('makeup-mirror');
+    expect(state.placedFurniture).not.toContain('makeup-mirror');
+    expect(state.placedFurniture).toEqual(mirrorConfig.starterFurniture);
+  });
+
   it('resets the whole game to a fresh egg', () => {
     const state = createEngine(config, null);
     state.coins = 10;

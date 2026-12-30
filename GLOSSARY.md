@@ -89,8 +89,12 @@ The always-present room object (**Wardrobe**) that opens a **Pet**'s **Closet** 
 _Avoid_: Closet button
 
 **Room Item**:
-A room **Cosmetic** that appears at its defined center-relative placement when purchased: `x` is a signed cqw horizontal offset from the **Hatch Center** and `y` is a Room-height percent. An interactable Room Item (one with a pet interaction, such as the sofa, trampoline, or swing) stays in the Room permanently and cannot be removed or re-placed once bought; a non-interactable Room Item can be removed back to owned inventory without cost. The shared layout resolves rendered footprints so placed objects never overlap, shifting colliding objects outward and growing the Room canvas to fit them. Interactable Room Items may trigger a short pet animation.
+A room **Cosmetic** that appears at its defined center-relative placement when purchased: `x` is a signed cqw horizontal offset from the **Hatch Center** and `y` is a Room-height percent. An interactable Room Item (one with a non-null interaction, whether a pet-play interaction such as the sofa, trampoline, or swing or a drop-dialog interaction such as the **Makeup Mirror**) stays in the Room permanently and cannot be removed or re-placed once bought; a non-interactable Room Item can be removed back to owned inventory without cost. The shared layout resolves rendered footprints so placed objects never overlap, shifting colliding objects outward and growing the Room canvas to fit them. Pet-play Room Items may trigger a short pet animation and are the only Room Items that can be **Desire** or autonomous play targets; drop-dialog Room Items open their dialog when a **Grown Pet** is dropped on them and have no pet play or autonomous interaction.
 _Avoid_: Furniture (when referring to every kind of room cosmetic)
+
+**Makeup Mirror**:
+A purchasable, permanent **Room Item** (7 **Coins**) whose drop dialog shows a **Grown Pet** in the shared **Closet** close-up stage. It is a drop-dialog object with no pet play or autonomous interaction: it is never a **Desire** or autonomous play target, has no play interaction spot, and has no **Room Prompt**.
+_Avoid_: Vanity (in player-facing text unless localized copy chooses it as the item name)
 
 **Room Prompt**:
 An optional, non-timed suggestion to try or own a **Room Item** or set of items; completing one gives a small celebration but no coins or gameplay advantage.
@@ -101,7 +105,7 @@ A depletable consumable (a cookie) bought in the shop and fed to the **Grown Pet
 _Avoid_: Food, treat (when referring to the cookie inventory)
 
 **Desire**:
-A temporary wish of the **Grown Pet** for a **Snack** or for a placed, owned, interactable **Room Item**; fulfilling it makes the pet **Super-happy** and shows hearts.
+A temporary wish of the **Grown Pet** for a **Snack** or for a placed, owned, pet-play **Room Item**; fulfilling it makes the pet **Super-happy** and shows hearts.
 _Avoid_: Need, mood, stat (when referring to the desire system)
 
 **Super-happy**:

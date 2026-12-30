@@ -112,26 +112,38 @@ before they existed, never listed in the shop, and can never be bought.
 ## Room Items
 
 Room items auto-place at their defined center-relative placements on purchase; placed
-objects never overlap. Interactable Room Items (catalog Room Items with a non-null
-`interaction`: sofa, trampoline, swing) are permanent once bought: the engine refuses to
-remove them, they stay placed across reloads, and an older save that owned one without
-listing it as placed gets it placed on load. Non-interactable Room Items keep free removal
-and re-placement.
+objects never overlap. Permanent interaction Room Items (catalog Room Items with a
+non-null `interaction`: the pet-play sofa, trampoline, swing and the drop-dialog
+**Makeup Mirror**) are permanent once bought: the engine refuses to remove them, they
+stay placed across reloads, and an older save that owned one without listing it as placed
+gets it placed on load. Non-interactable Room Items keep free removal and re-placement.
 
-The shop shows an owned interactable Room Item as already in the Room with a disabled
-localized label (`Im Zimmer` / `In the room`) and no remove or place action.
+Only pet-play Room Items create play interaction spots and Desire/autonomous play
+targets. The **Makeup Mirror** has a `mirror` dialog interaction: it creates no play
+interaction spot and cannot start a play interaction, but it still participates in the
+dynamic layout, footprint collision resolution, floor-depth ordering, bottom-border walk
+barrier, drag-over highlighting, and panning. Dropping a **Grown Pet** on it records the
+room interaction and opens the **Makeup Mirror** dialog with no play interaction, hearts,
+expression change, Desire satisfaction, new **Room Prompt**, or celebration.
+
+The shop shows an owned permanent interaction Room Item (including the **Makeup Mirror**)
+as already in the Room with a disabled localized label (`Im Zimmer` / `In the room`) and
+no remove or place action.
 
 ## Interactable object scale (ADR-0012)
 
-Interactable room objects (sofa, trampoline, swing, wardrobe) are sized as a multiple of
-the Grown Pet's sprite width (`--pet-size`, `27.5cqw` mobile / `22cqw` desktop) via
-`width × pet size`. Non-interactable fallbacks (rug, window) keep their fixed sizes.
+Interactable room objects (sofa, trampoline, swing, makeup-mirror, wardrobe) are sized as
+a multiple of the Grown Pet's sprite width (`--pet-size`, `27.5cqw` mobile / `22cqw`
+desktop) via `width × pet size`. Non-interactable fallbacks (rug, window) keep their
+fixed sizes.
 
 Catalog `width` for room items and fixtures is a multiple of the Grown Pet's sprite
 width; horizontal offsets are viewport cqw. Current catalog placements are wardrobe
 `18.4375, 62` (width `2.15`), sofa `86.04, 66` (`2.33`), trampoline `-83.63, 78` (`2.3`),
-and swing `-151, 74` (`2.4`), with a 2 cqw edge margin and a minimum canvas width of one
-viewport.
+swing `-151, 74` (`2.4`), and makeup-mirror `160, 64` (`1.75`, SVG aspect `160/120`), with
+a 2 cqw edge margin and a minimum canvas width of one viewport. The mirror's placement is
+clear of the starter furniture and the other catalog placements, so the defined
+placements still resolve without collision shifts.
 
 ## Walkable floor bounds
 
@@ -142,8 +154,8 @@ region (Room-height 70–92%).
 
 ## Item bottom-border barriers
 
-A placed catalog object with a non-null `interaction` — the same Wardrobe fixture and
-interactable Room Items that participate in floor-depth layering — also blocks a wandering
+A placed catalog object with a non-null `interaction` — the same Wardrobe fixture, pet-play
+Room Items and **Makeup Mirror** that participate in floor-depth layering — also blocks a wandering
 Pet from passing vertically across its bottom border. The barrier is the object's
 ground-contact line (the bottom of its rendered footprint) across its rendered horizontal
 span; while the Pet's ground-contact point lies within that span, it cannot cross to the
@@ -169,9 +181,10 @@ bottom of its center-anchored rendered box. Elements lower on screen paint in fr
 elements farther back; on an exact tie, the Pet paints in front.
 
 Every placed catalog object with a non-null `interaction` participates automatically — the
-Wardrobe fixture and every interactable Room Item (sofa, trampoline, swing, and any future
-one) — with no hardcoded ids and no new config fields. Non-interactable decorations (rug,
-window) stay beneath Pets, and existing Pet-versus-Pet ordering is unchanged.
+Wardrobe fixture, every pet-play Room Item (sofa, trampoline, swing, and any future one),
+and the dialog **Makeup Mirror** — with no hardcoded ids and no new config fields.
+Non-interactable decorations (rug, window) stay beneath Pets, and existing Pet-versus-Pet
+ordering is unchanged.
 
 Depth order is refreshed as Pets move, after every Room render, and on Room container
 layout changes (viewport resize or orientation); horizontal panning and fixed viewport UI

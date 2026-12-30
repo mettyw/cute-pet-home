@@ -64,6 +64,10 @@ export function createPetDragController(
   let highlightedItem: string | null = null;
   let dragClientX = 0;
   let dragClientY = 0;
+  let dragStartClientX = 0;
+  let dragStartClientY = 0;
+  let dragMoved = false;
+  const DRAG_MOVE_THRESHOLD_PX = 4;
   let html5DragSource: Element | null = null;
   let html5DraggedPet: PetState | null = null;
 
@@ -143,6 +147,9 @@ export function createPetDragController(
     activePointerId = event.pointerId;
     dragClientX = event.clientX;
     dragClientY = event.clientY;
+    dragStartClientX = event.clientX;
+    dragStartClientY = event.clientY;
+    dragMoved = false;
     captureTrustedPointer(roomRoot, event);
     event.preventDefault();
     handlers.onDragStateChange?.();
@@ -219,6 +226,11 @@ export function createPetDragController(
   function finishPetDrag(target: EventTarget | null, clientX: number, clientY: number): void {
     const pet = draggingPet;
     if (!pet) return;
+    if (!dragMoved) {
+      // A tap without movement is a Pet tap, not a drag-and-drop.
+      clearDragState(pet);
+      return;
+    }
     const layout = handlers.getLayout();
     const placedId = placedItemAtPoint(target, clientX, clientY);
     const dropPosition = petPositionAtPoint(clientX, clientY, layout);
@@ -254,6 +266,12 @@ export function createPetDragController(
     event.preventDefault();
     dragClientX = event.clientX;
     dragClientY = event.clientY;
+    if (
+      Math.hypot(dragClientX - dragStartClientX, dragClientY - dragStartClientY) >
+      DRAG_MOVE_THRESHOLD_PX
+    ) {
+      dragMoved = true;
+    }
     updateDraggedPet(event.target);
     startEdgeAutoscrollIfNeeded();
   }
@@ -297,6 +315,7 @@ export function createPetDragController(
     html5DragSource.addEventListener('dragend', handleHtml5DragEnd);
     draggingPet = pet;
     activePointerId = null;
+    dragMoved = true;
     event.dataTransfer?.setData('text/plain', 'pet');
     handlers.onDragStateChange?.();
   });

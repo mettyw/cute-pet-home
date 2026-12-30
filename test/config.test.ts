@@ -1,11 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { normalizePetName } from '../src/engine/pet';
+import {
+  calculateRoomLayout,
+  DEFAULT_PET_SIZE_CQW,
+  DEFAULT_ROOM_HEIGHT_CQW,
+} from '../src/engine/room-layout';
 import type { Config } from '../src/engine/types';
 
 const config = JSON.parse(
   readFileSync(new URL('../public/config/game.json', import.meta.url), 'utf-8'),
 ) as Config;
+const makeupMirrorSvg = readFileSync(
+  new URL('../public/assets/items/makeup-mirror.svg', import.meta.url),
+  'utf-8',
+);
 
 describe('game config shape', () => {
   it('has every top-level section the Config type requires', () => {
@@ -152,5 +161,59 @@ describe('game config shape', () => {
       if (!item.interaction) continue;
       expect(item.width).toBeGreaterThan(0);
     }
+  });
+
+  it('ships the Makeup Mirror as a 7-coin permanent dialog room item', () => {
+    const mirror = config.catalog.find((item) => item.id === 'makeup-mirror');
+    expect(mirror).toMatchObject({
+      id: 'makeup-mirror',
+      kind: 'room',
+      price: 7,
+      interaction: 'mirror',
+    });
+    expect(config.starterFurniture).not.toContain('makeup-mirror');
+    expect(Number.isFinite(mirror!.position.x)).toBe(true);
+    expect(Number.isFinite(mirror!.position.y)).toBe(true);
+    expect(mirror!.width).toBeGreaterThan(0);
+  });
+
+  it('places the Makeup Mirror clear of the starter furniture and matches its SVG aspect ratio', () => {
+    const mirror = config.catalog.find((item) => item.id === 'makeup-mirror')!;
+    const viewBox = makeupMirrorSvg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    expect(viewBox).not.toBeNull();
+    const viewBoxWidth = Number(viewBox![1]);
+    const viewBoxHeight = Number(viewBox![2]);
+    const layout = calculateRoomLayout(
+      config,
+      ['rug', 'wardrobe', 'makeup-mirror'],
+      DEFAULT_PET_SIZE_CQW,
+      DEFAULT_ROOM_HEIGHT_CQW,
+    );
+    const placedMirror = layout.items.find((item) => item.id === 'makeup-mirror')!;
+    // Already disjoint from the starter furniture, so collision resolution leaves it in place.
+    expect(placedMirror.x).toBeCloseTo(mirror.position.x, 6);
+    expect(placedMirror.heightCqw / placedMirror.widthCqw).toBeCloseTo(
+      viewBoxHeight / viewBoxWidth,
+      6,
+    );
+  });
+});
+
+describe('Makeup Mirror room item asset', () => {
+  it('follows the low-detail Room Items art contract', () => {
+    expect(makeupMirrorSvg).toMatch(/^<svg\b[^>]*viewBox="0 0 120 160"/);
+    expect(makeupMirrorSvg).not.toContain('<text');
+    expect(makeupMirrorSvg).not.toContain('<image');
+    expect(makeupMirrorSvg).not.toMatch(/#000(?![0-9a-f])/i);
+    const gradients = makeupMirrorSvg.match(/<(?:linear|radial)Gradient\b/g) ?? [];
+    expect(gradients.length).toBeGreaterThanOrEqual(1);
+    expect(gradients.length).toBeLessThanOrEqual(2);
+    const shadow = [...makeupMirrorSvg.matchAll(/<ellipse\b[^>]*\/>/g)]
+      .map((match) => match[0])
+      .find((tag) => tag.includes('#e8a8c0'));
+    expect(shadow).toBeTruthy();
+    const shadowOpacity = Number(shadow!.match(/opacity="([\d.]+)"/)?.[1]);
+    expect(shadowOpacity).toBeGreaterThanOrEqual(0.25);
+    expect(shadowOpacity).toBeLessThanOrEqual(0.35);
   });
 });

@@ -4,6 +4,7 @@ import {
   getStoredLanguage,
   getItemName,
   getClosetTitle,
+  getMakeupMirrorTitle,
   getExchangeArrivedNotice,
   getExchangeSentNotice,
   getPetEggName,
@@ -93,6 +94,13 @@ describe('language selection', () => {
   it('formats the closet heading naturally in both languages', () => {
     expect(getClosetTitle('de', 'Luna')).toBe('Lunas Schrank');
     expect(getClosetTitle('en', 'Luna')).toBe("Luna's closet");
+  });
+
+  it('localizes the Makeup Mirror item name and dialog title in both languages', () => {
+    expect(getItemName('de', 'makeup-mirror')).toBe('Schminkspiegel');
+    expect(getItemName('en', 'makeup-mirror')).toBe('Makeup mirror');
+    expect(getMakeupMirrorTitle('de', 'Luna')).toBe('Lunas Schminkspiegel');
+    expect(getMakeupMirrorTitle('en', 'Luna')).toBe("Luna's makeup mirror");
   });
 
   it('provides pet exchange strings and notices in both languages', () => {

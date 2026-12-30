@@ -294,6 +294,39 @@ async function openCloset(page: Page, petId = 'kitten'): Promise<void> {
   await expect(page.getByTestId('closet-stage')).toBeVisible();
 }
 
+/** Drags a grown Pet onto the placed Makeup Mirror to open its dialog. */
+async function openMakeupMirror(page: Page, petId = 'kitten'): Promise<void> {
+  await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
+  await expect(page.locator(`[data-testid="pet"][data-pet="${petId}"]`)).toBeVisible();
+  const mirror = catalogPlacement('makeup-mirror');
+  await panRoomToCqw(page, mirror.x);
+  await waitForRoomImages(page);
+  await page.evaluate((id) => {
+    const pet = document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${id}"]`)!;
+    const mirrorEl = document.querySelector<HTMLElement>('[data-testid="placed-makeup-mirror"]')!;
+    const petBounds = pet.getBoundingClientRect();
+    const mirrorBounds = mirrorEl.getBoundingClientRect();
+    const start = {
+      pointerId: 11,
+      pointerType: 'touch',
+      clientX: petBounds.x + petBounds.width / 2,
+      clientY: petBounds.y + petBounds.height / 2,
+      bubbles: true,
+    };
+    const end = {
+      pointerId: 11,
+      pointerType: 'touch',
+      clientX: mirrorBounds.x + mirrorBounds.width / 2,
+      clientY: mirrorBounds.y + mirrorBounds.height / 2,
+      bubbles: true,
+    };
+    pet.dispatchEvent(new PointerEvent('pointerdown', start));
+    window.dispatchEvent(new PointerEvent('pointermove', end));
+    window.dispatchEvent(new PointerEvent('pointerup', end));
+  }, petId);
+  await expect(page.getByTestId('mirror-stage')).toBeVisible();
+}
+
 /** Sends a real touch tap through CDP so the browser synthesizes the trailing click. */
 async function touchTap(page: Page, context: BrowserContext, testId: string): Promise<void> {
   const box = (await page.getByTestId(testId).boundingBox())!;
@@ -1623,6 +1656,305 @@ test('shop lists room items only; outfits are absent', async ({ page }) => {
   await page.getByTestId('leave-catalog').click();
 });
 
+test('the Makeup Mirror buy action is disabled below 7 coins', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 6;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  const card = page.getByTestId('catalog-makeup-mirror');
+  await expect(card).toBeVisible();
+  await expect(card.locator('img')).toHaveAttribute('src', 'assets/items/makeup-mirror.svg');
+  await expect(card.locator('img')).toHaveAttribute('alt', 'Schminkspiegel');
+  await expect(card).toContainText('🪙 7');
+  const action = page.getByTestId('catalog-action-makeup-mirror');
+  await expect(action).toBeDisabled();
+  await expect(action).toHaveText('Kaufen');
+
+  await action.click({ force: true });
+  await expect(page.locator('.coins')).toHaveText('🪙 6');
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('placed-makeup-mirror')).toHaveCount(0);
+});
+
+test('buying the Makeup Mirror deducts 7 coins, places it permanently, and debug purchase reset removes it', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 7;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  const action = page.getByTestId('catalog-action-makeup-mirror');
+  await expect(action).toBeEnabled();
+  await action.click();
+  await expect(page.locator('.coins')).toHaveText('🪙 0');
+  await expect(action).toBeDisabled();
+  await expect(action).toHaveText('Im Zimmer');
+  const card = page.getByTestId('catalog-makeup-mirror');
+  await expect(card.getByRole('button')).toHaveCount(1);
+  await expect(card).not.toContainText('Entfernen');
+  await expect(card).not.toContainText('Platzieren');
+
+  // Duplicate purchase and removal are refused.
+  await action.click({ force: true });
+  await expect(page.locator('.coins')).toHaveText('🪙 0');
+  await page.getByTestId('leave-catalog').click();
+  await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
+
+  // Ownership and placement survive reload and localize in English.
+  await page.reload();
+  await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
+  await expect(page.locator('.coins')).toHaveText('🪙 0');
+  await switchLanguage(page, 'en');
+  await page.getByTestId('open-catalog').click();
+  await expect(page.getByTestId('catalog-makeup-mirror').locator('img')).toHaveAttribute('alt', 'Makeup mirror');
+  await expect(page.getByTestId('catalog-action-makeup-mirror')).toBeDisabled();
+  await expect(page.getByTestId('catalog-action-makeup-mirror')).toHaveText('In the room');
+  await page.getByTestId('leave-catalog').click();
+
+  // Debug purchase reset removes the item from owned and placed items.
+  await page.goto('/?debug');
+  await expect(page.getByTestId('debug-reset-purchases')).toBeVisible();
+  await page.getByTestId('debug-reset-purchases').click();
+  await expect(page.getByTestId('placed-makeup-mirror')).toHaveCount(0);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(saved.ownedItems).not.toContain('makeup-mirror');
+  expect(saved.placedFurniture).not.toContain('makeup-mirror');
+});
+
+test('an older save owning the Makeup Mirror restores it placed and it joins the Room layout', async ({ page }) => {
+  await routeConfig(page, freezePets);
+  await startWithSave(page, (save) => {
+    growPet(save);
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe'];
+  });
+  await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
+  await waitForRoomImages(page);
+
+  const mirror = catalogPlacement('makeup-mirror');
+  const petBox = (await page.locator('[data-testid="pet"][data-pet="kitten"]').boundingBox())!;
+  const mirrorBox = (await page.getByTestId('placed-makeup-mirror').boundingBox())!;
+  expect(mirrorBox.width / petBox.width).toBeCloseTo(1.75, 1);
+  expect(mirrorBox.height / mirrorBox.width).toBeCloseTo(160 / 120, 1);
+  expect(intersectingPairs(await measurePlacedBoxes(page, ['rug', 'wardrobe', 'makeup-mirror']))).toEqual([]);
+  await expect(page.getByTestId('placed-makeup-mirror')).toHaveAttribute('data-interactable', 'true');
+  const zIndex = await page
+    .getByTestId('placed-makeup-mirror')
+    .evaluate((el) => Number((el as HTMLElement).style.zIndex));
+  expect(zIndex).toBeGreaterThan(0);
+
+  // Buying/restoring the mirror grows the canvas and panning reaches it.
+  const probe = await probeRoom(page, ['rug', 'wardrobe', 'makeup-mirror']);
+  expect((probe.canvasWidth / probe.viewportWidth) * 100).toBeGreaterThan(100);
+  await panRoomToCqw(page, mirror.x);
+  const visible = (await page.getByTestId('placed-makeup-mirror').boundingBox())!;
+  const viewport = (await page.locator('#room').boundingBox())!;
+  expect(visible.x).toBeGreaterThanOrEqual(viewport.x - 1);
+  expect(visible.x + visible.width).toBeLessThanOrEqual(viewport.x + viewport.width + 1);
+
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(saved.ownedItems).toContain('makeup-mirror');
+  expect(saved.placedFurniture).toContain('makeup-mirror');
+});
+
+test('dropping a Grown Pet on the Makeup Mirror opens its close-up dialog without play interaction, hearts, or expression change', async ({ page }) => {
+  await routeConfig(page, (config) => {
+    freezePets(config);
+    config.pet.expressionCooldownSeconds = 999;
+  });
+  const mirror = catalogPlacement('makeup-mirror');
+  await startWithSave(page, (save) => {
+    growPet(save, { position: { x: mirror.x + 20, y: 85 } });
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+  });
+  const pet = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(pet).toBeVisible();
+  await panRoomToCqw(page, mirror.x);
+  await waitForRoomImages(page);
+
+  await startPetDrag(page, 'kitten');
+  await waitForRoomImages(page);
+  await movePetDragToCqw(page, 'kitten', mirror.x, mirror.y);
+  await expect(page.getByTestId('placed-makeup-mirror')).toHaveClass(/drag-over/);
+  await endPetDragAtCqw(page, mirror.x, mirror.y);
+
+  await expect(page.getByTestId('mirror-stage')).toBeVisible();
+  await expect(page.getByTestId('mirror-pet')).toBeVisible();
+  await expect(page.getByTestId('mirror-pet')).toHaveAttribute('data-expression', 'neutral');
+  await expect(page.getByTestId('mirror-pet')).toHaveAttribute('role', 'img');
+  await expect(page.getByTestId('leave-mirror')).toBeVisible();
+  await expect(page.getByTestId('leave-mirror')).toHaveAttribute('aria-label', 'Zurück zum Zimmer');
+  await expect(page.locator('.dialog-title')).toHaveText('Mimis Schminkspiegel');
+  await expect(page.getByTestId('celebration')).toHaveCount(0);
+  expect(await page.getByTestId('mirror-pet').getAttribute('data-interaction')).toBeNull();
+
+  await page.getByTestId('leave-mirror').click();
+  await expect(page.getByTestId('mirror-stage')).toBeHidden();
+  await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
+  await expect(pet).toHaveAttribute('data-expression', 'neutral');
+  expect(await pet.getAttribute('data-interaction')).toBeNull();
+  await expect(page.getByTestId('pet-hearts')).toHaveCount(0);
+  await expect(page.getByTestId('celebration')).toHaveCount(0);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(saved.interactedItems).toContain('makeup-mirror');
+  expect(saved.completedPrompts).not.toContain('cozy-corner');
+});
+
+test('dropping a Grown Pet on the Makeup Mirror keeps an active Desire unsatisfied', async ({ page }) => {
+  await routeConfig(page, (config) => {
+    freezePets(config);
+    config.pet.snackCravingChance = 0;
+    config.pet.itemDesireChance = 1;
+    config.pet.itemDesireCooldownSeconds = 0;
+    config.pet.itemDesireSeconds = 30;
+  });
+  const mirror = catalogPlacement('makeup-mirror');
+  await startWithSave(page, (save) => {
+    growPet(save, { position: { x: mirror.x + 20, y: 85 } });
+    save.ownedItems = ['makeup-mirror', 'sofa'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror', 'sofa'];
+  });
+  const pet = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(pet).toBeVisible();
+  await expect(page.getByTestId('pet-desire')).toBeVisible({ timeout: 5000 });
+  await expect(page.getByTestId('pet-desire').locator('img')).toHaveAttribute(
+    'src',
+    'assets/items/sofa.svg',
+  );
+
+  await openMakeupMirror(page);
+  await expect(page.getByTestId('mirror-pet')).toHaveAttribute('data-expression', 'neutral');
+  await expect(page.getByTestId('celebration')).toHaveCount(0);
+  await page.getByTestId('leave-mirror').click();
+  await expect(page.getByTestId('mirror-stage')).toBeHidden();
+  await expect(page.getByTestId('pet-desire')).toBeVisible();
+  await expect(page.getByTestId('pet-desire').locator('img')).toHaveAttribute(
+    'src',
+    'assets/items/sofa.svg',
+  );
+  await expect(pet).toHaveAttribute('data-expression', 'neutral');
+  expect(await pet.getAttribute('data-interaction')).toBeNull();
+  await expect(page.getByTestId('pet-hearts')).toHaveCount(0);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  expect(saved.interactedItems).toContain('makeup-mirror');
+  expect(saved.completedPrompts).not.toContain('cozy-corner');
+});
+
+test('the Makeup Mirror dialog shares the Closet close-up stage, coat, and equipped outfit overlays', async ({ page }) => {
+  await routeConfig(page, (config) => {
+    freezePets(config);
+    config.pet.expressionCooldownSeconds = 999;
+  });
+  await startWithSave(page, (save) => {
+    growPet(save, {
+      coat: { palette: 'ginger', pattern: 'tabby' },
+      ownedOutfits: ['sunglasses-cool', 'hat-beanie'],
+      equippedOutfits: ['sunglasses-cool', 'hat-beanie'],
+    });
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+  });
+
+  await openCloset(page);
+  const closetCoat = await renderedCoatState(page, '[data-testid="closet-pet"]');
+  const closetPetBox = (await page.getByTestId('closet-pet').boundingBox())!;
+  const closetStageBox = (await page.getByTestId('closet-stage').boundingBox())!;
+  const closetOverlayBox = (await page.getByTestId('wearing-sunglasses-cool').boundingBox())!;
+  const closetAria = await page.getByTestId('closet-pet').getAttribute('aria-label');
+  const closetExpression = await page.getByTestId('closet-pet').getAttribute('data-expression');
+  // Compare only the relative stage layout, ignoring the Closet's taller content.
+  const relative = (box: { x: number; y: number; width: number; height: number }, stage: { x: number; y: number; width: number; height: number }) => ({
+    x: (box.x - stage.x) / stage.width,
+    y: (box.y - stage.y) / stage.height,
+    width: box.width / stage.width,
+    height: box.height / stage.height,
+  });
+  const closetOverlayRelative = relative(closetOverlayBox, closetStageBox);
+  await page.getByTestId('leave-closet').click();
+  await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
+
+  await openMakeupMirror(page);
+  await expect(page.getByTestId('mirror-stage')).toBeVisible();
+  await expect(page.getByTestId('mirror-pet')).toBeVisible();
+  const mirrorCoat = await renderedCoatState(page, '[data-testid="mirror-pet"]');
+  expect(mirrorCoat).toEqual(closetCoat);
+  expect(mirrorCoat.palette).toBe('ginger');
+  expect(mirrorCoat.pattern).toBe('tabby');
+  expect(mirrorCoat.visiblePatterns).toEqual(['tabby']);
+  await expect(page.getByTestId('mirror-pet')).toHaveAttribute('role', 'img');
+  expect(await page.getByTestId('mirror-pet').getAttribute('aria-label')).toBe(closetAria);
+  expect(await page.getByTestId('mirror-pet').getAttribute('data-pet')).toBe('kitten');
+  expect(await page.getByTestId('mirror-pet').getAttribute('data-expression')).toBe(
+    closetExpression,
+  );
+  const mirrorPetBox = (await page.getByTestId('mirror-pet').boundingBox())!;
+  const mirrorStageBox = (await page.getByTestId('mirror-stage').boundingBox())!;
+  expect(mirrorPetBox.width).toBeCloseTo(closetPetBox.width, 0);
+  expect(mirrorPetBox.height).toBeCloseTo(closetPetBox.height, 0);
+  const mirrorOverlayBox = (await page.getByTestId('wearing-sunglasses-cool').boundingBox())!;
+  const mirrorOverlayRelative = relative(mirrorOverlayBox, mirrorStageBox);
+  expect(mirrorOverlayRelative.x).toBeCloseTo(closetOverlayRelative.x, 2);
+  expect(mirrorOverlayRelative.y).toBeCloseTo(closetOverlayRelative.y, 2);
+  expect(mirrorOverlayRelative.width).toBeCloseTo(closetOverlayRelative.width, 2);
+  expect(mirrorOverlayRelative.height).toBeCloseTo(closetOverlayRelative.height, 2);
+  await expect(page.getByTestId('wearing-hat-beanie')).toBeVisible();
+
+  // Language changes re-render the open dialog with localized strings.
+  await page.getByTestId('open-settings').click();
+  await page.getByTestId('language-en').click();
+  await page.getByTestId('leave-settings').click();
+  await expect(page.getByTestId('mirror-stage')).toBeVisible();
+  await expect(page.locator('.dialog-title')).toHaveText("Mimi's makeup mirror");
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toHaveAttribute('alt', 'Cool sunglasses');
+});
+
+test('a touch tap on the makeup mirror back button returns to the room without opening a dialog', async ({
+  page,
+  context,
+}) => {
+  await startFrozenRoom(page, PHONE_VIEWPORT, (save) => {
+    growPet(save);
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+  });
+  await openMakeupMirror(page);
+
+  await touchTap(page, context, 'leave-mirror');
+  await page.waitForTimeout(150);
+  await expect(page.getByTestId('mirror-stage')).toBeHidden();
+  await expect(page.getByTestId('open-minigame')).toBeVisible();
+  await expect(page.getByTestId('leave-minigame')).toHaveCount(0);
+  await expect(page.getByTestId('leave-catalog')).toHaveCount(0);
+  await expect(page.getByTestId('leave-closet')).toHaveCount(0);
+});
+
+test('the Makeup Mirror never becomes a Desire or autonomous play target in the browser', async ({ page }) => {
+  await routeConfig(page, (config) => {
+    freezePets(config);
+    config.pet.wanderSpeed = 100;
+    config.pet.autonomousInteractionChance = 1;
+    config.pet.snackCravingChance = 0;
+    config.pet.itemDesireChance = 1;
+    config.pet.itemDesireCooldownSeconds = 0;
+    config.pet.itemDesireSeconds = 30;
+  });
+  const mirror = catalogPlacement('makeup-mirror');
+  await startWithSave(page, (save) => {
+    growPet(save, { position: { x: mirror.x, y: 84 } });
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+  });
+  const pet = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(pet).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(page.getByTestId('pet-desire')).toHaveCount(0);
+  expect(await pet.getAttribute('data-interaction')).toBeNull();
+  await expect(page.getByTestId('pet-hearts')).toHaveCount(0);
+});
+
 test('the wardrobe is always in the room, is not sold, and opens the closet on pet drop', async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
@@ -2422,9 +2754,12 @@ test('closet categories exist and switching changes visible items', async ({ pag
 });
 
 test('dialog screens share the top-left arrow back button and fixed layout', async ({ page }) => {
+  await routeConfig(page, freezePets);
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
     startingPet(save).name = 'Mimi';
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
   });
 
   const room = page.locator('#room');
@@ -2492,6 +2827,11 @@ test('dialog screens share the top-left arrow back button and fixed layout', asy
   await expectDialogLayout('leave-closet', 'Mimis Schrank');
   await page.getByTestId('leave-closet').click();
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
+
+  await openMakeupMirror(page);
+  await expectDialogLayout('leave-mirror', 'Mimis Schminkspiegel');
+  await page.getByTestId('leave-mirror').click();
+  await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
 
   await openExchangeSettings(page);
   await page.getByTestId('exchange-send-action').click();
@@ -6749,7 +7089,7 @@ interface MeasuredBox {
   height: number;
 }
 
-const ALL_PLACED_IDS = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing'];
+const ALL_PLACED_IDS = ['rug', 'wardrobe', 'sofa', 'trampoline', 'swing', 'makeup-mirror'];
 
 interface RectBox {
   left: number;
@@ -6957,6 +7297,7 @@ async function roomLayoutMetrics(page: Page) {
     sofa: item('sofa'),
     trampoline: item('trampoline'),
     swing: item('swing'),
+    'makeup-mirror': item('makeup-mirror'),
   };
 }
 
@@ -7240,7 +7581,7 @@ for (const partial of PARTIAL_PLACED_SETS) {
 test('panning reaches every placed item and clamps at the dynamic bounds', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);
   await startWithSave(page, (save) => {
-    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.ownedItems = ['sofa', 'trampoline', 'swing', 'makeup-mirror'];
     save.placedFurniture = [...ALL_PLACED_IDS];
   });
   await waitForRoomImages(page);
@@ -7301,7 +7642,7 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
     wardrobe: baseline.wardrobe!.centerX,
   };
 
-  for (const id of ['sofa', 'trampoline', 'swing'] as const) {
+  for (const id of ['sofa', 'trampoline', 'swing', 'makeup-mirror'] as const) {
     await page.getByTestId('open-catalog').click();
     await page.getByTestId(`catalog-action-${id}`).click();
     await page.getByTestId('leave-catalog').click();
@@ -7345,7 +7686,7 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
 test('the Room background covers the full expanded canvas on phone and desktop, wider than one tile on desktop', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);
   await startWithSave(page, (save) => {
-    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.ownedItems = ['sofa', 'trampoline', 'swing', 'makeup-mirror'];
     save.placedFurniture = [...ALL_PLACED_IDS];
   });
   await waitForRoomImages(page);
@@ -7393,7 +7734,7 @@ const NON_OVERLAP_VIEWPORTS = [
 test('all configured placed objects stay non-overlapping across viewport sizes and after resize', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);
   await startWithSave(page, (save) => {
-    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.ownedItems = ['sofa', 'trampoline', 'swing', 'makeup-mirror'];
     save.placedFurniture = [...ALL_PLACED_IDS];
   });
   await waitForRoomImages(page);
@@ -8047,7 +8388,7 @@ test('a restored out-of-bounds Pet is clamped into the dynamic Room walkable bou
   await page.setViewportSize(PHONE_VIEWPORT);
   await routeConfig(page, freezePets);
   await startWithSave(page, (save) => {
-    save.ownedItems = ['sofa', 'trampoline', 'swing'];
+    save.ownedItems = ['sofa', 'trampoline', 'swing', 'makeup-mirror'];
     save.placedFurniture = [...ALL_PLACED_IDS];
     const template = startingPet(save);
     const defs = gameConfig.pets.list;

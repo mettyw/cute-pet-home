@@ -42,7 +42,7 @@ src/
     prompts.ts     Room prompt completion
     debug.ts       Debug menu actions
     storage.ts     Save versioning and migration chain
-    catalog.ts     Catalog lookup helpers
+    catalog.ts     Catalog lookup helpers and interaction classification (pet-play vs drop-dialog/fixture)
     room-layout.ts Dynamic Room layout, center-relative placement, collision resolution
     types.ts       Config, SaveState, PetState, Coat, CatalogItem, etc.
   ui/              Thin DOM adapter over the engine
@@ -53,7 +53,9 @@ src/
     edge-autoscroll.ts Shared edge zone, speed ramp, and RAF autoscroll runner
     pointer-capture.ts Shared trusted pointer capture helpers
     pet-coat.ts    Palette loading, coat resolution, CSS custom property application
+    close-up.ts    Shared close-up Pet stage used by the Closet and Makeup Mirror dialogs
     closet.ts      Closet close-up view
+    makeup-mirror.ts Makeup Mirror close-up dialog
     catalog.ts     Shop and closet catalog rendering
     hud.ts         HUD (coin and cookie counters, settings button)
     settings.ts    Settings dialog (language, pet exchange send/receive actions, reset)
@@ -235,11 +237,14 @@ Tapping a label opens that Pet's rename prompt; the HUD shows no Pet names.
 Grown Pets and interactable placed objects share one vertical floor-depth order based on
 each element's rendered ground-contact line (bottom of the center-anchored layout box).
 Elements lower on screen paint in front; Pets win ties. Non-interactable decorations
-(rug, window) stay beneath Pets. A wandering Pet cannot vertically cross an interactable
-object's bottom border while its ground-contact point is over the object's horizontal
-footprint; it routes around a reachable side (or stops at the border). Dragged Pets and
-interacting Pets are bounded exceptions that paint above their context. Depth is
-refreshed on movement, renders, drag state changes, and viewport resize/orientation.
+(rug, window) stay beneath Pets. Every placed catalog object with a non-null `interaction`
+participates, including the dialog **Makeup Mirror**; only pet-play Room Items create play
+interaction spots, while the **Makeup Mirror** opens its dialog on a **Grown Pet** drop.
+A wandering Pet cannot vertically cross an interactable object's bottom border while its
+ground-contact point is over the object's horizontal footprint; it routes around a
+reachable side (or stops at the border). Dragged Pets and interacting Pets are bounded
+exceptions that paint above their context. Depth is refreshed on movement, renders, drag
+state changes, and viewport resize/orientation.
 
 ### Room edge indicators
 
@@ -257,7 +262,10 @@ state is involved, and the seamless background tile is unchanged. See
 2. **Baby stage:** random bottle feeds (2–4); a prompt stays due until fed; grows up
    after the last feed.
 3. **Grown stage:** permanent; wanders autonomously, shows expressions, develops Desires,
-   reacts to taps, plays with Room Items, eats Snacks.
+   reacts to taps, plays with pet-play Room Items, eats Snacks. The **Makeup Mirror** is a
+   drop-dialog Room Item: dropping a Grown Pet on it opens the Makeup Mirror dialog (shared
+   with the Closet close-up stage) with no play interaction, hearts, expression change, or
+   Desire satisfaction, and it is never a Desire or autonomous play target.
 
 ## 7. Persistence and migration
 

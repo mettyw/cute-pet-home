@@ -1,4 +1,4 @@
-import { catalogItem, isClosetFixture } from './engine/catalog';
+import { catalogItem, isClosetFixture, isMakeupMirrorItem } from './engine/catalog';
 import { createEngine, giveBottle, resetGame, setPaused, tapEgg, tick, toSave } from './engine/engine';
 import {
   displayPetName,
@@ -58,6 +58,7 @@ import type { Config, EngineState, PetState } from './engine/types';
 import { renderCatalog, type ShopCategory } from './ui/catalog';
 import { renderDebugMenu } from './ui/debug';
 import { renderCloset } from './ui/closet';
+import { renderMakeupMirror } from './ui/makeup-mirror';
 import { renderHud } from './ui/hud';
 import { renderCannonGame } from './ui/cannon';
 import { renderCookieJumpGame } from './ui/cookie-jump';
@@ -190,6 +191,7 @@ async function main(): Promise<void> {
 
   let showCatalog = false;
   let showCloset = false;
+  let showMirror = false;
   let showPrompts = false;
   let showSettings = false;
   let showExchange = false;
@@ -202,11 +204,16 @@ async function main(): Promise<void> {
   let centerRoomOnLeave = false;
   /** The Pet whose Closet is open. */
   let closetPetId: string | null = null;
+  /** The Pet being edited in the Makeup Mirror dialog. */
+  let mirrorPetId: string | null = null;
 
   function render(): void {
     const round = state.minigame;
     const closetPet = showCloset
       ? (petById(state, closetPetId ?? '') ?? grownPets(state)[0])
+      : undefined;
+    const mirrorPet = showMirror
+      ? (petById(state, mirrorPetId ?? '') ?? grownPets(state)[0])
       : undefined;
     if (showExchange) {
       renderExchange(
@@ -311,6 +318,19 @@ async function main(): Promise<void> {
         () => {
           showCloset = false;
           closetPetId = null;
+          save();
+          render();
+        },
+        language,
+      );
+    } else if (mirrorPet) {
+      renderMakeupMirror(
+        roomRoot,
+        mirrorPet,
+        petViews[mirrorPet.id],
+        () => {
+          showMirror = false;
+          mirrorPetId = null;
           save();
           render();
         },
@@ -596,11 +616,13 @@ async function main(): Promise<void> {
     motions.clear();
     showCatalog = false;
     showCloset = false;
+    showMirror = false;
     showSettings = false;
     showExchange = false;
     exchangeReturnToSettings = false;
     exchangeView = { screen: 'send-list', notice: null };
     closetPetId = null;
+    mirrorPetId = null;
     centerRoomOnLeave = false;
     save();
     render();
@@ -774,6 +796,7 @@ async function main(): Promise<void> {
       target.dataset?.testid === 'snack-box' ||
       Boolean(target.closest?.(PET_SELECTOR));
     if (!allowed) event.preventDefault();
+    pendingPetTap = null;
   });
 
   let draggingBottle = false;
@@ -815,6 +838,14 @@ async function main(): Promise<void> {
       }
     }
   });
+  let pendingPetTap: {
+    pet: PetState;
+    pointerId: number;
+    startX: number;
+    startY: number;
+  } | null = null;
+  const PET_TAP_MAX_MOVE_PX = 8;
+
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;
     // Touch fallback: tapping the bottle feeds the hatchling directly.
@@ -833,9 +864,12 @@ async function main(): Promise<void> {
     const petWrap = target.closest<HTMLElement>(PET_SELECTOR);
     const tappedPet = petWrap ? petById(state, petWrap.dataset.pet ?? '') : undefined;
     if (tappedPet) {
-      petReaction(tappedPet, config, elapsed);
-      save();
-      render();
+      pendingPetTap = {
+        pet: tappedPet,
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+      };
     }
   });
 
@@ -865,17 +899,60 @@ async function main(): Promise<void> {
       motionFor(pet).autonomousTarget = target;
     },
     panRoomBy: panBy,
-    // The Wardrobe and any future fixture open a Pet's Closet on drop.
+    // The Wardrobe and Makeup Mirror open their close-up dialogs on drop.
     onDropOnObject: (pet, itemId) => {
       const item = catalogItem(config, itemId);
-      if (!isClosetFixture(item)) return false;
-      showCloset = true;
-      closetPetId = pet.id;
-      recordInteraction(state, itemId);
-      checkAndCelebrate();
-      return true;
+      if (isClosetFixture(item)) {
+        showCatalog = false;
+        showMirror = false;
+        mirrorPetId = null;
+        showCloset = true;
+        closetPetId = pet.id;
+        recordInteraction(state, itemId);
+        checkAndCelebrate();
+        return true;
+      }
+      if (isMakeupMirrorItem(item)) {
+        showCatalog = false;
+        showCloset = false;
+        closetPetId = null;
+        showMirror = true;
+        mirrorPetId = pet.id;
+        recordInteraction(state, itemId);
+        return true;
+      }
+      return false;
     },
     onDragStateChange: () => refreshRoomDepth(),
+  });
+
+  // A Pet only reacts to a tap, not to picking it up for a drag: defer the
+  // reaction until pointerup when the pointer has not moved. This keeps a
+  // drag-and-drop (e.g. onto the Makeup Mirror) free of a tap reaction.
+  window.addEventListener('pointermove', (event) => {
+    if (!pendingPetTap || event.pointerId !== pendingPetTap.pointerId) return;
+    if (
+      Math.hypot(event.clientX - pendingPetTap.startX, event.clientY - pendingPetTap.startY) >
+      PET_TAP_MAX_MOVE_PX
+    ) {
+      pendingPetTap = null;
+    }
+  });
+  window.addEventListener('pointerup', (event) => {
+    if (!pendingPetTap || event.pointerId !== pendingPetTap.pointerId) return;
+    const tappedPet = pendingPetTap.pet;
+    pendingPetTap = null;
+    if (showMirror || showCloset || showCatalog || showExchange || showSettings) return;
+    if (state.minigame) return;
+    petReaction(tappedPet, config, elapsed);
+    save();
+    render();
+  });
+  window.addEventListener('pointercancel', (event) => {
+    if (pendingPetTap && event.pointerId === pendingPetTap.pointerId) pendingPetTap = null;
+  });
+  window.addEventListener('blur', () => {
+    pendingPetTap = null;
   });
 
   /** Re-applies floor-depth order, including the current drag exception. */
