@@ -1,3 +1,5 @@
+import type { CoatSection } from './engine/types';
+
 export type Language = 'de' | 'en';
 
 export interface LanguageStorage {
@@ -293,42 +295,30 @@ export function getMakeupMirrorTitle(language: Language, petName: string): strin
     : `${petName}'s makeup mirror`;
 }
 
-export type MirrorSection = 'fur' | 'belly' | 'markings';
+const mirrorSectionKeys: Record<CoatSection, TranslationKey> = {
+  fur: 'mirrorSectionFur',
+  belly: 'mirrorSectionBelly',
+  markings: 'mirrorSectionMarkings',
+};
 
-function mirrorSectionKey(section: MirrorSection): TranslationKey {
-  switch (section) {
-    case 'fur':
-      return 'mirrorSectionFur';
-    case 'belly':
-      return 'mirrorSectionBelly';
-    case 'markings':
-      return 'mirrorSectionMarkings';
-  }
+const mirrorPatchKeys: Record<CoatSection, TranslationKey> = {
+  fur: 'mirrorPatchFur',
+  belly: 'mirrorPatchBelly',
+  markings: 'mirrorPatchMarkings',
+};
+
+export function getMirrorSectionLabel(language: Language, section: CoatSection): string {
+  return translate(language, mirrorSectionKeys[section]);
 }
 
-function mirrorPatchKey(section: MirrorSection): TranslationKey {
-  switch (section) {
-    case 'fur':
-      return 'mirrorPatchFur';
-    case 'belly':
-      return 'mirrorPatchBelly';
-    case 'markings':
-      return 'mirrorPatchMarkings';
-  }
-}
-
-export function getMirrorSectionLabel(language: Language, section: MirrorSection): string {
-  return translate(language, mirrorSectionKey(section));
-}
-
-export function getMirrorPatchLabel(language: Language, section: MirrorSection): string {
-  return translate(language, mirrorPatchKey(section));
+export function getMirrorPatchLabel(language: Language, section: CoatSection): string {
+  return translate(language, mirrorPatchKeys[section]);
 }
 
 /** Accessible option label naming its section and position, never the palette ID. */
 export function getMirrorOptionLabel(
   language: Language,
-  section: MirrorSection,
+  section: CoatSection,
   index: number,
   total: number,
 ): string {
@@ -337,7 +327,6 @@ export function getMirrorOptionLabel(
     ? `${label}: Farbe ${index} von ${total}`
     : `${label}: color ${index} of ${total}`;
 }
-
 
 export function getPetEggName(language: Language, petName: string): string {
   return language === 'de' ? `${petName}-Ei` : `${petName} egg`;

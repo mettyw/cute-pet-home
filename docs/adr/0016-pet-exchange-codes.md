@@ -4,7 +4,10 @@
 
 Accepted; amended 2026-12-29 (manual code entry hidden in the UI while the codec and
 code input path remain functional; the send QR now encodes a client-built game link
-carrying the same self-contained code and auto-receives when opened).
+carrying the same self-contained code and auto-receives when opened), and amended
+2026-12-30 by ADR-0019 (the three reserved colour digits now carry Fur/Belly/Markings
+palette offsets; legacy `000` codes decode to the uncustomized look and out-of-range
+section indices reject as `invalid-coat`).
 
 The code input path is still normalised and typeable in the engine and the code entry
 forms stay in the DOM, but the player-facing fields are hidden; scanning or opening a
@@ -15,6 +18,16 @@ game and receives the **Pet** directly; no server stores the link, and the code 
 is unchanged. The Thank-you Code QR stays the raw canonical string. The Context and
 Decision below describe the original serverless design and the retained code-input
 capability; see tickets 06/07 and `docs/specs/pet-exchange.md`.
+
+The three base-8 colour digits originally reserved for a future fixed-choice colour
+picker are now used by ADR-0019: the five colour digits are the palette index, the pattern
+index, and the Fur, Belly, and Markings palette index offsets relative to the base palette
+index modulo 8 (`0` = same palette as base). Legacy codes whose three section digits are
+`000` decode to the unchanged uncustomized coat (all sections use the base palette); a
+decoded section palette index outside the receiving **Pet Definition**'s palette list
+rejects as `invalid-coat` with no state change. The code version, length, checksum, name,
+pet-index, and thank-you fields stay unchanged; see ADR-0019 and
+`docs/specs/pet-exchange.md`.
 
 ## Context
 
@@ -42,8 +55,9 @@ options without breaking already-printed/shown codes.
   separators (29 characters including separators). It is the base-36 representation of
   one mixed-radix payload within the 240-bit budget (v1 uses ≈127 bits): version (2
   base-36 digits' worth), **Pet Definition** index (2 base-36 digits' worth),
-  five base-8 colour digits (palette index, pattern index, three reserved for a later
-  fixed-choice colour picker), a 16-letter name field, and a 3-character checksum.
+  five base-8 colour digits (palette index, pattern index, and three digits reserved for
+  a later fixed-choice colour picker, now used for Fur/Belly/Markings palette offsets per
+  ADR-0019), a 16-letter name field, and a 3-character checksum.
   Typed input is case/whitespace/separator tolerant; the checksum rejects typos.
 - **Capacity limits are config contracts.** `pets.list` is capped at 100 **Pet
   Definitions** and each definition at 8 palettes and 8 patterns, enforced by the config
@@ -103,8 +117,9 @@ options without breaking already-printed/shown codes.
   sender who never redeems the **Thank-you Code** keeps its **Pet** while the receiver
   already has a copy. No state is silently lost.
 - The code format is frozen for version 1; future changes bump the version field.
-  Reserved colour digits and the 100/8/8 capacities are part of the format contract and
-  checked by tests.
+  The five colour digits (including the Fur/Belly/Markings offsets introduced by
+  ADR-0019) and the 100/8/8 capacities are part of the format contract and checked by
+  tests.
 - Adding a **Pet** appends a **Pet Definition** to `pets.list` (maximum 100); adding coat
   options is limited to 8 palettes and 8 patterns each until a newer code version.
 - The project gains its first runtime dependencies (small QR encoder and decoder

@@ -72,7 +72,7 @@ import {
   type PetView,
   type PetViews,
 } from './ui/room';
-import { sanitizePetPalettes, type PetPalettes } from './ui/pet-coat';
+import { sanitizePetPalettes, visibleCoatSections, type PetPalettes } from './ui/pet-coat';
 import { PET_SELECTOR, PLACED_ITEM_SELECTOR, ROOM_LAYER_SELECTOR } from './ui/room-contract';
 import { clearSettings, renderSettings } from './ui/settings';
 import {
@@ -82,7 +82,7 @@ import {
   type ExchangeView,
 } from './ui/exchange';
 import { updateRoomDepth } from './ui/room-depth';
-import { createPetDragController, petElement } from './ui/pet-drag';
+import { createPetDragController, PET_TAP_MAX_MOVE_PX, petElement } from './ui/pet-drag';
 import {
   createEdgeAutoscrollRunner,
   edgeAutoscrollVelocity,
@@ -323,28 +323,32 @@ async function main(): Promise<void> {
         language,
       );
     } else if (mirrorPet) {
-      renderMakeupMirror(
-        roomRoot,
+      const mirrorView = petViews[mirrorPet.id];
+      const visibleSections = visibleCoatSections(mirrorPet.coat, mirrorView);
+      if (!visibleSections.includes(activeMirrorSection)) {
+        activeMirrorSection = visibleSections[0] ?? 'fur';
+      }
+      renderMakeupMirror(roomRoot, {
         state,
         config,
-        activeMirrorSection,
-        (section) => {
+        activeSection: activeMirrorSection,
+        onSectionChange: (section) => {
           activeMirrorSection = section;
         },
-        mirrorPet,
-        petViews[mirrorPet.id],
-        () => {
+        pet: mirrorPet,
+        petView: mirrorView,
+        onColorChange: () => {
           save();
           render();
         },
-        () => {
+        onLeave: () => {
           showMirror = false;
           mirrorPetId = null;
           save();
           render();
         },
         language,
-      );
+      });
     } else if (showCatalog) {
       renderCatalog(
         roomRoot,
@@ -853,7 +857,6 @@ async function main(): Promise<void> {
     startX: number;
     startY: number;
   } | null = null;
-  const PET_TAP_MAX_MOVE_PX = 8;
 
   roomRoot.addEventListener('pointerdown', (event) => {
     const target = event.target as HTMLElement;

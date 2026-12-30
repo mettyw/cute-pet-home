@@ -32,7 +32,12 @@ Pets share the same anchor boxes and outfit overlays so every outfit fits every 
 
 ## Coat palettes and patterns
 
-Every **Pet** gets a random **Coat** (a **Palette** plus a **Pattern**), so every palette/pattern combination must look finished. The role-to-art mapping and asset shape are in `docs/pet-assets.md`.
+Every **Pet** gets a random **Coat**: a drawn base **Palette** and **Pattern** plus one
+**Palette** per **Coat Section** (**Fur**, **Belly**, **Markings**) that starts equal to
+the drawn **Palette** and may be changed for free through the **Makeup Mirror**, so every
+palette/pattern combination must look finished, and every mix of the species' own
+palettes across its sections (outline travels with **Fur**) must stay readable and
+coherent. The role-to-art mapping and asset shape are in `docs/pet-assets.md`.
 
 ### Palette authoring
 
@@ -60,7 +65,7 @@ Every **Pet** gets a random **Coat** (a **Palette** plus a **Pattern**), so ever
 | Asset class | Detail and limits | Motifs |
 |-------------|-------------------|--------|
 | **Pet sprites** (every **Grown Pet**, **Hatchling**, and egg) | Highest detail: glossy eyes with two highlights, eyebrows, blush, fur gradients, paw pads, sparkles; 3–5 gradients, up to 6 sparkles. Kitten (`kitten.svg`) is the reference; follow `docs/pet-assets.md` | Faces and large decorative motifs live here only; fur stripes, blush |
-| **Room items** (rug, sofa, trampoline, swing, wardrobe, window) | Low detail, 1–2 gradients, 0–2 tiny sparkles; simple geometric patterns (stripes, dots, rings, dashes), soft gradients | No hearts, stars, faces, or characters; never pull the eye from the pet |
+| **Room items** (rug, sofa, trampoline, swing, wardrobe, window, makeup-mirror) | Low detail, 1–2 gradients, 0–2 tiny sparkles; simple geometric patterns (stripes, dots, rings, dashes), soft gradients | No hearts, stars, faces, or characters; never pull the eye from the pet |
 | **Toys** (ball, fish, heart, star) | Medium detail, 1–2 gradients, 0–1 highlight; simple cute face | One highlight |
 | **Outfits** (sunglasses, shoes, hats, scarves) | Medium detail, 1–2 gradients, clean shapes, one highlight | One small accent (star or heart) at most |
 | **Consumables** (bottle, snack, cookie jar) | Medium detail, 1–2 gradients, one clear silhouette, a couple of highlights | One small emblem at most |

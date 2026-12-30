@@ -46,7 +46,8 @@ representative role (`furMid` for Fur, `bellyDark` for Belly, `marking` for Mark
 resolved from the Pet's current section palette; the patch updates immediately whenever
 the color changes. Markings is omitted when the resolved Pattern is `plain`; Fur and Belly
 always remain. The active section is kept in host session state across dialog openings,
-defaults to the first visible section, and is not persisted in the save.
+defaults to the first visible section, is clamped to the visible sections when the Pet's
+pattern hides the active one, and is not persisted in the save.
 
 Selecting a category fills a horizontal touch-friendly option list with one free button
 per Palette in the Pet Definition's configured `palettes`, in config order. Each option
@@ -58,10 +59,13 @@ styling, `aria-pressed="true"`, and a visible selection marker. Choosing an opti
 it immediately through the pure engine section-color operation, saves, and re-renders the
 dialog so the close-up Pet, category patch, and selected option all reflect the change;
 Coins and ownership state stay untouched, choosing the current color is a harmless no-op,
-and repeated changes work. The next opening of the mirror (and a language switch while it
-is open) re-renders with the same session active section and localized labels; reset
-clears the mirror session state. Color patches resolve from the species palette definition
-asset and fall back safely when a role is missing or invalid.
+and repeated changes work. A dialog re-render restores keyboard focus to the rebuilt
+control with the same test id (so choosing an option by keyboard leaves focus on the newly
+selected option and category buttons keep their focus). The next opening of the mirror
+(and a language switch while it is open) re-renders with the same session active section
+and localized labels; reset clears the mirror session state. Color patches resolve from
+the species palette definition asset and fall back safely when a role is missing or
+invalid.
 
 ## Wardrobe
 

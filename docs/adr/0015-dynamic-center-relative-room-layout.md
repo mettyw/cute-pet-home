@@ -119,7 +119,8 @@ sizes) continue to apply.
   with the Wardrobe (ADR-0018). Fixed viewport UI (HUD, action buttons, prompt cards,
   cookie jar, bottle) does not pan.
 - **Permanent interactable Room Items.** A catalog Room Item with a non-null
-  `interaction` (sofa, trampoline, swing today) is permanent once bought:
+  `interaction` (the pet-play sofa, trampoline, and swing plus the drop-dialog
+  **Makeup Mirror** today) is permanent once bought:
   `removeRoomItem` refuses fixtures, starter furniture, and interactable Room Items;
   `createEngine` adds fixtures and owned-but-unplaced interactable Room Items to
   `placedFurniture` on load, repairing older saves. The shop shows an owned

@@ -43,6 +43,13 @@ export interface PetDragController {
   isDragging: () => boolean;
 }
 
+/**
+ * Maximum pointer travel (in px) that still counts as a tap instead of a drag.
+ * Shared with the host's deferred Pet tap so a gesture is consistently one or
+ * the other.
+ */
+export const PET_TAP_MAX_MOVE_PX = 4;
+
 /** Finds the Room element that renders a given Pet. */
 export function petElement(roomRoot: HTMLElement, pet: PetState): HTMLElement | null {
   for (const el of roomRoot.querySelectorAll<HTMLElement>(PET_SELECTOR)) {
@@ -67,7 +74,6 @@ export function createPetDragController(
   let dragStartClientX = 0;
   let dragStartClientY = 0;
   let dragMoved = false;
-  const DRAG_MOVE_THRESHOLD_PX = 4;
   let html5DragSource: Element | null = null;
   let html5DraggedPet: PetState | null = null;
 
@@ -268,7 +274,7 @@ export function createPetDragController(
     dragClientY = event.clientY;
     if (
       Math.hypot(dragClientX - dragStartClientX, dragClientY - dragStartClientY) >
-      DRAG_MOVE_THRESHOLD_PX
+      PET_TAP_MAX_MOVE_PX
     ) {
       dragMoved = true;
     }
