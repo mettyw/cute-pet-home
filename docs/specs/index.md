@@ -39,13 +39,14 @@ in `issues/`.
 | Pet exchange | `.scratch/pet-exchange/spec.md` | Implemented | 0002, 0006, 0007, 0010, 0011, 0013, 0016 |
 | Makeup mirror | `.scratch/makeup-mirror/spec.md` | Implemented | 0002, 0003, 0006, 0007, 0011, 0016, 0019 |
 | Whistle | `.scratch/whistle/spec.md` | Implemented | — |
+| Duplicate pets | `.scratch/duplicate-pets/spec.md` | Implemented | 0010, 0013, 0016, 0020 |
 
 ## Architecture
 
 | Document | Domain |
 |----------|--------|
 | `docs/architecture.md` | Unified architecture (this index's companion) |
-| `docs/adr/` | 19 accepted architectural decision records |
+| `docs/adr/` | 20 accepted architectural decision records |
 | `GLOSSARY.md` | Domain vocabulary |
 | `docs/layout-scheme.md` | Room layout, depth layering, coordinate scheme |
 | `docs/pet-assets.md` | Pet SVG asset contract |

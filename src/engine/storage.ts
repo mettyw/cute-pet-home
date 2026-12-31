@@ -1,4 +1,4 @@
-import { drawCoat, fallbackPet, resolvePet, resolvePetName } from './pet';
+import { drawCoat, fallbackPet, formatPetId, resolvePet, resolvePetName } from './pet';
 import type { Config, SaveState } from './types';
 
 export const STORAGE_KEY = 'kitten-game-save';
@@ -73,7 +73,7 @@ function petIdentities(save: UnknownSave): UnknownSave {
   const migratedPets = pets.map((entry) => {
     const pet = (typeof entry === 'object' && entry !== null ? entry : {}) as UnknownSave;
     const definitionId = typeof pet.id === 'string' ? pet.id : '';
-    const id = `pet-${nextPetId}`;
+    const id = formatPetId(nextPetId);
     nextPetId += 1;
     return { ...pet, id, definitionId };
   });

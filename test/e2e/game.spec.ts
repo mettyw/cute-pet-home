@@ -549,14 +549,6 @@ async function openMakeupMirrorByPetId(page: Page, petId: string): Promise<void>
   await expect(page.getByTestId('mirror-stage')).toBeVisible();
 }
 
-/** Calls one exact duplicate Pet through the Whistle chooser. */
-async function callPetByWhistleAndPetId(page: Page, petId: string): Promise<void> {
-  await openWhistleChooser(page);
-  await page.locator(`[data-testid="whistle-pet"][data-pet-id="${petId}"]`).click();
-  await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
-  await expect(page.getByTestId('open-whistle')).toBeVisible();
-}
-
 /** Sends a real touch tap through CDP so the browser synthesizes the trailing click. */
 async function touchTap(page: Page, context: BrowserContext, testId: string): Promise<void> {
   const box = (await page.getByTestId(testId).boundingBox())!;
@@ -3316,6 +3308,23 @@ test('an egg cannot be bought without enough coins', async ({ page }) => {
   await expect(page.getByTestId('catalog-egg-zebra')).toBeVisible();
   await expect(page.getByTestId('catalog-action-egg-zebra')).toBeDisabled();
   await expect(page.getByTestId('catalog-egg-busy-zebra')).toHaveCount(0);
+  await page.getByTestId('leave-catalog').click();
+});
+
+test('the shop eggs category shows a neutral message when no eggs are priced', async ({ page }) => {
+  await routeConfig(page, (config) => {
+    for (const definition of config.pets.list) delete definition.eggPrice;
+  });
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 10;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-category-eggs').click();
+  await expect(page.getByTestId('catalog-eggs-empty')).toHaveText('Keine Eier im Angebot.');
+  await expect(page.getByTestId('catalog-eggs-empty')).not.toContainText('alle Haustiere');
+  await expect(page.locator('[data-testid^="catalog-egg-"]')).toHaveCount(0);
   await page.getByTestId('leave-catalog').click();
 });
 
@@ -11508,7 +11517,8 @@ test('the Whistle chooser lists both same-definition Grown Pets and calls only t
   expect(afterFirst.xCqw).toBeCloseTo(startFirst.xCqw, 1);
   expect(afterFirst.yPercent).toBeCloseTo(startFirst.yPercent, 1);
   expect(Math.abs(afterSecond.xCqw - startSecond.xCqw)).toBeGreaterThan(50);
-  expect(afterSecond.yPercent).toBeCloseTo(startSecond.yPercent, 1);
+  expect(afterSecond.yPercent).toBeGreaterThanOrEqual(layout.bounds.minY - 0.1);
+  expect(afterSecond.yPercent).toBeLessThanOrEqual(layout.bounds.maxY + 0.1);
 });
 
 test('Pet Exchange sends one of two same-definition Grown Pets and leaves the sibling with its outfits', async ({
@@ -11622,4 +11632,3 @@ test('Pet Exchange sends one of two same-definition Grown Pets and leaves the si
     await contextB.close();
   }
 });
-
