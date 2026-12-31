@@ -1242,7 +1242,10 @@ async function main(): Promise<void> {
       panStartPanX = panX;
       return;
     }
-    panX = panStartPanX + (clientX - panStartClientX);
+    // Touch pointers pan with the finger (content follows the swipe); mouse
+    // keeps the existing direction (dragging right translates the layer left).
+    const dx = clientX - panStartClientX;
+    panX = panStartPanX + (event.pointerType === 'touch' ? -dx : dx);
     applyPan();
   }
 

@@ -56,6 +56,16 @@ the room background in it autoscrolls the Room with the same speed ramp while th
 pointer stays in the zone. Leaving the zone stops the autoscroll and continues as a
 direct drag pan; release, cancel, blur, and hidden page stop it.
 
+Amended by ticket 78 (reverse touch pan direction): touch pointer drags pan the room
+content with the finger — swiping left moves the layer left (content follows the swipe
+left, view advances right; `translateX` becomes more negative), swiping right moves the
+layer right (view moves back left; `translateX` becomes less negative). Mouse and pen
+pointer drags keep the existing direction (dragging right translates the layer left).
+The sign flip applies only to `pointerType === 'touch'` in `movePan` (`src/main.ts`);
+edge autoscroll directions, interactive-element exclusions, pointer capture/release,
+`touch-action: none`, pan preservation across re-renders/resizes, and all other Room
+behaviour are unchanged.
+
 ## Consequences
 
 - Panning works with mouse, touch, and pen pointer drags; there is no wheel pan.

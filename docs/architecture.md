@@ -320,6 +320,15 @@ zone stops autoscroll and continues as a direct 1:1 pan; release, cancel, blur, 
 hidden page stop both. The shared zone, ramp, and `requestAnimationFrame` runner live in
 `ui/edge-autoscroll.ts`, with trusted pointer capture helpers in `ui/pointer-capture.ts`.
 
+Touch pointer drags pan the room content with the finger: swiping left moves the layer
+left (content follows the swipe left, view advances right; `translateX` becomes more
+negative), swiping right moves the layer right (view moves back left; `translateX`
+becomes less negative). Mouse and pen pointer drags keep the existing direction
+(dragging right translates the layer left). The sign flip applies only to
+`pointerType === 'touch'` in `movePan` (`src/main.ts`); edge autoscroll directions,
+interactive-element exclusions, pointer capture/release, `touch-action: none`, pan
+preservation across re-renders/resizes, and all other Room behaviour are unchanged.
+
 The **Whistle** control is a viewport-fixed round icon button at the bottom-right of the
 Room view, shown only while at least one **Grown Pet** exists and rendered as a fixed
 sibling of the panning `.room` layer so it never pans, never starts panning or edge

@@ -4154,6 +4154,8 @@ test('touch dragging the room background pans the room', async ({ page }) => {
     const startX = viewport.getBoundingClientRect().left + viewport.getBoundingClientRect().width / 2;
     const startY = viewport.getBoundingClientRect().top + viewport.getBoundingClientRect().height * 0.25;
 
+    const before = getComputedStyle(room).transform;
+
     // Touch down on the viewport (the room layer passes pointer events through).
     viewport.dispatchEvent(new PointerEvent('pointerdown', {
       pointerId: 11,
@@ -4162,7 +4164,7 @@ test('touch dragging the room background pans the room', async ({ page }) => {
       clientY: startY,
       bubbles: true,
     }));
-    // Drag right: the room layer translates left, content shifts left on screen.
+    // Drag right: the room layer translates right, content follows the finger.
     window.dispatchEvent(new PointerEvent('pointermove', {
       pointerId: 11,
       pointerType: 'touch',
@@ -4170,7 +4172,7 @@ test('touch dragging the room background pans the room', async ({ page }) => {
       clientY: startY,
       bubbles: true,
     }));
-    const transform = getComputedStyle(room).transform;
+    const after = getComputedStyle(room).transform;
     window.dispatchEvent(new PointerEvent('pointerup', {
       pointerId: 11,
       pointerType: 'touch',
@@ -4178,16 +4180,16 @@ test('touch dragging the room background pans the room', async ({ page }) => {
       clientY: startY,
       bubbles: true,
     }));
-    return { transform };
+    return { before, after };
   });
 
-  // Panning right translates the room layer left (negative translateX).
-  expect(panResult.transform).not.toBe('none');
-  expect(panResult.transform).toContain('-');
+  // Panning right translates the room layer right (translateX increases).
+  expect(panResult.after).not.toBe('none');
+  expect(translateX(panResult.after)).toBeGreaterThan(translateX(panResult.before));
 
-  // The kitten (fixed in room coordinates) shifted left on screen as the room moved.
+  // The kitten (fixed in room coordinates) shifted right on screen as the room moved.
   const kittenBoxAfter = await kitten.boundingBox();
-  expect(kittenBoxAfter!.x).toBeLessThan(kittenBoxBefore!.x);
+  expect(kittenBoxAfter!.x).toBeGreaterThan(kittenBoxBefore!.x);
 });
 
 test('touch dragging the room background pans the full drag distance on a phone', async ({ page, context }) => {
@@ -4203,8 +4205,8 @@ test('touch dragging the room background pans the full drag distance on a phone'
   // stops after a few pixels.
   const { before, after } = await panRoomWithTouch(page, context, 200);
 
-  // Dragging right translates the room layer left by the full drag distance.
-  expect(translateX(after)).toBeCloseTo(translateX(before) - 200, 0);
+  // Dragging right translates the room layer right by the full drag distance.
+  expect(translateX(after)).toBeCloseTo(translateX(before) + 200, 0);
 });
 
 test('mouse dragging the room background pans the room too', async ({ page }) => {

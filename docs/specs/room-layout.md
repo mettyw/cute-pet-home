@@ -76,6 +76,15 @@ as a direct drag pan), and never starts on interactive elements (buttons, pets, 
 items, bottle, snack box, egg, hatchling, prompt cards, bubbles).
 Background drags that start outside the edge zones stay a direct 1:1 pan.
 
+Touch pointer drags pan the room content with the finger: swiping left moves the layer
+left (content follows the swipe left, view advances right; `translateX` becomes more
+negative), swiping right moves the layer right (view moves back left; `translateX`
+becomes less negative). Mouse and pen pointer drags keep the existing direction
+(dragging right translates the layer left). The sign flip applies only to
+`pointerType === 'touch'` in `movePan` (`src/main.ts`); edge autoscroll directions,
+interactive-element exclusions, pointer capture/release, `touch-action: none`, pan
+preservation across re-renders/resizes, and all other Room behaviour are unchanged.
+
 Loading the game, resetting the game, and leaving the shop after buying an egg frame the
 growth-stage anchor and the always-present Wardrobe together: the view centers the
 horizontal span of their resolved footprints, with the pan clamped to the canvas bounds.

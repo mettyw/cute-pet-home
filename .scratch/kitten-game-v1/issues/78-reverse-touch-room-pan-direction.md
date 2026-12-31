@@ -11,15 +11,17 @@ Fix the touch background-drag sign in the pan controller (`movePan` in `src/main
 
 **Blocked by:** None (the pan controller and e2e touch panning coverage already exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Touch dragging/swiping the Room background moves the content with the finger: swipe left pans the view right (layer moves left), swipe right pans the view left (layer moves right)
-- [ ] Touch panning still moves the full drag distance 1:1 on a phone viewport and clamps cleanly at both pan bounds
-- [ ] Mouse background-drag panning direction stays unchanged
-- [ ] Edge tap-hold autoscroll and Pet drag edge autoscroll continue to scroll toward the held edge in their existing directions
-- [ ] Existing panning behaviour (interactive exclusions, pointer capture/release, `touch-action: none`, pan across re-renders/resizes, no wheel/scrollbar) is unaffected
-- [ ] Playwright e2e coverage asserts both touch swipe directions with real touch events on a phone viewport (including full drag distance and pan bounds) and existing mouse panning assertions still pass
-- [ ] Specs and ADR updated in the same commit
-- [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
+- [x] Touch dragging/swiping the Room background moves the content with the finger: swipe left pans the view right (layer moves left), swipe right pans the view left (layer moves right)
+- [x] Touch panning still moves the full drag distance 1:1 on a phone viewport and clamps cleanly at both pan bounds
+- [x] Mouse background-drag panning direction stays unchanged
+- [x] Edge tap-hold autoscroll and Pet drag edge autoscroll continue to scroll toward the held edge in their existing directions
+- [x] Existing panning behaviour (interactive exclusions, pointer capture/release, `touch-action: none`, pan across re-renders/resizes, no wheel/scrollbar) is unaffected
+- [x] Playwright e2e coverage asserts both touch swipe directions with real touch events on a phone viewport (including full drag distance and pan bounds) and existing mouse panning assertions still pass
+- [x] Specs and ADR updated in the same commit
+- [x] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
 
 ## Comments
+
+Implemented: flipped the sign of `dx` for `pointerType === 'touch'` in `movePan` (`src/main.ts`) so touch pointers pan with the finger while mouse/pen keep the existing direction. Updated e2e touch pan tests to assert the new natural direction; mouse pan tests unchanged. Updated `docs/adr/0009-touch-drag-room-panning.md`, `docs/specs/room-layout.md`, `docs/architecture.md`, and `.scratch/kitten-game-v1/spec.md` with the touch direction rule.
