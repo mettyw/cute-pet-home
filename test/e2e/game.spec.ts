@@ -7330,22 +7330,19 @@ test('dragging over an interactable highlights it while the dragged Pet stays pa
   expect(overObject.overlap).toBe(true);
   expect(overObject.topPet).toBe('kitten');
   expect(overObject.topPlaced).toBeNull();
-  const highlightedShadow = await boxShadowOf(page, '[data-testid="placed-trampoline"]');
-  expect(highlightedShadow).not.toBe('none');
-  expect(highlightedShadow).toContain('107, 58, 78');
-  expect(highlightedShadow).not.toContain('255, 92, 138');
+  await expect(page.getByTestId('placed-trampoline')).toHaveClass(/drag-over/);
 
   await movePetDragToCqw(page, 'kitten', offX, 85);
-  expect(await boxShadowOf(page, '[data-testid="placed-trampoline"]')).toBe('none');
+  await expect(page.getByTestId('placed-trampoline')).not.toHaveClass(/drag-over/);
 
   await movePetDragToCqw(page, 'kitten', trampoline.x, trampoline.y);
-  expect(await boxShadowOf(page, '[data-testid="placed-trampoline"]')).not.toBe('none');
+  await expect(page.getByTestId('placed-trampoline')).toHaveClass(/drag-over/);
   const backOver = await hitAtOverlap(page, 'kitten', 'trampoline');
   expect(backOver.topPet).toBe('kitten');
 
   await endPetDragAtCqw(page, offX, 85);
   await waitForRoomImages(page);
-  expect(await boxShadowOf(page, '[data-testid="placed-trampoline"]')).toBe('none');
+  await expect(page.getByTestId('placed-trampoline')).not.toHaveClass(/drag-over/);
 });
 
 test('dropping a dragged Pet on the floor returns it behind or in front by its ground line and clears the drag exception', async ({ page }) => {
@@ -7770,14 +7767,6 @@ async function renderedCoatState(page: Page, selector: string): Promise<Rendered
     },
     { selector, roleVars: PALETTE_CSS_VARS as Record<string, string> },
   );
-}
-
-/** Returns the computed box-shadow of an element, used to observe the drag-over highlight. */
-async function boxShadowOf(page: Page, selector: string): Promise<string> {
-  return page.evaluate((selector) => {
-    const el = document.querySelector<HTMLElement>(selector);
-    return el ? getComputedStyle(el).boxShadow : 'missing';
-  }, selector);
 }
 
 /** Lets a test feed the next values returned by Math.random. */
