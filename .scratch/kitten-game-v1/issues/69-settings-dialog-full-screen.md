@@ -6,6 +6,8 @@
 
 **Blocked by:** 62 (Settings menu with language selection and reset game).
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Comments
+
+Implementation note: removed the centered-card override for `.settings-overlay .dialog-screen` in `src/style.css` so the shared dialog screen fills the fixed settings overlay (and viewport) like the other dialog screens; added a Playwright test asserting the overlay and dialog screen fill the viewport at phone and desktop sizes. Spec sections changed: Implementation Decisions → Settings, Testing Decisions.

@@ -503,7 +503,27 @@ async function main(): Promise<void> {
     render();
   }
 
+  /**
+   * The Settings overlay lives outside the Room container, so it cannot use
+   * Room container units. Measure the Room's top action row (play/shop buttons
+   * at a 4% inset) and feed it to the Settings dialog header so the back
+   * button occupies the same row as the buttons it replaces.
+   */
+  function syncSettingsDialogPaddings(): void {
+    const room = roomRoot.getBoundingClientRect();
+    if (room.width <= 0 || room.height <= 0) return;
+    const insetX = room.width * 0.04;
+    const insetY = room.height * 0.04;
+    settingsRoot.style.setProperty('--settings-dialog-padding-top', `${room.top + insetY}px`);
+    settingsRoot.style.setProperty('--settings-dialog-padding-left', `${room.left + insetX}px`);
+    settingsRoot.style.setProperty(
+      '--settings-dialog-padding-right',
+      `${Math.max(0, window.innerWidth - room.right) + insetX}px`,
+    );
+  }
+
   function mountSettings(): void {
+    syncSettingsDialogPaddings();
     renderSettings(settingsRoot, language, {
       onClose: closeSettings,
       onSendPet: () => openExchangeFromSettings('send'),
@@ -1110,11 +1130,23 @@ async function main(): Promise<void> {
       const entry = catalogItem(config, item.id);
       return entry !== undefined && isClosetFixture(entry);
     });
+    const mirror = layout.items.find((item) => {
+      const entry = catalogItem(config, item.id);
+      return entry !== undefined && isMakeupMirrorItem(entry);
+    });
     let focusX = 0;
-    if (wardrobe) {
+    if (wardrobe || mirror) {
       const anchor = hatchAnchorFootprint(readPetSizeCqw(), readRoomHeightCqw(roomRoot));
-      const left = Math.min(anchor.left, wardrobe.footprint.left);
-      const right = Math.max(anchor.right, wardrobe.footprint.right);
+      let left = anchor.left;
+      let right = anchor.right;
+      if (wardrobe) {
+        left = Math.min(left, wardrobe.footprint.left);
+        right = Math.max(right, wardrobe.footprint.right);
+      }
+      if (mirror) {
+        left = Math.min(left, mirror.footprint.left);
+        right = Math.max(right, mirror.footprint.right);
+      }
       focusX = (left + right) / 2;
     }
     const focusPx = (roomXToPercent(focusX, layout) / 100) * layerWidth;
@@ -1235,6 +1267,7 @@ async function main(): Promise<void> {
       syncPanToLayout(previous, previousViewportWidth, layout);
     }
     refreshRoomDepth();
+    if (showSettings) syncSettingsDialogPaddings();
   }).observe(roomRoot);
 
   // Last known pointer positions, used to slow a Pet while the mouse or a

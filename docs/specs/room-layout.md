@@ -79,7 +79,9 @@ Background drags that start outside the edge zones stay a direct 1:1 pan.
 Loading the game, resetting the game, and leaving the shop after buying an egg frame the
 growth-stage anchor and the always-present Wardrobe together: the view centers the
 horizontal span of their resolved footprints, with the pan clamped to the canvas bounds.
-On the reference portrait phone (390×844) the starter Wardrobe resolves at `50.0625, 62`,
+When the Makeup Mirror is placed, its resolved footprint is included in the union so the
+egg, Wardrobe, and mirror are all at least partially visible at once. On the reference
+portrait phone (390×844) the starter Wardrobe resolves at `50.0625, 62`,
 so the starter canvas spans `[-50, 81.625]` cqw (width `131.625`): the egg and Wardrobe
 appear side by side with a clear gap, the Hatch Center sits about `20.2%` from the
 viewport's left edge, and the rug is reached by panning left. At desktop (1280×720) the
@@ -97,15 +99,18 @@ panning or edge autoscroll, and never overlaps the snack box or other fixed cont
 A **Pet Call** uses the visible-viewport span mapping: 1 cqw is 1% of the Room view width,
 so the visible span is 100 cqw wide; its left edge is the current layout's left edge plus
 the current horizontal pan, and its horizontal midpoint is the **Pet Call** target's
-horizontal centre, clamped into the walkable floor bounds at the Pet's floor height. A
-Pet is visible when its rendered sprite box (current Grown Pet size, centred on its
-position) overlaps that span. A wholly out-of-view Pet is auto-moved to just outside the
-nearer horizontal viewport edge — its centre half a Pet width plus a 1-cqw edge margin
-beyond the edge, clamped into the walkable floor bounds — so it enters from that side and
-is visible in the viewport within 1 second of choosing it at the shipped wander speed on
-phone and desktop sizes; at a Room edge with no space outside the viewport the auto-move
-clamps to the nearest valid walkable position. The target is fixed at the moment of
-choosing; later panning does not move it.
+horizontal centre, clamped into the walkable floor bounds at a random floor height within
+the walkable floor bounds (`bounds.minY` to `bounds.maxY`), drawn once per call and used
+for both the call target and any out-of-view auto-move start position, so the Pet may
+walk diagonally to the viewport centre at that random height. A Pet is visible when its
+rendered sprite box (current Grown Pet size, centred on its position) overlaps that span.
+A wholly out-of-view Pet is auto-moved to just outside the nearer horizontal viewport
+edge — its centre half a Pet width plus a 1-cqw edge margin beyond the edge, at that same
+random floor height, clamped into the walkable floor bounds — so it enters from that side
+and is visible in the viewport within 1 second of choosing it at the shipped wander speed
+on phone and desktop sizes; at a Room edge with no space outside the viewport the
+auto-move clamps to the nearest valid walkable position. The target is fixed at the
+moment of choosing; later panning does not move it.
 
 ## Pet names
 

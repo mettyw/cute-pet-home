@@ -6,6 +6,8 @@
 
 **Blocked by:** None (can start immediately; the opening view framing predates the current tickets).
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Comments
+
+Implemented: `frameOpeningView` in `src/main.ts` now computes the union of the hatch anchor footprint, the Wardrobe footprint, and the Makeup Mirror footprint (when placed, identified via `isMakeupMirrorItem` / catalog interaction `mirror`), centers that union in the viewport, and clamps the pan. Behavior when the mirror is not placed is unchanged (egg + Wardrobe framing). Updated `.scratch/kitten-game-v1/spec.md` (Room section + Testing Decisions), `docs/layout-scheme.md`, `docs/specs/room-layout.md`, `docs/architecture.md`, and `docs/adr/0018-hatch-anchor-clearance-and-opening-framing.md`. Added focused Playwright e2e test "the opening view frames the egg, Wardrobe, and Makeup Mirror together at phone and desktop sizes" in `test/e2e/game.spec.ts` asserting all three are at least partially within the viewport and non-overlapping at both PHONE_VIEWPORT and DESKTOP_VIEWPORT. Existing framing test preserved.
