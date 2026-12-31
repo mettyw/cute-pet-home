@@ -1,7 +1,7 @@
 import { displayPetName } from '../engine/pet';
 import type { PetState } from '../engine/types';
 import { getItemName, translate, type Language } from '../i18n';
-import { applyPetSprite } from './pet-coat';
+import { applyPetIdentity, applyPetSprite } from './pet-coat';
 import type { PetView } from './room';
 
 export interface CloseUpStageOptions {
@@ -22,8 +22,7 @@ export function renderCloseUpStage(options: CloseUpStageOptions): HTMLElement {
   const petBody = document.createElement('div');
   petBody.className = 'closet-pet';
   petBody.dataset.testid = petTestId;
-  petBody.dataset.pet = pet.definitionId;
-  petBody.dataset.petId = pet.id;
+  applyPetIdentity(petBody, pet);
   petBody.dataset.expression = pet.expression;
   petBody.setAttribute('role', 'img');
   petBody.setAttribute(

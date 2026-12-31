@@ -125,6 +125,22 @@ describe('debug actions', () => {
     expect(pet(state).stage).toBe('hatchling');
   });
 
+  it('instantly hatches all same-definition eggs into Hatchlings with distinct Pet IDs', () => {
+    const state = createEngine(config, null);
+    state.pets.push(createEgg(state, config, 'kitten'));
+    const idsBefore = state.pets.map((entry) => entry.id);
+    expect(new Set(idsBefore).size).toBe(2);
+
+    instantHatch(state);
+
+    expect(state.pets.map((entry) => entry.stage)).toEqual(['hatchling', 'hatchling']);
+    expect(state.pets.map((entry) => entry.id)).toEqual(idsBefore);
+    expect(new Set(state.pets.map((entry) => entry.id)).size).toBe(2);
+    for (const entry of state.pets) {
+      expect(entry.eggTapsDone).toBe(entry.eggTapTarget);
+    }
+  });
+
   it('grows the pet up immediately with a default name', () => {
     const state = createEngine(config, null);
     growUp(state, config);
@@ -143,6 +159,46 @@ describe('debug actions', () => {
     growUp(state, config);
     expect(pet(state).stage).toBe('grown');
     expect(pet(state).name).toBe('Luna');
+  });
+
+  it('grows all non-grown same-definition Pets while leaving a grown sibling unchanged', () => {
+    const state = createEngine(config, null);
+    growUp(state, config);
+    const grown = state.pets[0];
+    grown.name = 'luna';
+    grown.position = { x: 12, y: 74 };
+    const grownBefore = structuredClone(grown);
+
+    const hatchling = createEgg(state, config, 'kitten');
+    state.pets.push(hatchling);
+    instantHatch(state);
+    expect(hatchling.stage).toBe('hatchling');
+    hatchling.position = { x: -20, y: 82 };
+    const egg = createEgg(state, config, 'kitten');
+    state.pets.push(egg);
+    const eggPositionBefore = { ...egg.position };
+    const idsBefore = state.pets.map((entry) => entry.id);
+    expect(new Set(idsBefore).size).toBe(3);
+
+    growUp(state, config);
+
+    expect(state.pets.map((entry) => entry.id)).toEqual(idsBefore);
+    expect(new Set(state.pets.map((entry) => entry.id)).size).toBe(3);
+    expect(state.pets.map((entry) => entry.stage)).toEqual(['grown', 'grown', 'grown']);
+    expect(state.pets[0]).toEqual(grownBefore);
+    expect(state.pets[1].position).toEqual({ x: -20, y: 82 });
+    expect(state.pets[2].position).toEqual(eggPositionBefore);
+    const defaultNames = config.pets.list[0].defaultNames.map((name) => name.toLowerCase());
+    for (const entry of state.pets.slice(1)) {
+      expect(defaultNames).toContain(entry.name);
+      expect(entry.babyPromptDue).toBe(false);
+      expect(entry.babyFeedsDone).toBe(entry.babyFeedTarget);
+    }
+
+    const eggName = state.pets[2].name;
+    state.pets[1].name = 'mimi';
+    expect(state.pets[0].name).toBe('luna');
+    expect(state.pets[2].name).toBe(eggName);
   });
 
   it('resets purchases without refunding coins', () => {

@@ -31,7 +31,7 @@ export function renderCatalog(
   onRemove: (id: string) => void,
   onPlace: (id: string) => void,
   onBuyCookies: () => void,
-  onBuyEgg: (petId: string) => void,
+  onBuyEgg: (definitionId: string) => void,
   onLeave: () => void,
   language: Language,
 ): void {

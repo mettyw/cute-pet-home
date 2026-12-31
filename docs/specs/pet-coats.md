@@ -107,22 +107,26 @@ shared by engine restore and UI rendering, so both apply the same rule.
 
 ## Rendering
 
-The rendered Pet roots carry `data-pet`, `data-palette` (the drawn/base palette), and
-`data-pattern` (the drawn pattern). Each section applies its chosen palette's role colors
+The rendered Pet roots carry `data-pet` (the **Pet Definition** id), `data-pet-id` (the
+unique **Pet ID**), `data-palette` (the drawn/base palette), and `data-pattern` (the drawn
+pattern). `data-pet` stays the definition id while `data-pet-id` identifies the individual
+**Pet**. Each section applies its chosen palette's role colors
 as the existing `--pet-*` CSS custom properties: **Fur** sets `furLight`, `furMid`,
 `furDark`, and `outline`; **Belly** sets `bellyLight` and `bellyDark`; **Markings** sets
 `marking`. Missing or invalid roles leave the SVG fallback colors in place.
 
 ## Persistence
 
-The save version is 8. Each saved Pet carries its coat: base palette, pattern, and its
-three section palette choices. v4 → v5 migration draws one random coat per saved Pet
-(sections equal the drawn palette); v5 → v6 converts positions; v6 → v7 normalises Pet
-names; v7 → v8 copies each saved Pet's palette ID into all three section choices, leaving
-every other field unchanged. Reloads never redraw the coat; restoring resolves missing or
-invalid sections to the resolved base palette. Reset draws a fresh Pet whose sections all
-equal its freshly drawn palette; the debug purchase reset leaves section choices
-untouched.
+The save version is 9. Each saved Pet carries its **Pet ID**, `definitionId`, and its
+coat: base palette, pattern, and its three section palette choices. The migration chain is
+v1 → v2 (cookies) → v3 (active pet id) → v4 (per-Pet state) → v5 (draws one random coat
+per saved Pet; sections equal the drawn palette) → v6 (positions) → v7 (normalises Pet
+names) → v8 (copies each saved Pet's palette ID into all three section choices, leaving
+every other field unchanged) → v9 (moves the old definition id to `definitionId`,
+allocates a unique **Pet ID** per entry, and adds `nextPetId`; coat fields are unchanged).
+Reloads never redraw the coat; restoring resolves missing or invalid sections to the
+resolved base palette. Reset draws a fresh Pet whose sections all equal its freshly drawn
+palette; the debug purchase reset leaves section choices untouched.
 
 ## Capacity limits
 

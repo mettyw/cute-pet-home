@@ -36,7 +36,7 @@ function paletteAsset(petId: string): Record<string, Record<string, string>> {
 interface RoomTestHelpers {
   hatchCenterX(): number;
   cqwPoint(xCqw: number, yPercent: number): { x: number; y: number };
-  petRoomPosition(petId: string): { xCqw: number; yPercent: number };
+  petRoomPosition(petId: string, byPetId?: boolean): { xCqw: number; yPercent: number };
   petRoomPositionByPetId(petId: string): { xCqw: number; yPercent: number };
 }
 
@@ -78,6 +78,17 @@ function installRoomTestHelpers(): void {
       yPercent: (top / layerRect.height) * 100,
     };
   };
+  const petRoomPosition = (
+    petId: string,
+    byPetId = false,
+  ): { xCqw: number; yPercent: number } => {
+    const attribute = byPetId ? 'data-pet-id' : 'data-pet';
+    const pet = document.querySelector<HTMLElement>(
+      `[data-testid="pet"][${attribute}="${petId}"]`,
+    );
+    if (!pet) throw new Error(`Missing pet${byPetId ? ' by Pet ID' : ''}: ${petId}`);
+    return positionOf(pet);
+  };
   const helpers: RoomTestHelpers = {
     hatchCenterX,
     cqwPoint(xCqw, yPercent) {
@@ -88,30 +99,21 @@ function installRoomTestHelpers(): void {
         y: layerRect.top + (layerRect.height * yPercent) / 100,
       };
     },
-    petRoomPosition(petId) {
-      const pet = document.querySelector<HTMLElement>(
-        `[data-testid="pet"][data-pet="${petId}"]`,
-      );
-      if (!pet) throw new Error(`Missing pet: ${petId}`);
-      return positionOf(pet);
-    },
+    petRoomPosition,
     petRoomPositionByPetId(petId) {
-      const pet = document.querySelector<HTMLElement>(
-        `[data-testid="pet"][data-pet-id="${petId}"]`,
-      );
-      if (!pet) throw new Error(`Missing pet by Pet ID: ${petId}`);
-      return positionOf(pet);
+      return petRoomPosition(petId, true);
     },
   };
   (window as unknown as { __roomTest?: RoomTestHelpers }).__roomTest = helpers;
 }
 
-async function movePetDragToCqw(
+async function movePetDragFor(
   page: Page,
   petId: string,
   xCqw: number,
   yPercent: number,
-  pointerId = 61,
+  pointerId: number,
+  byPetId: boolean,
 ): Promise<void> {
   await page.evaluate(
     ({ xCqw, yPercent, pointerId }) => {
@@ -130,16 +132,36 @@ async function movePetDragToCqw(
     { xCqw, yPercent, pointerId },
   );
   await page.waitForFunction(
-    ({ petId, xCqw, yPercent }) => {
+    ({ petId, xCqw, yPercent, byPetId }) => {
       const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-      const position = helpers.petRoomPosition(petId);
+      const position = helpers.petRoomPosition(petId, byPetId);
       return (
         Math.abs(position.xCqw - xCqw) < 0.02 &&
         Math.abs(position.yPercent - yPercent) < 0.02
       );
     },
-    { petId, xCqw, yPercent },
+    { petId, xCqw, yPercent, byPetId },
   );
+}
+
+async function movePetDragToCqw(
+  page: Page,
+  petId: string,
+  xCqw: number,
+  yPercent: number,
+  pointerId = 61,
+): Promise<void> {
+  await movePetDragFor(page, petId, xCqw, yPercent, pointerId, false);
+}
+
+async function movePetDragByPetIdToCqw(
+  page: Page,
+  petId: string,
+  xCqw: number,
+  yPercent: number,
+  pointerId = 71,
+): Promise<void> {
+  await movePetDragFor(page, petId, xCqw, yPercent, pointerId, true);
 }
 
 async function endPetDragAtCqw(
@@ -287,217 +309,98 @@ async function startWithSave(
   await page.reload();
 }
 
-/** Drags a grown Pet onto the always-present Wardrobe to open its Closet. */
-async function openCloset(page: Page, petId = 'kitten'): Promise<void> {
+async function openClosetFor(
+  page: Page,
+  petId: string,
+  byPetId: boolean,
+  pointerId: number,
+): Promise<void> {
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
-  await expect(page.locator(`[data-testid="pet"][data-pet="${petId}"]`).first()).toBeVisible();
-  await page.evaluate((id) => {
-    const pet = document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${id}"]`)!;
-    const wardrobe = document.querySelector<HTMLElement>('[data-testid="placed-wardrobe"]')!;
-    const petBounds = pet.getBoundingClientRect();
-    const wardrobeBounds = wardrobe.getBoundingClientRect();
-    const start = {
-      pointerId: 11,
-      pointerType: 'touch',
-      clientX: petBounds.x + petBounds.width / 2,
-      clientY: petBounds.y + petBounds.height / 2,
-      bubbles: true,
-    };
-    const end = {
-      pointerId: 11,
-      pointerType: 'touch',
-      clientX: wardrobeBounds.x + wardrobeBounds.width / 2,
-      clientY: wardrobeBounds.y + wardrobeBounds.height / 2,
-      bubbles: true,
-    };
-    pet.dispatchEvent(new PointerEvent('pointerdown', start));
-    window.dispatchEvent(new PointerEvent('pointermove', end));
-    window.dispatchEvent(new PointerEvent('pointerup', end));
-  }, petId);
+  const selector = petSelector(petId, byPetId);
+  await expect(page.locator(selector).first()).toBeVisible();
+  await page.evaluate(
+    ({ selector, pointerId }) => {
+      const pet = document.querySelector<HTMLElement>(selector)!;
+      const wardrobe = document.querySelector<HTMLElement>('[data-testid="placed-wardrobe"]')!;
+      const petBounds = pet.getBoundingClientRect();
+      const wardrobeBounds = wardrobe.getBoundingClientRect();
+      const start = {
+        pointerId,
+        pointerType: 'touch',
+        clientX: petBounds.x + petBounds.width / 2,
+        clientY: petBounds.y + petBounds.height / 2,
+        bubbles: true,
+      };
+      const end = {
+        pointerId,
+        pointerType: 'touch',
+        clientX: wardrobeBounds.x + wardrobeBounds.width / 2,
+        clientY: wardrobeBounds.y + wardrobeBounds.height / 2,
+        bubbles: true,
+      };
+      pet.dispatchEvent(new PointerEvent('pointerdown', start));
+      window.dispatchEvent(new PointerEvent('pointermove', end));
+      window.dispatchEvent(new PointerEvent('pointerup', end));
+    },
+    { selector, pointerId },
+  );
   await expect(page.getByTestId('closet-stage')).toBeVisible();
 }
 
-/** Drags a grown Pet onto the placed Makeup Mirror to open its dialog. */
-async function openMakeupMirror(page: Page, petId = 'kitten'): Promise<void> {
+/** Drags a grown Pet onto the always-present Wardrobe to open its Closet. */
+async function openCloset(page: Page, petId = 'kitten'): Promise<void> {
+  await openClosetFor(page, petId, false, 11);
+}
+
+/** Drags a specific duplicate Pet (by unique Pet ID) onto the Wardrobe to open its Closet. */
+async function openClosetByPetId(page: Page, petId: string): Promise<void> {
+  await openClosetFor(page, petId, true, 21);
+}
+
+async function openMakeupMirrorFor(
+  page: Page,
+  petId: string,
+  byPetId: boolean,
+  pointerId: number,
+): Promise<void> {
   await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
-  await expect(page.locator(`[data-testid="pet"][data-pet="${petId}"]`).first()).toBeVisible();
+  const selector = petSelector(petId, byPetId);
+  await expect(page.locator(selector).first()).toBeVisible();
   const mirror = catalogPlacement('makeup-mirror');
   await panRoomToCqw(page, mirror.x);
   await waitForRoomImages(page);
   // Once the Room is panned to the mirror the Pet can be off-screen or behind
   // a placed object, so grab it by element dispatch; movement and drop go
   // through the shared drag helpers.
-  await page.evaluate((id) => {
-    const pet = document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${id}"]`)!;
-    const bounds = pet.getBoundingClientRect();
-    pet.dispatchEvent(
-      new PointerEvent('pointerdown', {
-        pointerId: 11,
-        pointerType: 'touch',
-        clientX: bounds.x + bounds.width / 2,
-        clientY: bounds.y + bounds.height / 2,
-        bubbles: true,
-      }),
-    );
-  }, petId);
-  await movePetDragToCqw(page, petId, mirror.x, mirror.y, 11);
-  await endPetDragAtCqw(page, mirror.x, mirror.y, 11);
-  await expect(page.getByTestId('mirror-stage')).toBeVisible();
-}
-
-/** Drags a specific duplicate Pet (by unique Pet ID) onto the Wardrobe to open its Closet. */
-async function openClosetByPetId(page: Page, petId: string): Promise<void> {
-  await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
-  await expect(page.locator(`[data-testid="pet"][data-pet-id="${petId}"]`)).toBeVisible();
-  await page.evaluate((id) => {
-    const pet = document.querySelector<HTMLElement>(
-      `[data-testid="pet"][data-pet-id="${id}"]`,
-    )!;
-    const wardrobe = document.querySelector<HTMLElement>('[data-testid="placed-wardrobe"]')!;
-    const petBounds = pet.getBoundingClientRect();
-    const wardrobeBounds = wardrobe.getBoundingClientRect();
-    const start = {
-      pointerId: 21,
-      pointerType: 'touch',
-      clientX: petBounds.x + petBounds.width / 2,
-      clientY: petBounds.y + petBounds.height / 2,
-      bubbles: true,
-    };
-    const end = {
-      pointerId: 21,
-      pointerType: 'touch',
-      clientX: wardrobeBounds.x + wardrobeBounds.width / 2,
-      clientY: wardrobeBounds.y + wardrobeBounds.height / 2,
-      bubbles: true,
-    };
-    pet.dispatchEvent(new PointerEvent('pointerdown', start));
-    window.dispatchEvent(new PointerEvent('pointermove', end));
-    window.dispatchEvent(new PointerEvent('pointerup', end));
-  }, petId);
-  await expect(page.getByTestId('closet-stage')).toBeVisible();
-}
-
-/** Moves the active pointer drag for a duplicate Pet (by unique Pet ID) to cqw. */
-async function movePetDragByPetIdToCqw(
-  page: Page,
-  petId: string,
-  xCqw: number,
-  yPercent: number,
-  pointerId = 71,
-): Promise<void> {
   await page.evaluate(
-    ({ xCqw, yPercent, pointerId }) => {
-      const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-      const point = helpers.cqwPoint(xCqw, yPercent);
-      window.dispatchEvent(
-        new PointerEvent('pointermove', {
-          pointerId,
-          pointerType: 'touch',
-          clientX: point.x,
-          clientY: point.y,
-          bubbles: true,
-        }),
-      );
-    },
-    { xCqw, yPercent, pointerId },
-  );
-  await page.waitForFunction(
-    ({ petId, xCqw, yPercent }) => {
-      const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-      const position = helpers.petRoomPositionByPetId(petId);
-      return (
-        Math.abs(position.xCqw - xCqw) < 0.02 &&
-        Math.abs(position.yPercent - yPercent) < 0.02
-      );
-    },
-    { petId, xCqw, yPercent },
-  );
-}
-
-/** Starts a touch-style pointer drag on a specific duplicate Pet (by unique Pet ID). */
-async function startPetDragByPetId(
-  page: Page,
-  petId: string,
-  pointerId = 71,
-): Promise<void> {
-  await page.evaluate(
-    ({ petId, pointerId }) => {
-      const pet = document.querySelector<HTMLElement>(
-        `[data-testid="pet"][data-pet-id="${petId}"]`,
-      );
-      if (!pet) throw new Error(`Pet not found by Pet ID: ${petId}`);
+    ({ selector, pointerId }) => {
+      const pet = document.querySelector<HTMLElement>(selector)!;
       const bounds = pet.getBoundingClientRect();
-      const steps = Array.from({ length: 21 }, (_, index) => index / 20);
-      const scan = [...steps].sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5));
-      let target: HTMLElement | null = null;
-      let x = 0;
-      let y = 0;
-      for (const fy of scan) {
-        for (const fx of scan) {
-          const px = bounds.left + bounds.width * fx;
-          const py = bounds.top + bounds.height * fy;
-          const hit = document.elementFromPoint(px, py);
-          if (hit?.closest<HTMLElement>('[data-testid="pet"]') === pet) {
-            target = hit as HTMLElement;
-            x = px;
-            y = py;
-            break;
-          }
-        }
-        if (target) break;
-      }
-      if (!target) throw new Error(`No visible point to drag Pet ${petId}`);
-      target.dispatchEvent(
+      pet.dispatchEvent(
         new PointerEvent('pointerdown', {
           pointerId,
           pointerType: 'touch',
-          clientX: x,
-          clientY: y,
+          clientX: bounds.x + bounds.width / 2,
+          clientY: bounds.y + bounds.height / 2,
           bubbles: true,
         }),
       );
     },
-    { petId, pointerId },
+    { selector, pointerId },
   );
+  await movePetDragFor(page, petId, mirror.x, mirror.y, pointerId, byPetId);
+  await endPetDragAtCqw(page, mirror.x, mirror.y, pointerId);
+  await expect(page.getByTestId('mirror-stage')).toBeVisible();
 }
 
-/** Pointer-drags a specific duplicate Pet (by unique Pet ID) and drops it at cqw. */
-async function dragPetByIdToCqw(
-  page: Page,
-  petId: string,
-  xCqw: number,
-  yPercent: number,
-  waitForDrop = true,
-): Promise<void> {
-  await startPetDragByPetId(page, petId);
-  await waitForRoomImages(page);
-  await movePetDragByPetIdToCqw(page, petId, xCqw, yPercent);
-  await endPetDragAtCqw(page, xCqw, yPercent, 71);
-  await waitForRoomImages(page);
-  if (!waitForDrop) return;
-  await page.waitForFunction(
-    ({ petId, xCqw, yPercent }) => {
-      const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-      const position = helpers.petRoomPositionByPetId(petId);
-      return (
-        Math.abs(position.xCqw - xCqw) < 0.01 &&
-        Math.abs(position.yPercent - yPercent) < 0.01
-      );
-    },
-    { petId, xCqw, yPercent },
-  );
+/** Drags a grown Pet onto the placed Makeup Mirror to open its dialog. */
+async function openMakeupMirror(page: Page, petId = 'kitten'): Promise<void> {
+  await openMakeupMirrorFor(page, petId, false, 11);
 }
 
-/** Drops the snack box on one specific duplicate Pet (by unique Pet ID). */
-async function dropSnackOnPetId(page: Page, petId: string): Promise<void> {
-  await page.evaluate((petId) => {
-    const snack = document.querySelector<HTMLElement>('[data-testid="snack-box"]')!;
-    const pet = document.querySelector<HTMLElement>(
-      `[data-testid="pet"][data-pet-id="${petId}"]`,
-    )!;
-    snack.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true }));
-    pet.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true }));
-  }, petId);
+/** Drags one specific duplicate Pet (by unique Pet ID) onto the Makeup Mirror. */
+async function openMakeupMirrorByPetId(page: Page, petId: string): Promise<void> {
+  await openMakeupMirrorFor(page, petId, true, 72);
 }
 
 /** Taps one specific duplicate Pet (by unique Pet ID) with a short pointer press. */
@@ -520,33 +423,6 @@ async function tapPetByPetId(page: Page, petId: string, pointerId = 91): Promise
     },
     { petId, pointerId },
   );
-}
-
-/** Drags one specific duplicate Pet (by unique Pet ID) onto the Makeup Mirror. */
-async function openMakeupMirrorByPetId(page: Page, petId: string): Promise<void> {
-  await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
-  await expect(page.locator(`[data-testid="pet"][data-pet-id="${petId}"]`)).toBeVisible();
-  const mirror = catalogPlacement('makeup-mirror');
-  await panRoomToCqw(page, mirror.x);
-  await waitForRoomImages(page);
-  await page.evaluate((id) => {
-    const pet = document.querySelector<HTMLElement>(
-      `[data-testid="pet"][data-pet-id="${id}"]`,
-    )!;
-    const bounds = pet.getBoundingClientRect();
-    pet.dispatchEvent(
-      new PointerEvent('pointerdown', {
-        pointerId: 72,
-        pointerType: 'touch',
-        clientX: bounds.x + bounds.width / 2,
-        clientY: bounds.y + bounds.height / 2,
-        bubbles: true,
-      }),
-    );
-  }, petId);
-  await movePetDragByPetIdToCqw(page, petId, mirror.x, mirror.y, 72);
-  await endPetDragAtCqw(page, mirror.x, mirror.y, 72);
-  await expect(page.getByTestId('mirror-stage')).toBeVisible();
 }
 
 /** Sends a real touch tap through CDP so the browser synthesizes the trailing click. */
@@ -6309,8 +6185,8 @@ interface OverlapHit {
   topPlaced: string | null;
 }
 
-function petSelector(petId: string): string {
-  return `[data-testid="pet"][data-pet="${petId}"]`;
+function petSelector(petId: string, byPetId = false): string {
+  return `[data-testid="pet"][${byPetId ? 'data-pet-id' : 'data-pet'}="${petId}"]`;
 }
 
 /**
@@ -6392,11 +6268,21 @@ async function hitAtOverlap(page: Page, petId: string, itemId: string): Promise<
  * found through browser hit-testing, so a Pet partly covered by an object is
  * grabbed only where the player can actually see and touch it.
  */
-async function startPetDrag(page: Page, petId = 'kitten', pointerId = 61): Promise<void> {
+async function startPetDragFor(
+  page: Page,
+  petId: string,
+  pointerId: number,
+  byPetId: boolean,
+): Promise<void> {
+  const selector = petSelector(petId, byPetId);
   await page.evaluate(
-    ({ petId, pointerId }) => {
-      const pet = document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${petId}"]`);
-      if (!pet) throw new Error(`Pet not found: ${petId}`);
+    ({ selector, petId, pointerId, byPetId }) => {
+      const pet = document.querySelector<HTMLElement>(selector);
+      if (!pet) {
+        throw new Error(
+          byPetId ? `Pet not found by Pet ID: ${petId}` : `Pet not found: ${petId}`,
+        );
+      }
       const bounds = pet.getBoundingClientRect();
       const steps = Array.from({ length: 21 }, (_, index) => index / 20);
       // Center-out order finds a visible point near the middle first.
@@ -6429,20 +6315,53 @@ async function startPetDrag(page: Page, petId = 'kitten', pointerId = 61): Promi
         }),
       );
     },
-    { petId, pointerId },
+    { selector, petId, pointerId, byPetId },
   );
+}
+
+async function startPetDrag(page: Page, petId = 'kitten', pointerId = 61): Promise<void> {
+  await startPetDragFor(page, petId, pointerId, false);
+}
+
+async function startPetDragByPetId(page: Page, petId: string, pointerId = 71): Promise<void> {
+  await startPetDragFor(page, petId, pointerId, true);
+}
+
+async function dropSnackOnPetFor(page: Page, petId: string, byPetId: boolean): Promise<void> {
+  const selector = petSelector(petId, byPetId);
+  await page.evaluate((selector) => {
+    const snack = document.querySelector<HTMLElement>('[data-testid="snack-box"]')!;
+    const pet = document.querySelector<HTMLElement>(selector)!;
+    snack.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true }));
+    pet.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true }));
+  }, selector);
 }
 
 /** Drops the fixed snack box onto a Pet, feeding that Pet directly. */
 async function dropSnackOnPet(page: Page, petId: string): Promise<void> {
-  await page.evaluate((petId) => {
-    const snack = document.querySelector<HTMLElement>('[data-testid="snack-box"]')!;
-    const pet = document.querySelector<HTMLElement>(
-      `[data-testid="pet"][data-pet="${petId}"]`,
-    )!;
-    snack.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true }));
-    pet.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true }));
-  }, petId);
+  await dropSnackOnPetFor(page, petId, false);
+}
+
+async function dropSnackOnPetId(page: Page, petId: string): Promise<void> {
+  await dropSnackOnPetFor(page, petId, true);
+}
+
+async function dragPetToCqwFor(
+  page: Page,
+  petId: string,
+  xCqw: number,
+  yPercent: number,
+  byPetId: boolean,
+  pointerId: number,
+  waitForDrop: boolean,
+): Promise<void> {
+  await startPetDragFor(page, petId, pointerId, byPetId);
+  await waitForRoomImages(page);
+  await movePetDragFor(page, petId, xCqw, yPercent, pointerId, byPetId);
+  await endPetDragAtCqw(page, xCqw, yPercent, pointerId);
+  await waitForRoomImages(page);
+  if (!waitForDrop) return;
+  await waitForPetAtCqw(page, petId, xCqw, yPercent, byPetId);
 }
 
 /** Pointer-drags a Pet to a center-relative cqw position and drops it there. */
@@ -6452,11 +6371,18 @@ async function dragPetOnto(
   xCqw: number,
   yPercent: number,
 ): Promise<void> {
-  await startPetDrag(page, petId);
-  await waitForRoomImages(page);
-  await movePetDragToCqw(page, petId, xCqw, yPercent);
-  await endPetDragAtCqw(page, xCqw, yPercent);
-  await waitForRoomImages(page);
+  await dragPetToCqwFor(page, petId, xCqw, yPercent, false, 61, false);
+}
+
+/** Pointer-drags a specific duplicate Pet (by unique Pet ID) and drops it at cqw. */
+async function dragPetByIdToCqw(
+  page: Page,
+  petId: string,
+  xCqw: number,
+  yPercent: number,
+  waitForDrop = true,
+): Promise<void> {
+  await dragPetToCqwFor(page, petId, xCqw, yPercent, true, 71, waitForDrop);
 }
 
 /** Waits until a Pet's rendered center has settled at a cqw position. */
@@ -6465,17 +6391,18 @@ async function waitForPetAtCqw(
   petId: string,
   xCqw: number,
   yPercent: number,
+  byPetId = false,
 ): Promise<void> {
   await page.waitForFunction(
-    ({ petId, xCqw, yPercent }) => {
+    ({ petId, xCqw, yPercent, byPetId }) => {
       const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-      const position = helpers.petRoomPosition(petId);
+      const position = helpers.petRoomPosition(petId, byPetId);
       return (
         Math.abs(position.xCqw - xCqw) < 0.01 &&
         Math.abs(position.yPercent - yPercent) < 0.01
       );
     },
-    { petId, xCqw, yPercent },
+    { petId, xCqw, yPercent, byPetId },
   );
 }
 
@@ -9982,21 +9909,22 @@ async function openWhistleChooser(page: Page): Promise<void> {
 async function petPosition(
   page: Page,
   petId: string,
+  byPetId = false,
 ): Promise<{ xCqw: number; yPercent: number }> {
-  return page.evaluate((petId) => {
-    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-    return helpers.petRoomPosition(petId);
-  }, petId);
+  return page.evaluate(
+    ({ petId, byPetId }) => {
+      const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+      return helpers.petRoomPosition(petId, byPetId);
+    },
+    { petId, byPetId },
+  );
 }
 
 async function petPositionByPetId(
   page: Page,
   petId: string,
 ): Promise<{ xCqw: number; yPercent: number }> {
-  return page.evaluate((petId) => {
-    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-    return helpers.petRoomPositionByPetId(petId);
-  }, petId);
+  return petPosition(page, petId, true);
 }
 
 async function seedWhistlePets(

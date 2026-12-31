@@ -1,5 +1,5 @@
 import { COAT_SECTIONS, resolveCoatParts } from '../engine/pet';
-import type { Coat, CoatSection } from '../engine/types';
+import type { Coat, CoatSection, PetState } from '../engine/types';
 
 export const PALETTE_ROLES = [
   'furLight',
@@ -111,6 +111,15 @@ export function sectionPatchColor(
   if (!isPlainObject(palette)) return null;
   const color = palette[COAT_SECTION_PATCH_ROLES[section]];
   return typeof color === 'string' && HEX_COLOR.test(color) ? color : null;
+}
+
+/** Sets the species and individual Pet identity attributes on a rendered Pet root. */
+export function applyPetIdentity(
+  root: HTMLElement,
+  pet: Pick<PetState, 'id' | 'definitionId'>,
+): void {
+  root.dataset.pet = pet.definitionId;
+  root.dataset.petId = pet.id;
 }
 
 /**

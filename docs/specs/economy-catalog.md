@@ -4,8 +4,9 @@
 
 > Consolidates the economy, shop, catalog, prices, and purchase rules from the living
 > game spec and the capybara-pet, reindeer-pet, and multi-pet-prep feature specs.
-> Implements ADR-0002 (config-driven content), ADR-0010 (purchasable pet eggs, unique
-> pets), and ADR-0013 (random starting pet).
+> Implements ADR-0002 (config-driven content), ADR-0010 (purchasable pet eggs and one
+> growing Pet at a time, amended by ADR-0020), ADR-0013 (random starting pet), and
+> ADR-0020 (any number of Pets per Pet Definition).
 
 ## Coins
 

@@ -393,8 +393,8 @@ async function main(): Promise<void> {
           save();
           render();
         },
-        (petId) => {
-          if (buyPetEgg(state, config, petId)) {
+        (definitionId) => {
+          if (buyPetEgg(state, config, definitionId)) {
             frameOpeningOnLeave = true;
             save();
             render();

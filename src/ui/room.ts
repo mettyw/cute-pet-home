@@ -8,7 +8,7 @@ import {
 } from '../engine/room-layout';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { getItemName, getPetEggName, translate, type Language, type TranslationKey } from '../i18n';
-import { applyPetCoat, applyPetSprite, type PetPalettes } from './pet-coat';
+import { applyPetCoat, applyPetIdentity, applyPetSprite, type PetPalettes } from './pet-coat';
 import {
   EGG_WRAP_CLASS,
   INTERACTABLE_ATTR,
@@ -99,8 +99,7 @@ function renderGrownPet(
   const wrap = document.createElement('div');
   wrap.className = PET_WRAP_CLASS;
   wrap.dataset.testid = 'pet';
-  wrap.dataset.pet = pet.definitionId;
-  wrap.dataset.petId = pet.id;
+  applyPetIdentity(wrap, pet);
   applyPetCoat(wrap, pet.coat, view);
 
   const layer = document.createElement('div');
@@ -293,8 +292,7 @@ export function renderRoom(
     const hatchling = document.createElement('div');
     hatchling.className = 'hatchling';
     hatchling.dataset.testid = 'hatchling';
-    hatchling.dataset.pet = growing.definitionId;
-    hatchling.dataset.petId = growing.id;
+    applyPetIdentity(hatchling, growing);
     hatchling.setAttribute('role', 'img');
     hatchling.setAttribute('aria-label', translate(language, 'hatchling'));
     hatchling.draggable = false;

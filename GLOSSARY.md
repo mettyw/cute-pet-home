@@ -33,7 +33,7 @@ The config-driven content entry for a **Pet** in the `pets` section of `public/c
 _Avoid_: Pet type, species config
 
 **Pet ID**:
-The unique, stable identity of one individual **Pet** in a save, distinct from its **Pet Definition** id. Several **Pets** of the same **Pet Definition** have different **Pet IDs** and independently keep their own name, **Coat**, **Coat Section** choices, outfits, stage, progress, position, and UI selection. Ids are never reused after a **Pet** leaves or the game resets.
+The unique, stable identity of one individual **Pet** in a save, distinct from its **Pet Definition** id. Several **Pets** of the same **Pet Definition** have different **Pet IDs** and independently keep their own name, **Coat**, **Coat Section** choices, outfits, stage, progress, position, and UI selection. Pet IDs are never reused within a save after a **Pet** leaves (**Pet Exchange** or debug deletion); reset discards the save and starts a fresh save with a clean counter starting at 1.
 _Avoid_: Pet type, species id, slot number
 
 **Pet Name**:

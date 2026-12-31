@@ -4,6 +4,9 @@
 
 Accepted
 
+Amended 2026-12-31 by ADR-0020: the Coat section fields persist unchanged in save
+version 9 and the migration chain continues v8 → v9.
+
 ## Context
 
 A purchasable **Makeup Mirror** **Room Item** lets the player recolor a **Grown Pet**'s

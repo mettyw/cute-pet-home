@@ -24,9 +24,9 @@ duplicate **Pets** of one animal must keep all of it independent.
   `data-pet-id` attributes target the **Pet ID**.
 - **Monotonic id allocation.** The save persists a `nextPetId` counter (and the engine
   state mirrors it). Every creation path — fresh starter, bought egg, received **Pet** —
-  allocates the next id and advances the counter. Ids are never reused after a **Pet**
-  leaves via **Pet Exchange**, debug deletion, or reset. A reset returns to a clean
-  fresh-save counter.
+  allocates the next id and advances the counter. Within a save, ids are never reused
+  after a **Pet** leaves via **Pet Exchange** or debug deletion; a reset discards the
+  save and starts a fresh save with a clean counter starting at 1.
 - **Save version 9 with duplicate-preserving migration.** The v8 → v9 migration moves
   each saved **Pet**'s old `id` (**Pet Definition** id) into `definitionId`, allocates a
   fresh unique **Pet ID** for every entry in acquisition order, and sets `nextPetId`

@@ -3,9 +3,8 @@ import {
   allocatePetId,
   drawCoat,
   fallbackPet,
-  isValidPetId,
-  petIdCounterValue,
   pickStartingPet,
+  repairSavedPetIds,
   resolveCoat,
   resolvePet,
   resolvePetName,
@@ -160,22 +159,10 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     // Preserve valid unique Pet IDs in order; missing, malformed, or duplicate
     // ids are repaired with freshly allocated ids. Every entry is kept, even
     // when several share a Pet Definition.
-    const assignedIds: (string | null)[] = new Array(savedPets.length).fill(null);
-    const usedIds = new Set<string>();
-    let maxCounter = 0;
-    for (let index = 0; index < savedPets.length; index++) {
-      const candidate = (savedPets[index] as { id?: unknown } | null)?.id;
-      if (!isValidPetId(candidate) || usedIds.has(candidate)) continue;
-      assignedIds[index] = candidate;
-      usedIds.add(candidate);
-      const counter = petIdCounterValue(candidate);
-      if (counter !== null && counter > maxCounter) maxCounter = counter;
-    }
-    const savedCounter =
-      Number.isSafeInteger(save.nextPetId) && save.nextPetId > 0 ? save.nextPetId : 1;
+    const { ids, nextPetId } = repairSavedPetIds(savedPets, save.nextPetId);
     const state: EngineState = {
       pets: [],
-      nextPetId: Math.max(savedCounter, maxCounter + 1),
+      nextPetId,
       coins: save.coins,
       cookies: save.cookies,
       ownedItems: [...save.ownedItems],
@@ -186,9 +173,7 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       minigame: null,
     };
     for (let index = 0; index < savedPets.length; index++) {
-      const saved = savedPets[index];
-      const petId = assignedIds[index] ?? allocatePetId(state);
-      state.pets.push(restorePet(config, saved, petId));
+      state.pets.push(restorePet(config, savedPets[index], ids[index]));
     }
     if (state.pets.length === 0) {
       state.pets.push(createEgg(state, config, fallbackPet(config).id));

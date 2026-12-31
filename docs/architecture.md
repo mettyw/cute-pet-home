@@ -35,7 +35,7 @@ time-limited content.
 src/
   engine/          Headless, pure game rules (testable without a browser)
     engine.ts      Engine state, createEngine, tick, resetGame, save/load
-    pet.ts         Pet stage machine, coat draw/resolution/section rules, wander, Pet Call planning, interaction, desire, expression
+    pet.ts         Pet stage machine, Pet ID allocation/validation/repair, coat draw/resolution/section rules, wander, Pet Call planning, interaction, desire, expression
     shop.ts        Purchases: room items, pet eggs, outfits, cookies
     exchange.ts    Exchange Code codec, game-link build/parse, and Pet Exchange rules (send, receive, redeem)
     minigame.ts    Memory, cannon, cookie-jump round state
@@ -205,9 +205,10 @@ identity of one **Pet** in a save. It is distinct from the **Pet Definition** id
 coats, outfits, stages, progress, positions, and UI targeting. Species logic (assets,
 display names, palettes, patterns, **Exchange Code** index, `data-pet`) resolves through
 `definitionId`; individual Pet operations and `data-pet-id` attributes use the **Pet ID**.
-Ids are never reused after removal or reset. Restoring preserves every entry in
-acquisition order, including multiple **Pets** of one definition, and never deduplicates
-by definition.
+Within a save, ids are never reused after a **Pet** leaves (**Pet Exchange** or debug
+deletion); reset discards the save and starts a fresh save with a clean counter starting
+at 1. Restoring preserves every entry in acquisition order, including multiple **Pets**
+of one definition, and never deduplicates by definition.
 
 ### Pet Definition
 
@@ -428,7 +429,7 @@ Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any cha
 
 ## 10. Domain vocabulary
 
-Uses the glossary terms in `GLOSSARY.md`: Pet, Pet Name, Pet Definition, Starter Egg,
+Uses the glossary terms in `GLOSSARY.md`: Pet, Pet ID, Pet Name, Pet Definition, Starter Egg,
 Hatchling, Baby Stage, Bottle Prompt, Grown Pet, Room, Minigame, Coin, Cosmetic, Closet,
 Wardrobe, Room Item, Makeup Mirror, Room Prompt, Snack, Desire, Super-happy, Accessory
 Category, Coat, Coat Section, Palette, Pattern, Pet Exchange, Exchange Code,
