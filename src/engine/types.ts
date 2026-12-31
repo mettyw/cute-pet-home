@@ -174,8 +174,10 @@ export interface Config {
 
 /** One Pet and everything that belongs to it alone. */
 export interface PetState {
-  /** Id of the Pet Definition. */
+  /** Unique Pet ID of this individual Pet, stable within the save. */
   id: string;
+  /** Id of the Pet Definition this Pet belongs to. */
+  definitionId: string;
   name: string;
   /** Drawn at Pet creation (base palette and pattern) plus per-section palette choices. */
   coat: Coat;
@@ -228,8 +230,10 @@ export type PetSessionFields =
 export type SavedPet = Omit<PetState, PetSessionFields>;
 
 export interface SaveState {
-  version: 8;
+  version: 9;
   pets: SavedPet[];
+  /** Monotonic counter for the next unique Pet ID; never decremented or reused. */
+  nextPetId: number;
   coins: number;
   cookies: number;
   /** Owned room items; outfits are owned by individual Pets. */
@@ -242,6 +246,8 @@ export interface SaveState {
 export interface EngineState {
   /** The starting Pet first, then every Pet bought as an egg or received in a Pet Exchange, in acquisition order. */
   pets: PetState[];
+  /** Monotonic counter for the next unique Pet ID; never decremented or reused. */
+  nextPetId: number;
   coins: number;
   cookies: number;
   ownedItems: string[];

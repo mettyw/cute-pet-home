@@ -20,9 +20,9 @@ A solo, kawaii 2D browser game. The player receives a free starter egg containin
 chosen at random from all available pets — the kitten, capybara, or reindeer — feeds the
 hatchling a few bottles, and then keeps a permanently grown pet that wanders a cozy
 room. Outfits are bought for a pet in its Closet, which opens when the pet is dropped on
-the always-present Wardrobe. The shop sells eggs for every pet the player does not own
-yet for coins (including the kitten if another pet was drawn as the starter); bought pets
-hatch and grow up the same way, and every grown pet lives in the room together. Two short,
+the always-present Wardrobe. The shop sells eggs for every priced pet for coins, including additional copies of an
+animal already owned (one egg or Hatchling at a time); bought pets hatch and grow up the
+same way, and every grown pet lives in the room together. Two short,
 no-pressure minigames (memory and cannon) each award exactly one coin per completed round.
 Coins buy stable, always-available cosmetics: pet outfits (sunglasses, shoes, hats,
 scarfs), room items (sofa, trampoline, swing, and the 7-coin permanent Makeup Mirror) that
@@ -39,7 +39,7 @@ startup. Every Pet also has a random, device-local Coat — an animal-appropriat
 Palette and Pattern plus a chosen Palette per Coat Section (Fur, Belly, Markings) that
 starts equal to the drawn Palette — stored in the save; the Coat shows on its Hatchling,
 its Grown Pet in the Room, its Closet and Makeup Mirror close-ups, the Pet Exchange send
-chooser, and the Cookie Jump Minigame, while eggs keep their species-standard shell. The Settings dialog directly offers **Send a Pet** and **Receive a Pet** for a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as a QR code encoding a game link built from the current page URL, so a normal QR scanner opens the game with the **Pet** received directly (the in-game camera can scan it too), and redeeming the **Thank-you Code** QR shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. A debug menu is available only with the `?debug` GET parameter.
+chooser, and the Cookie Jump Minigame, while eggs keep their species-standard shell. The Settings dialog directly offers **Send a Pet** and **Receive a Pet** for a **Pet Exchange**: one **Grown Pet** can move to another device through a self-contained **Exchange Code** shown as a QR code encoding a game link built from the current page URL, so a normal QR scanner opens the game with the **Pet** received directly (the in-game camera can scan it too), and redeeming the **Thank-you Code** QR shown by the receiver removes the **Pet** from the sending device and awards thank-you **Coins**. Any number of **Pets** of the same **Pet Definition** can be owned together: each **Pet** has its own unique **Pet ID** and independent name, **Coat**, outfits, stage, progress, and position, the shop always lists every priced egg (even for owned animals and the starter's species), and **Pet Exchange** accepts duplicate receipts with reusable codes. A debug menu is available only with the `?debug` GET parameter.
 
 ## Core principles
 

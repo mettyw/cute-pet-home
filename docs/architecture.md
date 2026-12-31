@@ -35,7 +35,7 @@ time-limited content.
 src/
   engine/          Headless, pure game rules (testable without a browser)
     engine.ts      Engine state, createEngine, tick, resetGame, save/load
-    pet.ts         Pet stage machine, coat draw/resolution/section rules, wander, Pet Call planning, interaction, desire, expression
+    pet.ts         Pet stage machine, Pet ID allocation/validation/repair, coat draw/resolution/section rules, wander, Pet Call planning, interaction, desire, expression
     shop.ts        Purchases: room items, pet eggs, outfits, cookies
     exchange.ts    Exchange Code codec, game-link build/parse, and Pet Exchange rules (send, receive, redeem)
     minigame.ts    Memory, cannon, cookie-jump round state
@@ -133,25 +133,27 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0007 | i18n key table with German default |
 | 0008 | Debug menu behind a GET parameter |
 | 0009 | Pointer-drag horizontal room panning (amended by 0014 and 0017) |
-| 0010 | Purchasable pet eggs, one of each pet |
+| 0010 | Purchasable pet eggs, one growing Pet at a time, any number per definition |
 | 0011 | Wardrobe opens a Pet's Closet; outfits bought per Pet |
 | 0012 | Room items sized from the Pet with a 120 cm child reference |
 | 0013 | Random starting Pet and every Pet purchasable |
 | 0014 | Pet drag edge autoscroll (amends 0009, amended by 0017) |
 | 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
-| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open; amended by 0019: reserved colour digits carry Fur/Belly/Markings palette offsets) |
+| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open; amended by 0019: reserved colour digits carry Fur/Belly/Markings palette offsets; amended by 0020: already-owned receive guard removed, codes reusable, send/redeem target exact Pet ID) |
 | 0017 | Room edge tap-and-hold autoscroll and shared 8% edge zone (amends 0009 and 0014) |
 | 0018 | Hatch-anchor clearance and opening framing of the egg with the Wardrobe (amends 0015) |
 | 0019 | Per-section Coat palettes, dialog Room Item classification, and reused Exchange Code colour digits |
+| 0020 | Unique **Pet ID** identity, save v9 migration, and any number of **Pets** per **Pet Definition** (amends 0010, 0013, and 0016) |
 
 ## 4. Data model
 
-### Save state (`SaveState`, version 8)
+### Save state (`SaveState`, version 9)
 
 ```ts
 interface SaveState {
-  version: 8;
+  version: 9;
   pets: SavedPet[];        // one entry per Pet, each with its own Coat
+  nextPetId: number;       // monotonic counter for unique Pet IDs
   coins: number;
   cookies: number;
   ownedItems: string[];    // room items only; outfits are per-Pet
@@ -163,7 +165,8 @@ interface SaveState {
 
 ### Pet state (`PetState`)
 
-Each `PetState` carries: `id`, `name`, `coat` (base palette, pattern, and Fur/Belly/Markings section palettes), `stage`
+Each `PetState` carries: `id` (the unique **Pet ID**), `definitionId` (the **Pet
+Definition** id), `name`, `coat` (base palette, pattern, and Fur/Belly/Markings section palettes), `stage`
 (`egg` \| `hatchling` \| `grown`), `position` (center-relative cqw x + Room-height
 percent y), egg/baby progress, grown moods (expression, reaction, desire, interaction,
 eating, hearts), and `ownedOutfits` / `equippedOutfits`. Session-only fields
@@ -193,6 +196,19 @@ disables Jump with a waiting cue until the target cookie enters the ring, then l
 the ring and enables the "Jump now!" button; a successful jump arcs the pet onto the
 target cookie's frozen screen position. See `docs/specs/minigames.md`.
 
+
+### Pet ID
+
+**Pet ID** (`pet-state.id`, persisted and allocated from `nextPetId`, ADR-0020) is the stable unique
+identity of one **Pet** in a save. It is distinct from the **Pet Definition** id
+(`definitionId`), so several **Pets** of one definition coexist with independent names,
+coats, outfits, stages, progress, positions, and UI targeting. Species logic (assets,
+display names, palettes, patterns, **Exchange Code** index, `data-pet`) resolves through
+`definitionId`; individual Pet operations and `data-pet-id` attributes use the **Pet ID**.
+Within a save, ids are never reused after a **Pet** leaves (**Pet Exchange** or debug
+deletion); reset discards the save and starts a fresh save with a clean counter starting
+at 1. Restoring preserves every entry in acquisition order, including multiple **Pets**
+of one definition, and never deduplicates by definition.
 
 ### Pet Definition
 
@@ -235,7 +251,7 @@ patches update immediately.
 
 ### Pet Exchange
 
-A one-way move of one **Grown Pet** between two devices (ADR-0016). The **Exchange Code**
+A one-way move of one **Grown Pet** between two devices (ADR-0016, amended by ADR-0020). The **Exchange Code**
 is a self-contained, versioned string: 25 base-36 characters (`0-9 A-Z`) in five groups
 of five separated by hyphens, packing the version, the zero-based **Pet Definition**
 index, five base-8 colour digits (palette index, pattern index, and Fur/Belly/Markings
@@ -247,12 +263,17 @@ only as a QR code encoding a game link built at runtime from the current page UR
 `?exchange=<code>`; opening that link consumes and strips the parameter and runs the
 same receive path, persisting the received screen with the **Thank-you Code**. The
 receiving device (by link, in-app camera scan, or hidden code form) decodes the raw code
-or link against its own config and adds the **Grown Pet** at the Hatch Center start spot
-with the decoded name and **Coat**, no outfits, fresh session fields, and zeroed
-progress, rejecting an unknown or already-owned **Pet Definition**. The receiver then
-displays the same code as the **Thank-you Code** (its QR stays the raw canonical string);
-redeeming it on the sending device removes the sent **Pet** and adds
-`exchange.thankYouCoins` **Coins** atomically while another **Pet** remains. The codec,
+or link against its own config and adds a new independent **Grown Pet** with a new **Pet
+ID** at the Hatch Center start spot with the decoded name and **Coat**, no outfits, fresh
+session fields, and zeroed progress, rejecting an unknown **Pet Definition** and allowing
+duplicates of a definition already owned in any stage. Codes carry the **Pet Definition**,
+**Coat**, and **Pet Name** rather than an individual identity, so reopening the same code
+or link receives another copy. The receiver then displays the same code as the
+**Thank-you Code** (its QR stays the raw canonical string); redeeming it on the sending
+device removes the exact chosen **Pet ID** and adds `exchange.thankYouCoins` **Coins**
+atomically while another **Pet** remains, leaving same-animal siblings and their outfits
+unchanged. Send eligibility, chooser entries, and open send-screen state are keyed by
+**Pet ID**, so every eligible grown duplicate is listed separately in acquisition order. The codec,
 game-link build/parse, and exchange rules live in the pure engine. The Settings dialog
 shows Send a Pet and Receive a Pet directly (no secondary Pet Exchange menu); each opens
 the shared-layout exchange dialog. Send shows a chooser of eligible Grown Pets with each
@@ -374,11 +395,12 @@ state is involved, and the seamless background tile is unchanged. See
 
 ## 7. Persistence and migration
 
-Save version 8. Migration chain: v1→v2 (cookies) →v3 (active pet id) →v4 (per-Pet
+Save version 9. Migration chain: v1→v2 (cookies) →v3 (active pet id) →v4 (per-Pet
 state) →v5 (one random Coat per saved Pet) →v6 (center-relative cqw positions) →v7
 (normalised Pet Names with default fallback) →v8 (copy each saved base palette into the
-Fur, Belly, and Markings section choices). Unknown future versions are rejected; corrupt
-saves start fresh. A restored Pet keeps its saved Coat and never redraws it; invalid
+Fur, Belly, and Markings section choices) →v9 (move the old definition id to
+`definitionId`, allocate a unique **Pet ID** per entry, and add `nextPetId`). Unknown
+future versions are rejected; corrupt saves start fresh. A restored Pet keeps its saved Coat and never redraws it; invalid
 base palette/pattern halves fall back to species defaults and invalid/missing sections
 fall back to the resolved base palette. A restored Pet Name is normalised with the same
 rule (empty stays empty).
@@ -414,7 +436,7 @@ Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any cha
 
 ## 10. Domain vocabulary
 
-Uses the glossary terms in `GLOSSARY.md`: Pet, Pet Name, Pet Definition, Starter Egg,
+Uses the glossary terms in `GLOSSARY.md`: Pet, Pet ID, Pet Name, Pet Definition, Starter Egg,
 Hatchling, Baby Stage, Bottle Prompt, Grown Pet, Room, Minigame, Coin, Cosmetic, Closet,
 Wardrobe, Room Item, Makeup Mirror, Room Prompt, Snack, Desire, Super-happy, Accessory
 Category, Coat, Coat Section, Palette, Pattern, Pet Exchange, Exchange Code,

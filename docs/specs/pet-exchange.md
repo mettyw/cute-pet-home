@@ -4,9 +4,10 @@
 
 > Consolidates the **Pet Exchange** rules from the living game spec and the pet-exchange
 > feature spec. Implements ADR-0016 (self-contained Exchange Codes and the thank-you
-> handshake), ADR-0006 (versioned save), ADR-0010 (one of each **Pet**), ADR-0011
-> (per-**Pet** outfits), ADR-0007 (i18n), and ADR-0019 (per-section **Coat** palettes in
-> the reserved colour digits).
+> handshake, amended by ADR-0020), ADR-0006 (versioned save), ADR-0007 (i18n), ADR-0010
+> (purchasable pet eggs, one growing **Pet** at a time), ADR-0011 (per-**Pet** outfits),
+> ADR-0019 (per-section **Coat** palettes in the reserved colour digits), and ADR-0020
+> (**Pet ID** identity and multiple **Pets** per **Pet Definition**).
 
 ## Overview
 
@@ -16,6 +17,11 @@ a QR code encoding a game link built from the current page URL, so the receiving
 can open the link with a normal QR scanner (or scan it with the in-game camera), and the
 sending device redeems the **Thank-you Code** QR the receiver displays. Only **Grown Pets** travel;
 eggs and **Hatchlings** stay home, and the last remaining **Pet** can never be sent.
+Receiving is never blocked by ownership: a receiver may already own one or more **Pets**
+of the same **Pet Definition** in any stage, and every valid code or link adds a new
+independent **Grown Pet** with its own **Pet ID**. The code carries the **Pet Definition**,
+**Coat**, and **Pet Name**, not an individual identity, so the same code or link is
+reusable and may be received repeatedly, each time creating another copy.
 
 ## Exchange Code
 
@@ -51,26 +57,35 @@ fits the name field without conversion.
 
 ## Sending and receiving
 
-- **Send** opens a chooser listing only **Grown Pets**, each shown with its Pet sprite
-  and **Coat**, name, and species, and explains when no **Pet** can be sent: when only
-  one **Pet** remains it says at least one must stay, and when no **Pet** is grown it
-  says only grown pets can travel. Choosing a **Pet** shows its **Exchange Code** as a
-  QR code encoding a game link built from the current page URL with `?exchange=<code>`.
-  Showing the code changes nothing.
+- **Send** opens a chooser listing every eligible **Grown Pet** in acquisition order —
+  including multiple **Pets** of the same **Pet Definition** — each shown with its Pet
+  sprite and **Coat**, name, and species, and explains when no **Pet** can be sent: when
+  only one **Pet** remains it says at least one must stay, and when no **Pet** is grown it
+  says only grown pets can travel. Eligibility, the chooser, and the open send screen are
+  keyed by exact **Pet ID**; choosing a **Pet** shows its **Exchange Code** as a QR code
+  encoding a game link built from the current page URL with `?exchange=<code>`. Showing
+  the code changes nothing.
 - **Receive** scans the **Exchange Code** QR with the camera (the code entry form stays in the DOM but hidden), or opens the game from that link with a normal QR scanner: on startup the game reads the `exchange` query parameter, removes it from the address bar, and feeds the same receive path. Rejections
-  distinguish an invalid code, an unsupported version, a **Pet Definition** unknown to
-  this game version, and a **Pet Definition** the device already owns in any stage. On
-  success the **Grown Pet** joins at the **Hatch Center** start spot (`x` 0, `y` 60)
-  with the decoded name and **Coat**, fresh session state, zeroed egg/baby progress, and
-  no outfits; nothing else in the save changes. The received screen (arrival notice and
-  **Thank-you Code**) is shown immediately when receiving through a link; a rejection
-  opens the Receive screen with the matching error.
+  distinguish an invalid code (including an invalid **Coat**), an unsupported version,
+  and a **Pet Definition** unknown to this game version; there is no ownership
+  rejection. On success the **Grown Pet** joins at the **Hatch Center** start spot (`x`
+  0, `y` 60) as a new independent **Pet** with a new **Pet ID**, the decoded name and
+  **Coat**, fresh session state, zeroed egg/baby progress, and no outfits; nothing else in
+  the save changes. Receiving succeeds even if the same **Pet Definition** is already
+  owned in an egg, **Hatchling**, or **Grown Pet** stage, including another same-animal
+  **Grown Pet**, and while an egg or **Hatchling** is growing. Reopening the same code or
+  game link receives another copy. The received screen (arrival notice and **Thank-you
+  Code**) is shown immediately when receiving through a link; a rejection opens the
+  Receive screen with the matching error.
 - The receiving device shows the same code string as the **Thank-you Code** (QR code).
-  While the sending screen for that **Pet** is open, redeeming the code
-  removes the **Grown Pet** (its outfits vanish with it) and adds
-  `exchange.thankYouCoins` **Coins** atomically; mismatch, a missing/reused code, or the
-  last **Pet** leave the state unchanged. The sender keeps the **Pet** until it redeems
-  the code, so a failed scan never loses it.
+  While the sending screen for that exact **Pet ID** is open, redeeming the code removes
+  only that **Grown Pet** (its outfits vanish with it) and adds `exchange.thankYouCoins`
+  **Coins** atomically, leaving same-animal siblings and their outfits unchanged;
+  mismatch, a missing/reused code, a non-grown **Pet**, or the last **Pet** leave the
+  state unchanged. The held code is compared against that **Pet**'s **Pet Definition**
+  and the exact code string shown, so renaming while the screen is open does not
+  invalidate it. The sender keeps the **Pet** until it redeems the code, so a failed scan
+  never loses it.
 
 ## UI
 

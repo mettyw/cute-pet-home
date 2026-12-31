@@ -69,10 +69,11 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
 5. **Set its egg price.** Set `eggPrice` so the pet's egg is sold in the shop's Eggs
    category for that many Coins. Every configured pet is eligible to be the random
    starting Pet on a fresh save, so every shipped pet needs an `eggPrice` to remain
-   purchasable when it was not drawn. Buying an egg follows ADR-0010: each pet exists at
-   most once, and only one pet at a time may be in the egg or Baby Stage. Every
-   configured pet's sprite is loaded at startup in `src/main.ts` (`loadPetViews` →
-   `PetView`) and rendered by id in the Room and Closet.
+   purchasable whether or not it was drawn and to allow additional copies. Buying an egg
+   follows ADR-0010: any number of pets of one definition may exist, and only one pet at
+   a time may be in the egg or Baby Stage. Every configured pet's sprite is loaded at
+   startup in `src/main.ts` (`loadPetViews` → `PetView`) and rendered by `definitionId`
+   in the Room and Closet.
    - Done when the pet appears in the Eggs category and is covered by a test.
 
 6. **Update tests that pin the pet list.** Tests that pin the configured pet list, the
@@ -114,8 +115,9 @@ vocabulary, and read `docs/art-style-guide.md` and `docs/pet-assets.md` before s
 - Use generic pet vocabulary for test ids, CSS classes, and i18n keys; the species name
   lives in the **Pet Definition**'s `displayName`.
 - A fresh save draws its starting **Pet** at random from `pets.list`. The save stores
-  one entry per **Pet** (`state.pets[]`); unknown or missing ids fall back to the first
-  configured **Pet** (the kitten). Adding a pet to existing saves does not require a
-  save version bump.
+  one entry per individual **Pet** (`state.pets[]`) with a unique **Pet ID** and its
+  `definitionId`; unknown or missing definition ids fall back to the first configured
+  **Pet** (the kitten). Adding a pet to existing saves does not require a save version
+  bump.
 - Do not add new pet-specific gameplay (stats, diets, growth timings) unless the spec
   asks for it.

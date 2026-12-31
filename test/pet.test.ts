@@ -150,7 +150,7 @@ describe('default name', () => {
   it('picks a name from the active pet definition\'s list', () => {
     for (let i = 0; i < 20; i++) {
       const state = createEngine(config, null);
-      const definition = config.pets.list.find((entry) => entry.id === pet(state).id)!;
+      const definition = config.pets.list.find((entry) => entry.id === pet(state).definitionId)!;
       expect(definition.defaultNames).toContain(pickDefaultName(config, pet(state)));
     }
   });
@@ -197,7 +197,7 @@ describe('naming', () => {
     const state = createEngine(config, null);
     pet(state).name = '';
     ensureDefaultName(config, pet(state));
-    const definition = config.pets.list.find((entry) => entry.id === pet(state).id)!;
+    const definition = config.pets.list.find((entry) => entry.id === pet(state).definitionId)!;
     expect(definition.defaultNames.map((name) => name.toLowerCase())).toContain(pet(state).name);
   });
 
@@ -1552,7 +1552,7 @@ describe('two grown pets', () => {
   function twoGrownPets(): EngineState {
     const kittenOnlyConfig: Config = { ...config, pets: { list: [config.pets.list[0]] } };
     const state = createEngine(kittenOnlyConfig, null);
-    state.pets.push(createEgg(config, 'puppy'));
+    state.pets.push(createEgg(state, config, 'puppy'));
     for (const entry of state.pets) entry.stage = 'grown';
     return state;
   }

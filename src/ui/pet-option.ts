@@ -1,7 +1,7 @@
 import { displayPetName, petDefinition } from '../engine/pet';
 import type { Config, PetState } from '../engine/types';
 import type { Language } from '../i18n';
-import { applyPetSprite } from './pet-coat';
+import { applyPetIdentity, applyPetSprite } from './pet-coat';
 import type { PetViews } from './room';
 
 export interface PetOptionOptions {
@@ -28,15 +28,15 @@ export function createPetOption(options: PetOptionOptions): HTMLButtonElement {
   button.type = 'button';
   button.className = 'pet-option';
   button.dataset.testid = `${options.testIdPrefix}-pet`;
-  button.dataset.pet = pet.id;
+  applyPetIdentity(button, pet);
   if (options.ariaLabel) button.setAttribute('aria-label', options.ariaLabel);
 
-  const petView = petViews[pet.id];
+  const petView = petViews[pet.definitionId];
   if (petView) {
     const avatar = document.createElement('span');
     avatar.className = 'pet pet-option-avatar';
     avatar.dataset.testid = `${options.testIdPrefix}-pet-avatar`;
-    avatar.dataset.pet = pet.id;
+    applyPetIdentity(avatar, pet);
     avatar.dataset.expression = 'neutral';
     avatar.setAttribute('aria-hidden', 'true');
     applyPetSprite(avatar, pet.coat, petView, petView.spriteSvg);

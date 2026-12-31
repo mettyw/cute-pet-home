@@ -9,7 +9,7 @@ import { displayPetName } from '../engine/pet';
 import type { Config, EngineState, PetState } from '../engine/types';
 import { translate, type Language } from '../i18n';
 import { renderDialogLayout } from './dialog-layout';
-import { applyPetSprite } from './pet-coat';
+import { applyPetIdentity, applyPetSprite } from './pet-coat';
 import type { PetView } from './room';
 
 const PET_SIZE = 16; // percent of scene width
@@ -83,7 +83,7 @@ export function renderCookieJumpGame(
   const pet = document.createElement('div');
   pet.className = 'cookie-jump-pet';
   pet.dataset.testid = 'cookie-jump-pet';
-  pet.dataset.pet = activePet.id;
+  applyPetIdentity(pet, activePet);
   pet.dataset.expression = 'neutral';
   pet.setAttribute('role', 'img');
   pet.setAttribute(

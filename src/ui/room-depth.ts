@@ -78,7 +78,7 @@ export function updateRoomDepth(roomRoot: HTMLElement, draggedPetId: string | nu
 
   const draggedZ = String(maxZ + DRAGGED_PET_OFFSET);
   for (const el of pets) {
-    const z = el.dataset.pet === draggedPetId ? draggedZ : String(petZ.get(el)!);
+    const z = el.dataset.petId === draggedPetId ? draggedZ : String(petZ.get(el)!);
     if (el.style.zIndex !== z) el.style.zIndex = z;
   }
 }

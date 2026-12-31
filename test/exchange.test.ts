@@ -181,7 +181,7 @@ function twoPetState(): EngineState {
 
 function twoGrownPets(): EngineState {
   const state = twoPetState();
-  state.pets.push(createEgg(config, 'puppy'));
+  state.pets.push(createEgg(state, config, 'puppy'));
   const puppy = state.pets[1];
   puppy.stage = 'grown';
   puppy.name = 'rex';
@@ -191,7 +191,7 @@ function twoGrownPets(): EngineState {
 describe('Exchange Code encoding and decoding', () => {
   it('formats a canonical code as 25 base-36 characters in five hyphenated groups', () => {
     const code = encodeExchangeCode(config, {
-      id: 'kitten',
+      definitionId: 'kitten',
       coat: uncustomizedCoat('ginger', 'tabby'),
       name: 'mimi',
     });
@@ -205,13 +205,13 @@ describe('Exchange Code encoding and decoding', () => {
       for (const palette of definition.palettes) {
         for (const pattern of definition.patterns) {
           const code = encodeExchangeCode(shippedConfig, {
-            id: definition.id,
+            definitionId: definition.id,
             coat: uncustomizedCoat(palette, pattern),
             name: 'mimi',
           });
           expect(decodeExchangeCode(shippedConfig, code)).toEqual({
             ok: true,
-            petId: definition.id,
+            definitionId: definition.id,
             coat: uncustomizedCoat(palette, pattern),
             name: 'mimi',
           });
@@ -223,7 +223,7 @@ describe('Exchange Code encoding and decoding', () => {
   it('round-trips names at the 1- and 16-letter boundaries', () => {
     for (const name of ['a', 'z', 'abcdefghijklmnop', 'zelda']) {
       const code = encodeExchangeCode(config, {
-        id: 'puppy',
+        definitionId: 'puppy',
         coat: uncustomizedCoat('tan', 'plain'),
         name,
       });
@@ -251,13 +251,13 @@ describe('Exchange Code encoding and decoding', () => {
       },
     };
     const code = encodeExchangeCode(manyPets, {
-      id: 'pet-99',
+      definitionId: 'pet-99',
       coat: uncustomizedCoat('p7', 'q7'),
       name: 'abcdefghijklmnop',
     });
     expect(decodeExchangeCode(manyPets, code)).toEqual({
       ok: true,
-      petId: 'pet-99',
+      definitionId: 'pet-99',
       coat: uncustomizedCoat('p7', 'q7'),
       name: 'abcdefghijklmnop',
     });
@@ -265,7 +265,7 @@ describe('Exchange Code encoding and decoding', () => {
 
   it('accepts typed input regardless of case, surrounding or inner whitespace, and hyphen separators', () => {
     const code = encodeExchangeCode(config, {
-      id: 'kitten',
+      definitionId: 'kitten',
       coat: uncustomizedCoat('smoke', 'socks'),
       name: 'luna',
     });
@@ -276,15 +276,15 @@ describe('Exchange Code encoding and decoding', () => {
   });
 
   it('refuses to encode a Pet with no definition, an unknown coat half or section, or a name outside the Pet Name rule', () => {
-    const valid = { id: 'kitten', coat: uncustomizedCoat('cream', 'plain'), name: 'mimi' };
-    expect(() => encodeExchangeCode(config, { ...valid, id: 'dragon' })).toThrow();
+    const valid = { definitionId: 'kitten', coat: uncustomizedCoat('cream', 'plain'), name: 'mimi' };
+    expect(() => encodeExchangeCode(config, { ...valid, definitionId: 'dragon' })).toThrow();
     expect(() => encodeExchangeCode(config, { ...valid, coat: { ...valid.coat, palette: 'blue' } })).toThrow();
     expect(() => encodeExchangeCode(config, { ...valid, coat: { ...valid.coat, pattern: 'zigzag' } })).toThrow();
     expect(() => encodeExchangeCode(config, { ...valid, coat: { ...valid.coat, fur: 'blue' } })).toThrow();
     expect(() => encodeExchangeCode(config, { ...valid, coat: { ...valid.coat, belly: 'blue' } })).toThrow();
     expect(() =>
       encodeExchangeCode(config, {
-        id: 'puppy',
+        definitionId: 'puppy',
         coat: { ...uncustomizedCoat('tan', 'plain'), markings: 'cream' },
         name: 'rex',
       }),
@@ -297,7 +297,7 @@ describe('Exchange Code encoding and decoding', () => {
 
   it('rejects codes with the wrong length or characters', () => {
     const code = encodeExchangeCode(config, {
-      id: 'kitten',
+      definitionId: 'kitten',
       coat: uncustomizedCoat('cream', 'plain'),
       name: 'mimi',
     });
@@ -310,7 +310,7 @@ describe('Exchange Code encoding and decoding', () => {
 
   it('rejects a code with a bad checksum', () => {
     const code = encodeExchangeCode(config, {
-      id: 'kitten',
+      definitionId: 'kitten',
       coat: uncustomizedCoat('cream', 'plain'),
       name: 'mimi',
     });
@@ -352,7 +352,7 @@ describe('Exchange Code encoding and decoding', () => {
       ),
     ).toEqual({
       ok: true,
-      petId: 'kitten',
+      definitionId: 'kitten',
       coat: {
         palette: 'cream',
         pattern: 'tabby',
@@ -369,7 +369,7 @@ describe('Exchange Code encoding and decoding', () => {
       decodeExchangeCode(config, craftCode({ petIndex: 0, paletteIndex: 2, patternIndex: 1 })),
     ).toEqual({
       ok: true,
-      petId: 'kitten',
+      definitionId: 'kitten',
       coat: uncustomizedCoat('smoke', 'tabby'),
       name: 'mimi',
     });
@@ -395,13 +395,13 @@ describe('Exchange Code encoding and decoding', () => {
     ];
     for (const coat of cases) {
       const code = encodeExchangeCode(shippedConfig, {
-        id: 'kitten',
+        definitionId: 'kitten',
         coat,
         name: 'mimi',
       });
       expect(decodeExchangeCode(shippedConfig, code)).toEqual({
         ok: true,
-        petId: 'kitten',
+        definitionId: 'kitten',
         coat,
         name: 'mimi',
       });
@@ -424,10 +424,10 @@ describe('Exchange Code encoding and decoding', () => {
       { palette: 'p7', pattern: 'plain', fur: 'p0', belly: 'p6', markings: 'p1' },
     ];
     for (const coat of eightCases) {
-      const code = encodeExchangeCode(eightPalettes, { id: 'kitten', coat, name: 'mimi' });
+      const code = encodeExchangeCode(eightPalettes, { definitionId: 'kitten', coat, name: 'mimi' });
       expect(decodeExchangeCode(eightPalettes, code)).toEqual({
         ok: true,
-        petId: 'kitten',
+        definitionId: 'kitten',
         coat,
         name: 'mimi',
       });
@@ -461,7 +461,7 @@ describe('Exchange Code encoding and decoding', () => {
       ),
     ).toEqual({
       ok: true,
-      petId: 'kitten',
+      definitionId: 'kitten',
       coat: { palette: 'tuxedo', pattern: 'plain', fur: 'ginger', belly: 'smoke', markings: 'cream' },
       name: 'mimi',
     });
@@ -515,7 +515,7 @@ describe('Exchange Code encoding and decoding', () => {
 
 describe('Exchange links', () => {
   const puppyCode = encodeExchangeCode(config, {
-    id: 'puppy',
+    definitionId: 'puppy',
     coat: uncustomizedCoat('brown', 'spots'),
     name: 'rex',
   });
@@ -538,7 +538,7 @@ describe('Exchange links', () => {
     const link = exchangeLinkUrl('https://example.com/cute-pet-home/', puppyCode);
     expect(decodeExchangeCode(config, link)).toEqual({
       ok: true,
-      petId: 'puppy',
+      definitionId: 'puppy',
       coat: uncustomizedCoat('brown', 'spots'),
       name: 'rex',
     });
@@ -553,9 +553,10 @@ describe('Exchange links', () => {
     const state = twoPetState();
     const link = exchangeLinkUrl('https://example.com/cute-pet-home/', puppyCode);
     expect(receivePet(state, config, link)).toMatchObject({ ok: true });
-    expect(state.pets.map((entry) => entry.id)).toEqual(['kitten', 'puppy']);
+    expect(state.pets.map((entry) => entry.definitionId)).toEqual(['kitten', 'puppy']);
+    expect(state.pets[1].id).not.toBe(state.pets[0].id);
     expect(state.pets[1]).toMatchObject({
-      id: 'puppy',
+      definitionId: 'puppy',
       name: 'rex',
       coat: uncustomizedCoat('brown', 'spots'),
       stage: 'grown',
@@ -566,32 +567,56 @@ describe('Exchange links', () => {
 describe('send eligibility', () => {
   it('allows a Grown Pet only while another Pet remains in the save', () => {
     const state = twoPetState();
-    state.pets.push(createEgg(config, 'puppy'));
-    expect(canSendPet(state, config, 'kitten')).toBe(true);
-    expect(canSendPet(state, config, 'puppy')).toBe(false);
-    expect(sendablePets(state, config).map((entry) => entry.id)).toEqual(['kitten']);
+    const kitten = pet(state);
+    const egg = createEgg(state, config, 'puppy');
+    state.pets.push(egg);
+    expect(canSendPet(state, config, kitten.id)).toBe(true);
+    expect(canSendPet(state, config, egg.id)).toBe(false);
+    // A Pet Definition id is not an individual Pet target.
+    expect(canSendPet(state, config, 'kitten')).toBe(false);
+    expect(sendablePets(state, config).map((entry) => entry.id)).toEqual([kitten.id]);
   });
 
   it('never allows the last Pet to be sent', () => {
     const state = twoPetState();
+    const kitten = pet(state);
+    expect(canSendPet(state, config, kitten.id)).toBe(false);
     expect(canSendPet(state, config, 'kitten')).toBe(false);
-    expect(canSendPet(state, config, 'puppy')).toBe(false);
     expect(sendablePets(state, config)).toEqual([]);
   });
 
   it('does not list eggs or Hatchlings', () => {
     const state = twoPetState();
-    state.pets.push(createEgg(config, 'puppy'));
-    state.pets.push({ ...createEgg(config, 'puppy'), id: 'hatchling-puppy', stage: 'hatchling' });
-    expect(sendablePets(state, config).map((entry) => entry.id)).toEqual(['kitten']);
+    const kitten = pet(state);
+    state.pets.push(createEgg(state, config, 'puppy'));
+    state.pets.push({ ...createEgg(state, config, 'puppy'), id: 'hatchling-puppy', stage: 'hatchling' });
+    expect(sendablePets(state, config).map((entry) => entry.id)).toEqual([kitten.id]);
   });
 
   it('does not list a Grown Pet whose name cannot be encoded', () => {
     const state = twoGrownPets();
-    state.pets[0].name = '';
-    expect(sendablePets(state, config).map((entry) => entry.id)).toEqual(['puppy']);
-    expect(canSendPet(state, config, 'kitten')).toBe(false);
-    expect(canSendPet(state, config, 'puppy')).toBe(true);
+    const [kitten, puppy] = state.pets;
+    kitten.name = '';
+    expect(sendablePets(state, config).map((entry) => entry.id)).toEqual([puppy.id]);
+    expect(canSendPet(state, config, kitten.id)).toBe(false);
+    expect(canSendPet(state, config, puppy.id)).toBe(true);
+  });
+
+  it('lists same-definition Grown Pets individually by Pet ID', () => {
+    const base = createEngine(config, null);
+    const save = toSave(base);
+    const coat = uncustomizedCoat('cream', 'plain');
+    const state = createEngine(config, {
+      ...save,
+      nextPetId: 5,
+      pets: [
+        { ...save.pets[0], id: 'pet-1', definitionId: 'kitten', name: 'mimi', stage: 'grown', coat },
+        { ...save.pets[0], id: 'pet-2', definitionId: 'kitten', name: 'mimi', stage: 'grown', coat },
+      ],
+    });
+    expect(sendablePets(state, config).map((entry) => entry.id)).toEqual(['pet-1', 'pet-2']);
+    expect(canSendPet(state, config, 'pet-1')).toBe(true);
+    expect(canSendPet(state, config, 'pet-2')).toBe(true);
   });
 
   it('leaves the save unchanged when the code is shown', () => {
@@ -605,7 +630,7 @@ describe('send eligibility', () => {
 describe('receiving a Pet', () => {
   const puppyCode = (name = 'rex') =>
     encodeExchangeCode(config, {
-      id: 'puppy',
+      definitionId: 'puppy',
       coat: uncustomizedCoat('brown', 'spots'),
       name,
     });
@@ -620,10 +645,12 @@ describe('receiving a Pet', () => {
     const result = receivePet(state, config, puppyCode());
 
     expect(result.ok).toBe(true);
-    expect(state.pets.map((entry) => entry.id)).toEqual(['kitten', 'puppy']);
+    expect(state.pets.map((entry) => entry.definitionId)).toEqual(['kitten', 'puppy']);
     const received = state.pets[1];
+    expect(received.id).not.toBe(state.pets[0].id);
+    expect(state.nextPetId).toBeGreaterThan(2);
     expect(received).toMatchObject({
-      id: 'puppy',
+      definitionId: 'puppy',
       name: 'rex',
       coat: uncustomizedCoat('brown', 'spots'),
       stage: 'grown',
@@ -653,7 +680,8 @@ describe('receiving a Pet', () => {
     const state = twoPetState();
     const typed = puppyCode().toLowerCase().replace(/-/g, ' ');
     expect(receivePet(state, config, typed)).toMatchObject({ ok: true });
-    expect(state.pets.map((entry) => entry.id)).toEqual(['kitten', 'puppy']);
+    expect(state.pets.map((entry) => entry.definitionId)).toEqual(['kitten', 'puppy']);
+    expect(new Set(state.pets.map((entry) => entry.id)).size).toBe(2);
   });
 
   it('can receive a Grown Pet while the receiver is raising an egg or Hatchling of another Pet', () => {
@@ -662,26 +690,81 @@ describe('receiving a Pet', () => {
       state.pets[0].stage = stage;
       expect(state.pets).toHaveLength(1);
       expect(receivePet(state, config, puppyCode()).ok, stage).toBe(true);
-      expect(state.pets.map((entry) => [entry.id, entry.stage]), stage).toEqual([
+      expect(state.pets.map((entry) => [entry.definitionId, entry.stage]), stage).toEqual([
         ['kitten', stage],
         ['puppy', 'grown'],
       ]);
+      expect(new Set(state.pets.map((entry) => entry.id)).size).toBe(2);
     }
   });
 
-  it('rejects a Pet the receiver already owns in any stage without changing state', () => {
+  it('receives a duplicate of a Pet Definition already owned in any stage as a new independent Pet', () => {
     for (const stage of ['egg', 'hatchling', 'grown'] as const) {
       const state = withRandom(0, () => createEngine(config, null));
       pet(state).stage = stage;
-      const before = JSON.stringify(toSave(state));
+      pet(state).name = stage === 'egg' ? '' : 'mimi';
+      if (stage === 'grown') {
+        pet(state).ownedOutfits = ['sunglasses'];
+        pet(state).equippedOutfits = ['sunglasses'];
+      }
+      const existingId = pet(state).id;
+      state.coins = 7;
+      state.cookies = 4;
       const code = encodeExchangeCode(config, {
-        id: 'kitten',
+        definitionId: 'kitten',
         coat: uncustomizedCoat('cream', 'plain'),
         name: 'mimi',
       });
-      expect(receivePet(state, config, code), stage).toEqual({ ok: false, reason: 'already-owned' });
-      expect(JSON.stringify(toSave(state)), stage).toBe(before);
+      const result = receivePet(state, config, code);
+      expect(result.ok, stage).toBe(true);
+      if (!result.ok) continue;
+      expect(state.pets, stage).toHaveLength(2);
+      expect(state.pets[0].id, stage).toBe(existingId);
+      expect(state.pets[0].stage, stage).toBe(stage);
+      expect(state.pets[1].id, stage).not.toBe(existingId);
+      expect(state.pets[1], stage).toMatchObject({
+        definitionId: 'kitten',
+        name: 'mimi',
+        coat: uncustomizedCoat('cream', 'plain'),
+        stage: 'grown',
+        position: { x: 0, y: 60 },
+        ownedOutfits: [],
+        equippedOutfits: [],
+        babyFeedTarget: 0,
+        babyFeedsDone: 0,
+        eggTapsDone: 0,
+        eggTapTarget: 0,
+      });
+      expect(state.coins, stage).toBe(7);
+      expect(state.cookies, stage).toBe(4);
     }
+  });
+
+  it('creates another independent copy each time the same code or link is received', () => {
+    const state = twoPetState();
+    const code = puppyCode();
+    const link = exchangeLinkUrl('https://example.com/cute-pet-home/', code);
+    const first = receivePet(state, config, code);
+    const second = receivePet(state, config, link);
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    if (first.ok && second.ok) {
+      expect(first.pet.id).not.toBe(second.pet.id);
+      expect(second.pet).toMatchObject({
+        definitionId: 'puppy',
+        name: 'rex',
+        coat: uncustomizedCoat('brown', 'spots'),
+        stage: 'grown',
+        ownedOutfits: [],
+        equippedOutfits: [],
+      });
+    }
+    expect(state.pets.map((entry) => entry.definitionId)).toEqual([
+      'kitten',
+      'puppy',
+      'puppy',
+    ]);
+    expect(new Set(state.pets.map((entry) => entry.id)).size).toBe(3);
   });
 
   it('rejects an invalid code or unknown Pet Definition without changing state', () => {
@@ -707,11 +790,13 @@ describe('receiving a Pet', () => {
 
   it('survives a save round-trip after receiving', () => {
     const state = twoPetState();
-    receivePet(state, config, puppyCode());
+    const result = receivePet(state, config, puppyCode());
+    const receivedId = result.ok ? result.pet.id : '';
     const restored = createEngine(config, toSave(state));
     const received = restored.pets[1];
+    expect(received.id).toBe(receivedId);
     expect(received).toMatchObject({
-      id: 'puppy',
+      definitionId: 'puppy',
       name: 'rex',
       coat: uncustomizedCoat('brown', 'spots'),
       stage: 'grown',
@@ -725,53 +810,58 @@ describe('receiving a Pet', () => {
 describe('redeeming the Thank-you Code', () => {
   it('removes the sent Pet and adds the configured coins in one step', () => {
     const state = twoGrownPets();
+    const [sent, remaining] = state.pets;
     state.coins = 4;
-    state.pets[0].ownedOutfits = ['sunglasses'];
-    state.pets[0].equippedOutfits = ['sunglasses'];
-    const code = encodeExchangeCode(config, state.pets[0]);
+    sent.ownedOutfits = ['sunglasses'];
+    sent.equippedOutfits = ['sunglasses'];
+    const code = encodeExchangeCode(config, sent);
 
-    const result = redeemThankYouCode(state, config, 'kitten', code, code);
+    const result = redeemThankYouCode(state, config, sent.id, code, code);
 
     expect(result).toEqual({ ok: true });
-    expect(state.pets.map((entry) => entry.id)).toEqual(['puppy']);
-    expect(state.pets[0].ownedOutfits).toEqual([]);
+    expect(state.pets.map((entry) => entry.id)).toEqual([remaining.id]);
+    expect(remaining.ownedOutfits).toEqual([]);
     expect(state.coins).toBe(4 + config.exchange.thankYouCoins);
   });
 
   it('uses the configured thank-you bonus', () => {
     const richConfig: Config = { ...config, exchange: { thankYouCoins: 10 } };
     const state = twoGrownPets();
+    const sent = state.pets[0];
     state.coins = 1;
-    const code = encodeExchangeCode(richConfig, state.pets[0]);
-    expect(redeemThankYouCode(state, richConfig, 'kitten', code, code)).toEqual({ ok: true });
+    const code = encodeExchangeCode(richConfig, sent);
+    expect(redeemThankYouCode(state, richConfig, sent.id, code, code)).toEqual({ ok: true });
     expect(state.coins).toBe(11);
   });
 
   it('accepts the Thank-you Code typed in lowercase with spaces instead of hyphens', () => {
     const state = twoGrownPets();
-    const code = encodeExchangeCode(config, state.pets[0]);
+    const [sent, remaining] = state.pets;
+    const code = encodeExchangeCode(config, sent);
     const typed = ` ${code.toLowerCase().replace(/-/g, ' ')} `;
-    expect(redeemThankYouCode(state, config, 'kitten', code, typed)).toEqual({ ok: true });
-    expect(state.pets.map((entry) => entry.id)).toEqual(['puppy']);
+    expect(redeemThankYouCode(state, config, sent.id, code, typed)).toEqual({ ok: true });
+    expect(state.pets.map((entry) => entry.id)).toEqual([remaining.id]);
   });
 
   it('accepts the Exchange Code held for the open send screen even if the Pet is renamed meanwhile', () => {
     const state = twoGrownPets();
-    const heldCode = encodeExchangeCode(config, state.pets[0]);
-    setPetName(state.pets[0], 'luna');
-    expect(redeemThankYouCode(state, config, 'kitten', heldCode, heldCode)).toEqual({ ok: true });
-    expect(state.pets.map((entry) => entry.id)).toEqual(['puppy']);
+    const [sent, remaining] = state.pets;
+    const heldCode = encodeExchangeCode(config, sent);
+    setPetName(sent, 'luna');
+    expect(redeemThankYouCode(state, config, sent.id, heldCode, heldCode)).toEqual({ ok: true });
+    expect(state.pets.map((entry) => entry.id)).toEqual([remaining.id]);
   });
 
   it('rejects a held code that is not a valid Exchange Code for the sent Pet', () => {
     const state = twoGrownPets();
-    const puppyCode = encodeExchangeCode(config, state.pets[1]);
+    const [sent, other] = state.pets;
+    const puppyCode = encodeExchangeCode(config, other);
     const before = JSON.stringify(toSave(state));
-    expect(redeemThankYouCode(state, config, 'kitten', puppyCode, puppyCode)).toEqual({
+    expect(redeemThankYouCode(state, config, sent.id, puppyCode, puppyCode)).toEqual({
       ok: false,
       reason: 'mismatch',
     });
-    expect(redeemThankYouCode(state, config, 'kitten', 'not-a-code', 'not-a-code')).toEqual({
+    expect(redeemThankYouCode(state, config, sent.id, 'not-a-code', 'not-a-code')).toEqual({
       ok: false,
       reason: 'mismatch',
     });
@@ -780,19 +870,20 @@ describe('redeeming the Thank-you Code', () => {
 
   it('rejects a mismatched code without changing state', () => {
     const state = twoGrownPets();
+    const [sent, other] = state.pets;
     state.coins = 4;
-    const kittenCode = encodeExchangeCode(config, state.pets[0]);
-    const puppyCode = encodeExchangeCode(config, state.pets[1]);
+    const kittenCode = encodeExchangeCode(config, sent);
+    const puppyCode = encodeExchangeCode(config, other);
     const before = JSON.stringify(toSave(state));
-    expect(redeemThankYouCode(state, config, 'kitten', kittenCode, puppyCode)).toEqual({
+    expect(redeemThankYouCode(state, config, sent.id, kittenCode, puppyCode)).toEqual({
       ok: false,
       reason: 'mismatch',
     });
-    expect(redeemThankYouCode(state, config, 'kitten', kittenCode, 'nonsense')).toEqual({
+    expect(redeemThankYouCode(state, config, sent.id, kittenCode, 'nonsense')).toEqual({
       ok: false,
       reason: 'mismatch',
     });
-    expect(redeemThankYouCode(state, config, 'kitten', kittenCode, kittenCode.replace(/-/g, '').slice(1))).toEqual({
+    expect(redeemThankYouCode(state, config, sent.id, kittenCode, kittenCode.replace(/-/g, '').slice(1))).toEqual({
       ok: false,
       reason: 'mismatch',
     });
@@ -801,11 +892,12 @@ describe('redeeming the Thank-you Code', () => {
 
   it('rejects a missing or stale Pet and a reused code without changing state', () => {
     const state = twoGrownPets();
+    const sent = state.pets[0];
     state.coins = 4;
-    const code = encodeExchangeCode(config, state.pets[0]);
-    expect(redeemThankYouCode(state, config, 'kitten', code, code)).toEqual({ ok: true });
+    const code = encodeExchangeCode(config, sent);
+    expect(redeemThankYouCode(state, config, sent.id, code, code)).toEqual({ ok: true });
     const afterFirst = JSON.stringify(toSave(state));
-    expect(redeemThankYouCode(state, config, 'kitten', code, code)).toEqual({
+    expect(redeemThankYouCode(state, config, sent.id, code, code)).toEqual({
       ok: false,
       reason: 'pet-missing',
     });
@@ -821,38 +913,116 @@ describe('redeeming the Thank-you Code', () => {
     expect(other.pets).toHaveLength(2);
   });
 
+  it('rejects a definition id instead of an individual Pet ID', () => {
+    const state = twoGrownPets();
+    const sent = state.pets[0];
+    const code = encodeExchangeCode(config, sent);
+    const before = JSON.stringify(toSave(state));
+    expect(redeemThankYouCode(state, config, 'kitten', code, code)).toEqual({
+      ok: false,
+      reason: 'pet-missing',
+    });
+    expect(JSON.stringify(toSave(state))).toBe(before);
+  });
+
+  it('removes only the chosen same-definition Pet ID and leaves its sibling', () => {
+    const base = createEngine(config, null);
+    const save = toSave(base);
+    const coat = uncustomizedCoat('cream', 'plain');
+    const state = createEngine(config, {
+      ...save,
+      coins: 4,
+      nextPetId: 5,
+      pets: [
+        {
+          ...save.pets[0],
+          id: 'pet-1',
+          definitionId: 'kitten',
+          name: 'mimi',
+          stage: 'grown',
+          coat,
+          ownedOutfits: ['sunglasses'],
+          equippedOutfits: ['sunglasses'],
+        },
+        {
+          ...save.pets[0],
+          id: 'pet-2',
+          definitionId: 'kitten',
+          name: 'mimi',
+          stage: 'grown',
+          coat,
+          ownedOutfits: ['shoes'],
+          equippedOutfits: [],
+        },
+      ],
+    });
+    const code = encodeExchangeCode(config, state.pets[0]);
+    expect(redeemThankYouCode(state, config, 'pet-1', code, code)).toEqual({ ok: true });
+    expect(state.pets.map((entry) => entry.id)).toEqual(['pet-2']);
+    expect(state.pets[0].ownedOutfits).toEqual(['shoes']);
+    expect(state.coins).toBe(4 + config.exchange.thankYouCoins);
+  });
+
   it('refuses to remove the last remaining Pet', () => {
     const state = twoGrownPets();
+    const sent = state.pets[0];
     state.coins = 4;
-    const code = encodeExchangeCode(config, state.pets[0]);
+    const code = encodeExchangeCode(config, sent);
     state.pets.splice(1, 1);
 
-    expect(redeemThankYouCode(state, config, 'kitten', code, code)).toEqual({
+    expect(redeemThankYouCode(state, config, sent.id, code, code)).toEqual({
       ok: false,
       reason: 'last-pet',
     });
-    expect(state.pets.map((entry) => entry.id)).toEqual(['kitten']);
+    expect(state.pets.map((entry) => entry.id)).toEqual([sent.id]);
     expect(state.coins).toBe(4);
   });
 
   it('rejects a non-Grown Pet being redeemed', () => {
     const state = twoPetState();
-    state.pets.push(createEgg(config, 'puppy'));
-    state.pets[1].name = 'rex';
-    const puppyCode = encodeExchangeCode(config, state.pets[1]);
-    expect(redeemThankYouCode(state, config, 'puppy', puppyCode, puppyCode)).toEqual({
+    const egg = createEgg(state, config, 'puppy');
+    egg.name = 'rex';
+    state.pets.push(egg);
+    const puppyCode = encodeExchangeCode(config, egg);
+    expect(redeemThankYouCode(state, config, egg.id, puppyCode, puppyCode)).toEqual({
       ok: false,
       reason: 'pet-missing',
     });
     expect(state.pets).toHaveLength(2);
   });
 
+  it('never reuses a Pet ID after redeeming removes a Pet', () => {
+    const state = twoGrownPets();
+    const removedId = state.pets[1].id;
+    const code = encodeExchangeCode(config, state.pets[1]);
+    expect(redeemThankYouCode(state, config, removedId, code, code)).toEqual({ ok: true });
+    const counterAfterRedeem = state.nextPetId;
+    const result = receivePet(
+      state,
+      config,
+      encodeExchangeCode(config, {
+        definitionId: 'puppy',
+        coat: uncustomizedCoat('tan', 'plain'),
+        name: 'rex',
+      }),
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.pet.id).not.toBe(removedId);
+      expect(result.pet.definitionId).toBe('puppy');
+    }
+    expect(state.nextPetId).toBeGreaterThan(counterAfterRedeem);
+  });
+
   it('survives a save round-trip after redeeming', () => {
     const state = twoGrownPets();
-    const code = encodeExchangeCode(config, state.pets[0]);
-    redeemThankYouCode(state, config, 'kitten', code, code);
+    const sent = state.pets[0];
+    const remainingId = state.pets[1].id;
+    const code = encodeExchangeCode(config, sent);
+    redeemThankYouCode(state, config, sent.id, code, code);
     const restored = createEngine(config, toSave(state));
-    expect(restored.pets.map((entry) => entry.id)).toEqual(['puppy']);
+    expect(restored.pets.map((entry) => entry.id)).toEqual([remainingId]);
+    expect(restored.pets[0].definitionId).toBe('puppy');
     expect(restored.coins).toBe(config.startingCoins + config.exchange.thankYouCoins);
   });
 });

@@ -290,7 +290,7 @@ async function main(): Promise<void> {
         state,
         config,
         activePet,
-        petViews[activePet.id],
+        petViews[activePet.definitionId],
         () => {
           if (state.minigame?.kind === 'cookie-jump' && isCookieJumpRoundComplete(state.minigame)) {
             completeCookieJumpRound(state);
@@ -316,7 +316,7 @@ async function main(): Promise<void> {
           activeClosetCategory = category;
         },
         closetPet,
-        petViews[closetPet.id],
+        petViews[closetPet.definitionId],
         (id) => {
           buyOutfit(state, closetPet, config, id);
           checkAndCelebrate();
@@ -337,7 +337,7 @@ async function main(): Promise<void> {
         language,
       );
     } else if (mirrorPet) {
-      const mirrorView = petViews[mirrorPet.id];
+      const mirrorView = petViews[mirrorPet.definitionId];
       const visibleSections = visibleCoatSections(mirrorPet.coat, mirrorView);
       if (!visibleSections.includes(activeMirrorSection)) {
         activeMirrorSection = visibleSections[0] ?? 'fur';
@@ -395,8 +395,8 @@ async function main(): Promise<void> {
           save();
           render();
         },
-        (petId) => {
-          if (buyPetEgg(state, config, petId)) {
+        (definitionId) => {
+          if (buyPetEgg(state, config, definitionId)) {
             frameOpeningOnLeave = true;
             save();
             render();
@@ -955,7 +955,7 @@ async function main(): Promise<void> {
     }
     // The Snack goes to the Pet it was dropped on.
     const petWrap = target.closest<HTMLElement>(PET_SELECTOR);
-    const fedPet = petWrap ? petById(state, petWrap.dataset.pet ?? '') : undefined;
+    const fedPet = petWrap ? petById(state, petWrap.dataset.petId ?? '') : undefined;
     if (draggingSnack && fedPet) {
       event.preventDefault();
       draggingSnack = false;
@@ -988,7 +988,7 @@ async function main(): Promise<void> {
       }
     }
     const petWrap = target.closest<HTMLElement>(PET_SELECTOR);
-    const tappedPet = petWrap ? petById(state, petWrap.dataset.pet ?? '') : undefined;
+    const tappedPet = petWrap ? petById(state, petWrap.dataset.petId ?? '') : undefined;
     if (tappedPet) {
       pendingPetTap = {
         pet: tappedPet,
@@ -1336,7 +1336,7 @@ async function main(): Promise<void> {
       const wrap = target instanceof Element
         ? target.closest<HTMLElement>(PET_SELECTOR)
         : null;
-      if (wrap?.dataset.pet) over.add(wrap.dataset.pet);
+      if (wrap?.dataset.petId) over.add(wrap.dataset.petId);
     }
     return over;
   }

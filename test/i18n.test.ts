@@ -79,8 +79,8 @@ describe('language selection', () => {
   it('provides both languages for the shop eggs, wardrobe, and egg names', () => {
     expect(translate('de', 'categoryEggs')).toBe('Eier');
     expect(translate('en', 'categoryEggs')).toBe('Eggs');
-    expect(translate('de', 'allPetsOwned')).toBe('Du hast schon alle Haustiere!');
-    expect(translate('en', 'allPetsOwned')).toBe('You already have every pet!');
+    expect(translate('de', 'noEggsForSale')).toBe('Keine Eier im Angebot.');
+    expect(translate('en', 'noEggsForSale')).toBe('No eggs for sale.');
     expect(translate('de', 'oneEggAtATime')).toBe('Immer nur ein Ei auf einmal!');
     expect(translate('en', 'oneEggAtATime')).toBe('One egg at a time!');
     expect(translate('de', 'promptVisitWardrobe')).toBe('Besuche den Kleiderschrank!');
@@ -135,8 +135,6 @@ describe('language selection', () => {
     expect(translate('en', 'exchangeSend')).toBe('Send a pet');
     expect(translate('de', 'exchangeReceive')).toBe('Haustier empfangen');
     expect(translate('en', 'exchangeReceive')).toBe('Receive a pet');
-    expect(translate('de', 'exchangeErrorAlreadyOwned')).toBe('Dieses Haustier hast du schon!');
-    expect(translate('en', 'exchangeErrorAlreadyOwned')).toBe('You already have this pet!');
     expect(translate('de', 'exchangeErrorMismatch')).toBe('Dieser Dankeschön-Code passt nicht.');
     expect(translate('en', 'exchangeErrorMismatch')).toBe('That thank-you code does not match.');
     expect(translate('de', 'exchangeEnterCode')).toBe(

@@ -11,7 +11,15 @@ import {
   type RoomLayout,
   type WalkBounds,
 } from './room-layout';
-import type { Coat, CoatSection, Config, EngineState, PetDefinition, PetState } from './types';
+import type {
+  Coat,
+  CoatSection,
+  Config,
+  EngineState,
+  PetDefinition,
+  PetState,
+  SavedPet,
+} from './types';
 
 // Default walkable floor bounds for a one-viewport canvas centered on the hatch
 // center. Live bounds derive from the current dynamic Room layout: the canvas
@@ -31,13 +39,93 @@ export function fallbackPet(config: Config): PetDefinition {
   return config.pets.list[0];
 }
 
-export function resolvePet(config: Config, petId: string): PetDefinition {
-  return config.pets.list.find((pet) => pet.id === petId) ?? fallbackPet(config);
+export function resolvePet(config: Config, definitionId: string): PetDefinition {
+  return config.pets.list.find((pet) => pet.id === definitionId) ?? fallbackPet(config);
 }
 
 /** The Pet Definition a Pet belongs to. */
 export function petDefinition(config: Config, pet: PetState): PetDefinition {
-  return resolvePet(config, pet.id);
+  return resolvePet(config, pet.definitionId);
+}
+
+const PET_ID_PATTERN = /^pet-(\d+)$/;
+
+function isPositiveSafeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+
+export function formatPetId(counter: number): string {
+  return `pet-${counter}`;
+}
+
+/** A structurally valid Pet ID: a non-empty string without whitespace. */
+export function isValidPetId(value: unknown): value is string {
+  return typeof value === 'string' && /^\S+$/.test(value);
+}
+
+/** The numeric counter encoded in a generated Pet ID, if it has that form. */
+export function petIdCounterValue(petId: unknown): number | null {
+  if (typeof petId !== 'string') return null;
+  const match = PET_ID_PATTERN.exec(petId);
+  if (!match) return null;
+  const value = Number(match[1]);
+  return isPositiveSafeInteger(value) ? value : null;
+}
+
+/** Allocates the next unique Pet ID and advances the state's counter. */
+export function allocatePetId(state: Pick<EngineState, 'pets' | 'nextPetId'>): string {
+  let counter = isPositiveSafeInteger(state.nextPetId) ? state.nextPetId : 1;
+  let id = formatPetId(counter);
+  while (state.pets.some((pet) => pet.id === id)) {
+    counter += 1;
+    id = formatPetId(counter);
+  }
+  state.nextPetId = counter + 1;
+  return id;
+}
+
+export interface RepairedPetIds {
+  ids: string[];
+  nextPetId: number;
+}
+
+/**
+ * Repairs saved Pet IDs when restoring: valid unique IDs are kept in order,
+ * while missing, empty, malformed, or duplicate IDs get fresh IDs. The
+ * returned counter is at least the saved counter and above every kept ID.
+ */
+export function repairSavedPetIds(
+  savedPets: readonly SavedPet[],
+  savedCounter: unknown,
+): RepairedPetIds {
+  const assignedIds: (string | null)[] = new Array(savedPets.length).fill(null);
+  const usedIds = new Set<string>();
+  let maxCounter = 0;
+  for (let index = 0; index < savedPets.length; index++) {
+    const candidate = (savedPets[index] as { id?: unknown } | null)?.id;
+    if (!isValidPetId(candidate) || usedIds.has(candidate)) continue;
+    assignedIds[index] = candidate;
+    usedIds.add(candidate);
+    const counter = petIdCounterValue(candidate);
+    if (counter !== null && counter > maxCounter) maxCounter = counter;
+  }
+  let nextPetId = Math.max(
+    isPositiveSafeInteger(savedCounter) ? savedCounter : 1,
+    maxCounter + 1,
+  );
+  const ids = assignedIds.map((assigned) => {
+    if (assigned !== null) return assigned;
+    let counter = nextPetId;
+    let id = formatPetId(counter);
+    while (usedIds.has(id)) {
+      counter += 1;
+      id = formatPetId(counter);
+    }
+    usedIds.add(id);
+    nextPetId = counter + 1;
+    return id;
+  });
+  return { ids, nextPetId };
 }
 
 const DEFAULT_PATTERN = 'plain';
@@ -176,11 +264,11 @@ export function displayPetName(name: string): string {
  * Hatchling); a non-empty name that normalises to nothing falls back to the
  * definition's first default name in lowercase.
  */
-export function resolvePetName(config: Config, petId: string, savedName: unknown): string {
+export function resolvePetName(config: Config, definitionId: string, savedName: unknown): string {
   if (typeof savedName !== 'string' || savedName === '') return '';
   const normalized = normalizePetName(savedName);
   if (normalized) return normalized;
-  return normalizePetName(resolvePet(config, petId).defaultNames[0] ?? '');
+  return normalizePetName(resolvePet(config, definitionId).defaultNames[0] ?? '');
 }
 
 /** Gives a nameless Pet its configured default name, stored in normalised lowercase form. */

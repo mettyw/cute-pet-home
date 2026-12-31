@@ -374,7 +374,7 @@ describe('shop purchase restricted to room items', () => {
 describe('outfits are bought per pet', () => {
   function stateWithTwoPets(coins: number) {
     const state = stateWithCoins(coins);
-    state.pets.push(createEgg(config, 'puppy'));
+    state.pets.push(createEgg(state, config, 'puppy'));
     for (const entry of state.pets) entry.stage = 'grown';
     return state;
   }
@@ -437,22 +437,26 @@ describe('buying a pet egg', () => {
     const state = grownStateWithCoins(3);
     expect(buyPetEgg(state, config, 'puppy')).toBe(true);
     expect(state.coins).toBe(1);
-    expect(state.pets.map((entry) => [entry.id, entry.stage])).toEqual([
+    expect(state.pets.map((entry) => [entry.definitionId, entry.stage])).toEqual([
       ['kitten', 'grown'],
       ['puppy', 'egg'],
     ]);
     expect(state.pets[1].eggTapsDone).toBe(0);
+    expect(state.pets[1].id).not.toBe(state.pets[0].id);
+    expect(state.pets[1].id).not.toBe('');
+    expect(state.nextPetId).toBeGreaterThan(2);
   });
 
   it('sells an unowned pet egg even when it is the kitten', () => {
     const state = grownStateWithCoins(3, 0.99);
-    expect(pet(state).id).toBe('puppy');
+    expect(pet(state).definitionId).toBe('puppy');
     expect(buyPetEgg(state, config, 'kitten')).toBe(true);
     expect(state.coins).toBe(1);
-    expect(state.pets.map((entry) => [entry.id, entry.stage])).toEqual([
+    expect(state.pets.map((entry) => [entry.definitionId, entry.stage])).toEqual([
       ['puppy', 'grown'],
       ['kitten', 'egg'],
     ]);
+    expect(state.pets[1].id).not.toBe(state.pets[0].id);
   });
 
   it('draws the new pet\'s tap and feed ranges from the config', () => {
@@ -468,19 +472,30 @@ describe('buying a pet egg', () => {
     }
   });
 
-  it('refuses a pet that already exists in any stage', () => {
-    const state = grownStateWithCoins(10);
-    // The starting pet exists from the beginning.
+  it('sells another egg of a definition already grown, with a fresh independent Pet', () => {
+    const state = grownStateWithCoins(20);
+    expect(pet(state).definitionId).toBe('kitten');
+    expect(buyPetEgg(state, config, 'kitten')).toBe(true);
+    const second = state.pets[1];
+    expect(second.definitionId).toBe('kitten');
+    expect(second.stage).toBe('egg');
+    expect(second.id).not.toBe(pet(state).id);
+    expect(state.coins).toBe(18);
+
+    // The waiting egg still blocks every egg, including more of the same definition.
     expect(buyPetEgg(state, config, 'kitten')).toBe(false);
-    expect(buyPetEgg(state, config, 'puppy')).toBe(true);
-    // ... as an egg ...
     expect(buyPetEgg(state, config, 'puppy')).toBe(false);
-    state.pets[1].stage = 'hatchling';
-    expect(buyPetEgg(state, config, 'puppy')).toBe(false);
-    state.pets[1].stage = 'grown';
-    expect(buyPetEgg(state, config, 'puppy')).toBe(false);
-    expect(state.coins).toBe(8);
-    expect(state.pets).toHaveLength(2);
+    second.stage = 'hatchling';
+    expect(buyPetEgg(state, config, 'kitten')).toBe(false);
+    second.stage = 'grown';
+
+    // Once the duplicate grows up, another egg of the same animal can be bought.
+    expect(buyPetEgg(state, config, 'kitten')).toBe(true);
+    expect(state.pets).toHaveLength(3);
+    expect(state.pets.map((entry) => entry.definitionId)).toEqual(['kitten', 'kitten', 'kitten']);
+    const ids = state.pets.map((entry) => entry.id);
+    expect(new Set(ids).size).toBe(3);
+    expect(state.coins).toBe(16);
   });
 
   it('refuses to sell an egg while another egg or hatchling is waiting', () => {
@@ -496,8 +511,6 @@ describe('buying a pet egg', () => {
 
   it('refuses a pet without a price, an unknown pet, and a pet without enough coins', () => {
     const state = grownStateWithCoins(10);
-    // The starting pet is already owned.
-    expect(buyPetEgg(state, config, 'kitten')).toBe(false);
     expect(buyPetEgg(state, config, 'unicorn')).toBe(false);
     const poor = grownStateWithCoins(1);
     expect(buyPetEgg(poor, config, 'puppy')).toBe(false);
@@ -540,10 +553,13 @@ describe('buying a pet egg', () => {
     const state = grownStateWithCoins(3);
     buyPetEgg(state, config, 'puppy');
     const restored = createEngine(config, toSave(state));
-    expect(restored.pets.map((entry) => [entry.id, entry.stage])).toEqual([
+    expect(restored.pets.map((entry) => [entry.definitionId, entry.stage])).toEqual([
       ['kitten', 'grown'],
       ['puppy', 'egg'],
     ]);
+    expect(restored.pets.map((entry) => entry.id)).toEqual(
+      state.pets.map((entry) => entry.id),
+    );
   });
 });
 

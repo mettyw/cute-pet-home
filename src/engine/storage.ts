@@ -1,8 +1,8 @@
-import { drawCoat, fallbackPet, resolvePet, resolvePetName } from './pet';
+import { drawCoat, fallbackPet, formatPetId, resolvePet, resolvePetName } from './pet';
 import type { Config, SaveState } from './types';
 
 export const STORAGE_KEY = 'kitten-game-save';
-export const CURRENT_SAVE_VERSION = 8;
+export const CURRENT_SAVE_VERSION = 9;
 
 type UnknownSave = Record<string, unknown>;
 
@@ -54,8 +54,30 @@ function migrateSave(raw: UnknownSave, config: Config): SaveState | null {
     save = { ...coatSections(save), version: 8 };
   }
 
+  if (save.version === 8) {
+    // v9 splits the overloaded Pet id: the old definition id moves to
+    // definitionId and every entry gets a fresh unique Pet ID and counter.
+    save = { ...petIdentities(save), version: 9 };
+  }
+
   if (save.version !== CURRENT_SAVE_VERSION) return null;
   return save as unknown as SaveState;
+}
+
+// v9 moves each saved Pet's old definition id into definitionId and gives
+// every entry (including hand-edited duplicates) a fresh unique Pet ID in
+// acquisition order; the counter starts after the last allocated id.
+function petIdentities(save: UnknownSave): UnknownSave {
+  const pets = Array.isArray(save.pets) ? save.pets : [];
+  let nextPetId = 1;
+  const migratedPets = pets.map((entry) => {
+    const pet = (typeof entry === 'object' && entry !== null ? entry : {}) as UnknownSave;
+    const definitionId = typeof pet.id === 'string' ? pet.id : '';
+    const id = formatPetId(nextPetId);
+    nextPetId += 1;
+    return { ...pet, id, definitionId };
+  });
+  return { ...save, pets: migratedPets, nextPetId };
 }
 
 // v8 copies each saved Pet's base palette into all three section choices so

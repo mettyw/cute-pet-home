@@ -7,7 +7,11 @@ code input path remain functional; the send QR now encodes a client-built game l
 carrying the same self-contained code and auto-receives when opened), and amended
 2026-12-30 by ADR-0019 (the three reserved colour digits now carry Fur/Belly/Markings
 palette offsets; legacy `000` codes decode to the uncustomized look and out-of-range
-section indices reject as `invalid-coat`).
+section indices reject as `invalid-coat`), and amended 2026-12-31 (the already-owned
+receive guard is removed: any number of **Pets** per **Pet Definition** may exist,
+codes are reusable and receiving always creates a new independent **Pet** with a new
+**Pet ID**, while send eligibility and redemption target the exact **Pet ID**; the code
+format is unchanged).
 
 The code input path is still normalised and typeable in the engine and the code entry
 forms stay in the DOM, but the player-facing fields are hidden; scanning or opening a
@@ -67,17 +71,20 @@ options without breaking already-printed/shown codes.
   saves migrate once to save version 7 (lowercase, umlauts spelled out, non-letters
   dropped, truncated, fallback to the species' first default name).
 - **Two-step thank-you handshake.** Showing the **Exchange Code** changes nothing. The
-  receiver validates the code (rejecting malformed/unsupported codes, unknown **Pet
-  Definitions**, and a **Pet Definition** it already owns in any stage) and adds the
-  **Grown Pet** at the **Hatch Center** with the decoded name and **Coat** but no outfits.
-  It then shows the same code string as the **Thank-you Code**. The sending device
-  redeems it only while that **Pet**'s send screen is open: on an exact match it removes
-  the **Pet** and adds `exchange.thankYouCoins` (3) **Coins** atomically. A sender that
-  never redeems keeps its **Pet**; removing on display is not allowed because a failed
-  scan would destroy the **Pet**.
+  receiver validates the code (rejecting malformed/unsupported codes and unknown **Pet
+  Definitions**; there is no ownership rejection) and adds a new independent **Grown
+  Pet** with a new **Pet ID** at the **Hatch Center** with the decoded name and **Coat**
+  but no outfits, even when it already owns **Pets** of that **Pet Definition** in any
+  stage. Because the code carries no individual identity, the same code or link is
+  reusable and each reception creates another copy. The receiver then shows the same code
+  string as the **Thank-you Code**. The sending device redeems it only while the send
+  screen for the chosen **Pet ID** is open: on an exact match it removes that individual
+  **Pet** and adds `exchange.thankYouCoins` (3) **Coins** atomically, leaving same-animal
+  siblings unchanged. A sender that never redeems keeps its **Pet**; removing on display
+  is not allowed because a failed scan would destroy the **Pet**.
 - **Guard rails.** Only **Grown Pets** travel; the last remaining **Pet** cannot be sent;
-  a receiver that already owns that **Pet Definition** (in any stage) refuses the code;
-  outfits stay on the sending device.
+  send eligibility, chooser entries, and redemption target the exact **Pet ID**; outfits
+  stay on the sending device.
 - **QR and camera adapters.** The QR encoder and camera decoder are small bundled
   runtime libraries confined to the UI layer (`BarcodeDetector` is used where available,
   with the bundled decoder as the portable path). The engine stays pure and
@@ -116,6 +123,11 @@ options without breaking already-printed/shown codes.
 - The exchange is cooperative, not transactional across devices: without a server, a
   sender who never redeems the **Thank-you Code** keeps its **Pet** while the receiver
   already has a copy. No state is silently lost.
+- Multiple **Pets** of one **Pet Definition** may exist, and reusable codes let a
+  receiver obtain another copy each time it receives the same code or link. Two
+  same-definition **Pets** with the same **Coat** and **Pet Name** encode to the same
+  code; the open send screen still remembers the chosen **Pet ID**, so redeeming removes
+  only that individual. Receiving a code for a definition already owned never rejects.
 - The code format is frozen for version 1; future changes bump the version field.
   The five colour digits (including the Fur/Belly/Markings offsets introduced by
   ADR-0019) and the 100/8/8 capacities are part of the format contract and checked by

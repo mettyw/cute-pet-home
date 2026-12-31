@@ -55,7 +55,7 @@ export const PET_TAP_MAX_MOVE_PX = 4;
 /** Finds the Room element that renders a given Pet. */
 export function petElement(roomRoot: HTMLElement, pet: PetState): HTMLElement | null {
   for (const el of roomRoot.querySelectorAll<HTMLElement>(PET_SELECTOR)) {
-    if (el.dataset.pet === pet.id) return el;
+    if (el.dataset.petId === pet.id) return el;
   }
   return null;
 }
@@ -148,7 +148,7 @@ export function createPetDragController(
 
   function startDrag(event: PointerEvent, wrap: HTMLElement): void {
     if (activePointerId !== null) return;
-    const pet = petById(state, wrap.dataset.pet ?? '');
+    const pet = petById(state, wrap.dataset.petId ?? '');
     if (!pet || pet.stage !== 'grown') return;
     detachHtml5DragEnd();
     draggingPet = pet;
@@ -320,7 +320,7 @@ export function createPetDragController(
     const target = event.target as HTMLElement;
     const wrap = target.closest<HTMLElement>(PET_SELECTOR);
     if (!wrap || activePointerId !== null) return;
-    const pet = petById(state, wrap.dataset.pet ?? '');
+    const pet = petById(state, wrap.dataset.petId ?? '');
     if (!pet || pet.stage !== 'grown') return;
     detachHtml5DragEnd();
     // Native dragend fires on the drag source even after a Room re-render has

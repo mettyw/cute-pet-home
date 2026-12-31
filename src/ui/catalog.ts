@@ -31,7 +31,7 @@ export function renderCatalog(
   onRemove: (id: string) => void,
   onPlace: (id: string) => void,
   onBuyCookies: () => void,
-  onBuyEgg: (petId: string) => void,
+  onBuyEgg: (definitionId: string) => void,
   onLeave: () => void,
   language: Language,
 ): void {
@@ -136,16 +136,15 @@ export function renderCatalog(
   }
 
   function renderEggs(): void {
-    const owned = new Set(state.pets.map((pet) => pet.id));
     const busy = growingPet(state) !== undefined;
     const forSale = config.pets.list.filter(
-      (definition) => definition.eggPrice !== undefined && !owned.has(definition.id),
+      (definition) => definition.eggPrice !== undefined,
     );
     if (forSale.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'catalog-empty';
       empty.dataset.testid = 'catalog-eggs-empty';
-      empty.textContent = translate(language, 'allPetsOwned');
+      empty.textContent = translate(language, 'noEggsForSale');
       list.appendChild(empty);
       return;
     }
