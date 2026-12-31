@@ -942,6 +942,39 @@ test('the cookie indicator and settings icon leave room for large counts on phon
   }
 });
 
+test('the settings icon loads without a circle shadow at phone and desktop sizes', async ({
+  page,
+}) => {
+  const settingsButton = page.getByTestId('open-settings');
+  const settingsImg = settingsButton.locator('img');
+
+  const assertIcon = async () => {
+    await expect(settingsImg).toBeVisible();
+    await expect(settingsImg).toHaveAttribute('src', 'assets/icons/settings.svg');
+    expect(
+      await settingsImg.evaluate(
+        (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+      ),
+    ).toBe(true);
+
+    const svgText = await page.evaluate(() =>
+      fetch('assets/icons/settings.svg').then((r) => r.text()),
+    );
+    expect(svgText).not.toMatch(/<ellipse\b/);
+    expect(svgText).not.toMatch(/<circle\b/);
+    // The three hamburger stacks are still present as horizontal path segments.
+    expect(svgText.match(/M\d+ \d+ H\d+/g)?.length ?? 0).toBeGreaterThanOrEqual(6);
+  };
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startFresh(page);
+  await assertIcon();
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await waitForLayoutFrames(page);
+  await assertIcon();
+});
+
 test('a fresh save plays through from egg to grown kitten', async ({ page }) => {
   const config = JSON.parse(
     readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
