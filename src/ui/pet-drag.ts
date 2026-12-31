@@ -259,7 +259,14 @@ export function createPetDragController(
       handlers.onInteraction(placedId);
       handlers.onWanderTarget(pet, null);
     } else {
-      handlers.onWanderTarget(pet, petWanderTarget(layout.bounds));
+      handlers.onWanderTarget(
+        pet,
+        petWanderTarget(layout.bounds, layout.hiddenZones, {
+          from: pet.position,
+          layout,
+          requireReachableRandom: true,
+        }),
+      );
     }
     handlers.onDrop();
   }

@@ -354,9 +354,16 @@ participates, including the dialog **Makeup Mirror**; only pet-play Room Items c
 interaction spots, while the **Makeup Mirror** opens its dialog on a **Grown Pet** drop.
 A wandering Pet cannot vertically cross an interactable object's bottom border while its
 ground-contact point is over the object's horizontal footprint; it routes around a
-reachable side (or stops at the border). Dragged Pets and interacting Pets are bounded
-exceptions that paint above their context. Depth is refreshed on movement, renders, drag
-state changes, and viewport resize/orientation.
+reachable side (or stops at the border). The shared layout also derives each interactable
+object's completely-hidden zone (Pet centers where its rendered footprint box covers the
+whole Pet sprite box and the Pet ground line is behind the object's); wandering targets
+and paths exclude and route around those zones through visible floor space, hidden starts
+walk out to visible floor, and unreachable targets are re-picked within bounded retries so
+a wandering Pet is never completely hidden or stalled, including with oversized items.
+Partial occlusion remains, and Pet Call, drag, and interaction snapping keep their direct
+movement rules. Dragged Pets and interacting Pets are bounded exceptions that paint above
+their context. Depth is refreshed on movement, renders, drag state changes, and viewport
+resize/orientation.
 
 ### Room edge indicators
 

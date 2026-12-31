@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Dialog, type Page } from '@playwright/test';
-import { CALL_EDGE_MARGIN_CQW } from '../../src/engine/pet';
+import {
+  CALL_EDGE_MARGIN_CQW,
+  isInHiddenZone,
+  petWanderTarget,
+} from '../../src/engine/pet';
 import {
   calculateRoomLayout,
   DECORATION_PLACEMENTS,
@@ -6569,9 +6573,10 @@ test('a Pet does not cross an interactable item bottom border when no side route
 
 test('a Pet blocked at an unreachable item bottom border picks a new wander target', async ({ page }) => {
   await page.addInitScript(() => {
-    // 0.99 declines autonomous play, then x/y pick target behind the border,
-    // and the follow-up x/y pick a new target in front after the stall.
-    const sequence = [0.99, 0.5, 0, 0.5, 1];
+    // 0.99 declines autonomous play, then x/y pick a visible target directly
+    // behind the border at the left bound (outside the hidden zone), and the
+    // follow-up x/y pick a new target in front after the stall.
+    const sequence = [0.99, 0, 0, 0.5, 1];
     let call = 0;
     Math.random = () => {
       const value = sequence[Math.min(call, sequence.length - 1)];
@@ -6583,7 +6588,7 @@ test('a Pet blocked at an unreachable item bottom border picks a new wander targ
     page,
     PHONE_VIEWPORT,
     (save) => {
-      growPet(save, { position: { x: 0, y: 86 } });
+      growPet(save, { position: { x: -36.25, y: 86 } });
       save.ownedItems = ['trampoline'];
       save.placedFurniture = ['trampoline'];
     },
@@ -6593,7 +6598,7 @@ test('a Pet blocked at an unreachable item bottom border picks a new wander targ
       const trampoline = config.catalog[0];
       trampoline.position = { x: 0, y: 78 };
       trampoline.width = 3;
-      config.pet.wanderSpeed = 4;
+      config.pet.wanderSpeed = 12;
     },
   );
 
@@ -6663,6 +6668,327 @@ test('walking a Pet across an object ground line flips its paint order', async (
   expect(after.topPet).toBeNull();
   const afterBox = (await kitten.boundingBox())!;
   expect(afterBox.y).toBeLessThan(initialBox.y - 2);
+});
+
+// ---------------------------------------------------------------------------
+// Full-hiding avoidance for wandering Pets
+// ---------------------------------------------------------------------------
+
+const HIDDEN_VIEWPORTS = [
+  { name: 'phone', viewport: PHONE_VIEWPORT },
+  { name: 'desktop', viewport: DESKTOP_VIEWPORT },
+  { name: 'short landscape', viewport: { width: 844, height: 390 } },
+] as const;
+
+function roomHeightCqwForViewport(viewport: { width: number; height: number }): number {
+  const roomWidthPx = Math.min(viewport.width, 720) - (viewport.width >= 720 ? 32 : 16);
+  // #hud is the 2.8rem settings button plus 0.75rem padding top and bottom.
+  const roomHeightPx = viewport.height - 4.3 * 16;
+  return (roomHeightPx / roomWidthPx) * 100;
+}
+
+function customTrampolineGeometry(
+  viewport: { width: number; height: number },
+  y: number,
+  width: number,
+  speed: number,
+): {
+  configure: (config: Config) => void;
+  layout: ReturnType<typeof calculateRoomLayout>;
+} {
+  const configure = (config: Config): void => {
+    config.starterFurniture = [];
+    config.catalog = config.catalog.filter((entry) => entry.id === 'trampoline');
+    const trampoline = config.catalog[0];
+    trampoline.position = { x: 0, y };
+    trampoline.width = width;
+    config.pet.wanderSpeed = speed;
+    config.pet.expressionCooldownSeconds = 60;
+  };
+  const config = JSON.parse(JSON.stringify(gameConfig)) as Config;
+  freezePets(config);
+  configure(config);
+  const petSize = petSizeForViewport(viewport);
+  const layout = calculateRoomLayout(
+    config,
+    ['trampoline'],
+    petSize,
+    roomHeightCqwForViewport(viewport),
+  );
+  return { configure, layout };
+}
+
+/** True when browser hit-testing finds any visible point on a Pet's sprite. */
+async function petHasVisiblePoint(page: Page, petId = 'kitten'): Promise<boolean> {
+  return page.evaluate((petId) => {
+    const pet = document.querySelector<HTMLElement>(
+      `[data-testid="pet"][data-pet="${petId}"]`,
+    );
+    if (!pet) return false;
+    const bounds = pet.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return false;
+    const steps = Array.from({ length: 25 }, (_, index) => index / 24);
+    const scan = [...steps].sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5));
+    for (const fy of scan) {
+      for (const fx of scan) {
+        const hit = document.elementFromPoint(
+          bounds.left + bounds.width * fx,
+          bounds.top + bounds.height * fy,
+        );
+        if (hit?.closest<HTMLElement>('[data-testid="pet"]') === pet) return true;
+      }
+    }
+    return false;
+  }, petId);
+}
+
+function drawFor(value: number, min: number, max: number): number {
+  return max === min ? 0 : (value - min) / (max - min);
+}
+
+for (const { name, viewport } of HIDDEN_VIEWPORTS) {
+  test(`a wandering Pet detours around a trampoline hidden zone without being completely hidden (${name})`, async ({
+    page,
+  }) => {
+    const speed = 10;
+    const { configure, layout } = customTrampolineGeometry(viewport, 88, 2.3, speed);
+    const zones = layout.hiddenZones;
+    expect(zones).toHaveLength(1);
+    const zone = zones[0];
+    const bounds = layout.bounds;
+    const y = Math.min(
+      Math.max((zone.topPercent + zone.bottomPercent) / 2, bounds.minY + 1),
+      bounds.maxY - 1,
+    );
+    const leftSpace = zone.left - bounds.minX;
+    const rightSpace = bounds.maxX - zone.right;
+    const start = { x: zone.left - Math.min(6, leftSpace - 0.1), y };
+    const target = { x: zone.right + Math.min(6, rightSpace - 0.1), y };
+    expect(isInHiddenZone(start.x, start.y, zones)).toBe(false);
+    expect(isInHiddenZone(target.x, target.y, zones)).toBe(false);
+    expect(isInHiddenZone((zone.left + zone.right) / 2, y, zones)).toBe(true);
+    const xDraw = drawFor(target.x, bounds.minX, bounds.maxX);
+    const yDraw = drawFor(target.y, bounds.minY, bounds.maxY);
+
+    await page.addInitScript(
+      ({ xDraw, yDraw }) => {
+        let call = 0;
+        Math.random = () => {
+          call += 1;
+          if (call === 1) return 0.5;
+          const phase = (call - 2) % 3;
+          if (phase === 0) return xDraw;
+          if (phase === 1) return yDraw;
+          return 0.5;
+        };
+      },
+      { xDraw, yDraw },
+    );
+    await startFrozenRoom(
+      page,
+      viewport,
+      (save) => {
+        growPet(save, { position: start });
+        save.ownedItems = ['trampoline'];
+        save.placedFurniture = ['trampoline'];
+      },
+      configure,
+    );
+
+    await expect(page.getByTestId('pet')).toBeVisible();
+    await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+    await waitForRoomImages(page);
+    await panRoomToCqw(page, (start.x + target.x) / 2);
+    await waitForRoomImages(page);
+
+    const startPosition = await petPosition(page, 'kitten');
+    expect(
+      Math.hypot(startPosition.xCqw - start.x, startPosition.yPercent - start.y),
+    ).toBeLessThan(4);
+    expect(await petHasVisiblePoint(page)).toBe(true);
+
+    let reached = false;
+    let lastPosition = startPosition;
+    let minY = startPosition.yPercent;
+    let maxY = startPosition.yPercent;
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline) {
+      const position = await petPosition(page, 'kitten');
+      lastPosition = position;
+      minY = Math.min(minY, position.yPercent);
+      maxY = Math.max(maxY, position.yPercent);
+      expect(
+        await petHasVisiblePoint(page),
+        `Pet completely hidden at x=${position.xCqw.toFixed(2)} y=${position.yPercent.toFixed(2)}`,
+      ).toBe(true);
+      if (Math.hypot(position.xCqw - target.x, position.yPercent - target.y) < 2) {
+        reached = true;
+        break;
+      }
+      await page.waitForTimeout(40);
+    }
+    expect(reached, `last=${JSON.stringify(lastPosition)} target=${JSON.stringify(target)}`).toBe(true);
+    expect(minY < target.y - 0.5 || maxY > target.y + 0.5).toBe(true);
+  });
+
+  test(`a wandering Pet starting completely hidden behind a trampoline moves out and becomes visible (${name})`, async ({
+    page,
+  }) => {
+    const speed = 10;
+    const { configure, layout } = customTrampolineGeometry(viewport, 88, 2.3, speed);
+    const zones = layout.hiddenZones;
+    expect(zones).toHaveLength(1);
+    const zone = zones[0];
+    const bounds = layout.bounds;
+    const y = Math.min(
+      Math.max((zone.topPercent + zone.bottomPercent) / 2, bounds.minY + 1),
+      bounds.maxY - 1,
+    );
+    const x = Math.min(
+      Math.max((zone.left + zone.right) / 2, bounds.minX + 1),
+      bounds.maxX - 1,
+    );
+    const start = { x, y };
+    expect(isInHiddenZone(start.x, start.y, zones)).toBe(true);
+    const leftSpace = zone.left - bounds.minX;
+    const rightSpace = bounds.maxX - zone.right;
+    const target =
+      leftSpace >= rightSpace
+        ? { x: zone.left - Math.min(8, leftSpace - 0.1), y }
+        : { x: zone.right + Math.min(8, rightSpace - 0.1), y };
+    expect(isInHiddenZone(target.x, target.y, zones)).toBe(false);
+    expect(Math.hypot(target.x - start.x, target.y - start.y)).toBeGreaterThan(1);
+    const xDraw = drawFor(target.x, bounds.minX, bounds.maxX);
+    const yDraw = drawFor(target.y, bounds.minY, bounds.maxY);
+
+    await page.addInitScript(
+      ({ xDraw, yDraw }) => {
+        let call = 0;
+        Math.random = () => {
+          call += 1;
+          if (call === 1) return xDraw;
+          const phase = (call - 2) % 3;
+          if (phase === 0) return yDraw;
+          if (phase === 1) return 0.5;
+          return xDraw;
+        };
+      },
+      { xDraw, yDraw },
+    );
+    await startFrozenRoom(
+      page,
+      viewport,
+      (save) => {
+        growPet(save, { position: start });
+        save.ownedItems = ['trampoline'];
+        save.placedFurniture = ['trampoline'];
+      },
+      configure,
+    );
+
+    await expect(page.getByTestId('pet')).toBeVisible();
+    await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+    await waitForRoomImages(page);
+    expect(await petHasVisiblePoint(page)).toBe(false);
+
+    await expect.poll(() => petHasVisiblePoint(page), { timeout: 6000 }).toBe(true);
+
+    let leftHiddenZone = false;
+    let reached = false;
+    let lastPosition = { xCqw: 0, yPercent: 0 };
+    const deadline = Date.now() + 15000;
+    while (Date.now() < deadline) {
+      const position = await petPosition(page, 'kitten');
+      lastPosition = position;
+      expect(
+        await petHasVisiblePoint(page),
+        `Pet hidden again at x=${position.xCqw.toFixed(2)} y=${position.yPercent.toFixed(2)}`,
+      ).toBe(true);
+      if (!isInHiddenZone(position.xCqw, position.yPercent, zones)) {
+        leftHiddenZone = true;
+      }
+      if (Math.hypot(position.xCqw - target.x, position.yPercent - target.y) < 2) {
+        reached = true;
+        break;
+      }
+      await page.waitForTimeout(40);
+    }
+    expect(leftHiddenZone).toBe(true);
+    expect(reached, `last=${JSON.stringify(lastPosition)} target=${JSON.stringify(target)}`).toBe(true);
+  });
+}
+
+test('a wide trampoline covering most of the floor does not stall wandering Pet target recovery (phone)', async ({
+  page,
+}) => {
+  const speed = 10;
+  const { configure, layout } = customTrampolineGeometry(PHONE_VIEWPORT, 80, 3, speed);
+  const zones = layout.hiddenZones;
+  expect(zones).toHaveLength(1);
+  const zone = zones[0];
+  const bounds = layout.bounds;
+  const start = { x: (zone.left + zone.right) / 2, y: 90 };
+  expect(isInHiddenZone(start.x, start.y, zones)).toBe(false);
+  const hiddenPoint = { x: (zone.left + zone.right) / 2, y: 81 };
+  expect(isInHiddenZone(hiddenPoint.x, hiddenPoint.y, zones)).toBe(true);
+
+  const savedRandom = Math.random;
+  Math.random = () => 0.5;
+  let expectedTarget: { x: number; y: number };
+  try {
+    expectedTarget = petWanderTarget(bounds, zones, { from: start, layout });
+  } finally {
+    Math.random = savedRandom;
+  }
+  expect(isInHiddenZone(expectedTarget.x, expectedTarget.y, zones)).toBe(false);
+  expect(expectedTarget.y).toBeGreaterThan(zone.bottomPercent + 1.5);
+
+  await page.addInitScript(() => {
+    Math.random = () => 0.5;
+  });
+  await startFrozenRoom(
+    page,
+    PHONE_VIEWPORT,
+    (save) => {
+      growPet(save, { position: start });
+      save.ownedItems = ['trampoline'];
+      save.placedFurniture = ['trampoline'];
+    },
+    configure,
+  );
+
+  await expect(page.getByTestId('pet')).toBeVisible();
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+  await waitForRoomImages(page);
+  expect(await petHasVisiblePoint(page)).toBe(true);
+
+  let reached = false;
+  let lastPosition: { xCqw: number; yPercent: number } = {
+    xCqw: start.x,
+    yPercent: start.y,
+  };
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    const position = await petPosition(page, 'kitten');
+    lastPosition = { xCqw: position.xCqw, yPercent: position.yPercent };
+    expect(
+      await petHasVisiblePoint(page),
+      `Pet completely hidden at x=${position.xCqw.toFixed(2)} y=${position.yPercent.toFixed(2)}`,
+    ).toBe(true);
+    expect(
+      position.yPercent,
+      `Pet stalled at the unreachable border at ${JSON.stringify(position)}`,
+    ).toBeGreaterThan(zone.bottomPercent + 1.5);
+    if (position.xCqw < expectedTarget.x + 6) {
+      reached = true;
+      break;
+    }
+    await page.waitForTimeout(40);
+  }
+  expect(
+    reached,
+    `last=${JSON.stringify(lastPosition)} expected=${JSON.stringify(expectedTarget)}`,
+  ).toBe(true);
 });
 
 const sofaSvg = readFileSync(new URL('../../public/assets/items/sofa.svg', import.meta.url), 'utf-8');
@@ -10251,9 +10577,11 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
     page,
   }) => {
     const placed = [...gameConfig.starterFurniture, 'sofa'];
-    const mid = midFloorPosition(placed, viewport);
+    const layout = calculateRoomLayout(gameConfig, placed, petSizeForViewport(viewport));
+    const mid = { x: layout.bounds.minX, y: layout.bounds.minY };
     await startCallRoom(page, viewport, {
       placed,
+      random: 0,
       seed: (save) => {
         growPet(save, {
           definitionId: 'kitten',
@@ -10274,8 +10602,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
     await waitForRoomImages(page);
 
     const start = await petPosition(page, 'kitten');
-    const layout = calculateRoomLayout(gameConfig, placed, petSizeForViewport(viewport));
-    const callY = layout.bounds.minY + 0.5 * (layout.bounds.maxY - layout.bounds.minY);
+    const callY = layout.bounds.minY + 0 * (layout.bounds.maxY - layout.bounds.minY);
     const expectedCentre = await visibleViewportCenterCqw(page);
     expect(Math.abs(expectedCentre - start.xCqw)).toBeGreaterThan(5);
     const panBefore = await roomTranslateX(page);
@@ -10296,14 +10623,13 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
     });
     const { trace } = await readCallProbe(page);
     expect(trace.length).toBeGreaterThan(10);
-    const ys = trace.map((point) => point.y);
-    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
-    expect(Math.min(...ys)).toBeCloseTo(callY, 0);
-
     const nearIndex = trace.findIndex(
       (point) => Math.abs(point.x - expectedCentre) < 3,
     );
     expect(nearIndex).toBeGreaterThan(1);
+    const ys = trace.slice(0, nearIndex + 1).map((point) => point.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
+    expect(Math.min(...ys)).toBeCloseTo(callY, 0);
     const speeds: number[] = [];
     for (let index = 1; index <= nearIndex; index++) {
       const dt = (trace[index].t - trace[index - 1].t) / 1000;

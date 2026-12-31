@@ -104,6 +104,29 @@ export interface ItemBottomBorder {
   bottomPercent: number;
 }
 
+/**
+ * Pet-center region (center-relative cqw x, Room-height percent y) where a
+ * Grown Pet's whole rendered sprite box lies inside a placed interactable
+ * object's rendered footprint while its ground line is farther back than the
+ * object's ground line. A wandering Pet must not target or stay in this zone,
+ * otherwise the item's floor depth paints over the whole sprite.
+ */
+export interface HiddenZone {
+  /** Catalog id of the interactable object that completely covers the Pet. */
+  id: string;
+  /** Left edge of the Pet-center zone in center-relative cqw. */
+  left: number;
+  /** Right edge of the Pet-center zone in center-relative cqw. */
+  right: number;
+  /** Top edge of the Pet-center zone in Room-height percent (inclusive). */
+  topPercent: number;
+  /**
+   * Bottom edge of the Pet-center zone in Room-height percent (exclusive): at
+   * the object's ground line the Pet ties and paints in front of the object.
+   */
+  bottomPercent: number;
+}
+
 export interface RoomLayout {
   /** Canvas left edge relative to the hatch center, in cqw. */
   left: number;
@@ -121,6 +144,8 @@ export interface RoomLayout {
   petGroundOffsetPercent: number;
   /** Bottom borders of placed interactable objects that block vertical Pet passage. */
   itemBottomBorders: readonly ItemBottomBorder[];
+  /** Regions where a placed interactable fully hides a Pet behind it. */
+  hiddenZones: readonly HiddenZone[];
 }
 
 interface ResolvedPlacedItem extends CenterPlacement {
@@ -299,6 +324,8 @@ export function calculateRoomLayout(
 
   const interactionSpots: Record<string, CenterPlacement> = {};
   const itemBottomBorders: ItemBottomBorder[] = [];
+  const hiddenZones: HiddenZone[] = [];
+  const petHalfSizeCqw = petSizeCqw / 2;
   for (const item of resolved) {
     const catalogEntry = config.catalog.find((entry) => entry.id === item.id);
     if (catalogEntry?.interaction) {
@@ -307,6 +334,23 @@ export function calculateRoomLayout(
         right: item.box.right,
         bottomPercent: (item.box.bottom / roomHeightCqw) * 100,
       });
+      // The Pet's center lies inside the footprint shrunk by half a Pet on
+      // every side; its ground line is then at or above the object's bottom
+      // (strictly behind it below the bottom boundary). Only zones that fit
+      // the whole sprite box exist.
+      const left = item.box.left + petHalfSizeCqw;
+      const right = item.box.right - petHalfSizeCqw;
+      const topCqw = item.box.top + petHalfSizeCqw;
+      const bottomCqw = item.box.bottom - petHalfSizeCqw;
+      if (left <= right && topCqw < bottomCqw) {
+        hiddenZones.push({
+          id: item.id,
+          left,
+          right,
+          topPercent: (topCqw / roomHeightCqw) * 100,
+          bottomPercent: (bottomCqw / roomHeightCqw) * 100,
+        });
+      }
     }
     if (isPetPlayRoomItem(catalogEntry)) {
       interactionSpots[item.id] = interactionSpotAt(item);
@@ -328,6 +372,7 @@ export function calculateRoomLayout(
     },
     petGroundOffsetPercent: ((petSizeCqw / 2) / roomHeightCqw) * 100,
     itemBottomBorders,
+    hiddenZones,
   };
 }
 
