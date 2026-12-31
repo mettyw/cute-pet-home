@@ -284,7 +284,9 @@ Room-height percent. The growth-stage egg/Hatchling footprint at the Hatch Cente
 reserved immovable obstacle; placed objects intersecting it shift outward first, then
 collision resolution shifts intersecting placed footprints outward until all boxes are
 disjoint. The canvas fits the resolved boxes plus margin. The opening view frames the
-growth anchor and the always-present Wardrobe together within the pan bounds.
+growth anchor and the always-present Wardrobe together within the pan bounds; when the
+Makeup Mirror is placed its resolved footprint is included in the union so the egg,
+Wardrobe, and mirror are all at least partially visible at once.
 
 ### Room panning and edge autoscroll (ADR-0009, 0014, 0017)
 
