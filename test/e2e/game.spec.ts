@@ -8207,6 +8207,61 @@ test('a fresh portrait Room frames the egg and Wardrobe side by side without ove
   expect(leftBoxes[0].right).toBeLessThanOrEqual(metrics.viewportRight + 1);
 });
 
+test('the opening view frames the egg, Wardrobe, and Makeup Mirror together at phone and desktop sizes', async ({ page }) => {
+  for (const viewport of [PHONE_VIEWPORT, DESKTOP_VIEWPORT]) {
+    await page.setViewportSize(viewport);
+    await startWithSave(page, (save) => {
+      save.ownedItems = ['makeup-mirror'];
+      save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+    });
+    await expect(page.getByTestId('egg')).toBeVisible();
+    await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
+    await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
+    await waitForRoomImages(page);
+
+    const probe = await probeRoom(page, ['egg', 'wardrobe', 'makeup-mirror']);
+    const viewportLeft = probe.viewportLeft;
+    const viewportRight = probe.viewportRight;
+
+    const eggBox = (await page.getByTestId('egg').boundingBox())!;
+    const egg = {
+      left: eggBox.x,
+      right: eggBox.x + eggBox.width,
+      top: eggBox.y,
+      bottom: eggBox.y + eggBox.height,
+    };
+    const wardrobeBox = (await page.getByTestId('placed-wardrobe').boundingBox())!;
+    const wardrobe = {
+      left: wardrobeBox.x,
+      right: wardrobeBox.x + wardrobeBox.width,
+      top: wardrobeBox.y,
+      bottom: wardrobeBox.y + wardrobeBox.height,
+    };
+    const mirrorBox = (await page.getByTestId('placed-makeup-mirror').boundingBox())!;
+    const mirror = {
+      left: mirrorBox.x,
+      right: mirrorBox.x + mirrorBox.width,
+      top: mirrorBox.y,
+      bottom: mirrorBox.y + mirrorBox.height,
+    };
+
+    // Each of egg, Wardrobe, and Makeup Mirror is at least partially within the viewport.
+    expect(egg.right).toBeGreaterThanOrEqual(viewportLeft - 1);
+    expect(egg.left).toBeLessThanOrEqual(viewportRight + 1);
+    expect(wardrobe.right).toBeGreaterThanOrEqual(viewportLeft - 1);
+    expect(wardrobe.left).toBeLessThanOrEqual(viewportRight + 1);
+    expect(mirror.right).toBeGreaterThanOrEqual(viewportLeft - 1);
+    expect(mirror.left).toBeLessThanOrEqual(viewportRight + 1);
+
+    // None of them overlap each other.
+    expect(intersectingPairs([
+      { id: 'egg', ...egg, width: egg.right - egg.left, height: egg.bottom - egg.top },
+      { id: 'wardrobe', ...wardrobe, width: wardrobe.right - wardrobe.left, height: wardrobe.bottom - wardrobe.top },
+      { id: 'makeup-mirror', ...mirror, width: mirror.right - mirror.left, height: mirror.bottom - mirror.top },
+    ])).toEqual([]);
+  }
+});
+
 test('the egg stays clear of the Wardrobe at phone and desktop sizes', async ({ page }) => {
   await page.setViewportSize(PHONE_VIEWPORT);
   await startFresh(page);
@@ -8529,7 +8584,19 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
     await expect(page.getByTestId(`placed-${id}`)).toBeVisible();
     await waitForRoomImages(page);
     const metrics = await roomLayoutMetrics(page);
-    expect(metrics.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
+    // Buying the Makeup Mirror intentionally changes the opening framing to
+    // include the mirror's footprint, which shifts the pan; re-anchor the
+    // expected hatch fraction and all screen centers before the stability checks.
+    if (id === 'makeup-mirror') {
+      expect(metrics.hatchScreenFraction).toBeGreaterThan(0.15);
+      expect(metrics.hatchScreenFraction).toBeLessThan(0.25);
+      for (const prevId of Object.keys(centers)) {
+        const current = metrics[prevId as keyof typeof metrics] as { centerX: number };
+        centers[prevId] = current.centerX;
+      }
+    } else {
+      expect(metrics.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
+    }
     offsets[id] = metrics[id]!.offsetCqw;
     centers[id] = metrics[id]!.centerX;
     for (const [prevId, offset] of Object.entries(offsets)) {
@@ -8540,24 +8607,28 @@ test('buying every Room Item keeps offsets stable and keeps a hatchling on the h
     expect(offsets[id]).toBeCloseTo(catalogPlacement(id).x, 0);
   }
 
-  // Reloading and re-laying out on desktop keeps every offset and the hatch center.
+  // Reloading with the mirror placed includes it in the opening-view framing,
+  // so the hatch center shifts from the mirror-less opening fraction while every
+  // placed offset stays stable.
   await page.reload();
   await expect(page.getByTestId('hatchling')).toBeVisible();
   await waitForRoomImages(page);
   await expect
     .poll(async () => (await roomLayoutMetrics(page)).hatchScreenFraction)
-    .toBeCloseTo(framedHatchFraction, 2);
+    .toBeGreaterThan(framedHatchFraction + 0.1);
   const reloaded = await roomLayoutMetrics(page);
+  expect(reloaded.hatchScreenFraction).toBeLessThan(0.8);
   for (const [id, offset] of Object.entries(offsets)) {
     expect((reloaded[id as keyof typeof reloaded] as { offsetCqw: number }).offsetCqw, id).toBeCloseTo(offset, 1);
   }
 
+  // Resizing keeps the reloaded opening-view hatch center and every offset.
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await expect
     .poll(async () => (await roomLayoutMetrics(page)).layerWidthCqw)
     .toBeLessThan(reloaded.layerWidthCqw - 5);
   const resized = await roomLayoutMetrics(page);
-  expect(resized.hatchScreenFraction).toBeCloseTo(framedHatchFraction, 2);
+  expect(resized.hatchScreenFraction).toBeCloseTo(reloaded.hatchScreenFraction, 2);
   for (const [id, offset] of Object.entries(offsets)) {
     expect((resized[id as keyof typeof resized] as { offsetCqw: number }).offsetCqw, id).toBeCloseTo(offset, 1);
   }

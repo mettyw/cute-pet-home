@@ -1130,11 +1130,23 @@ async function main(): Promise<void> {
       const entry = catalogItem(config, item.id);
       return entry !== undefined && isClosetFixture(entry);
     });
+    const mirror = layout.items.find((item) => {
+      const entry = catalogItem(config, item.id);
+      return entry !== undefined && isMakeupMirrorItem(entry);
+    });
     let focusX = 0;
-    if (wardrobe) {
+    if (wardrobe || mirror) {
       const anchor = hatchAnchorFootprint(readPetSizeCqw(), readRoomHeightCqw(roomRoot));
-      const left = Math.min(anchor.left, wardrobe.footprint.left);
-      const right = Math.max(anchor.right, wardrobe.footprint.right);
+      let left = anchor.left;
+      let right = anchor.right;
+      if (wardrobe) {
+        left = Math.min(left, wardrobe.footprint.left);
+        right = Math.max(right, wardrobe.footprint.right);
+      }
+      if (mirror) {
+        left = Math.min(left, mirror.footprint.left);
+        right = Math.max(right, mirror.footprint.right);
+      }
       focusX = (left + right) / 2;
     }
     const focusPx = (roomXToPercent(focusX, layout) / 100) * layerWidth;

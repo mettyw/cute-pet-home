@@ -79,7 +79,9 @@ Background drags that start outside the edge zones stay a direct 1:1 pan.
 Loading the game, resetting the game, and leaving the shop after buying an egg frame the
 growth-stage anchor and the always-present Wardrobe together: the view centers the
 horizontal span of their resolved footprints, with the pan clamped to the canvas bounds.
-On the reference portrait phone (390×844) the starter Wardrobe resolves at `50.0625, 62`,
+When the Makeup Mirror is placed, its resolved footprint is included in the union so the
+egg, Wardrobe, and mirror are all at least partially visible at once. On the reference
+portrait phone (390×844) the starter Wardrobe resolves at `50.0625, 62`,
 so the starter canvas spans `[-50, 81.625]` cqw (width `131.625`): the egg and Wardrobe
 appear side by side with a clear gap, the Hatch Center sits about `20.2%` from the
 viewport's left edge, and the rug is reached by panning left. At desktop (1280×720) the

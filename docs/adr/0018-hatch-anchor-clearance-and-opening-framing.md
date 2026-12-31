@@ -35,13 +35,14 @@ objects non-overlapping across viewport aspects.
   placements are unchanged.
 - **Opening framing.** Loading, resetting, and leaving the shop after buying an egg frame
   the growth-anchor and Wardrobe union span in the viewport, clamped to the canvas pan
-  bounds, instead of centering the Hatch Center alone. On the reference phone (390×844)
-  the starter canvas spans `[-50, 81.625]` cqw (width `131.625`) and both the egg and
-  Wardrobe are visible side by side (Hatch Center about `20.2%` from the left); the rug is
-  reached by panning left. On desktop (1280×720) the starter canvas spans
-  `[-50, 75.7125]` cqw (width `125.7125`) and the opening view clamps to its right edge
-  (Hatch Center about `24.3%` from the left). Layout changes preserve the Hatch Center's
-  screen position where the new pan bounds allow and clamp otherwise, as before.
+  bounds; when the Makeup Mirror is placed its resolved footprint is included in the union
+  so the egg, Wardrobe, and mirror are all at least partially visible at once. On the
+  reference phone (390×844) the starter canvas spans `[-50, 81.625]` cqw (width `131.625`)
+  and both the egg and Wardrobe are visible side by side (Hatch Center about `20.2%` from
+  the left); the rug is reached by panning left. On desktop (1280×720) the starter canvas
+  spans `[-50, 75.7125]` cqw (width `125.7125`) and the opening view clamps to its right
+  edge (Hatch Center about `24.3%` from the left). Layout changes preserve the Hatch
+  Center's screen position where the new pan bounds allow and clamp otherwise, as before.
 
 ## Consequences
 
