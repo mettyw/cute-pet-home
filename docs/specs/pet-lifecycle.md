@@ -116,7 +116,7 @@ target and never chosen for autonomous play.
 - The Pet occasionally uses pet-play items on its own; it never uses the Makeup Mirror on
   its own.
 - While dragged over an interactable placed object (including the Makeup Mirror), the
-  object wiggles and shows a soft shadow to indicate it is interactable.
+  object wiggles to indicate it is interactable.
 - Dropping on a highlighted pet-play object starts the item's play interaction.
   Dropping a Grown Pet on the Makeup Mirror moves the Pet to the drop point, records the
   room interaction, and opens the Makeup Mirror dialog without setting a play

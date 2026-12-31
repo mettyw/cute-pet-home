@@ -180,7 +180,6 @@ textarea {
 }
 
 .furniture.drag-over {
-  box-shadow: 0 6px 14px rgba(107, 58, 78, 0.18);
   animation: drag-wiggle 0.55s ease-in-out infinite;
 }
 
