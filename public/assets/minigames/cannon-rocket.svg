@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 30">
+  <defs>
+    <linearGradient id="cannon-rocket-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd6e0"/>
+      <stop offset="1" stop-color="#ff8fab"/>
+    </linearGradient>
+    <linearGradient id="cannon-rocket-nose" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb3c6"/>
+      <stop offset="1" stop-color="#f06e93"/>
+    </linearGradient>
+  </defs>
+  <!-- Fins -->
+  <path d="M4 22 Q8 26 12 22 L12 18 Q8 18 4 22 Z" fill="#ffb3c6" stroke="#e0526f" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M48 22 Q52 26 56 22 L56 18 Q52 18 48 22 Z" fill="#ffb3c6" stroke="#e0526f" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Body -->
+  <rect x="8" y="8" width="44" height="14" rx="7" fill="url(#cannon-rocket-body)" stroke="#e0526f" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Nose cone -->
+  <path d="M8 8 Q30 0 52 8 L52 22 Q30 28 8 22 Z" fill="url(#cannon-rocket-nose)" stroke="#e0526f" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Cute face -->
+  <ellipse cx="22" cy="15" rx="2.5" ry="3" fill="#4a3b32" opacity="0.9"/>
+  <ellipse cx="38" cy="15" rx="2.5" ry="3" fill="#4a3b32" opacity="0.9"/>
+  <circle cx="22.5" cy="14.5" r="0.9" fill="#fff"/>
+  <circle cx="38.5" cy="14.5" r="0.9" fill="#fff"/>
+  <path d="M26 18 Q30 20 34 18" fill="none" stroke="#4a3b32" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="18" cy="16" rx="3" ry="2" fill="#ff8fb3" opacity="0.6"/>
+  <ellipse cx="42" cy="16" rx="3" ry="2" fill="#ff8fb3" opacity="0.6"/>
+  <!-- Star emblem -->
+  <path d="M30 10 l1.2 2.8 2.8 1.2 -2.8 1.2 -1.2 2.8 -1.2 -2.8 -2.8 -1.2 2.8 -1.2 Z" fill="#ffd93d" stroke="#f0b429" stroke-width="1"/>
+  <!-- Top-left highlight -->
+  <ellipse cx="16" cy="12" rx="5" ry="2.5" fill="#fff" opacity="0.5"/>
+</svg>

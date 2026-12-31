@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <defs>
+    <radialGradient id="cannon-projectile-glow" cx="0.4" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#ffe9f0"/>
+      <stop offset="0.5" stop-color="#ffd6e0"/>
+      <stop offset="1" stop-color="#ffb3c6"/>
+    </radialGradient>
+  </defs>
+  <!-- Glow -->
+  <circle cx="12" cy="12" r="8" fill="url(#cannon-projectile-glow)" opacity="0.5"/>
+  <!-- Projectile body -->
+  <circle cx="12" cy="12" r="6" fill="#fff" stroke="#ff8fab" stroke-width="2"/>
+  <!-- Sparkle face -->
+  <path d="M12 6 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d" stroke="#f0b429" stroke-width="0.8"/>
+  <!-- Highlight -->
+  <circle cx="10" cy="10" r="1.5" fill="#fff" opacity="0.8"/>
+</svg>

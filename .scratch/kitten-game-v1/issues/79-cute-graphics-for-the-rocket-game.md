@@ -13,17 +13,27 @@
 
 **Blocked by:** None (the Cannon minigame and its e2e coverage already exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `.cannon-scene` uses a cute pastel kawaii SVG backdrop that fills the square scene cleanly at phone and desktop sizes and keeps the target, rocket, trajectory, and controls legible
-- [ ] The launcher is a cute kawaii SVG rocket/cannon sprite pivoting at `cannonPosition`, with its aim direction visually matching the trajectory preview at every angle
-- [ ] The target is a cute kawaii SVG target centered on the resolved target coordinates at the existing size, clearly readable against the backdrop
-- [ ] Trajectory preview/shot and projectile use cute pastel styling with a visible projectile at the shot end point, and remain decorative/non-interactive
-- [ ] Sliders and fire button get a matching pastel cute finish without changing their markup contract, test ids, localized labels, ranges, disabled state, or behavior
-- [ ] New SVG assets live under `public/assets/minigames/` with unique `cannon-` prefixed ids, follow `docs/art-style-guide.md` (gradients, pastel palette, darker outlines, highlights, no text/raster/filters), and load at the in-game size
-- [ ] The existing Cannon completion e2e test stays green, and focused Playwright assertions cover the new cannon assets loading/rendering at phone and desktop sizes
-- [ ] No engine, config, save, i18n, trajectory calculation, target/hit rules, or reward-flow changes
-- [ ] Specs and art-style docs listed under **Spec** are updated in the same commit
-- [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
+- [x] `.cannon-scene` uses a cute pastel kawaii SVG backdrop that fills the square scene cleanly at phone and desktop sizes and keeps the target, rocket, trajectory, and controls legible
+- [x] The launcher is a cute kawaii SVG rocket/cannon sprite pivoting at `cannonPosition`, with its aim direction visually matching the trajectory preview at every angle
+- [x] The target is a cute kawaii SVG target centered on the resolved target coordinates at the existing size, clearly readable against the backdrop
+- [x] Trajectory preview/shot and projectile use cute pastel styling with a visible projectile at the shot end point, and remain decorative/non-interactive
+- [x] Sliders and fire button get a matching pastel cute finish without changing their markup contract, test ids, localized labels, ranges, disabled state, or behavior
+- [x] New SVG assets live under `public/assets/minigames/` with unique `cannon-` prefixed ids, follow `docs/art-style-guide.md` (gradients, pastel palette, darker outlines, highlights, no text/raster/filters), and load at the in-game size
+- [x] The existing Cannon completion e2e test stays green, and focused Playwright assertions cover the new cannon assets loading/rendering at phone and desktop sizes
+- [x] No engine, config, save, i18n, trajectory calculation, target/hit rules, or reward-flow changes
+- [x] Specs and art-style docs listed under **Spec** are updated in the same commit
+- [x] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
 
 ## Comments
+
+
+## Comments
+
+Implemented: replaced CSS placeholder cannon art with cute pastel kawaii SVG assets
+(cannon-scene.svg, cannon-rocket.svg, cannon-target.svg, cannon-projectile.svg) under
+public/assets/minigames/ with cannon- prefixed ids. Updated src/ui/cannon.ts to render
+SVG assets and src/style.css for cute pastel styling (scene backdrop, launcher pivot,
+target, trajectory/shot, projectile, sliders, fire button). Updated docs/specs/minigames.md,
+docs/art-style-guide.md, and .scratch/kitten-game-v1/spec.md.

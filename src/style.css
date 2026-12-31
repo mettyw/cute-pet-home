@@ -1000,7 +1000,7 @@ textarea {
   aspect-ratio: 1;
   border: 3px solid #ffb3c6;
   border-radius: 0.75rem;
-  background: linear-gradient(#e8f4ff, #fff5f7);
+  background: url('/assets/minigames/cannon-scene.svg') center/cover no-repeat;
   overflow: hidden;
 }
 
@@ -1015,37 +1015,39 @@ textarea {
 .cannon-preview {
   fill: none;
   stroke: #ff8fab;
-  stroke-width: 0.8;
-  stroke-dasharray: 2 2;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  stroke-linecap: round;
 }
 
 .cannon-shot {
   fill: none;
-  stroke: #6b3a4e;
-  stroke-width: 0.8;
+  stroke: #ffb3c6;
+  stroke-width: 1.5;
+  stroke-linecap: round;
 }
 
 .cannon-ball {
-  fill: #ff8fab;
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
 }
 
 .cannon-target {
   position: absolute;
-  width: 12%;
+  width: 14%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 30%, #ff5c8a 30% 60%, #fff 60% 75%, #ff5c8a 75%);
-  border: 2px solid #ff5c8a;
+  pointer-events: none;
 }
 
 .cannon {
   position: absolute;
-  width: 12%;
-  height: 6%;
-  transform-origin: 0% 50%;
-  background: #6b3a4e;
-  border-radius: 0 999px 999px 0;
+  width: 16%;
+  height: auto;
+  transform-origin: 50% 50%;
+  pointer-events: none;
 }
 
 .cannon-controls {
@@ -1068,10 +1070,16 @@ textarea {
   font-size: 1rem;
   font-weight: 700;
   color: #fff;
-  background: #ff5c8a;
-  border: none;
+  background: linear-gradient(#ffd6e0, #ff8fab);
+  border: 2px solid #e0526f;
   border-radius: 999px;
   cursor: pointer;
+  box-shadow: 0 2px 0 #e0526f, 0 4px 8px rgba(107, 58, 78, 0.18);
+}
+
+.cannon-fire:active {
+  box-shadow: 0 1px 0 #e0526f;
+  transform: translateY(2px);
 }
 
 .cannon-fire:disabled {

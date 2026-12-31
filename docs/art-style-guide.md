@@ -69,6 +69,7 @@ coherent. The role-to-art mapping and asset shape are in `docs/pet-assets.md`.
 | **Toys** (ball, fish, heart, star) | Medium detail, 1–2 gradients, 0–1 highlight; simple cute face | One highlight |
 | **Outfits** (sunglasses, shoes, hats, scarves) | Medium detail, 1–2 gradients, clean shapes, one highlight | One small accent (star or heart) at most |
 | **Consumables** (bottle, snack, cookie jar) | Medium detail, 1–2 gradients, one clear silhouette, a couple of highlights | One small emblem at most |
+| **Minigame art** (cannon scene, launcher, target, projectile) | Medium detail, 1–2 gradients, 0–2 tiny sparkles; soft rounded shapes, cute faces, pastel palette | Cute faces, sparkles, no text |
 
 ## Line and shape rules
 
