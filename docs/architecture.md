@@ -139,10 +139,11 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0013 | Random starting Pet and every Pet purchasable |
 | 0014 | Pet drag edge autoscroll (amends 0009, amended by 0017) |
 | 0015 | Dynamic center-relative Room layout (supersedes 0004's fixed-canvas scheme) |
-| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open; amended by 0019: reserved colour digits carry Fur/Belly/Markings palette offsets) |
+| 0016 | Pet exchange via self-contained Exchange Codes and a thank-you handshake (amended 2026-12-29: manual code entry hidden; send QR encodes a client-built game link that receives the Pet on open; amended by 0019: reserved colour digits carry Fur/Belly/Markings palette offsets; amended by 0020: already-owned receive guard removed, codes reusable, send/redeem target exact Pet ID) |
 | 0017 | Room edge tap-and-hold autoscroll and shared 8% edge zone (amends 0009 and 0014) |
 | 0018 | Hatch-anchor clearance and opening framing of the egg with the Wardrobe (amends 0015) |
 | 0019 | Per-section Coat palettes, dialog Room Item classification, and reused Exchange Code colour digits |
+| 0020 | Unique **Pet ID** identity, save v9 migration, and any number of **Pets** per **Pet Definition** (amends 0010, 0013, and 0016) |
 
 ## 4. Data model
 
@@ -198,13 +199,15 @@ target cookie's frozen screen position. See `docs/specs/minigames.md`.
 
 ### Pet ID
 
-**Pet ID** (`pet-state.id`, persisted and allocated from `nextPetId`) is the stable unique
+**Pet ID** (`pet-state.id`, persisted and allocated from `nextPetId`, ADR-0020) is the stable unique
 identity of one **Pet** in a save. It is distinct from the **Pet Definition** id
 (`definitionId`), so several **Pets** of one definition coexist with independent names,
 coats, outfits, stages, progress, positions, and UI targeting. Species logic (assets,
 display names, palettes, patterns, **Exchange Code** index, `data-pet`) resolves through
 `definitionId`; individual Pet operations and `data-pet-id` attributes use the **Pet ID**.
-Ids are never reused after removal or reset.
+Ids are never reused after removal or reset. Restoring preserves every entry in
+acquisition order, including multiple **Pets** of one definition, and never deduplicates
+by definition.
 
 ### Pet Definition
 
@@ -247,7 +250,7 @@ patches update immediately.
 
 ### Pet Exchange
 
-A one-way move of one **Grown Pet** between two devices (ADR-0016). The **Exchange Code**
+A one-way move of one **Grown Pet** between two devices (ADR-0016, amended by ADR-0020). The **Exchange Code**
 is a self-contained, versioned string: 25 base-36 characters (`0-9 A-Z`) in five groups
 of five separated by hyphens, packing the version, the zero-based **Pet Definition**
 index, five base-8 colour digits (palette index, pattern index, and Fur/Belly/Markings

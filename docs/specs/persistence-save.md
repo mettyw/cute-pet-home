@@ -3,8 +3,9 @@
 **Status:** current
 
 > Consolidates the save, migration, and persistence rules from the living game spec and
-> the pet-coats, capybara-pet, multi-pet-prep, and pet-exchange feature specs. Implements
-> ADR-0006 (versioned local save with migration).
+> the pet-coats, capybara-pet, multi-pet-prep, pet-exchange, and duplicate-pets feature
+> specs. Implements ADR-0006 (versioned local save with migration) and ADR-0020
+> (**Pet ID** identity, save v9, and multiple **Pets** per **Pet Definition**).
 
 ## Save format
 
