@@ -48,6 +48,17 @@ Add an always-available **Whistle** control and a **Pet Call**:
     the same walk cycle, facing, floor bounds, and depth ordering as normal wandering.
   - Once it reaches the centre of the viewport, it resumes normal random wandering (and
     autonomous play) as if nothing happened.
+- **Calling all pets.** A full-width **Call all pets** button at the bottom of the
+  chooser calls every **Grown Pet** at once. Each **Grown Pet** is called independently
+  using the same per-Pet **Pet Call** rule: each gets its own random floor height drawn
+  once per call, its own auto-move to just outside the nearer viewport edge when it is
+  out of view, and its own call target at the horizontal centre of the viewport. Each
+  ends any active **Room Item** interaction without satisfying a **Desire** or completing
+  a **Room Prompt**, resets its own wander/autonomous targets, and resumes normal
+  wandering on arrival. Starting to drag one called **Pet** cancels only that **Pet**'s
+  call. After all pets are called, the chooser closes and the Room renders once. The
+  button carries test hook `whistle-call-all` and the localized label German "Alle rufen"
+  / English "Call all pets".
 - Nothing else changes: no **Coins**, **Cookies**, **Desires**, expressions, **Room
   Prompts**, save fields, save version, or config values are involved. A **Pet Call** is
   free, unlimited, and session-only.
@@ -89,23 +100,26 @@ Add an always-available **Whistle** control and a **Pet Call**:
 33. As a player, I want calling one Pet to leave every other Pet untouched, so that only the Pet I chose comes.
 34. As a player, I want calling a second Pet while the first is still on its way to work independently, so that I can call another Pet without interrupting the first.
 35. As a player, I want calling the same Pet again to send it to the centre of my current viewport, so that I can re-call it after panning.
-36. As a player, I want the call to respect the walkable floor bounds, so that a Pet is never moved outside the Room or off the floor.
-37. As a player at a Room edge where there is no space outside the viewport, I want the call to place the Pet as close to the viewport edge as the Room allows, so that it stays a valid Pet position and still comes.
-38. As a player, I want calling a Pet not to pan the Room, so that my current view stays where I put it.
-39. As a player, I want calling a Pet not to change my Coins, Cookies, Desires, expressions, or Room Prompts, so that the whistle only affects movement.
-40. As a player, I want the whistle to be free and always available with no cooldown or limit, so that play stays relaxed and pressure-free.
-41. As a player, I want the call to be session-only and not stored in my save, so that reloading returns my Pets to normal wandering.
-42. As a player on a phone or on a desktop, I want the whistle button and chooser to work at both sizes, so that the feature works wherever I play.
-43. As a player with many Grown Pets, I want the chooser list to scroll inside the dialog, so that every Pet stays reachable.
-44. As a player using a screen reader, I want the whistle button and every Pet picture button to have clear accessible names, so that I can use the feature without seeing the pictures.
-45. As a player using a keyboard, I want the whistle button, the Pet picture buttons, and the back button to be real focusable buttons, so that I can operate the feature without touch.
-46. As a player, I want the whistle button to not start Room panning or edge autoscroll when I press it, so that controls never fight over my touch.
-47. As a player, I want the chooser to use the shared dialog layout with its title and sparkles, so that every dialog in the game feels the same.
-48. As a player, I want the whistle feature's icon to follow the game's cozy art style, so that it feels part of the Room.
-49. As a developer, I want the call rule to be species-agnostic and driven by the existing Pet and Room data, so that new Pets work with the whistle with no extra content.
-50. As a developer, I want the call to reuse the existing wandering movement, so that floor bounds, barriers, pointer slowdown, walk animation, and depth ordering stay consistent.
-51. As a player, I want the chooser to keep the rest of the game running while it is open, so that the Room never freezes.
-52. As a player, I want the chooser to be the only new screen and not change the shop, closet, minigame, settings, or Pet Exchange dialogs, so that existing flows keep working as before.
+36. As a player, I want a **Call all pets** button in the chooser that calls every Grown Pet at once, so that all my Pets come to me together.
+37. As a player, I want each Pet called by **Call all pets** to walk independently to the viewport centre at its own random floor height, so that the calls do not interfere with each other.
+38. As a player, I want dragging one called Pet to cancel only that Pet's call, so that the other called Pets keep walking.
+39. As a player, I want the call to respect the walkable floor bounds, so that a Pet is never moved outside the Room or off the floor.
+40. As a player at a Room edge where there is no space outside the viewport, I want the call to place the Pet as close to the viewport edge as the Room allows, so that it stays a valid Pet position and still comes.
+41. As a player, I want calling a Pet not to pan the Room, so that my current view stays where I put it.
+42. As a player, I want calling a Pet not to change my Coins, Cookies, Desires, expressions, or Room Prompts, so that the whistle only affects movement.
+43. As a player, I want the whistle to be free and always available with no cooldown or limit, so that play stays relaxed and pressure-free.
+44. As a player, I want the call to be session-only and not stored in my save, so that reloading returns my Pets to normal wandering.
+45. As a player on a phone or on a desktop, I want the whistle button and chooser to work at both sizes, so that the feature works wherever I play.
+46. As a player with many Grown Pets, I want the chooser list to scroll inside the dialog, so that every Pet stays reachable.
+47. As a player using a screen reader, I want the whistle button and every Pet picture button to have clear accessible names, so that I can use the feature without seeing the pictures.
+48. As a player using a keyboard, I want the whistle button, the Pet picture buttons, and the back button to be real focusable buttons, so that I can operate the feature without touch.
+49. As a player, I want the whistle button to not start Room panning or edge autoscroll when I press it, so that controls never fight over my touch.
+50. As a player, I want the chooser to use the shared dialog layout with its title and sparkles, so that every dialog in the game feels the same.
+51. As a player, I want the whistle feature's icon to follow the game's cozy art style, so that it feels part of the Room.
+52. As a developer, I want the call rule to be species-agnostic and driven by the existing Pet and Room data, so that new Pets work with the whistle with no extra content.
+53. As a developer, I want the call to reuse the existing wandering movement, so that floor bounds, barriers, pointer slowdown, walk animation, and depth ordering stay consistent.
+54. As a player, I want the chooser to keep the rest of the game running while it is open, so that the Room never freezes.
+55. As a player, I want the chooser to be the only new screen and not change the shop, closet, minigame, settings, or Pet Exchange dialogs, so that existing flows keep working as before.
 
 ## Implementation Decisions
 
@@ -158,6 +172,7 @@ Add an always-available **Whistle** control and a **Pet Call**:
   - **Call from inside the viewport:** seed a **Grown Pet** at a known position inside the viewport, open the chooser, and press its picture. The dialog closes, the chosen **Pet** walks toward the horizontal centre of the viewport at a random floor height within the walkable floor bounds (constant during the walk, possibly different from its starting height), its rendered x approaches the viewport centre within tolerance, and then it resumes wandering (it later moves away again, with deterministic randomness or polling). A second seeded **Pet** is not pulled to the centre and keeps its own behaviour.
   - **Call from far outside the viewport:** seed a wider Room (so it can be panned) with a **Grown Pet** wholly outside the current viewport on one side, pan to the other side, and call it. Immediately after choosing, the **Pet** is positioned just outside the nearer viewport edge (within the walkable bounds), is visible in the viewport within 1 second of the press (measured from the click), enters from that side, walks to the viewport centre, and then resumes wandering. Cover the mirrored case (pet on the other side, or viewport panned the other way) and the clamped case where the viewport is at the canvas edge with no Room space outside it.
   - **Precedence and edge cases:** calling a **Pet** that is busy with a placed **Room Item** interaction ends the interaction and brings it (with no **Desire** satisfaction or **Room Prompt** completion); dragging a called **Pet** cancels the call and dropping behaves as before; re-calling the same **Pet** after panning sends it to the new viewport centre; calling a second **Pet** leaves the first call in progress.
+  - **Call all pets:** pressing the `whistle-call-all` button calls every **Grown Pet** at once; all called pets walk toward the viewport centre (each at its own random floor height), per-pet independence holds (dragging one called pet cancels only that pet's call while the others keep walking), out-of-view pets auto-move for each pet, and the chooser closes with a single render.
   - **Side-effect guard:** the main call test also asserts **Coins** and **Cookies** are unchanged, no prompt completes, and the persisted save still has the current save version with no call fields.
   - **Full validation:** `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` (or `npm run test:all`) all pass with the existing suite green.
 - **Prior art:** the existing wandering e2e tests (walk cycle/facing, autonomous item play, unreachable-border re-targeting), the pan helpers and fixed-UI-stays-put tests, the shared dialog layout test, the Pet Exchange chooser tests (coated pet picture lists), the touch ghost-tap tests, and the `__roomTest` position/hatch-center measurement helpers. Use the existing routed-config helper to tune `pet.wanderSpeed` and disable autonomous play where a test needs deterministic or faster behaviour, and pin `Math.random` where targets must be deterministic; keep the shipped wander speed for the 1-second visibility assertion.
@@ -172,7 +187,7 @@ Add an always-available **Whistle** control and a **Pet Call**:
 - A persistent "called" state across reloads, cooldowns, costs, limits, rewards, **Room Prompts**, or new save fields/version.
 - Changing pet wandering, barrier routing, interaction, **Desire**, or expression rules beyond ending an active item interaction when called.
 - Changing the Pet Exchange chooser, **Closet**, shop, minigames, settings, or existing dialogs; only the shared layout and visual patterns are reused.
-- New pets, outfits, **Room Items**, menus, or settings; selecting multiple pets at once or a "call all pets" control.
+- New pets, outfits, **Room Items**, menus, or settings; selecting multiple pets at once.
 - Showing the **Whistle** on other screens (minigame, closet, shop, exchange, settings) — it belongs to the Room screen only.
 - Additional keyboard shortcuts or an Escape key handler beyond the shared dialog back button and real focusable buttons.
 - A new ADR, new runtime dependency, network call, analytics, or save migration.

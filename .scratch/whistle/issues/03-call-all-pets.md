@@ -6,6 +6,8 @@
 
 **Blocked by:** 02 (Calling a Pet from outside the viewport with auto-move).
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Comments
+
+Implemented Call all pets from the Whistle chooser. Added a real focusable `whistle-call-all` button (German "Alle rufen" / English "Call all pets") at the bottom of the chooser in `src/ui/whistle.ts`, styled consistently with the chooser buttons (full width). Wired `onCallAllPets` in `src/main.ts` and refactored the single-pet call into a shared `applyPetCall(pet, ...)` helper so both single call and Call all use the same per-Pet Pet Call rule: each Grown Pet gets its own random floor height drawn once per call, its own auto-move to just outside the nearer viewport edge when out of view, and its own call target at the viewport centre; each ends any active Room Item interaction without satisfying a Desire or completing a prompt, resets its own wander/autonomous targets, and resumes wandering on arrival. Dragging one called Pet cancels only that Pet's call. No save/config fields, no Coins/Cookies/Desires/prompts side effects. Added localized i18n key `whistleCallAll` and CSS for `.whistle-call-all`. Updated `.scratch/whistle/spec.md`, `GLOSSARY.md`, `docs/specs/pet-lifecycle.md`, `docs/specs/room-layout.md`, `docs/architecture.md`, `.scratch/kitten-game-v1/spec.md`. Added focused Playwright e2e tests at phone and desktop sizes covering button visibility/label, multiple pets called at once, per-pet independence, out-of-view auto-move, arrival/resume, drag cancellation of a single called pet, and no side effects. `npm run typecheck`, `npm test`, `npm run build`, and focused e2e all pass.

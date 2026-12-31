@@ -427,6 +427,9 @@ async function main(): Promise<void> {
           onCallPet: (petId) => {
             callPet(petId);
           },
+          onCallAllPets: () => {
+            callAllPets();
+          },
         },
         language,
       );
@@ -483,13 +486,45 @@ async function main(): Promise<void> {
   function callPet(petId: string): void {
     const pet = petById(state, petId);
     if (!pet || pet.stage !== 'grown') return;
+    applyPetCall(pet);
+    showWhistle = false;
+    render();
+  }
+
+  /** Calls every Grown Pet independently, then closes the chooser and renders once. */
+  function callAllPets(): void {
     const layout = activeLayout();
+    const viewportWidthPx = roomRoot.getBoundingClientRect().width;
+    const petSizeCqw = readPetSizeCqw();
+    for (const pet of grownPets(state)) {
+      applyPetCall(pet, layout, viewportWidthPx, petSizeCqw);
+    }
+    showWhistle = false;
+    render();
+  }
+
+  /**
+   * Applies a single Pet Call to one Grown Pet: ends any active Room Item
+   * interaction without satisfying a Desire or completing a prompt, auto-moves an
+   * out-of-view Pet to just outside the nearer viewport edge at a random floor height
+   * drawn once per call, sets its call target to the viewport centre at that height,
+   * and resets its wander/autonomous targets. Each Pet gets its own plan and its own
+   * call target; the call is session-only with no Coins/Cookies/Desires/prompts/save
+   * side effects.
+   */
+  function applyPetCall(
+    pet: PetState,
+    layout: RoomLayout = activeLayout(),
+    viewportWidthPx: number = roomRoot.getBoundingClientRect().width,
+    petSizeCqw: number = readPetSizeCqw(),
+  ): void {
+    if (pet.stage !== 'grown') return;
     const plan = planPetCall(
       pet,
       layout,
       panX,
-      roomRoot.getBoundingClientRect().width,
-      readPetSizeCqw(),
+      viewportWidthPx,
+      petSizeCqw,
     );
     const motion = motionFor(pet);
     // Calling stops an active Room Item interaction without satisfying a
@@ -501,8 +536,6 @@ async function main(): Promise<void> {
     motion.callTarget = { ...plan.target };
     motion.wanderTarget = null;
     motion.autonomousTarget = null;
-    showWhistle = false;
-    render();
   }
 
   /**

@@ -94,7 +94,11 @@ and clamp otherwise. The HUD, action buttons, prompt cards, cookie jar, bottle, 
 The **Whistle** is a viewport-fixed round icon button at the bottom-right of the Room view
 (shown only while at least one **Grown Pet** exists), rendered as a fixed sibling of the
 panning Room layer at the action-button stacking level so it never pans, never starts
-panning or edge autoscroll, and never overlaps the snack box or other fixed controls.
+panning or edge autoscroll, and never overlaps the snack box or other fixed controls. The
+**Whistle chooser** also offers a **Call all pets** button that calls every **Grown Pet**
+at once using the same per-Pet **Pet Call** rule below; each pet gets its own random floor
+height, its own auto-move, and its own call target, and starting to drag one called pet
+cancels only that pet's call.
 
 A **Pet Call** uses the visible-viewport span mapping: 1 cqw is 1% of the Room view width,
 so the visible span is 100 cqw wide; its left edge is the current layout's left edge plus
