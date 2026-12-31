@@ -22,13 +22,13 @@ export function buyRoomItem(state: EngineState, config: Config, id: string): boo
 
 /**
  * Buys a Pet's egg from the shop; the Pet joins the game in the egg stage.
- * Every Pet exists at most once, and only one Pet grows up at a time.
+ * Owned copies of the same definition do not block a purchase; only one Pet
+ * grows up at a time.
  */
 export function buyPetEgg(state: EngineState, config: Config, definitionId: string): boolean {
   const definition = config.pets.list.find((pet) => pet.id === definitionId);
   // A Pet Definition without an egg price is not for sale.
   if (!definition?.eggPrice) return false;
-  if (state.pets.some((pet) => pet.definitionId === definitionId)) return false;
   if (state.pets.some((pet) => pet.stage !== 'grown')) return false;
   if (!spendCoins(state, definition.eggPrice)) return false;
 

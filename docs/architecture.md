@@ -133,7 +133,7 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 | 0007 | i18n key table with German default |
 | 0008 | Debug menu behind a GET parameter |
 | 0009 | Pointer-drag horizontal room panning (amended by 0014 and 0017) |
-| 0010 | Purchasable pet eggs, one of each pet |
+| 0010 | Purchasable pet eggs, one growing Pet at a time, any number per definition |
 | 0011 | Wardrobe opens a Pet's Closet; outfits bought per Pet |
 | 0012 | Room items sized from the Pet with a 120 cm child reference |
 | 0013 | Random starting Pet and every Pet purchasable |

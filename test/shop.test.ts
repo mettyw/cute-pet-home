@@ -472,19 +472,30 @@ describe('buying a pet egg', () => {
     }
   });
 
-  it('refuses a pet that already exists in any stage', () => {
-    const state = grownStateWithCoins(10);
-    // The starting pet exists from the beginning.
+  it('sells another egg of a definition already grown, with a fresh independent Pet', () => {
+    const state = grownStateWithCoins(20);
+    expect(pet(state).definitionId).toBe('kitten');
+    expect(buyPetEgg(state, config, 'kitten')).toBe(true);
+    const second = state.pets[1];
+    expect(second.definitionId).toBe('kitten');
+    expect(second.stage).toBe('egg');
+    expect(second.id).not.toBe(pet(state).id);
+    expect(state.coins).toBe(18);
+
+    // The waiting egg still blocks every egg, including more of the same definition.
     expect(buyPetEgg(state, config, 'kitten')).toBe(false);
-    expect(buyPetEgg(state, config, 'puppy')).toBe(true);
-    // ... as an egg ...
     expect(buyPetEgg(state, config, 'puppy')).toBe(false);
-    state.pets[1].stage = 'hatchling';
-    expect(buyPetEgg(state, config, 'puppy')).toBe(false);
-    state.pets[1].stage = 'grown';
-    expect(buyPetEgg(state, config, 'puppy')).toBe(false);
-    expect(state.coins).toBe(8);
-    expect(state.pets).toHaveLength(2);
+    second.stage = 'hatchling';
+    expect(buyPetEgg(state, config, 'kitten')).toBe(false);
+    second.stage = 'grown';
+
+    // Once the duplicate grows up, another egg of the same animal can be bought.
+    expect(buyPetEgg(state, config, 'kitten')).toBe(true);
+    expect(state.pets).toHaveLength(3);
+    expect(state.pets.map((entry) => entry.definitionId)).toEqual(['kitten', 'kitten', 'kitten']);
+    const ids = state.pets.map((entry) => entry.id);
+    expect(new Set(ids).size).toBe(3);
+    expect(state.coins).toBe(16);
   });
 
   it('refuses to sell an egg while another egg or hatchling is waiting', () => {
@@ -500,8 +511,6 @@ describe('buying a pet egg', () => {
 
   it('refuses a pet without a price, an unknown pet, and a pet without enough coins', () => {
     const state = grownStateWithCoins(10);
-    // The starting pet is already owned.
-    expect(buyPetEgg(state, config, 'kitten')).toBe(false);
     expect(buyPetEgg(state, config, 'unicorn')).toBe(false);
     const poor = grownStateWithCoins(1);
     expect(buyPetEgg(poor, config, 'puppy')).toBe(false);

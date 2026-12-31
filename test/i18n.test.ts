@@ -79,8 +79,8 @@ describe('language selection', () => {
   it('provides both languages for the shop eggs, wardrobe, and egg names', () => {
     expect(translate('de', 'categoryEggs')).toBe('Eier');
     expect(translate('en', 'categoryEggs')).toBe('Eggs');
-    expect(translate('de', 'allPetsOwned')).toBe('Du hast schon alle Haustiere!');
-    expect(translate('en', 'allPetsOwned')).toBe('You already have every pet!');
+    expect(translate('de', 'noEggsForSale')).toBe('Keine Eier im Angebot.');
+    expect(translate('en', 'noEggsForSale')).toBe('No eggs for sale.');
     expect(translate('de', 'oneEggAtATime')).toBe('Immer nur ein Ei auf einmal!');
     expect(translate('en', 'oneEggAtATime')).toBe('One egg at a time!');
     expect(translate('de', 'promptVisitWardrobe')).toBe('Besuche den Kleiderschrank!');

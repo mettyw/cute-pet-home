@@ -42,14 +42,21 @@ The catalog contains room items, outfits, and fixtures:
 ## Pet eggs
 
 Every Pet Definition with an `eggPrice` can be bought as an egg in the shop's Eggs
-category. Buying an egg adds that Pet in the egg stage. Rules:
+category, including repeatedly. Buying an egg adds a new independent Pet in the egg
+stage with its own Pet ID, freshly drawn Coat, and fresh progress. Rules:
 
-- Each Pet can exist only once in any stage (egg, hatchling, or grown).
+- Any number of Pets of one Pet Definition may coexist; owning one or more Pets of an
+  animal in any stage (egg, hatchling, or grown) never removes or blocks its egg.
 - Only one Pet at a time may be in the egg stage or the Baby Stage, so an egg can be
-  bought only while no egg or Hatchling is waiting.
-- Owned pets (including the drawn starter) are not sold in the shop.
-- The shop hides eggs for pets the player already owns and shows the egg as disabled when
-  the player cannot afford it or another egg/Hatchling is waiting.
+  bought only while no egg or Hatchling is waiting, regardless of animal kind.
+- Every priced Pet Definition's egg is always listed in the Eggs category, including the
+  starter's animal and animals already owned; owned eggs are never hidden.
+- The shop disables an egg when the player cannot afford it or another egg/Hatchling is
+  waiting, showing the localized one-egg-at-a-time hint while busy. An egg card stays
+  listed after purchase.
+- Unpriced definitions are not listed. If a config has no priced definitions at all, the
+  Eggs category shows a neutral localized no-eggs-for-sale message rather than an
+  ownership claim.
 
 ## Cookies
 

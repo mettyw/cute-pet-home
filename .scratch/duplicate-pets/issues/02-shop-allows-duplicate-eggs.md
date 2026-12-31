@@ -6,4 +6,9 @@
 
 **Blocked by:** 01 (Unique Pet ID identity, save version 9, and duplicate-preserving restore).
 
-**Status:** ready-for-agent
+**Status:** done
+
+
+## Comments
+
+Implemented on `ticket/dup-02`. `buyPetEgg` no longer rejects a **Pet Definition** that already exists; it still requires an `eggPrice`, enough **Coins**, no waiting egg/**Hatchling**, and appends a fresh independent egg with a new **Pet ID** and drawn **Coat**/progress. The Eggs category now always lists every priced egg card (including the starter's animal and animals already owned), keeps cards after purchase, disables only unaffordable/busy eggs with the one-egg-at-a-time hint, and shows a neutral "Keine Eier im Angebot." / "No eggs for sale." message only when no priced definitions exist; obsolete `allPetsOwned` copy was removed. Updated unit tests for repeat purchases of the same animal, distinct IDs, retained busy/affordability/unpriced refusal, and i18n; updated existing egg e2e assertions for always-listed cards and busy states. Updated `GLOSSARY.md`, ADR-0010, ADR-0013, `docs/specs/economy-catalog.md`, `docs/specs/game-overview.md`, `docs/agents/adding-a-pet.md`, and the ADR summary in `docs/architecture.md`. `npm run test:all` passes (typecheck, 467 unit tests, build, 218 e2e tests).

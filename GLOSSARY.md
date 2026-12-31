@@ -29,7 +29,7 @@ A **Pet**'s permanent fully grown form, which wanders around the **Room** and ha
 _Avoid_: Adult stage (when referring to an ongoing lifecycle)
 
 **Pet Definition**:
-The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, allowed **Palette** and **Pattern** ID lists, and `assets` references for its **Grown Pet** sprite, **Hatchling**, egg, and **Palette** definition asset (`assets.palettes`). A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop once that **Pet** is not owned; a fresh save's randomly chosen starting **Pet** hatches from the free **Starter Egg** and is not sold. Adding a **Pet** is one **Pet Definition** plus its SVG assets and palette definition asset.
+The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, allowed **Palette** and **Pattern** ID lists, and `assets` references for its **Grown Pet** sprite, **Hatchling**, egg, and **Palette** definition asset (`assets.palettes`). A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop whenever no other egg or **Hatchling** is waiting; owning one or more **Pets** of that definition never removes or blocks its egg. A fresh save's randomly chosen starting **Pet** hatches from the free **Starter Egg**; the **Starter Egg** itself is not sold, but the starter's animal egg remains purchasable. Adding a **Pet** is one **Pet Definition** plus its SVG assets and palette definition asset.
 _Avoid_: Pet type, species config
 
 **Pet ID**:

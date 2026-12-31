@@ -20,9 +20,9 @@ A solo, kawaii 2D browser game. The player receives a free starter egg containin
 chosen at random from all available pets — the kitten, capybara, or reindeer — feeds the
 hatchling a few bottles, and then keeps a permanently grown pet that wanders a cozy
 room. Outfits are bought for a pet in its Closet, which opens when the pet is dropped on
-the always-present Wardrobe. The shop sells eggs for every pet the player does not own
-yet for coins (including the kitten if another pet was drawn as the starter); bought pets
-hatch and grow up the same way, and every grown pet lives in the room together. Two short,
+the always-present Wardrobe. The shop sells eggs for every priced pet for coins, including additional copies of an
+animal already owned (one egg or Hatchling at a time); bought pets hatch and grow up the
+same way, and every grown pet lives in the room together. Two short,
 no-pressure minigames (memory and cannon) each award exactly one coin per completed round.
 Coins buy stable, always-available cosmetics: pet outfits (sunglasses, shoes, hats,
 scarfs), room items (sofa, trampoline, swing, and the 7-coin permanent Makeup Mirror) that

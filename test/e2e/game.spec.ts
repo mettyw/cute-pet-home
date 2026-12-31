@@ -2969,7 +2969,9 @@ test('the shop eggs category disables an egg while another egg waits', async ({ 
 
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-category-eggs').click();
-  // Capybara, reindeer, and zebra are for sale; the starting kitten hatches from the free egg.
+  // Every priced egg stays listed, including the starter's own animal; all are
+  // busy-disabled while the Starter Egg waits.
+  await expect(page.getByTestId('catalog-egg-kitten')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-capybara')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-reindeer')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-reindeer')).toContainText('Rentier');
@@ -2977,7 +2979,8 @@ test('the shop eggs category disables an egg while another egg waits', async ({ 
   await expect(page.getByTestId('catalog-egg-zebra')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-zebra')).toContainText('Zebra');
   await expect(page.getByTestId('catalog-egg-zebra')).toContainText('🪙 5');
-  await expect(page.getByTestId('catalog-egg-kitten')).toHaveCount(0);
+  await expect(page.getByTestId('catalog-action-egg-kitten')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-kitten')).toHaveText('Immer nur ein Ei auf einmal!');
   await expect(page.getByTestId('catalog-action-egg-capybara')).toBeDisabled();
   await expect(page.getByTestId('catalog-egg-busy-capybara')).toHaveText('Immer nur ein Ei auf einmal!');
   await expect(page.getByTestId('catalog-action-egg-reindeer')).toBeDisabled();
@@ -2998,9 +3001,11 @@ test('a grown pet player can buy the capybara egg for 5 coins', async ({ page })
   await expect(page.getByTestId('catalog-action-egg-capybara')).toContainText('Kaufen');
   await page.getByTestId('catalog-action-egg-capybara').click();
   await expect(page.locator('.coins')).toHaveText('🪙 1');
-  // The bought pet is no longer offered; the reindeer and zebra eggs stay for sale
-  // and are disabled while the capybara egg waits.
-  await expect(page.getByTestId('catalog-egg-capybara')).toHaveCount(0);
+  // The bought animal stays listed and every egg is disabled while the
+  // capybara egg waits.
+  await expect(page.getByTestId('catalog-egg-capybara')).toBeVisible();
+  await expect(page.getByTestId('catalog-action-egg-capybara')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-capybara')).toHaveText('Immer nur ein Ei auf einmal!');
   await expect(page.getByTestId('catalog-egg-reindeer')).toBeVisible();
   await expect(page.getByTestId('catalog-action-egg-reindeer')).toBeDisabled();
   await expect(page.getByTestId('catalog-egg-busy-reindeer')).toHaveText('Immer nur ein Ei auf einmal!');
@@ -3128,18 +3133,20 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
 
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-category-eggs').click();
-  // The reindeer and zebra eggs are left to buy; the kitten and capybara are already owned.
-  await expect(page.getByTestId('catalog-egg-kitten')).toHaveCount(0);
-  await expect(page.getByTestId('catalog-egg-capybara')).toHaveCount(0);
+  // Every priced egg stays listed, including the already owned kitten and capybara.
+  await expect(page.getByTestId('catalog-egg-kitten')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-capybara')).toBeVisible();
   const reindeerCard = page.getByTestId('catalog-egg-reindeer');
   await expect(reindeerCard).toBeVisible();
   await expect(reindeerCard).toContainText('Rentier');
   await expect(reindeerCard).toContainText('🪙 5');
   await expect(reindeerCard.locator('img')).toHaveAttribute('src', reindeerDefinition.assets.egg);
   await page.getByTestId('catalog-action-egg-reindeer').click();
-  // The egg costs 5 coins; the zebra egg stays for sale while the reindeer egg waits.
+  // The egg costs 5 coins; the reindeer card remains listed and busy while it waits.
   await expect(page.locator('.coins')).toHaveText('🪙 3');
-  await expect(page.getByTestId('catalog-egg-reindeer')).toHaveCount(0);
+  await expect(page.getByTestId('catalog-egg-reindeer')).toBeVisible();
+  await expect(page.getByTestId('catalog-action-egg-reindeer')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-reindeer')).toHaveText('Immer nur ein Ei auf einmal!');
   await expect(page.getByTestId('catalog-egg-zebra')).toBeVisible();
   await expect(page.getByTestId('catalog-eggs-empty')).toHaveCount(0);
   await page.getByTestId('leave-catalog').click();
@@ -3277,20 +3284,22 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
 
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-category-eggs').click();
-  // Only the zebra egg is left to buy; the kitten, capybara, and reindeer are already owned.
-  await expect(page.getByTestId('catalog-egg-kitten')).toHaveCount(0);
-  await expect(page.getByTestId('catalog-egg-capybara')).toHaveCount(0);
-  await expect(page.getByTestId('catalog-egg-reindeer')).toHaveCount(0);
+  // All four priced eggs stay listed even though three animals are already owned.
+  await expect(page.getByTestId('catalog-egg-kitten')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-capybara')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-reindeer')).toBeVisible();
   const zebraCard = page.getByTestId('catalog-egg-zebra');
   await expect(zebraCard).toBeVisible();
   await expect(zebraCard).toContainText('Zebra');
   await expect(zebraCard).toContainText('🪙 5');
   await expect(zebraCard.locator('img')).toHaveAttribute('src', zebraDefinition.assets.egg);
   await page.getByTestId('catalog-action-egg-zebra').click();
-  // The egg costs 5 coins, and owning all four pets empties the Eggs category.
+  // The egg costs 5 coins; all cards remain and the waiting zebra egg has the busy hint.
   await expect(page.locator('.coins')).toHaveText('🪙 3');
-  await expect(page.getByTestId('catalog-egg-zebra')).toHaveCount(0);
-  await expect(page.getByTestId('catalog-eggs-empty')).toHaveText('Du hast schon alle Haustiere!');
+  await expect(page.getByTestId('catalog-egg-zebra')).toBeVisible();
+  await expect(page.getByTestId('catalog-action-egg-zebra')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-zebra')).toHaveText('Immer nur ein Ei auf einmal!');
+  await expect(page.getByTestId('catalog-eggs-empty')).toHaveCount(0);
   await page.getByTestId('leave-catalog').click();
 
   const egg = page.getByTestId('egg');
@@ -5363,7 +5372,8 @@ test('a fresh save draws its starting pet from all configured pets and shows its
 
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-category-eggs').click();
-  await expect(page.getByTestId('catalog-egg-capybara')).toHaveCount(0);
+  await expect(page.getByTestId('catalog-egg-capybara')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-busy-capybara')).toHaveText('Immer nur ein Ei auf einmal!');
   await expect(page.getByTestId('catalog-egg-kitten')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-reindeer')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-zebra')).toBeVisible();
