@@ -199,7 +199,9 @@ viewport.
 The walkable floor bounds derive from the current dynamic Room canvas: horizontally the
 canvas left/right edges inset by the Grown Pet's half-width
 (`minX = left + petSize/2`, `maxX = right - petSize/2`), vertically the existing floor
-region (Room-height 70–92%).
+region (Room-height 70–92%). Wandering stays inside these bounds even while routing
+around hidden zones; Pet Call keeps its fixed viewport-centre target behavior and drag
+placement remains direct.
 
 ## Item bottom-border barriers
 
@@ -214,13 +216,21 @@ When the Pet's destination is on the other side, `movePetToward` routes around a
 left or right edge of the object within the walkable floor bounds (choosing a shortest
 detour) instead of walking through it. If neither side is reachable, the Pet stops at the
 border on its current side and the wander loop picks a fresh target (or abandons an
-unreachable autonomous approach) instead of stalling against the border. Barriers use the
-resolved layout geometry — item footprint and the Pet's ground-contact offset — hold a
-small clearance from the border so stopped Pets do not jitter, apply symmetrically in both
-vertical directions, and include future interactable catalog objects automatically.
-Non-interactable decorations (rug, window) never block walking. Drag-and-drop placement and
-snapping into an interaction spot remain unrestricted; after either, the Pet resumes
-barrier-aware wandering from wherever it is.
+unreachable autonomous approach) instead of stalling against the border. Wandering paths
+also keep clear of every **completely hidden zone** (see **Depth layering** below):
+`calculateRoomLayout` exposes `hiddenZones` derived from the same interactable footprints,
+and a wandering Pet routes around them through visible floor space within the walkable
+bounds (above, or around the sides/front) with clearance for the rendered position easing.
+If no visible route to a target exists, the wander loop re-picks a reachable visible target
+instead of stalling. A wandering Pet that is already completely hidden (restored save,
+player drop, resize/collision shift, or end of interaction) walks out to visible floor and
+continues wandering. Barriers use the resolved layout geometry — item footprint and the
+Pet's ground-contact offset — hold a small clearance from the border so stopped Pets do not
+jitter, apply symmetrically in both vertical directions, and include future interactable
+catalog objects automatically. Non-interactable decorations (rug, window) never block
+walking. Drag-and-drop placement and snapping into an interaction spot remain unrestricted;
+after either, the Pet resumes barrier-aware, hidden-zone-aware wandering from wherever it
+is.
 
 ## Depth layering
 
@@ -234,6 +244,23 @@ Wardrobe fixture, every pet-play Room Item (sofa, trampoline, swing, and any fut
 and the dialog **Makeup Mirror** — with no hardcoded ids and no new config fields.
 Non-interactable decorations (rug, window) stay beneath Pets, and existing Pet-versus-Pet
 ordering is unchanged.
+
+From the same resolved footprints, `calculateRoomLayout` derives a **completely hidden
+zone** for each placed interactable object: the region of Pet centers where the whole
+rendered Pet sprite box lies inside the object's rendered footprint box and the Pet's
+ground-contact line is farther back than the object's ground-contact line, so depth
+layering would paint the object over the entire Pet. The zone is the footprint shrunk by
+half the current Grown Pet sprite box on every side, mapped through the current Room
+aspect and `--pet-size` breakpoint (top edge inclusive, bottom edge exclusive because a
+tie paints the Pet in front). Zones therefore respect viewport size, aspect ratio,
+orientation, collision shifts, and any future interactable object, with no new config or
+save fields. A wandering Pet's random targets and walking paths stay outside every
+completely-hidden zone: target selection is bounded and falls back to a visible (and,
+when available, reachable) point so oversized interactable objects never freeze it, and
+paths route around zones through visible floor space while preserving the bottom-border
+barrier, shortest-side detour, and no-progress re-targeting. Partial occlusion behind an
+object stays allowed; dragged and interacting Pets keep their depth exceptions, and Pet
+Call uses its unchanged direct movement rule.
 
 Depth order is refreshed as Pets move, after every Room render, and on Room container
 layout changes (viewport resize or orientation); horizontal panning and fixed viewport UI
