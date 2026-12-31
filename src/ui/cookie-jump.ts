@@ -83,7 +83,8 @@ export function renderCookieJumpGame(
   const pet = document.createElement('div');
   pet.className = 'cookie-jump-pet';
   pet.dataset.testid = 'cookie-jump-pet';
-  pet.dataset.pet = activePet.id;
+  pet.dataset.pet = activePet.definitionId;
+  pet.dataset.petId = activePet.id;
   pet.dataset.expression = 'neutral';
   pet.setAttribute('role', 'img');
   pet.setAttribute(

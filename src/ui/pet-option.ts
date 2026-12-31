@@ -28,15 +28,17 @@ export function createPetOption(options: PetOptionOptions): HTMLButtonElement {
   button.type = 'button';
   button.className = 'pet-option';
   button.dataset.testid = `${options.testIdPrefix}-pet`;
-  button.dataset.pet = pet.id;
+  button.dataset.pet = pet.definitionId;
+  button.dataset.petId = pet.id;
   if (options.ariaLabel) button.setAttribute('aria-label', options.ariaLabel);
 
-  const petView = petViews[pet.id];
+  const petView = petViews[pet.definitionId];
   if (petView) {
     const avatar = document.createElement('span');
     avatar.className = 'pet pet-option-avatar';
     avatar.dataset.testid = `${options.testIdPrefix}-pet-avatar`;
-    avatar.dataset.pet = pet.id;
+    avatar.dataset.pet = pet.definitionId;
+    avatar.dataset.petId = pet.id;
     avatar.dataset.expression = 'neutral';
     avatar.setAttribute('aria-hidden', 'true');
     applyPetSprite(avatar, pet.coat, petView, petView.spriteSvg);

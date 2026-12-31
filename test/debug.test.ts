@@ -194,9 +194,9 @@ describe('debug actions', () => {
     state.coins = 10;
     buyRoomItem(state, config, 'sofa');
     buyOutfit(state, pet(state), config, 'sunglasses');
-    expect(setCoatSection(state, config, 'kitten', 'fur', 'tuxedo')).toBe(true);
-    expect(setCoatSection(state, config, 'kitten', 'belly', 'ginger')).toBe(true);
-    expect(setCoatSection(state, config, 'kitten', 'markings', 'smoke')).toBe(true);
+    expect(setCoatSection(state, config, pet(state).id, 'fur', 'tuxedo')).toBe(true);
+    expect(setCoatSection(state, config, pet(state).id, 'belly', 'ginger')).toBe(true);
+    expect(setCoatSection(state, config, pet(state).id, 'markings', 'smoke')).toBe(true);
     const coatBefore = { ...pet(state).coat };
 
     resetPurchases(state, config);
@@ -235,7 +235,7 @@ describe('debug actions', () => {
     const state = createEngine(config, null);
     instantHatch(state);
     growUp(state, config);
-    state.pets.push(createEgg(config, 'kitten'));
+    state.pets.push(createEgg(state, config, 'kitten'));
     expect(state.pets).toHaveLength(2);
 
     const deleted = deletePet(state);

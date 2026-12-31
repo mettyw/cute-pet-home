@@ -58,7 +58,7 @@ export function applyRoomLayout(roomRoot: HTMLElement, state: EngineState, layou
     applyItemGeometry(el, item);
   }
   for (const el of room.querySelectorAll<HTMLElement>(PET_WRAP_SELECTOR)) {
-    const pet = state.pets.find((entry) => entry.id === el.dataset.pet);
+    const pet = state.pets.find((entry) => entry.id === el.dataset.petId);
     if (pet) el.style.left = `${roomXToPercent(pet.position.x, layout)}%`;
   }
 }
@@ -99,7 +99,8 @@ function renderGrownPet(
   const wrap = document.createElement('div');
   wrap.className = PET_WRAP_CLASS;
   wrap.dataset.testid = 'pet';
-  wrap.dataset.pet = pet.id;
+  wrap.dataset.pet = pet.definitionId;
+  wrap.dataset.petId = pet.id;
   applyPetCoat(wrap, pet.coat, view);
 
   const layer = document.createElement('div');
@@ -256,7 +257,7 @@ export function renderRoom(
   }
 
   const growing = growingPet(state);
-  const growingView = growing ? petViews[growing.id] : undefined;
+  const growingView = growing ? petViews[growing.definitionId] : undefined;
 
   if (growing?.stage === 'egg' && growingView) {
     const wrap = document.createElement('div');
@@ -292,7 +293,8 @@ export function renderRoom(
     const hatchling = document.createElement('div');
     hatchling.className = 'hatchling';
     hatchling.dataset.testid = 'hatchling';
-    hatchling.dataset.pet = growing.id;
+    hatchling.dataset.pet = growing.definitionId;
+    hatchling.dataset.petId = growing.id;
     hatchling.setAttribute('role', 'img');
     hatchling.setAttribute('aria-label', translate(language, 'hatchling'));
     hatchling.draggable = false;
@@ -323,7 +325,7 @@ export function renderRoom(
   }
 
   for (const pet of grownPets(state)) {
-    const view = petViews[pet.id];
+    const view = petViews[pet.definitionId];
     if (view) room.appendChild(renderGrownPet(pet, view, language, layout));
   }
 

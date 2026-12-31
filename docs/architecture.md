@@ -146,12 +146,13 @@ All ADRs in `docs/adr/` are **Accepted**. Summary:
 
 ## 4. Data model
 
-### Save state (`SaveState`, version 8)
+### Save state (`SaveState`, version 9)
 
 ```ts
 interface SaveState {
-  version: 8;
+  version: 9;
   pets: SavedPet[];        // one entry per Pet, each with its own Coat
+  nextPetId: number;       // monotonic counter for unique Pet IDs
   coins: number;
   cookies: number;
   ownedItems: string[];    // room items only; outfits are per-Pet
@@ -163,7 +164,8 @@ interface SaveState {
 
 ### Pet state (`PetState`)
 
-Each `PetState` carries: `id`, `name`, `coat` (base palette, pattern, and Fur/Belly/Markings section palettes), `stage`
+Each `PetState` carries: `id` (the unique **Pet ID**), `definitionId` (the **Pet
+Definition** id), `name`, `coat` (base palette, pattern, and Fur/Belly/Markings section palettes), `stage`
 (`egg` \| `hatchling` \| `grown`), `position` (center-relative cqw x + Room-height
 percent y), egg/baby progress, grown moods (expression, reaction, desire, interaction,
 eating, hearts), and `ownedOutfits` / `equippedOutfits`. Session-only fields
@@ -193,6 +195,16 @@ disables Jump with a waiting cue until the target cookie enters the ring, then l
 the ring and enables the "Jump now!" button; a successful jump arcs the pet onto the
 target cookie's frozen screen position. See `docs/specs/minigames.md`.
 
+
+### Pet ID
+
+**Pet ID** (`pet-state.id`, persisted and allocated from `nextPetId`) is the stable unique
+identity of one **Pet** in a save. It is distinct from the **Pet Definition** id
+(`definitionId`), so several **Pets** of one definition coexist with independent names,
+coats, outfits, stages, progress, positions, and UI targeting. Species logic (assets,
+display names, palettes, patterns, **Exchange Code** index, `data-pet`) resolves through
+`definitionId`; individual Pet operations and `data-pet-id` attributes use the **Pet ID**.
+Ids are never reused after removal or reset.
 
 ### Pet Definition
 
@@ -361,11 +373,12 @@ state is involved, and the seamless background tile is unchanged. See
 
 ## 7. Persistence and migration
 
-Save version 8. Migration chain: v1→v2 (cookies) →v3 (active pet id) →v4 (per-Pet
+Save version 9. Migration chain: v1→v2 (cookies) →v3 (active pet id) →v4 (per-Pet
 state) →v5 (one random Coat per saved Pet) →v6 (center-relative cqw positions) →v7
 (normalised Pet Names with default fallback) →v8 (copy each saved base palette into the
-Fur, Belly, and Markings section choices). Unknown future versions are rejected; corrupt
-saves start fresh. A restored Pet keeps its saved Coat and never redraws it; invalid
+Fur, Belly, and Markings section choices) →v9 (move the old definition id to
+`definitionId`, allocate a unique **Pet ID** per entry, and add `nextPetId`). Unknown
+future versions are rejected; corrupt saves start fresh. A restored Pet keeps its saved Coat and never redraws it; invalid
 base palette/pattern halves fall back to species defaults and invalid/missing sections
 fall back to the resolved base palette. A restored Pet Name is normalised with the same
 rule (empty stays empty).

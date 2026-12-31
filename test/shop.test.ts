@@ -374,7 +374,7 @@ describe('shop purchase restricted to room items', () => {
 describe('outfits are bought per pet', () => {
   function stateWithTwoPets(coins: number) {
     const state = stateWithCoins(coins);
-    state.pets.push(createEgg(config, 'puppy'));
+    state.pets.push(createEgg(state, config, 'puppy'));
     for (const entry of state.pets) entry.stage = 'grown';
     return state;
   }
@@ -437,22 +437,26 @@ describe('buying a pet egg', () => {
     const state = grownStateWithCoins(3);
     expect(buyPetEgg(state, config, 'puppy')).toBe(true);
     expect(state.coins).toBe(1);
-    expect(state.pets.map((entry) => [entry.id, entry.stage])).toEqual([
+    expect(state.pets.map((entry) => [entry.definitionId, entry.stage])).toEqual([
       ['kitten', 'grown'],
       ['puppy', 'egg'],
     ]);
     expect(state.pets[1].eggTapsDone).toBe(0);
+    expect(state.pets[1].id).not.toBe(state.pets[0].id);
+    expect(state.pets[1].id).not.toBe('');
+    expect(state.nextPetId).toBeGreaterThan(2);
   });
 
   it('sells an unowned pet egg even when it is the kitten', () => {
     const state = grownStateWithCoins(3, 0.99);
-    expect(pet(state).id).toBe('puppy');
+    expect(pet(state).definitionId).toBe('puppy');
     expect(buyPetEgg(state, config, 'kitten')).toBe(true);
     expect(state.coins).toBe(1);
-    expect(state.pets.map((entry) => [entry.id, entry.stage])).toEqual([
+    expect(state.pets.map((entry) => [entry.definitionId, entry.stage])).toEqual([
       ['puppy', 'grown'],
       ['kitten', 'egg'],
     ]);
+    expect(state.pets[1].id).not.toBe(state.pets[0].id);
   });
 
   it('draws the new pet\'s tap and feed ranges from the config', () => {
@@ -540,10 +544,13 @@ describe('buying a pet egg', () => {
     const state = grownStateWithCoins(3);
     buyPetEgg(state, config, 'puppy');
     const restored = createEngine(config, toSave(state));
-    expect(restored.pets.map((entry) => [entry.id, entry.stage])).toEqual([
+    expect(restored.pets.map((entry) => [entry.definitionId, entry.stage])).toEqual([
       ['kitten', 'grown'],
       ['puppy', 'egg'],
     ]);
+    expect(restored.pets.map((entry) => entry.id)).toEqual(
+      state.pets.map((entry) => entry.id),
+    );
   });
 });
 

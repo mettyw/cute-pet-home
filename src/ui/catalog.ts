@@ -136,7 +136,7 @@ export function renderCatalog(
   }
 
   function renderEggs(): void {
-    const owned = new Set(state.pets.map((pet) => pet.id));
+    const owned = new Set(state.pets.map((pet) => pet.definitionId));
     const busy = growingPet(state) !== undefined;
     const forSale = config.pets.list.filter(
       (definition) => definition.eggPrice !== undefined && !owned.has(definition.id),

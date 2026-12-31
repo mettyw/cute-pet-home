@@ -32,6 +32,10 @@ _Avoid_: Adult stage (when referring to an ongoing lifecycle)
 The config-driven content entry for a **Pet** in the `pets` section of `public/config/game.json`: a stable `id`, localized `displayName` (German and English), `defaultNames`, allowed **Palette** and **Pattern** ID lists, and `assets` references for its **Grown Pet** sprite, **Hatchling**, egg, and **Palette** definition asset (`assets.palettes`). A **Pet Definition** with an `eggPrice` can be bought as an egg in the shop once that **Pet** is not owned; a fresh save's randomly chosen starting **Pet** hatches from the free **Starter Egg** and is not sold. Adding a **Pet** is one **Pet Definition** plus its SVG assets and palette definition asset.
 _Avoid_: Pet type, species config
 
+**Pet ID**:
+The unique, stable identity of one individual **Pet** in a save, distinct from its **Pet Definition** id. Several **Pets** of the same **Pet Definition** have different **Pet IDs** and independently keep their own name, **Coat**, **Coat Section** choices, outfits, stage, progress, position, and UI selection. Ids are never reused after a **Pet** leaves or the game resets.
+_Avoid_: Pet type, species id, slot number
+
 **Pet Name**:
 A **Pet**'s name: 1–16 letters `a–z`, stored lowercase and rendered with its first letter capitalised. Every **Grown Pet** has one, so every **Grown Pet** fits an **Exchange Code**.
 _Avoid_: Nickname, label

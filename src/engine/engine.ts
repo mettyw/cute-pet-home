@@ -1,5 +1,15 @@
 import { isInteractableRoomItem } from './catalog';
-import { drawCoat, fallbackPet, pickStartingPet, resolveCoat, resolvePet, resolvePetName } from './pet';
+import {
+  allocatePetId,
+  drawCoat,
+  fallbackPet,
+  isValidPetId,
+  petIdCounterValue,
+  pickStartingPet,
+  resolveCoat,
+  resolvePet,
+  resolvePetName,
+} from './pet';
 import type {
   Config,
   EngineState,
@@ -45,14 +55,22 @@ export function freshPetSession(config: Config): Pick<PetState, PetSessionFields
   };
 }
 
-/** A Pet in its egg, with a freshly drawn coat and tap and baby ranges. */
-export function createEgg(config: Config, petId: string): PetState {
+/**
+ * A Pet in its egg, with a freshly drawn coat and tap and baby ranges. Allocates
+ * the next unique Pet ID and advances the state's counter.
+ */
+export function createEgg(
+  state: Pick<EngineState, 'pets' | 'nextPetId'>,
+  config: Config,
+  definitionId: string,
+): PetState {
   const [minTaps, maxTaps] = config.egg.tapCountRange;
   const [minFeeds, maxFeeds] = config.baby.feedCountRange;
-  const definition = resolvePet(config, petId);
+  const definition = resolvePet(config, definitionId);
 
   return {
-    id: definition.id,
+    id: allocatePetId(state),
+    definitionId: definition.id,
     name: '',
     coat: drawCoat(definition),
     stage: 'egg',
@@ -68,11 +86,12 @@ export function createEgg(config: Config, petId: string): PetState {
   };
 }
 
-function restorePet(config: Config, saved: SavedPet): PetState {
-  const definition = resolvePet(config, saved.id);
+function restorePet(config: Config, saved: SavedPet, petId: string): PetState {
+  const definition = resolvePet(config, saved.definitionId);
   const pet: PetState = {
-    id: definition.id,
-    name: resolvePetName(config, saved.id, saved.name),
+    id: petId,
+    definitionId: definition.id,
+    name: resolvePetName(config, definition.id, saved.name),
     coat: resolveCoat(definition, saved.coat),
     stage: saved.stage,
     position: { ...saved.position },
@@ -104,6 +123,7 @@ function restorePet(config: Config, saved: SavedPet): PetState {
 function petToSave(pet: PetState): SavedPet {
   return {
     id: pet.id,
+    definitionId: pet.definitionId,
     name: pet.name,
     coat: { ...pet.coat },
     stage: pet.stage,
@@ -136,18 +156,26 @@ function withRequiredRoomItems(config: Config, placed: string[], owned: string[]
 
 export function createEngine(config: Config, save: SaveState | null): EngineState {
   if (save) {
-    // An unknown pet id falls back to the first configured Pet; a Pet that then
-    // appears twice is kept only once, because every Pet exists at most once.
-    const pets = save.pets.map((saved) => restorePet(config, saved));
-    const seen = new Set<string>();
-    const uniquePets = pets.filter((pet) => {
-      if (seen.has(pet.id)) return false;
-      seen.add(pet.id);
-      return true;
-    });
-    if (uniquePets.length === 0) uniquePets.push(createEgg(config, fallbackPet(config).id));
-    return {
-      pets: uniquePets,
+    const savedPets = Array.isArray(save.pets) ? save.pets : [];
+    // Preserve valid unique Pet IDs in order; missing, malformed, or duplicate
+    // ids are repaired with freshly allocated ids. Every entry is kept, even
+    // when several share a Pet Definition.
+    const assignedIds: (string | null)[] = new Array(savedPets.length).fill(null);
+    const usedIds = new Set<string>();
+    let maxCounter = 0;
+    for (let index = 0; index < savedPets.length; index++) {
+      const candidate = (savedPets[index] as { id?: unknown } | null)?.id;
+      if (!isValidPetId(candidate) || usedIds.has(candidate)) continue;
+      assignedIds[index] = candidate;
+      usedIds.add(candidate);
+      const counter = petIdCounterValue(candidate);
+      if (counter !== null && counter > maxCounter) maxCounter = counter;
+    }
+    const savedCounter =
+      Number.isSafeInteger(save.nextPetId) && save.nextPetId > 0 ? save.nextPetId : 1;
+    const state: EngineState = {
+      pets: [],
+      nextPetId: Math.max(savedCounter, maxCounter + 1),
       coins: save.coins,
       cookies: save.cookies,
       ownedItems: [...save.ownedItems],
@@ -157,10 +185,20 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
       paused: false,
       minigame: null,
     };
+    for (let index = 0; index < savedPets.length; index++) {
+      const saved = savedPets[index];
+      const petId = assignedIds[index] ?? allocatePetId(state);
+      state.pets.push(restorePet(config, saved, petId));
+    }
+    if (state.pets.length === 0) {
+      state.pets.push(createEgg(state, config, fallbackPet(config).id));
+    }
+    return state;
   }
 
-  return {
-    pets: [createEgg(config, pickStartingPet(config).id)],
+  const state: EngineState = {
+    pets: [],
+    nextPetId: 1,
     coins: config.startingCoins,
     cookies: config.cookies.startingCookies,
     ownedItems: [],
@@ -170,12 +208,15 @@ export function createEngine(config: Config, save: SaveState | null): EngineStat
     paused: false,
     minigame: null,
   };
+  state.pets.push(createEgg(state, config, pickStartingPet(config).id));
+  return state;
 }
 
 export function toSave(state: EngineState): SaveState {
   return {
-    version: 8,
+    version: 9,
     pets: state.pets.map(petToSave),
+    nextPetId: state.nextPetId,
     coins: state.coins,
     cookies: state.cookies,
     ownedItems: [...state.ownedItems],

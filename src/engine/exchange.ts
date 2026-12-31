@@ -1,5 +1,5 @@
 import { freshPetSession, START_POSITION } from './engine';
-import { grownPets, PET_NAME_MAX_LENGTH } from './pet';
+import { allocatePetId, grownPets, PET_NAME_MAX_LENGTH } from './pet';
 import type { Coat, Config, EngineState, PetState } from './types';
 
 export const EXCHANGE_CODE_VERSION = 1;
@@ -37,7 +37,7 @@ const CHECKSUM_RADIX = 36n ** BigInt(CHECKSUM_LENGTH);
 // checksum modulo 36^3.
 const CHECKSUM_MULTIPLIER = 37n;
 
-export type ExchangeablePet = Pick<PetState, 'id' | 'coat' | 'name'>;
+export type ExchangeablePet = Pick<PetState, 'definitionId' | 'coat' | 'name'>;
 
 export type ExchangeCodeRejection =
   | 'invalid-code'
@@ -46,7 +46,7 @@ export type ExchangeCodeRejection =
   | 'invalid-coat';
 
 export type DecodeExchangeCodeResult =
-  | { ok: true; petId: string; coat: Coat; name: string }
+  | { ok: true; definitionId: string; coat: Coat; name: string }
   | { ok: false; reason: ExchangeCodeRejection };
 
 function digitValue(character: string): number {
@@ -158,8 +158,10 @@ function nameFromValue(value: bigint): string | null {
  * five groups of five separated by hyphens (`XXXXX-XXXXX-XXXXX-XXXXX-XXXXX`).
  */
 export function encodeExchangeCode(config: Config, pet: ExchangeablePet): string {
-  const petIndex = config.pets.list.findIndex((definition) => definition.id === pet.id);
-  if (petIndex < 0) throw new Error(`Unknown Pet Definition: ${pet.id}`);
+  const petIndex = config.pets.list.findIndex(
+    (definition) => definition.id === pet.definitionId,
+  );
+  if (petIndex < 0) throw new Error(`Unknown Pet Definition: ${pet.definitionId}`);
   const definition = config.pets.list[petIndex];
   const paletteIndex = definition.palettes.indexOf(pet.coat.palette);
   const patternIndex = definition.patterns.indexOf(pet.coat.pattern);
@@ -255,7 +257,7 @@ export function decodeExchangeCode(config: Config, input: string): DecodeExchang
   }
   return {
     ok: true,
-    petId: definition.id,
+    definitionId: definition.id,
     coat: {
       palette: definition.palettes[paletteIndex],
       pattern: definition.patterns[patternIndex],
@@ -303,12 +305,13 @@ export function receivePet(
 ): ReceivePetResult {
   const decoded = decodeExchangeCode(config, input);
   if (!decoded.ok) return decoded;
-  if (state.pets.some((entry) => entry.id === decoded.petId)) {
+  if (state.pets.some((entry) => entry.definitionId === decoded.definitionId)) {
     return { ok: false, reason: 'already-owned' };
   }
 
   const pet: PetState = {
-    id: decoded.petId,
+    id: allocatePetId(state),
+    definitionId: decoded.definitionId,
     name: decoded.name,
     coat: { ...decoded.coat },
     stage: 'grown',
@@ -353,7 +356,7 @@ export function redeemThankYouCode(
   if (state.pets.length <= 1) return { ok: false, reason: 'last-pet' };
 
   const held = decodeExchangeCode(config, exchangeCode);
-  if (!held.ok || held.petId !== petId) return { ok: false, reason: 'mismatch' };
+  if (!held.ok || held.definitionId !== sent.definitionId) return { ok: false, reason: 'mismatch' };
   if (normalizeCodeInput(input) !== normalizeCodeInput(exchangeCode)) {
     return { ok: false, reason: 'mismatch' };
   }

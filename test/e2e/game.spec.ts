@@ -454,7 +454,7 @@ async function savedPetName(page: Page, petId = 'kitten'): Promise<string> {
     ({ key, id }) => {
       const raw = localStorage.getItem(key);
       const save = raw ? JSON.parse(raw) : null;
-      const pet = save?.pets?.find((entry: { id: string }) => entry.id === id);
+      const pet = save?.pets?.find((entry: { definitionId: string }) => entry.definitionId === id);
       return pet?.name ?? '';
     },
     { key: SAVE_KEY, id: petId },
@@ -2061,6 +2061,7 @@ test('the makeup dialog shows localized section categories with current-color pa
   expect(Object.keys(saved)).toEqual([
     'version',
     'pets',
+    'nextPetId',
     'coins',
     'cookies',
     'ownedItems',
@@ -2535,7 +2536,9 @@ test('resetting the game clears the makeup mirror dialog and its active section'
   await expect(page.getByTestId('mirror-stage')).toBeHidden();
   await expect(page.getByTestId('mirror-category-rail')).toHaveCount(0);
   const freshPetId = await page.evaluate(
-    (key) => (JSON.parse(localStorage.getItem(key)!) as { pets: { id: string }[] }).pets[0].id,
+    (key) =>
+      (JSON.parse(localStorage.getItem(key)!) as { pets: { definitionId: string }[] }).pets[0]
+        .definitionId,
     SAVE_KEY,
   );
 
@@ -2665,7 +2668,8 @@ test('outfits are bought and worn per pet through the wardrobe', async ({ page }
     kitten.name = 'Mimi';
     pets.push({
       ...kitten,
-      id: 'capybara',
+      id: 'pet-2',
+      definitionId: 'capybara',
       name: 'Mocha',
       position: { x: -20, y: 82 },
       ownedOutfits: [],
@@ -3112,7 +3116,8 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
     kitten.name = 'Mimi';
     pets.push({
       ...kitten,
-      id: 'capybara',
+      id: 'pet-2',
+      definitionId: 'capybara',
       name: 'Mocha',
       position: { x: -20, y: 82 },
       ownedOutfits: [],
@@ -3198,7 +3203,9 @@ test('a bought reindeer egg hatches, grows up, and gets its own outfit beside th
   expect(positionBeforeReload.yPercent).toBeCloseTo(82, 1);
   const savedPosition = await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key)!);
-    const savedReindeer = save.pets.find((pet: { id: string }) => pet.id === 'reindeer');
+    const savedReindeer = save.pets.find(
+      (pet: { definitionId: string }) => pet.definitionId === 'reindeer',
+    );
     return savedReindeer.position;
   }, SAVE_KEY);
   expect(savedPosition.x).toBeCloseTo(positionBeforeReload.xCqw, 2);
@@ -3246,7 +3253,8 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
     pets.push(
       {
         ...kitten,
-        id: 'capybara',
+        id: 'pet-2',
+        definitionId: 'capybara',
         name: 'Mocha',
         coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
         position: { x: -20, y: 82 },
@@ -3255,7 +3263,8 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
       },
       {
         ...kitten,
-        id: 'reindeer',
+        id: 'pet-3',
+        definitionId: 'reindeer',
         name: 'Maple',
         coat: { palette: 'fawn', pattern: 'plain', fur: 'fawn', belly: 'fawn', markings: 'fawn' },
         position: { x: 20, y: 78 },
@@ -3350,7 +3359,9 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
   expect(positionBeforeReload.yPercent).toBeCloseTo(82, 1);
   const savedPosition = await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key)!);
-    const savedZebra = save.pets.find((pet: { id: string }) => pet.id === 'zebra');
+    const savedZebra = save.pets.find(
+      (pet: { definitionId: string }) => pet.definitionId === 'zebra',
+    );
     return savedZebra.position;
   }, SAVE_KEY);
   expect(savedPosition.x).toBeCloseTo(positionBeforeReload.xCqw, 2);
@@ -3631,13 +3642,16 @@ test('each grown pet shows its own name in its Closet dialog', async ({ page }) 
     const pets = save.pets as SavedPet[];
     pets[0].stage = 'grown';
     pets[0].name = 'Mimi';
-    for (const [id, name] of [
-      ['capybara', 'Mocha'],
-      ['reindeer', 'Maple'],
-    ] as const) {
+    for (const [index, [definitionId, name]] of (
+      [
+        ['capybara', 'Mocha'],
+        ['reindeer', 'Maple'],
+      ] as const
+    ).entries()) {
       pets.push({
         ...pets[0],
-        id,
+        id: `pet-${index + 2}`,
+        definitionId,
         name,
         position: { x: -20, y: 82 },
         ownedOutfits: [],
@@ -3666,7 +3680,8 @@ test('two grown pets have their own name, reaction, and drag', async ({ page }) 
     kitten.name = 'Mimi';
     pets.push({
       ...kitten,
-      id: 'capybara',
+      id: 'pet-2',
+      definitionId: 'capybara',
       name: 'Mocha',
       position: { x: -20, y: 82 },
       ownedOutfits: [],
@@ -4703,7 +4718,8 @@ test('pets move 60% slower while the mouse is over them', async ({ page }) => {
     kitten.position = { x: 20, y: 86 };
     pets.push({
       ...kitten,
-      id: 'capybara',
+      id: 'pet-2',
+      definitionId: 'capybara',
       name: 'Mocha',
       position: { x: 39, y: 92 },
       ownedOutfits: [],
@@ -5340,9 +5356,9 @@ test('a fresh save draws its starting pet from all configured pets and shows its
   await startFresh(page, { starterRandom: 0.4 });
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
   const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
-  expect(save.version).toBe(8);
+  expect(save.version).toBe(9);
   expect(save.pets).toHaveLength(1);
-  expect((save.pets as { id: string }[])[0].id).toBe('capybara');
+  expect((save.pets as { definitionId: string }[])[0].definitionId).toBe('capybara');
   await expect(page.getByTestId('egg').locator('#cy-shell')).toHaveCount(1);
 
   await page.getByTestId('open-catalog').click();
@@ -5836,7 +5852,8 @@ function addSecondPet(
   const { position, ...rest } = overrides;
   const pet: SavedPet = {
     ...first,
-    id: 'capybara',
+    id: 'pet-2',
+    definitionId: 'capybara',
     name: 'Mocha',
     position: { ...(position ?? { x: -20, y: 82 }) },
     ownedOutfits: [],
@@ -8683,7 +8700,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await startWithSave(pageA, (save) => {
       const pets = save.pets as SavedPet[];
       const kitten = pets[0];
-      kitten.id = 'kitten';
+      kitten.definitionId = 'kitten';
       kitten.stage = 'grown';
       kitten.name = 'mimi';
       kitten.coat = { palette: 'ginger', pattern: 'tabby', fur: 'smoke', belly: 'cream', markings: 'tuxedo' };
@@ -8692,7 +8709,8 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
       kitten.equippedOutfits = ['sunglasses-cool'];
       pets.push({
         ...kitten,
-        id: 'capybara',
+        id: 'pet-2',
+        definitionId: 'capybara',
         name: 'mocha',
         coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
         stage: 'hatchling',
@@ -8711,7 +8729,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
       const pets = save.pets as SavedPet[];
       pets[0] = {
         ...pets[0],
-        id: 'reindeer',
+        definitionId: 'reindeer',
         name: 'maple',
         coat: { palette: 'fawn', pattern: 'plain', fur: 'fawn', belly: 'fawn', markings: 'fawn' },
         stage: 'grown',
@@ -8822,7 +8840,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     const typo = `${exchangeCode.slice(0, -1)}${exchangeCode.endsWith('0') ? '1' : '0'}`;
     await enterCode(pageB, 'exchange-code-input', 'exchange-receive', typo);
     await expect(pageB.getByTestId('exchange-error')).toHaveText('That code is not valid.');
-    expect((await savedGame(pageB)).pets.map((pet) => pet.id)).toEqual(['reindeer']);
+    expect((await savedGame(pageB)).pets.map((pet) => pet.definitionId)).toEqual(['reindeer']);
 
     // Unknown Pet Definitions and future code versions show their own messages.
     await enterCode(
@@ -8843,7 +8861,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await expect(pageB.getByTestId('exchange-error')).toHaveText(
       'This code needs a newer version of the game.',
     );
-    expect((await savedGame(pageB)).pets.map((pet) => pet.id)).toEqual(['reindeer']);
+    expect((await savedGame(pageB)).pets.map((pet) => pet.definitionId)).toEqual(['reindeer']);
 
     // Lowercase code input is accepted; the Pet arrives at the Hatch Center.
     await enterCode(pageB, 'exchange-code-input', 'exchange-receive', exchangeCode.toLowerCase());
@@ -8857,11 +8875,11 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     expect(thankYouCode).toBe(exchangeCode);
 
     const receivedSave = await savedGame(pageB);
-    expect(receivedSave.version).toBe(8);
+    expect(receivedSave.version).toBe(9);
     expect(receivedSave.coins).toBe(2);
-    const receivedPet = receivedSave.pets.find((pet) => pet.id === 'kitten')!;
+    const receivedPet = receivedSave.pets.find((pet) => pet.definitionId === 'kitten')!;
     expect(receivedPet).toMatchObject({
-      id: 'kitten',
+      definitionId: 'kitten',
       name: 'mimi',
       coat: { palette: 'ginger', pattern: 'tabby', fur: 'smoke', belly: 'cream', markings: 'tuxedo' },
       stage: 'grown',
@@ -8917,7 +8935,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await expect(pageA.getByTestId('exchange-error')).toHaveText(
       'Dieser Dankeschön-Code passt nicht.',
     );
-    expect((await savedGame(pageA)).pets.map((pet) => pet.id)).toEqual(['kitten', 'capybara']);
+    expect((await savedGame(pageA)).pets.map((pet) => pet.definitionId)).toEqual(['kitten', 'capybara']);
     expect((await savedGame(pageA)).coins).toBe(4);
 
     // Redeeming removes the Pet and adds the 3-Coin bonus.
@@ -8928,7 +8946,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await expect(pageA.getByTestId('exchange-pet')).toHaveCount(0);
     const sentSave = await savedGame(pageA);
     expect(sentSave.coins).toBe(7);
-    expect(sentSave.pets.map((pet) => pet.id)).toEqual(['capybara']);
+    expect(sentSave.pets.map((pet) => pet.definitionId)).toEqual(['capybara']);
 
     // Both saves persist after a reload.
     await pageA.reload();
@@ -8963,14 +8981,15 @@ test('an Exchange Code QR link opens the game and receives the Grown Pet directl
     await startWithSave(pageA, (save) => {
       const pets = save.pets as SavedPet[];
       const kitten = pets[0];
-      kitten.id = 'kitten';
+      kitten.definitionId = 'kitten';
       kitten.stage = 'grown';
       kitten.name = 'mimi';
       kitten.coat = { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' };
       kitten.position = { x: -20, y: 82 };
       pets.push({
         ...kitten,
-        id: 'capybara',
+        id: 'pet-2',
+        definitionId: 'capybara',
         name: 'mocha',
         coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
         stage: 'grown',
@@ -8985,7 +9004,7 @@ test('an Exchange Code QR link opens the game and receives the Grown Pet directl
       const pets = save.pets as SavedPet[];
       pets[0] = {
         ...pets[0],
-        id: 'reindeer',
+        definitionId: 'reindeer',
         name: 'maple',
         coat: { palette: 'fawn', pattern: 'plain', fur: 'fawn', belly: 'fawn', markings: 'fawn' },
         stage: 'grown',
@@ -9021,9 +9040,9 @@ test('an Exchange Code QR link opens the game and receives the Grown Pet directl
     expect(new URL(pageB.url()).searchParams.has('exchange')).toBe(false);
 
     const receivedSave = await savedGame(pageB);
-    const receivedPet = receivedSave.pets.find((pet) => pet.id === 'kitten')!;
+    const receivedPet = receivedSave.pets.find((pet) => pet.definitionId === 'kitten')!;
     expect(receivedPet).toMatchObject({
-      id: 'kitten',
+      definitionId: 'kitten',
       name: 'mimi',
       coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
       stage: 'grown',
@@ -9061,21 +9080,30 @@ test('a v4 save migrates Pet positions to center-relative v6 coordinates in the 
   await routeConfig(page, freezePets);
   await startWithSave(page, (save) => {
     save.version = 4;
-    const pet = startingPet(save);
-    const otherId = gameConfig.pets.list.find((definition) => definition.id !== pet.id)!.id;
-    const eggPet: SavedPet = {
-      ...pet,
-      id: otherId,
+    delete save.nextPetId;
+    const template = startingPet(save);
+    const starterDefId = template.definitionId;
+    const otherDefId = gameConfig.pets.list.find(
+      (definition) => definition.id !== starterDefId,
+    )!.id;
+    const { definitionId: _definitionId, ...legacyPet } = template;
+    const starter = {
+      ...legacyPet,
+      id: starterDefId,
+      stage: 'grown' as const,
+      name: 'Mimi',
+      position: { x: 40, y: 80 },
+    };
+    const eggPet = {
+      ...legacyPet,
+      id: otherDefId,
       name: '',
-      stage: 'egg',
+      stage: 'egg' as const,
       position: { x: 50, y: 60 },
       ownedOutfits: [],
       equippedOutfits: [],
     };
-    pet.stage = 'grown';
-    pet.name = 'Mimi';
-    pet.position = { x: 40, y: 80 };
-    (save.pets as SavedPet[]).push(eggPet);
+    save.pets = [starter, eggPet];
   });
   await expect(page.getByTestId('egg')).toBeVisible();
   await waitForRoomImages(page);
@@ -9084,7 +9112,7 @@ test('a v4 save migrates Pet positions to center-relative v6 coordinates in the 
     .poll(async () =>
       page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').version, SAVE_KEY),
     )
-    .toBe(8);
+    .toBe(9);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
   expect(saved.pets).toHaveLength(2);
   expect(saved.pets[0].name).toBe('mimi');
@@ -9093,13 +9121,19 @@ test('a v4 save migrates Pet positions to center-relative v6 coordinates in the 
   expect(saved.pets[0].position.y).toBe(80);
   expect(saved.pets[1].position.x).toBeCloseTo(0, 5);
   // The v4 → v5 step drew one valid Coat per Pet from its definition.
-  const kittenDef = gameConfig.pets.list.find((definition) => definition.id === saved.pets[0].id)!;
+  expect(saved.pets[0].definitionId).toBe('kitten');
+  expect(saved.pets[1].definitionId).not.toBe('kitten');
+  const kittenDef = gameConfig.pets.list.find(
+    (definition) => definition.id === saved.pets[0].definitionId,
+  )!;
   expect(kittenDef.palettes).toContain(saved.pets[0].coat.palette);
   expect(kittenDef.patterns).toContain(saved.pets[0].coat.pattern);
   expect(saved.pets[0].coat.fur).toBe(saved.pets[0].coat.palette);
   expect(saved.pets[0].coat.belly).toBe(saved.pets[0].coat.palette);
   expect(saved.pets[0].coat.markings).toBe(saved.pets[0].coat.palette);
-  const otherDef = gameConfig.pets.list.find((definition) => definition.id === saved.pets[1].id)!;
+  const otherDef = gameConfig.pets.list.find(
+    (definition) => definition.id === saved.pets[1].definitionId,
+  )!;
   expect(otherDef.palettes).toContain(saved.pets[1].coat.palette);
   expect(otherDef.patterns).toContain(saved.pets[1].coat.pattern);
   expect(saved.pets[1].coat.fur).toBe(saved.pets[1].coat.palette);
@@ -9120,11 +9154,19 @@ test('a v5 Coat save keeps its coat and migrates Pet positions to center-relativ
   await routeConfig(page, freezePets);
   await startWithSave(page, (save) => {
     save.version = 5;
-    const pet = startingPet(save);
-    pet.stage = 'grown';
-    pet.name = 'Mimi';
-    pet.position = { x: 40, y: 80 };
-    pet.coat = { palette: 'ginger', pattern: 'socks' } as unknown as SavedPet['coat'];
+    delete save.nextPetId;
+    const template = startingPet(save);
+    const { definitionId, ...legacyPet } = template;
+    save.pets = [
+      {
+        ...legacyPet,
+        id: definitionId,
+        stage: 'grown',
+        name: 'Mimi',
+        position: { x: 40, y: 80 },
+        coat: { palette: 'ginger', pattern: 'socks' },
+      },
+    ];
   });
   await expect(page.getByTestId('pet')).toBeVisible();
   await waitForRoomImages(page);
@@ -9133,7 +9175,7 @@ test('a v5 Coat save keeps its coat and migrates Pet positions to center-relativ
     .poll(async () =>
       page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').version, SAVE_KEY),
     )
-    .toBe(8);
+    .toBe(9);
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
   expect(saved.pets[0].name).toBe('mimi');
   expect(saved.pets[0].position.x).toBeCloseTo(-30, 5);
@@ -9164,7 +9206,8 @@ test('a restored out-of-bounds Pet is clamped into the dynamic Room walkable bou
     const defs = gameConfig.pets.list;
     const farRight = {
       ...template,
-      id: defs[0].id,
+      id: 'pet-1',
+      definitionId: defs[0].id,
       name: 'right',
       stage: 'grown',
       position: { x: 500, y: 100 },
@@ -9173,7 +9216,8 @@ test('a restored out-of-bounds Pet is clamped into the dynamic Room walkable bou
     };
     const farLeft = {
       ...template,
-      id: defs[1].id,
+      id: 'pet-2',
+      definitionId: defs[1].id,
       name: 'left',
       stage: 'grown',
       position: { x: -500, y: 100 },
@@ -9182,7 +9226,8 @@ test('a restored out-of-bounds Pet is clamped into the dynamic Room walkable bou
     };
     const anchorEgg = {
       ...template,
-      id: defs[2].id,
+      id: 'pet-3',
+      definitionId: defs[2].id,
       name: '',
       stage: 'egg',
       position: { x: 0, y: 60 },
@@ -9473,14 +9518,15 @@ async function seedWhistlePets(
   await startWithSave(page, (save) => {
     const pets = save.pets as SavedPet[];
     const base = growPet(save, {
-      id: 'kitten',
+      definitionId: 'kitten',
       name: 'mimi',
       coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
       position: { x: 0, y: 82 },
     });
     pets.push({
       ...base,
-      id: 'capybara',
+      id: 'pet-2',
+      definitionId: 'capybara',
       name: 'mocha',
       stage: 'hatchling',
       coat: { palette: 'golden', pattern: 'mottled', fur: 'golden', belly: 'golden', markings: 'golden' },
@@ -9493,7 +9539,8 @@ async function seedWhistlePets(
     });
     pets.push({
       ...base,
-      id: 'reindeer',
+      id: 'pet-3',
+      definitionId: 'reindeer',
       name: 'maple',
       stage: 'grown',
       coat: { palette: 'fawn', pattern: 'dappled', fur: 'fawn', belly: 'fawn', markings: 'fawn' },
@@ -9503,7 +9550,8 @@ async function seedWhistlePets(
     });
     pets.push({
       ...base,
-      id: 'zebra',
+      id: 'pet-4',
+      definitionId: 'zebra',
       name: 'ziggy',
       stage: 'grown',
       coat: { palette: 'snow', pattern: 'stripes', fur: 'snow', belly: 'snow', markings: 'snow' },
@@ -9652,7 +9700,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
     const midY = (layout.bounds.minY + layout.bounds.maxY) / 2;
     await startWithSave(page, (save) => {
       growPet(save, {
-        id: 'kitten',
+        definitionId: 'kitten',
         coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
         position: { x: midX, y: midY },
       });
@@ -9681,7 +9729,7 @@ test('real touch taps on the Whistle, its back button, and a Pet option do not g
   await routeConfig(page, freezePets);
   await startWithSave(page, (save) => {
     growPet(save, {
-      id: 'kitten',
+      definitionId: 'kitten',
       coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
       position: { x: 0, y: 82 },
     });
@@ -9790,7 +9838,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
       placed,
       seed: (save) => {
         growPet(save, {
-          id: 'kitten',
+          definitionId: 'kitten',
           name: 'mimi',
           coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
           position: mid,
@@ -9871,7 +9919,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
       random,
       seed: (save) => {
         growPet(save, {
-          id: 'kitten',
+          definitionId: 'kitten',
           name: 'mimi',
           coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
           position: { x: edgeX, y: edgeY },
@@ -9919,7 +9967,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
       },
       seed: (save) => {
         growPet(save, {
-          id: 'kitten',
+          definitionId: 'kitten',
           name: 'mimi',
           coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
           position: { x: -75, y: 75 },
@@ -9978,7 +10026,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
       placed,
       seed: (save) => {
         growPet(save, {
-          id: 'kitten',
+          definitionId: 'kitten',
           name: 'mimi',
           coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
           position: mid,
@@ -10024,7 +10072,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
       placed,
       seed: (save) => {
         growPet(save, {
-          id: 'kitten',
+          definitionId: 'kitten',
           name: 'mimi',
           coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
           position: mid,
@@ -10066,7 +10114,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
       placed,
       seed: (save) => {
         growPet(save, {
-          id: 'kitten',
+          definitionId: 'kitten',
           name: 'mimi',
           coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
           position: mid,
@@ -10114,7 +10162,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
       },
       seed: (save) => {
         growPet(save, {
-          id: 'kitten',
+          definitionId: 'kitten',
           name: 'mimi',
           coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
           position: mid,
@@ -10145,7 +10193,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
 
     await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')));
     const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
-    expect(save.version).toBe(8);
+    expect(save.version).toBe(9);
     expect(save.coins).toBe(9);
     expect(save.cookies).toBe(2);
     expect(save.completedPrompts).toEqual([]);
@@ -10339,7 +10387,7 @@ async function startWideCallRoom(
     configure: options.configure,
     seed: (save) => {
       growPet(save, {
-        id: 'kitten',
+        definitionId: 'kitten',
         name: 'mimi',
         coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
         position: { x: petX, y: options.seedY ?? 82 },

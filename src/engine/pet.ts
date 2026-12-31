@@ -30,13 +30,46 @@ export function fallbackPet(config: Config): PetDefinition {
   return config.pets.list[0];
 }
 
-export function resolvePet(config: Config, petId: string): PetDefinition {
-  return config.pets.list.find((pet) => pet.id === petId) ?? fallbackPet(config);
+export function resolvePet(config: Config, definitionId: string): PetDefinition {
+  return config.pets.list.find((pet) => pet.id === definitionId) ?? fallbackPet(config);
 }
 
 /** The Pet Definition a Pet belongs to. */
 export function petDefinition(config: Config, pet: PetState): PetDefinition {
-  return resolvePet(config, pet.id);
+  return resolvePet(config, pet.definitionId);
+}
+
+const PET_ID_PATTERN = /^pet-(\d+)$/;
+
+export function formatPetId(counter: number): string {
+  return `pet-${counter}`;
+}
+
+/** A structurally valid Pet ID: a non-empty string without whitespace. */
+export function isValidPetId(value: unknown): value is string {
+  return typeof value === 'string' && /^\S+$/.test(value);
+}
+
+/** The numeric counter encoded in a generated Pet ID, if it has that form. */
+export function petIdCounterValue(petId: unknown): number | null {
+  if (typeof petId !== 'string') return null;
+  const match = PET_ID_PATTERN.exec(petId);
+  if (!match) return null;
+  const value = Number(match[1]);
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+/** Allocates the next unique Pet ID and advances the state's counter. */
+export function allocatePetId(state: Pick<EngineState, 'pets' | 'nextPetId'>): string {
+  let counter =
+    Number.isSafeInteger(state.nextPetId) && state.nextPetId > 0 ? state.nextPetId : 1;
+  let id = formatPetId(counter);
+  while (state.pets.some((pet) => pet.id === id)) {
+    counter += 1;
+    id = formatPetId(counter);
+  }
+  state.nextPetId = counter + 1;
+  return id;
 }
 
 const DEFAULT_PATTERN = 'plain';
@@ -175,11 +208,11 @@ export function displayPetName(name: string): string {
  * Hatchling); a non-empty name that normalises to nothing falls back to the
  * definition's first default name in lowercase.
  */
-export function resolvePetName(config: Config, petId: string, savedName: unknown): string {
+export function resolvePetName(config: Config, definitionId: string, savedName: unknown): string {
   if (typeof savedName !== 'string' || savedName === '') return '';
   const normalized = normalizePetName(savedName);
   if (normalized) return normalized;
-  return normalizePetName(resolvePet(config, petId).defaultNames[0] ?? '');
+  return normalizePetName(resolvePet(config, definitionId).defaultNames[0] ?? '');
 }
 
 /** Gives a nameless Pet its configured default name, stored in normalised lowercase form. */

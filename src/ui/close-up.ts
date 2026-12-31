@@ -22,7 +22,8 @@ export function renderCloseUpStage(options: CloseUpStageOptions): HTMLElement {
   const petBody = document.createElement('div');
   petBody.className = 'closet-pet';
   petBody.dataset.testid = petTestId;
-  petBody.dataset.pet = pet.id;
+  petBody.dataset.pet = pet.definitionId;
+  petBody.dataset.petId = pet.id;
   petBody.dataset.expression = pet.expression;
   petBody.setAttribute('role', 'img');
   petBody.setAttribute(

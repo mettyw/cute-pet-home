@@ -6,4 +6,9 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
+
+
+## Comments
+
+Implemented unique **Pet ID** identity and save version 9 on `ticket/dup-01`. Engine `PetState`/`SavedPet` now carry unique `id` (Pet ID) plus `definitionId` (Pet Definition id), and `EngineState`/`SaveState` persist a monotonic `nextPetId`. `createEgg` allocates a Pet ID, restore preserves every entry (including duplicate definitions) and repairs missing/malformed/duplicate ids, and debug delete/reset never reuse ids. Save migration v8 → v9 moves the old definition id to `definitionId`, allocates unique ids, adds `nextPetId`, and preserves all other fields; older v1–v7 saves chain through. Species/coat/asset lookups use `definitionId`; individual Pet targeting, per-Pet UI state, drag/depth/tap/snack, Closet, Makeup Mirror, Whistle, and Exchange send/redeem use Pet IDs. Rendered Pet roots, close-up stages, chooser options/avatars, and hatchlings expose `data-pet-id` while keeping species `data-pet`. Existing one-of-each shop and exchange restrictions remain in place for tickets 02/03, updated to compare `definitionId` and target exact Pet IDs for send/redeem. Updated existing unit/e2e fixtures to v9 and added engine/store tests for v8 migration (including duplicate definitions), identity repair, no-id-reuse/reset, per-Pet isolation, and exact-Pet Exchange targeting. Updated `docs/specs/persistence-save.md`, `docs/architecture.md`, and `GLOSSARY.md` (**Pet ID**). `npm run test:all` passes: typecheck, 467 unit tests, build, and e2e (one unrelated pre-existing timing flake in the touch-drag e2e was observed on both baseline main and this branch; rerun passes).
