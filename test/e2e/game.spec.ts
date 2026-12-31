@@ -3135,6 +3135,9 @@ test('the shop eggs category disables an egg while another egg waits', async ({ 
   await expect(page.getByTestId('catalog-egg-sloth')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-sloth')).toContainText('Faultier');
   await expect(page.getByTestId('catalog-egg-sloth')).toContainText('🪙 5');
+  await expect(page.getByTestId('catalog-egg-turtle')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-turtle')).toContainText('Schildkröte');
+  await expect(page.getByTestId('catalog-egg-turtle')).toContainText('🪙 5');
   await expect(page.getByTestId('catalog-action-egg-kitten')).toBeDisabled();
   await expect(page.getByTestId('catalog-egg-busy-kitten')).toHaveText('Immer nur ein Ei auf einmal!');
   await expect(page.getByTestId('catalog-action-egg-capybara')).toBeDisabled();
@@ -3145,6 +3148,8 @@ test('the shop eggs category disables an egg while another egg waits', async ({ 
   await expect(page.getByTestId('catalog-egg-busy-zebra')).toHaveText('Immer nur ein Ei auf einmal!');
   await expect(page.getByTestId('catalog-action-egg-sloth')).toBeDisabled();
   await expect(page.getByTestId('catalog-egg-busy-sloth')).toHaveText('Immer nur ein Ei auf einmal!');
+  await expect(page.getByTestId('catalog-action-egg-turtle')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-turtle')).toHaveText('Immer nur ein Ei auf einmal!');
   await page.getByTestId('leave-catalog').click();
 });
 
@@ -3173,6 +3178,9 @@ test('a grown pet player can buy the capybara egg for 5 coins', async ({ page })
   await expect(page.getByTestId('catalog-egg-sloth')).toBeVisible();
   await expect(page.getByTestId('catalog-action-egg-sloth')).toBeDisabled();
   await expect(page.getByTestId('catalog-egg-busy-sloth')).toHaveText('Immer nur ein Ei auf einmal!');
+  await expect(page.getByTestId('catalog-egg-turtle')).toBeVisible();
+  await expect(page.getByTestId('catalog-action-egg-turtle')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-turtle')).toHaveText('Immer nur ein Ei auf einmal!');
   await expect(page.getByTestId('catalog-eggs-empty')).toHaveCount(0);
   await page.getByTestId('leave-catalog').click();
 
@@ -3199,6 +3207,9 @@ test('an egg cannot be bought without enough coins', async ({ page }) => {
   await expect(page.getByTestId('catalog-egg-sloth')).toBeVisible();
   await expect(page.getByTestId('catalog-action-egg-sloth')).toBeDisabled();
   await expect(page.getByTestId('catalog-egg-busy-sloth')).toHaveCount(0);
+  await expect(page.getByTestId('catalog-egg-turtle')).toBeVisible();
+  await expect(page.getByTestId('catalog-action-egg-turtle')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-turtle')).toHaveCount(0);
   await page.getByTestId('leave-catalog').click();
 });
 
@@ -3465,12 +3476,13 @@ test('a bought zebra egg hatches, grows up, and gets its own outfit beside the o
 
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-category-eggs').click();
-  // All five priced eggs stay listed even though three animals are already owned.
+  // All six priced eggs stay listed even though three animals are already owned.
   await expect(page.getByTestId('catalog-egg-kitten')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-capybara')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-reindeer')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-zebra')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-sloth')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-turtle')).toBeVisible();
   const zebraCard = page.getByTestId('catalog-egg-zebra');
   await expect(zebraCard).toBeVisible();
   await expect(zebraCard).toContainText('Zebra');
@@ -3636,11 +3648,13 @@ test('a bought sloth egg hatches, grows up, and gets its own outfit beside the o
 
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-category-eggs').click();
-  // All five priced eggs stay listed even though four animals are already owned.
+  // All six priced eggs stay listed even though four animals are already owned.
   await expect(page.getByTestId('catalog-egg-kitten')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-capybara')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-reindeer')).toBeVisible();
   await expect(page.getByTestId('catalog-egg-zebra')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-sloth')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-turtle')).toBeVisible();
   const slothCard = page.getByTestId('catalog-egg-sloth');
   await expect(slothCard).toBeVisible();
   await expect(slothCard).toContainText('Faultier');
@@ -3753,6 +3767,197 @@ test('a bought sloth egg hatches, grows up, and gets its own outfit beside the o
   expect(positionAfterReload.yPercent).toBeCloseTo(positionBeforeReload.yPercent, 1);
   await openCloset(page, 'sloth');
   await expect(page.locator('.dialog-title')).toHaveText(slothChosenName);
+  await page.getByTestId('leave-closet').click();
+});
+
+test('a bought turtle egg hatches, grows up, and gets its own outfit beside the other pets', async ({ page }) => {
+  const config = JSON.parse(
+    readFileSync(new URL('../../public/config/game.json', import.meta.url), 'utf-8'),
+  );
+  config.egg = { tapCountRange: [2, 2] };
+  config.baby = { feedCountRange: [2, 2] };
+  // Keep the Pets still so the reload check can compare the exact saved position.
+  config.pet.wanderSpeed = 0;
+  await page.route('**/config/game.json', (route) => route.fulfill({ json: config }));
+  const turtleDefinition: PetDefinition = config.pets.list.find(
+    (pet: PetDefinition) => pet.id === 'turtle',
+  );
+
+  await startWithSave(page, (save) => {
+    const pets = save.pets as SavedPet[];
+    const kitten = pets[0];
+    kitten.stage = 'grown';
+    kitten.name = 'Mimi';
+    pets.push(
+      {
+        ...kitten,
+        id: 'pet-2',
+        definitionId: 'capybara',
+        name: 'Mocha',
+        coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
+        position: { x: -20, y: 82 },
+        ownedOutfits: [],
+        equippedOutfits: [],
+      },
+      {
+        ...kitten,
+        id: 'pet-3',
+        definitionId: 'reindeer',
+        name: 'Maple',
+        coat: { palette: 'fawn', pattern: 'plain', fur: 'fawn', belly: 'fawn', markings: 'fawn' },
+        position: { x: 20, y: 78 },
+        ownedOutfits: [],
+        equippedOutfits: [],
+      },
+      {
+        ...kitten,
+        id: 'pet-4',
+        definitionId: 'zebra',
+        name: 'Ziggy',
+        coat: { palette: 'snow', pattern: 'plain', fur: 'snow', belly: 'snow', markings: 'snow' },
+        position: { x: 40, y: 74 },
+        ownedOutfits: [],
+        equippedOutfits: [],
+      },
+      {
+        ...kitten,
+        id: 'pet-5',
+        definitionId: 'sloth',
+        name: 'Dozer',
+        coat: { palette: 'honey', pattern: 'plain', fur: 'honey', belly: 'honey', markings: 'honey' },
+        position: { x: 60, y: 70 },
+        ownedOutfits: [],
+        equippedOutfits: [],
+      },
+    );
+    save.coins = 10;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-category-eggs').click();
+  // All six priced eggs stay listed even though five animals are already owned.
+  await expect(page.getByTestId('catalog-egg-kitten')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-capybara')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-reindeer')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-zebra')).toBeVisible();
+  await expect(page.getByTestId('catalog-egg-sloth')).toBeVisible();
+  const turtleCard = page.getByTestId('catalog-egg-turtle');
+  await expect(turtleCard).toBeVisible();
+  await expect(turtleCard).toContainText('Schildkröte');
+  await expect(turtleCard).toContainText('🪙 5');
+  await expect(turtleCard.locator('img')).toHaveAttribute('src', turtleDefinition.assets.egg);
+  await page.getByTestId('catalog-action-egg-turtle').click();
+  // The egg costs 5 coins; all cards remain and the waiting turtle egg has the busy hint.
+  await expect(page.locator('.coins')).toHaveText('🪙 5');
+  await expect(page.getByTestId('catalog-egg-turtle')).toBeVisible();
+  await expect(page.getByTestId('catalog-action-egg-turtle')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-turtle')).toHaveText('Immer nur ein Ei auf einmal!');
+  await expect(page.getByTestId('catalog-eggs-empty')).toHaveCount(0);
+  await page.getByTestId('leave-catalog').click();
+
+  const egg = page.getByTestId('egg');
+  await expect(egg.locator('#tr-egg-shell')).toHaveCount(1);
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="reindeer"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="zebra"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="sloth"]')).toBeVisible();
+
+  await egg.click();
+  await expect(egg).toHaveAttribute('data-cracks', '1');
+  await page.waitForTimeout(1100); // taps less than a second apart are ignored
+  const turtleChosenName = 'Shelly';
+  const prompt = captureNextPrompt(page, (dialog) => {
+    void dialog.accept(turtleChosenName);
+  });
+  await egg.click();
+  expect(prompt.message).toBe('Wie soll dein Haustier heißen?');
+  expect(turtleDefinition.defaultNames).toContain(prompt.defaultValue);
+  await expect.poll(() => savedPetName(page, 'turtle')).toBe('shelly');
+
+  const hatchling = page.getByTestId('hatchling');
+  await expect(hatchling).toHaveAttribute('data-pet', 'turtle');
+  await expect(hatchling.locator('svg #tr-hatch-shell')).toHaveCount(1);
+  await feedHatchling(page);
+
+  const turtle = page.locator('[data-testid="pet"][data-pet="turtle"]');
+  await expect(turtle).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="reindeer"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="zebra"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="sloth"]')).toBeVisible();
+  await expect(page.getByTestId('pet')).toHaveCount(6);
+  // Each Pet renders its own sprite, not another Pet's.
+  await expect(turtle.locator('.pet svg #tr-iris')).toHaveCount(1);
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet svg #iris')).toHaveCount(1);
+  await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet svg #cy-iris')).toHaveCount(1);
+  await expect(page.locator('[data-testid="pet"][data-pet="reindeer"] .pet svg #rd-iris')).toHaveCount(1);
+  await expect(page.locator('[data-testid="pet"][data-pet="zebra"] .pet svg #zb-iris')).toHaveCount(1);
+  await expect(page.locator('[data-testid="pet"][data-pet="sloth"] .pet svg #sl-iris')).toHaveCount(1);
+  // The turtle's coat is drawn from its own definition's palettes and patterns.
+  expect(turtleDefinition.palettes).toContain(await turtle.getAttribute('data-palette'));
+  expect(turtleDefinition.patterns).toContain(await turtle.getAttribute('data-pattern'));
+  // Names are not drawn over the Wardrobe; each Pet's name shows in its Closet.
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+
+  // The turtle's own Closet opens from the Wardrobe with the name chosen at hatch, and outfits stay per Pet.
+  await openCloset(page, 'turtle');
+  await expect(page.locator('.dialog-title')).toHaveText(turtleChosenName);
+  await expect(page.locator('.closet-pet svg #tr-iris')).toHaveCount(1);
+  await expect(page.getByTestId('closet-action-sunglasses-cool')).toHaveText('Kaufen 🪙 2');
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await expect(page.locator('.coins')).toHaveText('🪙 3');
+  await expect(page.getByTestId('closet-action-sunglasses-cool')).toHaveText('Anziehen');
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toBeVisible();
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('[data-testid="pet"][data-pet="turtle"] .pet-overlay-sunglasses-cool')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"] .pet-overlay-sunglasses-cool')).toHaveCount(0);
+  await expect(page.locator('[data-testid="pet"][data-pet="capybara"] .pet-overlay-sunglasses-cool')).toHaveCount(0);
+  await expect(page.locator('[data-testid="pet"][data-pet="reindeer"] .pet-overlay-sunglasses-cool')).toHaveCount(0);
+  await expect(page.locator('[data-testid="pet"][data-pet="zebra"] .pet-overlay-sunglasses-cool')).toHaveCount(0);
+  await expect(page.locator('[data-testid="pet"][data-pet="sloth"] .pet-overlay-sunglasses-cool')).toHaveCount(0);
+
+  // Park the turtle at a known floor position and confirm the save records it.
+  await dragPetToCqw(page, 'turtle', -10, 82);
+  const positionBeforeReload = await page.evaluate(() => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    return helpers.petRoomPosition('turtle');
+  });
+  expect(positionBeforeReload.xCqw).toBeCloseTo(-10, 1);
+  expect(positionBeforeReload.yPercent).toBeCloseTo(82, 1);
+  const savedPosition = await page.evaluate((key) => {
+    const save = JSON.parse(localStorage.getItem(key)!);
+    const savedTurtle = save.pets.find(
+      (pet: { definitionId: string }) => pet.definitionId === 'turtle',
+    );
+    return savedTurtle.position;
+  }, SAVE_KEY);
+  expect(savedPosition.x).toBeCloseTo(positionBeforeReload.xCqw, 2);
+  expect(savedPosition.y).toBeCloseTo(positionBeforeReload.yPercent, 2);
+
+  // All six Pets keep their names, outfits, and the turtle's position after a reload.
+  await page.reload();
+  const reloadedTurtle = page.locator('[data-testid="pet"][data-pet="turtle"]');
+  await expect(reloadedTurtle).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="reindeer"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="zebra"]')).toBeVisible();
+  await expect(page.locator('[data-testid="pet"][data-pet="sloth"]')).toBeVisible();
+  await expect(reloadedTurtle.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
+  await expect(page.getByTestId('pet-name')).toHaveCount(0);
+  await expect.poll(() => savedPetName(page, 'turtle')).toBe('shelly');
+  await expect(page.locator('.coins')).toHaveText('🪙 3');
+  const positionAfterReload = await page.evaluate(() => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    return helpers.petRoomPosition('turtle');
+  });
+  expect(positionAfterReload.xCqw).toBeCloseTo(positionBeforeReload.xCqw, 1);
+  expect(positionAfterReload.yPercent).toBeCloseTo(positionBeforeReload.yPercent, 1);
+  await openCloset(page, 'turtle');
+  await expect(page.locator('.dialog-title')).toHaveText(turtleChosenName);
   await page.getByTestId('leave-closet').click();
 });
 
@@ -5805,12 +6010,13 @@ test('a fresh save draws its starting pet from all configured pets and shows its
     'reindeer',
     'zebra',
     'sloth',
+    'turtle',
   ]);
   expect(
     config.pets.list.every((pet: { eggPrice?: number }) => (pet.eggPrice ?? 0) > 0),
   ).toBe(true);
 
-  // floor(0.4 * 5) = 2, so this fresh save starts with the reindeer.
+  // floor(0.4 * 6) = 2, so this fresh save starts with the reindeer.
   await startFresh(page, { starterRandom: 0.4 });
   await page.waitForFunction((key) => localStorage.getItem(key) !== null, SAVE_KEY);
   const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
@@ -12031,7 +12237,7 @@ test('buying the same egg again grows an independent second copy of the animal',
 
   await page.getByTestId('open-catalog').click();
   await page.getByTestId('catalog-category-eggs').click();
-  for (const id of ['kitten', 'capybara', 'reindeer', 'zebra', 'sloth']) {
+  for (const id of ['kitten', 'capybara', 'reindeer', 'zebra', 'sloth', 'turtle']) {
     await expect(page.getByTestId(`catalog-egg-${id}`)).toBeVisible();
   }
   await expect(page.getByTestId('catalog-action-egg-kitten')).toBeEnabled();

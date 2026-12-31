@@ -101,6 +101,20 @@
           "egg": "assets/sloth-egg.svg",
           "palettes": "assets/sloth-palettes.json"
         }
+      },
+      {
+        "id": "turtle",
+        "displayName": { "de": "Schildkröte", "en": "Turtle" },
+        "defaultNames": ["Shelly", "Tuck", "Pearl", "Pebble", "Bubbles", "Turbo"],
+        "palettes": ["meadow", "pond", "sand", "pebble"],
+        "patterns": ["plain", "speckles", "bands", "socks"],
+        "eggPrice": 5,
+        "assets": {
+          "sprite": "assets/turtle.svg",
+          "hatchling": "assets/turtle-hatchling.svg",
+          "egg": "assets/turtle-egg.svg",
+          "palettes": "assets/turtle-palettes.json"
+        }
       }
     ]
   },

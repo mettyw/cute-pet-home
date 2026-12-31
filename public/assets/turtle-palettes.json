@@ -1,0 +1,38 @@
+{
+  "meadow": {
+    "furLight": "#d9e8c9",
+    "furMid": "#a8c68a",
+    "furDark": "#7a9a5e",
+    "bellyLight": "#f7f3e0",
+    "bellyDark": "#e8e0c8",
+    "marking": "#5d7a4a",
+    "outline": "#5a6a3d"
+  },
+  "pond": {
+    "furLight": "#dfe0c9",
+    "furMid": "#b3b88f",
+    "furDark": "#8a8f6a",
+    "bellyLight": "#f7f3e0",
+    "bellyDark": "#e8e0c8",
+    "marking": "#6a6f4a",
+    "outline": "#5a5f4a"
+  },
+  "sand": {
+    "furLight": "#e8d8b8",
+    "furMid": "#d0b88a",
+    "furDark": "#b89a5e",
+    "bellyLight": "#f7f3e0",
+    "bellyDark": "#e8e0c8",
+    "marking": "#8a6a3d",
+    "outline": "#7a5a2d"
+  },
+  "pebble": {
+    "furLight": "#d8d4d0",
+    "furMid": "#b8b0a8",
+    "furDark": "#8c867e",
+    "bellyLight": "#f7f5f3",
+    "bellyDark": "#e8e4e0",
+    "marking": "#5d5a56",
+    "outline": "#5a5652"
+  }
+}

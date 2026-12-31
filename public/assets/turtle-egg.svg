@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
+  <defs>
+    <radialGradient id="tr-egg-shell" cx="0.38" cy="0.22" r="1.1">
+      <stop offset="0" stop-color="#fffdf7"/>
+      <stop offset="0.6" stop-color="#f1e8d6"/>
+      <stop offset="1" stop-color="#d8c6a8"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="50" cy="112" rx="30" ry="4.5" fill="#e8a8c0" opacity="0.35"/>
+  <g class="egg-body">
+    <ellipse cx="50" cy="65" rx="38" ry="48" fill="url(#tr-egg-shell)"/>
+    <ellipse cx="50" cy="65" rx="38" ry="48" fill="none" stroke="#eed7bd" stroke-width="3.5"/>
+    <ellipse cx="36" cy="40" rx="9" ry="13" fill="#fff" opacity="0.75"/>
+    <ellipse cx="30" cy="58" rx="4" ry="6" fill="#fff" opacity="0.5"/>
+    <ellipse cx="64" cy="82" rx="5" ry="7" fill="#f9e8d4" opacity="0.8"/>
+    <ellipse cx="42" cy="92" rx="3.5" ry="5" fill="#f9e8d4" opacity="0.6"/>
+    <ellipse cx="68" cy="50" rx="3" ry="4" fill="#f9e8d4" opacity="0.6"/>
+    <path d="M50 22 q2 4 0 7 M58 26 q1 3 -1 5" stroke="#eed7bd" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Turtle-themed shell scute pattern on the egg -->
+    <path d="M20 48 Q40 56 60 44 Q80 34 88 44" stroke="#a8c68a" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.35"/>
+    <path d="M22 70 Q44 78 66 66 Q84 58 88 66" stroke="#a8c68a" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.3"/>
+    <path d="M30 92 Q50 98 70 88 Q86 82 88 88" stroke="#a8c68a" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.28"/>
+    <g class="cracks cracks-1">
+      <path d="M42 32 L48 42 L42 48" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g class="cracks cracks-2">
+      <path d="M42 32 L48 42 L42 48" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M62 52 L56 60 L64 68" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g class="cracks cracks-3">
+      <path d="M42 32 L48 42 L42 48" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M62 52 L56 60 L64 68" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M34 72 L42 80 L36 88 L46 94" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g class="cracks cracks-4">
+      <path d="M42 32 L48 42 L42 48" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M62 52 L56 60 L64 68" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M34 72 L42 80 L36 88 L46 94" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M66 78 L58 84 L66 90" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g class="cracks cracks-5">
+      <path d="M42 32 L48 42 L42 48" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M62 52 L56 60 L64 68" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M34 72 L42 80 L36 88 L46 94" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M66 78 L58 84 L66 90" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M48 42 L56 46 L52 54" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M42 80 L50 76 L54 84" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g class="cracks cracks-6">
+      <path d="M42 32 L48 42 L42 48" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M62 52 L56 60 L64 68" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M34 72 L42 80 L36 88 L46 94" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M66 78 L58 84 L66 90" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M48 42 L56 46 L52 54" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M42 80 L50 76 L54 84" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M30 52 L38 56 L34 64" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M70 62 L62 66 L68 74" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M50 96 L56 102 L50 108" fill="none" stroke="#d8b89a" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

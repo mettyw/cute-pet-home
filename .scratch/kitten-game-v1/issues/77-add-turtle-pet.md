@@ -13,19 +13,21 @@
 
 **Blocked by:** None (the Coat system, palettes/patterns, Makeup Mirror, and species-agnostic pet pipeline already exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The `turtle` **Pet Definition** exists with localized names (`Schildkröte` / `Turtle`), default names, `eggPrice: 5`, palettes `meadow`/`pond`/`sand`/`pebble`, patterns `plain`/`speckles`/`bands`/`socks`, and all four asset paths
-- [ ] `public/assets/turtle-palettes.json` maps every configured turtle palette to all seven coat roles with animal-appropriate colors, darker outlines, and readable marking contrast; SVG fallbacks match the default `meadow` palette
-- [ ] `turtle.svg` follows the `120×120` sprite contract, uses `tr-` gradient/iris ids and `turtle-` pattern/clip ids, has the required expression/animation groups and outfit anchors, and shows recognizable always-present turtle base features (domed shell with scutes, small rounded ears, short limbs, little tail) on a `plain` coat
-- [ ] `turtle-hatchling.svg` and `turtle-egg.svg` follow the hatchling and egg contracts, with the hatchling carrying clipped hidden marking layers for every non-plain pattern and the egg keeping a fixed species-standard shell
-- [ ] `src/style.css` reveals the new turtle pattern layers (`speckles`, `bands`; `socks` reuses the existing selector)
-- [ ] The turtle egg is sold in the shop's *Eggs* category for 5 **Coins**, obeys the existing buying rules, and the all-owned state accounts for the turtle
-- [ ] A bought turtle egg hatches, can be named with a turtle default name, grows into a `data-pet="turtle"` **Grown Pet** that renders its own sprite and coat palette/pattern, coexists with the other **Pets**, and persists across reload
-- [ ] The turtle's colors are customizable through the existing **Coat** system: **Makeup Mirror** Fur/Belly/Markings swatches update the turtle's `--pet-*` custom properties and saved coat, and its non-plain pattern layers can be shown on its coat roots
-- [ ] Every existing outfit fits the turtle and its own **Closet** is separate per **Pet**
-- [ ] Browser e2e coverage is added for buying, hatching, growing, dressing, and coat color customization of the turtle, and existing tests that pin the configured pet list, pet count, eggs category contents, last purchasable egg, or all-owned state are updated for the turtle
-- [ ] Config, asset-contract, and e2e tests pass; the living specs and main game spec sections listed under **Spec** are updated in the same commit
-- [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
+- [x] The `turtle` **Pet Definition** exists with localized names (`Schildkröte` / `Turtle`), default names, `eggPrice: 5`, palettes `meadow`/`pond`/`sand`/`pebble`, patterns `plain`/`speckles`/`bands`/`socks`, and all four asset paths
+- [x] `public/assets/turtle-palettes.json` maps every configured turtle palette to all seven coat roles with animal-appropriate colors, darker outlines, and readable marking contrast; SVG fallbacks match the default `meadow` palette
+- [x] `turtle.svg` follows the `120×120` sprite contract, uses `tr-` gradient/iris ids and `turtle-` pattern/clip ids, has the required expression/animation groups and outfit anchors, and shows recognizable always-present turtle base features (domed shell with scutes, small rounded ears, short limbs, little tail) on a `plain` coat
+- [x] `turtle-hatchling.svg` and `turtle-egg.svg` follow the hatchling and egg contracts, with the hatchling carrying clipped hidden marking layers for every non-plain pattern and the egg keeping a fixed species-standard shell
+- [x] `src/style.css` reveals the new turtle pattern layers (`speckles`, `bands`; `socks` reuses the existing selector)
+- [x] The turtle egg is sold in the shop's *Eggs* category for 5 **Coins**, obeys the existing buying rules, and the all-owned state accounts for the turtle
+- [x] A bought turtle egg hatches, can be named with a turtle default name, grows into a `data-pet="turtle"` **Grown Pet** that renders its own sprite and coat palette/pattern, coexists with the other **Pets**, and persists across reload
+- [x] The turtle's colors are customizable through the existing **Coat** system: **Makeup Mirror** Fur/Belly/Markings swatches update the turtle's `--pet-*` custom properties and saved coat, and its non-plain pattern layers can be shown on its coat roots
+- [x] Every existing outfit fits the turtle and its own **Closet** is separate per **Pet**
+- [x] Browser e2e coverage is added for buying, hatching, growing, dressing, and coat color customization of the turtle, and existing tests that pin the configured pet list, pet count, eggs category contents, last purchasable egg, or all-owned state are updated for the turtle
+- [x] Config, asset-contract, and e2e tests pass; the living specs and main game spec sections listed under **Spec** are updated in the same commit
+- [x] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
 
 ## Comments
+
+Implemented: added the turtle Pet Definition to config/game.json, created turtle-palettes.json, turtle.svg, turtle-hatchling.svg, turtle-egg.svg, added pattern reveal selectors to style.css, updated e2e tests for the turtle, and updated specs (kitten-game-v1/spec.md, docs/specs/game-overview.md, docs/specs/pet-coats.md).

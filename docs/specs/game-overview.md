@@ -17,7 +17,7 @@ purchases, and no punishment for stepping away.
 ## Solution
 
 A solo, kawaii 2D browser game. The player receives a free starter egg containing a pet
-chosen at random from all available pets — the kitten, capybara, reindeer, zebra, or sloth — feeds the
+chosen at random from all available pets — the kitten, capybara, reindeer, zebra, sloth, or turtle — feeds the
 hatchling a few bottles, and then keeps a permanently grown pet that wanders a cozy
 room. Outfits are bought for a pet in its Closet, which opens when the pet is dropped on
 the always-present Wardrobe. The shop sells eggs for every priced pet for coins, including additional copies of an
