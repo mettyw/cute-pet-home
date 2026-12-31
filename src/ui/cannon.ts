@@ -27,15 +27,18 @@ export function renderCannonGame(
   scene.className = 'cannon-scene';
   scene.dataset.testid = 'cannon-scene';
 
-  const target = document.createElement('div');
+  const target = document.createElement('img');
   target.className = 'cannon-target';
   target.dataset.testid = 'cannon-target';
+  target.src = 'assets/minigames/cannon-target.svg';
   target.style.left = `${round.target.x}%`;
   target.style.top = `${round.target.y}%`;
   scene.appendChild(target);
 
-  const cannon = document.createElement('div');
+  const cannon = document.createElement('img');
   cannon.className = 'cannon';
+  cannon.dataset.testid = 'cannon-cannon';
+  cannon.src = 'assets/minigames/cannon-rocket.svg';
   cannon.style.left = `${config.cannon.cannonPosition.x}%`;
   cannon.style.top = `${config.cannon.cannonPosition.y}%`;
   cannon.style.transform = `translateY(-50%) rotate(${-round.angle}deg)`;
@@ -58,13 +61,15 @@ export function renderCannonGame(
     shot.setAttribute('points', round.lastShot.path.map((p) => `${p.x},${p.y}`).join(' '));
     svg.appendChild(shot);
 
-    const ball = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    ball.setAttribute('class', 'cannon-ball');
+    const ball = document.createElement('img');
+    ball.className = 'cannon-ball';
     ball.dataset.testid = 'cannon-ball';
+    ball.src = 'assets/minigames/cannon-projectile.svg';
     const end = round.lastShot.path[round.lastShot.path.length - 1];
-    ball.setAttribute('cx', String(end.x));
-    ball.setAttribute('cy', String(end.y));
-    ball.setAttribute('r', '2.5');
+    ball.style.left = `${end.x}%`;
+    ball.style.top = `${end.y}%`;
+    ball.style.position = 'absolute';
+    ball.style.transform = 'translate(-50%, -50%)';
     svg.appendChild(ball);
   }
   scene.appendChild(svg);

@@ -20,7 +20,11 @@ The player flips cards to find matching pairs.
 ## Cannon
 
 A ballistic target game: the player sets angle and power, sees a trajectory preview, and
-fires at a random target. No timer, no penalty for misses.
+fires at a random target. No timer, no penalty for misses. The scene, launcher, target,
+trajectory, and projectile are rendered with cute pastel kawaii SVG art
+(`public/assets/minigames/cannon-scene.svg`, `cannon-rocket.svg`, `cannon-target.svg`,
+`cannon-projectile.svg`) following `docs/art-style-guide.md`; all gameplay rules,
+coordinates, test ids, and hit detection are unchanged.
 
 ## Cookie Jump
 
