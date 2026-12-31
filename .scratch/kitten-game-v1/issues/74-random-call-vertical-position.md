@@ -1,0 +1,13 @@
+# 74: Make the vertical position of a called Pet random within the floor bounds
+
+**What to build:** Change `planPetCall` in `src/engine/pet.ts` so that when a Pet is called via the Whistle, its vertical position (both the auto-move start position for out-of-view Pets and the call target) uses a random y within the walkable floor bounds (`bounds.minY` to `bounds.maxY`) instead of the Pet's current `pet.position.y` clamped to those bounds. The horizontal behaviour is unchanged: the target is still the horizontal centre of the viewport, and out-of-view Pets are still auto-moved to just outside the nearer viewport edge. The random y is clamped into the walkable floor bounds like the current behaviour. This means a called Pet may arrive at a different floor height than where it started, walking diagonally to the viewport centre at a random floor height. Update `callPet` in `src/main.ts` if needed (it already passes `plan.target.y` and `plan.position.y` through). No config or save changes. Add focused Playwright e2e tests asserting that a called Pet's vertical position after the call differs from its starting height (within the floor bounds) and that repeated calls land at different heights, at phone and desktop sizes.
+
+**Spec:** `.scratch/kitten-game-v1/spec.md` — **Pet Call** section (target height is now random within floor bounds instead of the Pet's current floor height) and **Testing Decisions** (add random-height call coverage). Also update `docs/specs/pet-lifecycle.md` **Call** subsection. Spec delta: update `.scratch/kitten-game-v1/spec.md` and `docs/specs/pet-lifecycle.md`.
+
+**Blocked by:** 02 (Calling a Pet from outside the viewport with auto-move) — the call vertical position change builds on the existing Pet Call rule.
+
+**Status:** done
+
+## Comments
+
+Implementation note: `planPetCall` in `src/engine/pet.ts` now draws one random y per call within `bounds.minY`..`bounds.maxY` (clamped, `Math.random()` style like `petWanderTarget`) and uses it for both the out-of-view auto-move start position and the call target; horizontal behavior is unchanged and `callPet` already passes the plan through. Updated `.scratch/kitten-game-v1/spec.md` (user story 296, Whistle/Pet Call bullet, Testing Decisions), `docs/specs/pet-lifecycle.md` Call subsection, `docs/specs/room-layout.md`, `docs/architecture.md`, `GLOSSARY.md`, and `.scratch/whistle/spec.md`. Updated Whistle/Pet Call e2e assertions for the drawn height and added phone/desktop tests asserting a called Pet's vertical position differs from its starting height within the floor bounds and repeated calls land at different heights (deterministic Math.random values).
