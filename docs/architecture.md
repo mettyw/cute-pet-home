@@ -335,8 +335,12 @@ overlaps the span stays put; a wholly out-of-view Pet is auto-moved first to jus
 the nearer horizontal viewport edge (half a Pet width plus a 1-cqw margin, at that same
 random floor height, clamped into the walkable floor bounds) and enters from that side,
 so it is visible in the viewport within 1 second of choosing it on phone and desktop
-sizes even across a wide Room. Calls are session-only UI motion state and
-never change the save or config.
+sizes even across a wide Room. The chooser also offers a **Call all pets** button that
+applies that same per-Pet **Pet Call** rule to every **Grown Pet** independently (its own
+random floor height, auto-move, and viewport-centre target), closes the chooser with one
+render, and resumes each Pet's wandering on arrival; dragging one called Pet cancels only
+that Pet's call. Calls are session-only UI motion state and never change the save or
+config.
 
 ### Pet names
 
@@ -429,8 +433,11 @@ A new Pet is pure content: a Pet Definition in `public/config/game.json` plus SV
   out-of-view auto-move for Pets on either side of a panned wide Room (shipped-speed
   1-second click-to-visible budget, nearer-side entry, canvas-edge clamping, and
   arrival/resumption), interaction interruption, drag cancellation, re-call, multi-pet
-  independence, and side-effect/save guards are asserted through rendered UI and
-  browser-observable Pet positions at phone and desktop sizes.
+  independence, **Call all pets** (button label/accessibility, simultaneous calls with
+  independent random heights, per-Pet drag cancellation, out-of-view auto-move for each
+  Pet, arrival/resumption, and side-effect/save guards), and side-effect/save guards are
+  asserted through rendered UI and browser-observable Pet positions at phone and desktop
+  sizes.
 
 Run `npm run test:all` (typecheck + unit + build + e2e) before finishing any change.
 
