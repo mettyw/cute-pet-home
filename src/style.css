@@ -560,7 +560,9 @@ textarea {
 [data-pattern='dappled'] .coat-pattern-dappled,
 [data-pattern='saddle'] .coat-pattern-saddle,
 [data-pattern='stripes'] .coat-pattern-stripes,
-[data-pattern='dorsal'] .coat-pattern-dorsal {
+[data-pattern='dorsal'] .coat-pattern-dorsal,
+[data-pattern='patches'] .coat-pattern-patches,
+[data-pattern='mossy'] .coat-pattern-mossy {
   display: inline;
 }
 

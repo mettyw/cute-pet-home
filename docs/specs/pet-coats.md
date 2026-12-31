@@ -33,6 +33,7 @@ themes are reachable:
 - Kitten: cream, ginger, smoke, tuxedo (no blue)
 - Capybara: golden, tawny, cocoa, ash
 - Reindeer: fawn (default), chestnut, pale, walnut
+- Sloth: honey (default), cocoa, moss, mist
 
 The first palette in a definition's list is that animal's default palette. Defaults exist
 only for deterministic fallback, not as a preference weight; draws are uniform over the
@@ -46,6 +47,7 @@ pattern, listed first):
 - Kitten: plain, tabby, socks, calico
 - Capybara: plain, mottled, dark-legs
 - Reindeer: plain, dappled, saddle, dark-legs
+- Sloth: plain, patches, mossy, socks
 
 ## Coat Sections
 

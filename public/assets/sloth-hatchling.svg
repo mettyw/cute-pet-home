@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <radialGradient id="sl-hatch-fur" cx="0.38" cy="0.28" r="1.05">
+      <stop offset="0" stop-color="var(--pet-fur-light, #f3e3b8)"/>
+      <stop offset="0.5" stop-color="var(--pet-fur-mid, #d9b37e)"/>
+      <stop offset="1" stop-color="var(--pet-fur-dark, #b88a4e)"/>
+    </radialGradient>
+    <radialGradient id="sl-hatch-cream" cx="0.5" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="var(--pet-belly-light, #fff7e8)"/>
+      <stop offset="1" stop-color="var(--pet-belly-dark, #f3e3c8)"/>
+    </radialGradient>
+    <radialGradient id="sl-hatch-shell" cx="0.4" cy="0.2" r="1.1">
+      <stop offset="0" stop-color="#fffdf7"/>
+      <stop offset="0.6" stop-color="#f1e8d6"/>
+      <stop offset="1" stop-color="#d8c6a8"/>
+    </radialGradient>
+    <radialGradient id="sl-hatch-blush" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff8fb3" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ff8fb3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sl-hatch-iris" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a4a3a"/>
+      <stop offset="1" stop-color="#241c14"/>
+    </linearGradient>
+    <clipPath id="sloth-hatch-clip-head">
+      <ellipse cx="60" cy="48" rx="34" ry="32"/>
+    </clipPath>
+    <clipPath id="sloth-hatch-clip-ear-l">
+      <path d="M34 30 L28 12 L50 22 Z"/>
+    </clipPath>
+    <clipPath id="sloth-hatch-clip-ear-r">
+      <path d="M86 30 L92 12 L70 22 Z"/>
+    </clipPath>
+  </defs>
+  <style>
+    .hatch { animation: bob 2.2s ease-in-out infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  </style>
+  <ellipse cx="60" cy="114" rx="40" ry="4.5" fill="#e8a8c0" opacity="0.3"/>
+  <path d="M20 112 L30 78 L52 96 L72 68 L92 96 L102 112 Z" fill="url(#sl-hatch-shell)" stroke="#eed7bd" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 78 L36 98 M52 96 L50 110 M72 68 L76 92 M92 96 L96 110" stroke="#eed7bd" stroke-width="2" stroke-linecap="round"/>
+  <path d="M34 100 q4 -3 8 0 M78 100 q4 -3 8 0" stroke="#f3ddc4" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <g class="hatch">
+    <g class="ear-l">
+      <path d="M34 30 L28 12 L50 22 Z" fill="url(#sl-hatch-fur)"/>
+      <g id="sloth-hatch-pattern-patches-ear-l" class="coat-pattern coat-pattern-patches" clip-path="url(#sloth-hatch-clip-ear-l)" display="none">
+        <path d="M32 24 L30 14 L42 19 Q38 25 32 24 Z" fill="var(--pet-marking, #8a5f2e)" opacity="0.9"/>
+      </g>
+      <g id="sloth-hatch-pattern-mossy-ear-l" class="coat-pattern coat-pattern-mossy" clip-path="url(#sloth-hatch-clip-ear-l)" display="none">
+        <path d="M30 26 Q34 22 38 26 Q34 30 30 26 Z" fill="var(--pet-marking, #8a5f2e)" opacity="0.85"/>
+      </g>
+      <g id="sloth-hatch-pattern-socks-ear-l" class="coat-pattern coat-pattern-socks" clip-path="url(#sloth-hatch-clip-ear-l)" display="none">
+        <ellipse cx="39" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #8a5f2e)" opacity="0.85"/>
+      </g>
+      <path d="M36 26 L32 17 L44 23 Z" fill="#ffb3cd"/>
+    </g>
+    <g class="ear-r">
+      <path d="M86 30 L92 12 L70 22 Z" fill="url(#sl-hatch-fur)"/>
+      <g id="sloth-hatch-pattern-patches-ear-r" class="coat-pattern coat-pattern-patches" clip-path="url(#sloth-hatch-clip-ear-r)" display="none">
+        <path d="M88 24 L90 14 L78 19 Q82 25 88 24 Z" fill="var(--pet-marking, #8a5f2e)" opacity="0.9"/>
+      </g>
+      <g id="sloth-hatch-pattern-mossy-ear-r" class="coat-pattern coat-pattern-mossy" clip-path="url(#sloth-hatch-clip-ear-r)" display="none">
+        <path d="M90 26 Q86 22 82 26 Q86 30 90 26 Z" fill="var(--pet-marking, #8a5f2e)" opacity="0.85"/>
+      </g>
+      <g id="sloth-hatch-pattern-socks-ear-r" class="coat-pattern coat-pattern-socks" clip-path="url(#sloth-hatch-clip-ear-r)" display="none">
+        <ellipse cx="81" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #8a5f2e)" opacity="0.85"/>
+      </g>
+      <path d="M84 26 L88 17 L76 23 Z" fill="#ffb3cd"/>
+    </g>
+    <ellipse cx="60" cy="48" rx="34" ry="32" fill="url(#sl-hatch-fur)"/>
+    <!-- Cream face mask: always-present sloth feature -->
+    <path d="M30 44 Q40 38 60 42 Q80 38 90 44 Q80 56 60 58 Q40 56 30 44 Z" fill="url(#sl-hatch-cream)" opacity="0.95"/>
+    <!-- Dark eye patches/bands: always-present sloth feature -->
+    <path d="M34 46 Q40 42 46 46 Q46 52 40 56 Q34 52 34 46 Z" fill="#3a2f24" opacity="0.95"/>
+    <path d="M86 46 Q80 42 74 46 Q74 52 80 56 Q86 52 86 46 Z" fill="#3a2f24" opacity="0.95"/>
+    <ellipse cx="60" cy="62" rx="9" ry="6" fill="url(#sl-hatch-cream)" opacity="0.95"/>
+    <path d="M54 18 Q56 24 54 28 M62 16 Q64 22 62 26" stroke="var(--pet-outline, #7a5228)" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M30 44 q-3 4 0 8 M32 54 q-3 3 -1 6" stroke="var(--pet-outline, #7a5228)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M90 44 q3 4 0 8 M88 54 q3 3 1 6" stroke="var(--pet-outline, #7a5228)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g id="sloth-hatch-pattern-patches-head" class="coat-pattern coat-pattern-patches" clip-path="url(#sloth-hatch-clip-head)" display="none">
+      <path d="M49 26 Q52 32 50 37 M60 23 Q62 30 60 36 M71 26 Q68 32 70 37" fill="none" stroke="var(--pet-marking, #8a5f2e)" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+      <path d="M31 44 Q37 46 40 51 M29 54 Q35 55 38 59 M89 44 Q83 46 80 51 M91 54 Q85 55 82 59" fill="none" stroke="var(--pet-marking, #8a5f2e)" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g id="sloth-hatch-pattern-mossy-head" class="coat-pattern coat-pattern-mossy" clip-path="url(#sloth-hatch-clip-head)" display="none">
+      <path d="M49 26 Q52 32 50 37 M60 23 Q62 30 60 36 M71 26 Q68 32 70 37" fill="none" stroke="var(--pet-marking, #8a5f2e)" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g id="sloth-hatch-pattern-socks-head" class="coat-pattern coat-pattern-socks" clip-path="url(#sloth-hatch-clip-head)" display="none">
+      <path d="M60 20 Q64 29 62 39 Q60 43 58 39 Q56 29 60 20 Z" fill="var(--pet-marking, #8a5f2e)" opacity="0.9"/>
+      <ellipse cx="60" cy="61" rx="9" ry="6" fill="var(--pet-marking, #8a5f2e)" opacity="0.9"/>
+    </g>
+    <ellipse cx="38" cy="60" rx="8" ry="5" fill="url(#sl-hatch-blush)"/>
+    <ellipse cx="82" cy="60" rx="8" ry="5" fill="url(#sl-hatch-blush)"/>
+    <g class="eye">
+      <ellipse cx="48" cy="50" rx="6" ry="7" fill="url(#sl-hatch-iris)"/>
+      <circle cx="50.5" cy="47" r="2.2" fill="#fff"/>
+      <circle cx="46" cy="53.5" r="1" fill="#fff" opacity="0.85"/>
+      <circle cx="50.5" cy="53" r="0.7" fill="#fff" opacity="0.6"/>
+    </g>
+    <g class="eye">
+      <ellipse cx="72" cy="50" rx="6" ry="7" fill="url(#sl-hatch-iris)"/>
+      <circle cx="74.5" cy="47" r="2.2" fill="#fff"/>
+      <circle cx="70" cy="53.5" r="1" fill="#fff" opacity="0.85"/>
+      <circle cx="74.5" cy="53" r="0.7" fill="#fff" opacity="0.6"/>
+    </g>
+    <path d="M57.5 58 Q60 56 62.5 58 Q60 62.5 57.5 58 Z" fill="#ff8fb3"/>
+    <circle cx="59" cy="58.4" r="0.7" fill="#ffc7da"/>
+    <path d="M60 62 Q60 64.5 57.8 65.5 M60 62 Q60 64.5 62.2 65.5" stroke="#4a3b32" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+    <path d="M28 46 L16 42 M28 52 L15 52 M28 58 L17 62" stroke="var(--pet-outline, #7a5228)" stroke-width="1.7" stroke-linecap="round" opacity="0.7"/>
+    <path d="M92 46 L104 42 M92 52 L105 52 M92 58 L103 62" stroke="var(--pet-outline, #7a5228)" stroke-width="1.7" stroke-linecap="round" opacity="0.7"/>
+    <path d="M22 34 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z" fill="#ffd93d" opacity="0.9"/>
+    <path d="M98 34 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2 Z" fill="#ffd93d" opacity="0.9"/>
+  </g>
+  <path d="M24 112 Q30 96 44 100 Q56 92 66 100 Q80 94 96 100 L102 112 Z" fill="url(#sl-hatch-shell)" stroke="#eed7bd" stroke-width="2.5"/>
+  <circle cx="40" cy="106" r="2.5" fill="#f3ddc4"/>
+  <circle cx="70" cy="104" r="2" fill="#f3ddc4"/>
+  <path d="M50 108 q4 -2 8 0" stroke="#f3ddc4" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>

@@ -13,19 +13,21 @@
 
 **Blocked by:** None (the Coat system, palettes/patterns, Makeup Mirror, and species-agnostic pet pipeline already exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The `sloth` **Pet Definition** exists with localized names (`Faultier` / `Sloth`), default names, `eggPrice: 5`, palettes `honey`/`cocoa`/`moss`/`mist`, patterns `plain`/`patches`/`mossy`/`socks`, and all four asset paths
-- [ ] `public/assets/sloth-palettes.json` maps every configured sloth palette to all seven coat roles with animal-appropriate colors, darker outlines, and readable marking contrast; SVG fallbacks match the default `honey` palette
-- [ ] `sloth.svg` follows the `120×120` sprite contract, uses `sl-` gradient/iris ids and `sloth-` pattern/clip ids, has the required expression/animation groups and outfit anchors, and shows recognizable always-present sloth base features (eye patches/bands, cream face mask, shaggy fur, small rounded ears, curved claws) on a `plain` coat
-- [ ] `sloth-hatchling.svg` and `sloth-egg.svg` follow the hatchling and egg contracts, with the hatchling carrying clipped hidden marking layers for every non-plain pattern and the egg keeping a fixed species-standard shell
-- [ ] `src/style.css` reveals the new sloth pattern layers (`patches`, `mossy`; `socks` reuses the existing selector)
-- [ ] The sloth egg is sold in the shop's *Eggs* category for 5 **Coins**, obeys the existing buying rules, and the all-owned state accounts for the sloth
-- [ ] A bought sloth egg hatches, can be named with a sloth default name, grows into a `data-pet="sloth"` **Grown Pet** that renders its own sprite and coat palette/pattern, coexists with the other **Pets**, and persists across reload
-- [ ] The sloth's colors are customizable through the existing **Coat** system: **Makeup Mirror** Fur/Belly/Markings swatches update the sloth's `--pet-*` custom properties and saved coat, and its non-plain pattern layers can be shown on its coat roots
-- [ ] Every existing outfit fits the sloth and its own **Closet** is separate per **Pet**
-- [ ] Browser e2e coverage is added for buying, hatching, growing, dressing, and coat color customization of the sloth, and existing tests that pin the configured pet list, pet count, eggs category contents, last purchasable egg, or all-owned state are updated for the sloth
-- [ ] Config, asset-contract, and e2e tests pass; the living specs and main game spec sections listed under **Spec** are updated in the same commit
-- [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
+- [x] The `sloth` **Pet Definition** exists with localized names (`Faultier` / `Sloth`), default names, `eggPrice: 5`, palettes `honey`/`cocoa`/`moss`/`mist`, patterns `plain`/`patches`/`mossy`/`socks`, and all four asset paths
+- [x] `public/assets/sloth-palettes.json` maps every configured sloth palette to all seven coat roles with animal-appropriate colors, darker outlines, and readable marking contrast; SVG fallbacks match the default `honey` palette
+- [x] `sloth.svg` follows the `120×120` sprite contract, uses `sl-` gradient/iris ids and `sloth-` pattern/clip ids, has the required expression/animation groups and outfit anchors, and shows recognizable always-present sloth base features (eye patches/bands, cream face mask, shaggy fur, small rounded ears, curved claws) on a `plain` coat
+- [x] `sloth-hatchling.svg` and `sloth-egg.svg` follow the hatchling and egg contracts, with the hatchling carrying clipped hidden marking layers for every non-plain pattern and the egg keeping a fixed species-standard shell
+- [x] `src/style.css` reveals the new sloth pattern layers (`patches`, `mossy`; `socks` reuses the existing selector)
+- [x] The sloth egg is sold in the shop's *Eggs* category for 5 **Coins**, obeys the existing buying rules, and the all-owned state accounts for the sloth
+- [x] A bought sloth egg hatches, can be named with a sloth default name, grows into a `data-pet="sloth"` **Grown Pet** that renders its own sprite and coat palette/pattern, coexists with the other **Pets**, and persists across reload
+- [x] The sloth's colors are customizable through the existing **Coat** system: **Makeup Mirror** Fur/Belly/Markings swatches update the sloth's `--pet-*` custom properties and saved coat, and its non-plain pattern layers can be shown on its coat roots
+- [x] Every existing outfit fits the sloth and its own **Closet** is separate per **Pet**
+- [x] Browser e2e coverage is added for buying, hatching, growing, dressing, and coat color customization of the sloth, and existing tests that pin the configured pet list, pet count, eggs category contents, last purchasable egg, or all-owned state are updated for the sloth
+- [x] Config, asset-contract, and e2e tests pass; the living specs and main game spec sections listed under **Spec** are updated in the same commit
+- [x] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
 
 ## Comments
+
+Implemented: added the sloth Pet Definition to config/game.json, created sloth-palettes.json, sloth.svg, sloth-hatchling.svg, sloth-egg.svg, added pattern reveal selectors to style.css, updated e2e tests for the sloth, and updated specs (kitten-game-v1/spec.md, docs/specs/game-overview.md, docs/specs/pet-coats.md).

@@ -87,6 +87,20 @@
           "egg": "assets/zebra-egg.svg",
           "palettes": "assets/zebra-palettes.json"
         }
+      },
+      {
+        "id": "sloth",
+        "displayName": { "de": "Faultier", "en": "Sloth" },
+        "defaultNames": ["Dozer", "Mossy", "Bramble", "Siesta", "Mochi", "Honey"],
+        "palettes": ["honey", "cocoa", "moss", "mist"],
+        "patterns": ["plain", "patches", "mossy", "socks"],
+        "eggPrice": 5,
+        "assets": {
+          "sprite": "assets/sloth.svg",
+          "hatchling": "assets/sloth-hatchling.svg",
+          "egg": "assets/sloth-egg.svg",
+          "palettes": "assets/sloth-palettes.json"
+        }
       }
     ]
   },
