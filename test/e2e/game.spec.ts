@@ -885,6 +885,31 @@ test('the settings icon sits at the right of the HUD and opens a dialog overlay 
   await expect(page.locator('.coins')).toHaveText('🪙 1');
 });
 
+test('the settings dialog screen fills the viewport at phone and desktop sizes', async ({ page }) => {
+  for (const viewport of [PHONE_VIEWPORT, DESKTOP_VIEWPORT]) {
+    await page.setViewportSize(viewport);
+    await startFresh(page);
+    await page.getByTestId('open-settings').click();
+    const overlay = page.getByTestId('settings-overlay');
+    await expect(overlay).toBeVisible();
+    const overlayBox = (await overlay.boundingBox())!;
+    const screenBox = (await overlay.locator('.dialog-screen').boundingBox())!;
+
+    // The dialog screen fills the fixed overlay and the whole viewport.
+    expect(overlayBox.x).toBeCloseTo(0, 0);
+    expect(overlayBox.y).toBeCloseTo(0, 0);
+    expect(overlayBox.width).toBeCloseTo(viewport.width, 0);
+    expect(overlayBox.height).toBeCloseTo(viewport.height, 0);
+    expect(screenBox.x).toBeCloseTo(0, 0);
+    expect(screenBox.y).toBeCloseTo(0, 0);
+    expect(screenBox.width).toBeCloseTo(viewport.width, 0);
+    expect(screenBox.height).toBeCloseTo(viewport.height, 0);
+
+    await page.getByTestId('leave-settings').click();
+    await expect(overlay).toHaveCount(0);
+  }
+});
+
 test('the HUD shows a small cookie indicator to the right of the coin indicator', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startFresh(page);
