@@ -37,6 +37,7 @@ interface RoomTestHelpers {
   hatchCenterX(): number;
   cqwPoint(xCqw: number, yPercent: number): { x: number; y: number };
   petRoomPosition(petId: string): { xCqw: number; yPercent: number };
+  petRoomPositionByPetId(petId: string): { xCqw: number; yPercent: number };
 }
 
 /**
@@ -63,6 +64,20 @@ function installRoomTestHelpers(): void {
     );
     return layerRect.left + (layerRect.width * hatchPercent) / 100;
   };
+  const positionOf = (pet: HTMLElement): { xCqw: number; yPercent: number } => {
+    const viewportRect = viewport().getBoundingClientRect();
+    const layerRect = layer().getBoundingClientRect();
+    // Read the computed layout offset rather than the decoration transforms
+    // (walk bob, reaction hop, interaction bounce) so measurements stay
+    // accurate while CSS animations are running.
+    const computed = getComputedStyle(pet);
+    const left = Number.parseFloat(computed.left);
+    const top = Number.parseFloat(computed.top);
+    return {
+      xCqw: ((layerRect.left + left - hatchCenterX()) / viewportRect.width) * 100,
+      yPercent: (top / layerRect.height) * 100,
+    };
+  };
   const helpers: RoomTestHelpers = {
     hatchCenterX,
     cqwPoint(xCqw, yPercent) {
@@ -74,22 +89,18 @@ function installRoomTestHelpers(): void {
       };
     },
     petRoomPosition(petId) {
-      const viewportRect = viewport().getBoundingClientRect();
-      const layerRect = layer().getBoundingClientRect();
       const pet = document.querySelector<HTMLElement>(
         `[data-testid="pet"][data-pet="${petId}"]`,
       );
       if (!pet) throw new Error(`Missing pet: ${petId}`);
-      // Read the computed layout offset rather than the decoration transforms
-      // (walk bob, reaction hop, interaction bounce) so measurements stay
-      // accurate while CSS animations are running.
-      const computed = getComputedStyle(pet);
-      const left = Number.parseFloat(computed.left);
-      const top = Number.parseFloat(computed.top);
-      return {
-        xCqw: ((layerRect.left + left - hatchCenterX()) / viewportRect.width) * 100,
-        yPercent: (top / layerRect.height) * 100,
-      };
+      return positionOf(pet);
+    },
+    petRoomPositionByPetId(petId) {
+      const pet = document.querySelector<HTMLElement>(
+        `[data-testid="pet"][data-pet-id="${petId}"]`,
+      );
+      if (!pet) throw new Error(`Missing pet by Pet ID: ${petId}`);
+      return positionOf(pet);
     },
   };
   (window as unknown as { __roomTest?: RoomTestHelpers }).__roomTest = helpers;
@@ -332,6 +343,218 @@ async function openMakeupMirror(page: Page, petId = 'kitten'): Promise<void> {
   await movePetDragToCqw(page, petId, mirror.x, mirror.y, 11);
   await endPetDragAtCqw(page, mirror.x, mirror.y, 11);
   await expect(page.getByTestId('mirror-stage')).toBeVisible();
+}
+
+/** Drags a specific duplicate Pet (by unique Pet ID) onto the Wardrobe to open its Closet. */
+async function openClosetByPetId(page: Page, petId: string): Promise<void> {
+  await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
+  await expect(page.locator(`[data-testid="pet"][data-pet-id="${petId}"]`)).toBeVisible();
+  await page.evaluate((id) => {
+    const pet = document.querySelector<HTMLElement>(
+      `[data-testid="pet"][data-pet-id="${id}"]`,
+    )!;
+    const wardrobe = document.querySelector<HTMLElement>('[data-testid="placed-wardrobe"]')!;
+    const petBounds = pet.getBoundingClientRect();
+    const wardrobeBounds = wardrobe.getBoundingClientRect();
+    const start = {
+      pointerId: 21,
+      pointerType: 'touch',
+      clientX: petBounds.x + petBounds.width / 2,
+      clientY: petBounds.y + petBounds.height / 2,
+      bubbles: true,
+    };
+    const end = {
+      pointerId: 21,
+      pointerType: 'touch',
+      clientX: wardrobeBounds.x + wardrobeBounds.width / 2,
+      clientY: wardrobeBounds.y + wardrobeBounds.height / 2,
+      bubbles: true,
+    };
+    pet.dispatchEvent(new PointerEvent('pointerdown', start));
+    window.dispatchEvent(new PointerEvent('pointermove', end));
+    window.dispatchEvent(new PointerEvent('pointerup', end));
+  }, petId);
+  await expect(page.getByTestId('closet-stage')).toBeVisible();
+}
+
+/** Moves the active pointer drag for a duplicate Pet (by unique Pet ID) to cqw. */
+async function movePetDragByPetIdToCqw(
+  page: Page,
+  petId: string,
+  xCqw: number,
+  yPercent: number,
+  pointerId = 71,
+): Promise<void> {
+  await page.evaluate(
+    ({ xCqw, yPercent, pointerId }) => {
+      const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+      const point = helpers.cqwPoint(xCqw, yPercent);
+      window.dispatchEvent(
+        new PointerEvent('pointermove', {
+          pointerId,
+          pointerType: 'touch',
+          clientX: point.x,
+          clientY: point.y,
+          bubbles: true,
+        }),
+      );
+    },
+    { xCqw, yPercent, pointerId },
+  );
+  await page.waitForFunction(
+    ({ petId, xCqw, yPercent }) => {
+      const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+      const position = helpers.petRoomPositionByPetId(petId);
+      return (
+        Math.abs(position.xCqw - xCqw) < 0.02 &&
+        Math.abs(position.yPercent - yPercent) < 0.02
+      );
+    },
+    { petId, xCqw, yPercent },
+  );
+}
+
+/** Starts a touch-style pointer drag on a specific duplicate Pet (by unique Pet ID). */
+async function startPetDragByPetId(
+  page: Page,
+  petId: string,
+  pointerId = 71,
+): Promise<void> {
+  await page.evaluate(
+    ({ petId, pointerId }) => {
+      const pet = document.querySelector<HTMLElement>(
+        `[data-testid="pet"][data-pet-id="${petId}"]`,
+      );
+      if (!pet) throw new Error(`Pet not found by Pet ID: ${petId}`);
+      const bounds = pet.getBoundingClientRect();
+      const steps = Array.from({ length: 21 }, (_, index) => index / 20);
+      const scan = [...steps].sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5));
+      let target: HTMLElement | null = null;
+      let x = 0;
+      let y = 0;
+      for (const fy of scan) {
+        for (const fx of scan) {
+          const px = bounds.left + bounds.width * fx;
+          const py = bounds.top + bounds.height * fy;
+          const hit = document.elementFromPoint(px, py);
+          if (hit?.closest<HTMLElement>('[data-testid="pet"]') === pet) {
+            target = hit as HTMLElement;
+            x = px;
+            y = py;
+            break;
+          }
+        }
+        if (target) break;
+      }
+      if (!target) throw new Error(`No visible point to drag Pet ${petId}`);
+      target.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId,
+          pointerType: 'touch',
+          clientX: x,
+          clientY: y,
+          bubbles: true,
+        }),
+      );
+    },
+    { petId, pointerId },
+  );
+}
+
+/** Pointer-drags a specific duplicate Pet (by unique Pet ID) and drops it at cqw. */
+async function dragPetByIdToCqw(
+  page: Page,
+  petId: string,
+  xCqw: number,
+  yPercent: number,
+  waitForDrop = true,
+): Promise<void> {
+  await startPetDragByPetId(page, petId);
+  await waitForRoomImages(page);
+  await movePetDragByPetIdToCqw(page, petId, xCqw, yPercent);
+  await endPetDragAtCqw(page, xCqw, yPercent, 71);
+  await waitForRoomImages(page);
+  if (!waitForDrop) return;
+  await page.waitForFunction(
+    ({ petId, xCqw, yPercent }) => {
+      const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+      const position = helpers.petRoomPositionByPetId(petId);
+      return (
+        Math.abs(position.xCqw - xCqw) < 0.01 &&
+        Math.abs(position.yPercent - yPercent) < 0.01
+      );
+    },
+    { petId, xCqw, yPercent },
+  );
+}
+
+/** Drops the snack box on one specific duplicate Pet (by unique Pet ID). */
+async function dropSnackOnPetId(page: Page, petId: string): Promise<void> {
+  await page.evaluate((petId) => {
+    const snack = document.querySelector<HTMLElement>('[data-testid="snack-box"]')!;
+    const pet = document.querySelector<HTMLElement>(
+      `[data-testid="pet"][data-pet-id="${petId}"]`,
+    )!;
+    snack.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true }));
+    pet.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true }));
+  }, petId);
+}
+
+/** Taps one specific duplicate Pet (by unique Pet ID) with a short pointer press. */
+async function tapPetByPetId(page: Page, petId: string, pointerId = 91): Promise<void> {
+  await page.evaluate(
+    ({ petId, pointerId }) => {
+      const pet = document.querySelector<HTMLElement>(
+        `[data-testid="pet"][data-pet-id="${petId}"]`,
+      )!;
+      const bounds = pet.getBoundingClientRect();
+      const point = {
+        pointerId,
+        pointerType: 'touch',
+        clientX: bounds.x + bounds.width / 2,
+        clientY: bounds.y + bounds.height / 2,
+        bubbles: true,
+      };
+      pet.dispatchEvent(new PointerEvent('pointerdown', point));
+      window.dispatchEvent(new PointerEvent('pointerup', point));
+    },
+    { petId, pointerId },
+  );
+}
+
+/** Drags one specific duplicate Pet (by unique Pet ID) onto the Makeup Mirror. */
+async function openMakeupMirrorByPetId(page: Page, petId: string): Promise<void> {
+  await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
+  await expect(page.locator(`[data-testid="pet"][data-pet-id="${petId}"]`)).toBeVisible();
+  const mirror = catalogPlacement('makeup-mirror');
+  await panRoomToCqw(page, mirror.x);
+  await waitForRoomImages(page);
+  await page.evaluate((id) => {
+    const pet = document.querySelector<HTMLElement>(
+      `[data-testid="pet"][data-pet-id="${id}"]`,
+    )!;
+    const bounds = pet.getBoundingClientRect();
+    pet.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        pointerId: 72,
+        pointerType: 'touch',
+        clientX: bounds.x + bounds.width / 2,
+        clientY: bounds.y + bounds.height / 2,
+        bubbles: true,
+      }),
+    );
+  }, petId);
+  await movePetDragByPetIdToCqw(page, petId, mirror.x, mirror.y, 72);
+  await endPetDragAtCqw(page, mirror.x, mirror.y, 72);
+  await expect(page.getByTestId('mirror-stage')).toBeVisible();
+}
+
+/** Calls one exact duplicate Pet through the Whistle chooser. */
+async function callPetByWhistleAndPetId(page: Page, petId: string): Promise<void> {
+  await openWhistleChooser(page);
+  await page.locator(`[data-testid="whistle-pet"][data-pet-id="${petId}"]`).click();
+  await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
+  await expect(page.getByTestId('open-whistle')).toBeVisible();
 }
 
 /** Sends a real touch tap through CDP so the browser synthesizes the trailing click. */
@@ -5874,6 +6097,28 @@ function addSecondPet(
   return pet;
 }
 
+/** Adds another Pet with the same Pet Definition as the starting Pet. */
+function addSameDefinitionPet(
+  save: Record<string, unknown>,
+  overrides: Partial<SavedPet> = {},
+): SavedPet {
+  const first = startingPet(save);
+  const count = (save.pets as SavedPet[]).length;
+  const { position, ...rest } = overrides;
+  const pet: SavedPet = {
+    ...first,
+    id: `pet-${count + 1}`,
+    definitionId: first.definitionId,
+    name: 'Luna',
+    position: { ...(position ?? { x: 20, y: 82 }) },
+    ownedOutfits: [],
+    equippedOutfits: [],
+    ...rest,
+  };
+  (save.pets as SavedPet[]).push(pet);
+  return pet;
+}
+
 /** Waits for all Room images to load and one frame of depth updates to run. */
 async function waitForRoomImages(page: Page): Promise<void> {
   await page.waitForFunction(() => {
@@ -9529,6 +9774,16 @@ async function petPosition(
   }, petId);
 }
 
+async function petPositionByPetId(
+  page: Page,
+  petId: string,
+): Promise<{ xCqw: number; yPercent: number }> {
+  return page.evaluate((petId) => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    return helpers.petRoomPositionByPetId(petId);
+  }, petId);
+}
+
 async function seedWhistlePets(
   page: Page,
   viewport: { width: number; height: number },
@@ -10618,3 +10873,478 @@ for (const side of ['left', 'right'] as const) {
     });
   }
 }
+
+// ---------------------------------------------------------------------------
+// Multiple Pets of the same Pet Definition
+// ---------------------------------------------------------------------------
+
+test('buying the same egg again grows an independent second copy of the animal', async ({ page }) => {
+  await page.setViewportSize(DESKTOP_VIEWPORT);
+  await routeConfig(page, (config) => {
+    freezePets(config);
+    config.egg = { tapCountRange: [1, 1] };
+    config.baby = { feedCountRange: [1, 1] };
+  });
+  const kittenDefinition = gameConfig.pets.list.find(
+    (definition) => definition.id === 'kitten',
+  )!;
+  await startWithSave(page, (save) => {
+    growPet(save, {
+      name: 'Mimi',
+      coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+      position: { x: -20, y: 82 },
+    });
+    save.coins = 8;
+  });
+
+  await page.getByTestId('open-catalog').click();
+  await page.getByTestId('catalog-category-eggs').click();
+  for (const id of ['kitten', 'capybara', 'reindeer', 'zebra']) {
+    await expect(page.getByTestId(`catalog-egg-${id}`)).toBeVisible();
+  }
+  await expect(page.getByTestId('catalog-action-egg-kitten')).toBeEnabled();
+  await expect(page.getByTestId('catalog-eggs-empty')).toHaveCount(0);
+  await expect(page.locator('.catalog-list')).not.toContainText('Du hast schon alle Haustiere!');
+
+  await page.getByTestId('catalog-action-egg-kitten').click();
+  await expect(page.locator('.coins')).toHaveText('🪙 3');
+  await expect(page.getByTestId('catalog-egg-kitten')).toBeVisible();
+  await expect(page.getByTestId('catalog-action-egg-kitten')).toBeDisabled();
+  await expect(page.getByTestId('catalog-egg-busy-kitten')).toHaveText(
+    'Immer nur ein Ei auf einmal!',
+  );
+  await expect(page.getByTestId('catalog-eggs-empty')).toHaveCount(0);
+  await page.getByTestId('leave-catalog').click();
+
+  const egg = page.getByTestId('egg');
+  await expect(egg).toBeVisible();
+  await expect(egg.locator('#shell')).toHaveCount(1);
+  let promptCount = 0;
+  page.on('dialog', (dialog) => {
+    promptCount += 1;
+    void dialog.accept('Luna');
+  });
+  await egg.click();
+  await expect(page.getByTestId('hatchling')).toHaveAttribute('data-pet', 'kitten');
+  await expect.poll(() => promptCount).toBe(1);
+  await feedHatchling(page, 1);
+
+  const kittens = page.locator('[data-testid="pet"][data-pet="kitten"]');
+  await expect(kittens).toHaveCount(2);
+  const ids = await kittens.evaluateAll((els) =>
+    els.map((el) => (el as HTMLElement).dataset.petId),
+  );
+  expect(ids[0]).toBeTruthy();
+  expect(ids[1]).toBeTruthy();
+  expect(ids[0]).not.toBe(ids[1]);
+
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  const pets = saved.pets as SavedPet[];
+  expect(pets.map((entry) => entry.definitionId)).toEqual(['kitten', 'kitten']);
+  expect(pets.map((entry) => entry.stage)).toEqual(['grown', 'grown']);
+  expect(pets.map((entry) => entry.name)).toEqual(['mimi', 'luna']);
+  expect(pets.map((entry) => entry.id)).toEqual(ids);
+  for (const entry of pets) {
+    expect(kittenDefinition.palettes).toContain(entry.coat.palette);
+    expect(kittenDefinition.patterns).toContain(entry.coat.pattern);
+    expect(entry.coat.fur).toBe(entry.coat.palette);
+    expect(entry.coat.belly).toBe(entry.coat.palette);
+    expect(entry.coat.markings).toBe(entry.coat.palette);
+  }
+  await expect(kittens.nth(0)).toHaveAttribute('data-palette', pets[0].coat.palette);
+  await expect(kittens.nth(1)).toHaveAttribute('data-palette', pets[1].coat.palette);
+
+  await page.reload();
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toHaveCount(2);
+  const idsAfterReload = await page
+    .locator('[data-testid="pet"][data-pet="kitten"]')
+    .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.petId));
+  expect(idsAfterReload).toEqual(ids);
+});
+
+test('two same-definition Grown Pets tap, drag, snack, and depth independently', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, {
+      name: 'Mimi',
+      coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+      position: { x: 0, y: 90 },
+    });
+    addSameDefinitionPet(save, {
+      name: 'Luna',
+      coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
+      position: { x: 20, y: 82 },
+    });
+    save.cookies = 3;
+  });
+
+  const first = page.locator('[data-testid="pet"][data-pet-id="pet-1"]');
+  const second = page.locator('[data-testid="pet"][data-pet-id="pet-2"]');
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toHaveCount(2);
+  await expect(first).toHaveAttribute('data-pet', 'kitten');
+  await expect(second).toHaveAttribute('data-pet', 'kitten');
+  await expect(first).toHaveAttribute('data-palette', 'cream');
+  await expect(second).toHaveAttribute('data-palette', 'ginger');
+
+  await tapPetByPetId(page, 'pet-2');
+  await expect(second).toHaveAttribute('data-reacting', 'true');
+  await expect(first).not.toHaveAttribute('data-reacting', 'true');
+
+  const firstBefore = await petPositionByPetId(page, 'pet-1');
+  const zBefore = await page.evaluate(() => ({
+    first: Number(
+      (document.querySelector<HTMLElement>('[data-testid="pet"][data-pet-id="pet-1"]')!).style
+        .zIndex,
+    ),
+    second: Number(
+      (document.querySelector<HTMLElement>('[data-testid="pet"][data-pet-id="pet-2"]')!).style
+        .zIndex,
+    ),
+  }));
+  await startPetDragByPetId(page, 'pet-2');
+  await movePetDragByPetIdToCqw(page, 'pet-2', 10, 84);
+  const zDuringDrag = await page.evaluate(() => ({
+    first: Number(
+      (document.querySelector<HTMLElement>('[data-testid="pet"][data-pet-id="pet-1"]')!).style
+        .zIndex,
+    ),
+    second: Number(
+      (document.querySelector<HTMLElement>('[data-testid="pet"][data-pet-id="pet-2"]')!).style
+        .zIndex,
+    ),
+  }));
+  expect(zDuringDrag.second).toBeGreaterThan(zDuringDrag.first);
+  expect(zDuringDrag.first).toBe(zBefore.first);
+  await endPetDragAtCqw(page, 10, 84, 71);
+  await waitForRoomImages(page);
+  await page.waitForFunction(() => {
+    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
+    const position = helpers.petRoomPositionByPetId('pet-2');
+    return Math.abs(position.xCqw - 10) < 0.01 && Math.abs(position.yPercent - 84) < 0.01;
+  });
+  const firstAfterDrag = await petPositionByPetId(page, 'pet-1');
+  expect(firstAfterDrag.xCqw).toBeCloseTo(firstBefore.xCqw, 1);
+  expect(firstAfterDrag.yPercent).toBeCloseTo(firstBefore.yPercent, 1);
+  expect((await petPositionByPetId(page, 'pet-2')).yPercent).toBeCloseTo(84, 1);
+
+  await dropSnackOnPetId(page, 'pet-2');
+  await expect(second.getByTestId('pet-cookie')).toBeVisible();
+  await expect(first.getByTestId('pet-cookie')).toHaveCount(0);
+  await expect(page.getByTestId('cookie-indicator')).toHaveText('🍪 2');
+});
+
+test('dropping one of two same-definition Grown Pets on a Room Item interacts only with that duplicate', async ({ page }) => {
+  const trampoline = catalogPlacement('trampoline');
+  await startFrozenRoom(
+    page,
+    DESKTOP_VIEWPORT,
+    (save) => {
+      growPet(save, {
+        name: 'Mimi',
+        coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+        position: { x: trampoline.x - 15, y: 72 },
+      });
+      addSameDefinitionPet(save, {
+        name: 'Luna',
+        coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
+        position: { x: trampoline.x + 15, y: 85 },
+      });
+      save.ownedItems = ['trampoline'];
+      save.placedFurniture = ['rug', 'wardrobe', 'trampoline'];
+    },
+    (config) => {
+      config.pet.interactionSeconds = 30;
+    },
+  );
+  const first = page.locator('[data-testid="pet"][data-pet-id="pet-1"]');
+  const second = page.locator('[data-testid="pet"][data-pet-id="pet-2"]');
+  await expect(page.getByTestId('placed-trampoline')).toBeVisible();
+  await panRoomToCqw(page, trampoline.x);
+  await waitForRoomImages(page);
+  const firstZBefore = await first.evaluate((el) => Number((el as HTMLElement).style.zIndex));
+
+  await dragPetByIdToCqw(page, 'pet-2', trampoline.x, trampoline.y, false);
+  await expect(second).toHaveAttribute('data-interaction', 'trampoline');
+  await expect(first).not.toHaveAttribute('data-interaction');
+  const depths = await page.evaluate(() => {
+    const z = (selector: string) =>
+      Number(document.querySelector<HTMLElement>(selector)!.style.zIndex);
+    return {
+      first: z('[data-testid="pet"][data-pet-id="pet-1"]'),
+      second: z('[data-testid="pet"][data-pet-id="pet-2"]'),
+      trampoline: z('[data-testid="placed-trampoline"]'),
+    };
+  });
+  expect(depths.first).toBe(firstZBefore);
+  expect(depths.second).toBeGreaterThanOrEqual(depths.trampoline);
+});
+
+test('two same-definition Grown Pets keep separate Closet names and outfits', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, {
+      name: 'Mimi',
+      coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+      position: { x: -20, y: 82 },
+    });
+    addSameDefinitionPet(save, {
+      name: 'Luna',
+      coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
+      position: { x: 20, y: 82 },
+    });
+    save.coins = 10;
+  });
+
+  const first = page.locator('[data-testid="pet"][data-pet-id="pet-1"]');
+  const second = page.locator('[data-testid="pet"][data-pet-id="pet-2"]');
+  await waitForRoomImages(page);
+  await openClosetByPetId(page, 'pet-2');
+  await expect(page.locator('.dialog-title')).toHaveText('Luna');
+  page.once('dialog', (dialog) => void dialog.accept('Nori'));
+  await page.getByTestId('edit-pet-name').click();
+  await expect(page.locator('.dialog-title')).toHaveText('Nori');
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await expect(page.getByTestId('closet-action-sunglasses-cool')).toHaveText('Ablegen');
+  await page.getByTestId('leave-closet').click();
+
+  await expect(second.locator('.pet-overlay-sunglasses-cool')).toBeVisible();
+  await expect(first.locator('.pet-overlay-sunglasses-cool')).toHaveCount(0);
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  const pets = saved.pets as SavedPet[];
+  expect(pets.map((entry) => entry.name)).toEqual(['mimi', 'nori']);
+  expect(pets[0].ownedOutfits).toEqual([]);
+  expect(pets[0].equippedOutfits).toEqual([]);
+  expect(pets[1].ownedOutfits).toEqual(['sunglasses-cool']);
+  expect(pets[1].equippedOutfits).toEqual(['sunglasses-cool']);
+
+  await page.reload();
+  await waitForRoomImages(page);
+  await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toHaveCount(2);
+  await expect(
+    page.locator('[data-testid="pet"][data-pet-id="pet-2"] .pet-overlay-sunglasses-cool'),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-testid="pet"][data-pet-id="pet-1"] .pet-overlay-sunglasses-cool'),
+  ).toHaveCount(0);
+  await openClosetByPetId(page, 'pet-2');
+  await expect(page.locator('.dialog-title')).toHaveText('Nori');
+  await page.getByTestId('leave-closet').click();
+});
+
+test('Makeup Mirror edits only the dropped duplicate Pet Coat', async ({ page }) => {
+  await startFrozenRoom(page, DESKTOP_VIEWPORT, (save) => {
+    growPet(save, {
+      name: 'Mimi',
+      coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+      position: { x: -20, y: 82 },
+    });
+    addSameDefinitionPet(save, {
+      name: 'Luna',
+      coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
+      position: { x: 20, y: 82 },
+    });
+    save.ownedItems = ['makeup-mirror'];
+    save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+  });
+  await waitForRoomImages(page);
+  await openMakeupMirrorByPetId(page, 'pet-2');
+  await expect(page.getByTestId('mirror-pet')).toHaveAttribute('data-pet-id', 'pet-2');
+  await page.getByTestId('mirror-category-belly').click();
+  await page.getByTestId('mirror-option-belly-tuxedo').click();
+  await expect.poll(async () => {
+    const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+    return (save.pets as SavedPet[])[1].coat.belly;
+  }).toBe('tuxedo');
+  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+  const pets = saved.pets as SavedPet[];
+  expect(pets[0].coat).toEqual({
+    palette: 'cream',
+    pattern: 'plain',
+    fur: 'cream',
+    belly: 'cream',
+    markings: 'cream',
+  });
+  expect(pets[1].coat).toEqual({
+    palette: 'ginger',
+    pattern: 'tabby',
+    fur: 'ginger',
+    belly: 'tuxedo',
+    markings: 'ginger',
+  });
+  await page.getByTestId('leave-mirror').click();
+  const palettes = paletteAsset('kitten');
+  const colors = await page.evaluate(() => {
+    const read = (selector: string) =>
+      getComputedStyle(document.querySelector<HTMLElement>(selector)!)
+        .getPropertyValue('--pet-belly-dark')
+        .trim();
+    return {
+      first: read('[data-testid="pet"][data-pet-id="pet-1"]'),
+      second: read('[data-testid="pet"][data-pet-id="pet-2"]'),
+    };
+  });
+  expect(colors.first).toBe(palettes.cream.bellyDark);
+  expect(colors.second).toBe(palettes.tuxedo.bellyDark);
+});
+
+test('the Whistle chooser lists both same-definition Grown Pets and calls only the chosen duplicate', async ({ page }) => {
+  const petSize = petSizeForViewport(DESKTOP_VIEWPORT);
+  const layout = calculateRoomLayout(gameConfig, WIDE_CALL_PLACED, petSize);
+  await startCallRoom(page, DESKTOP_VIEWPORT, {
+    placed: WIDE_CALL_PLACED,
+    random: 0.5,
+    configure: (config) => {
+      config.pet.wanderSpeed = 0;
+    },
+    seed: (save) => {
+      growPet(save, {
+        name: 'Mimi',
+        coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+        position: { x: 0, y: 82 },
+      });
+      addSameDefinitionPet(save, {
+        name: 'Luna',
+        coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
+        position: { x: layout.bounds.minX, y: 82 },
+      });
+    },
+  });
+  await waitForRoomImages(page);
+  await panRoomToCqw(page, layout.right - 50);
+  await waitForRoomImages(page);
+  const startFirst = await petPositionByPetId(page, 'pet-1');
+  const startSecond = await petPositionByPetId(page, 'pet-2');
+
+  await openWhistleChooser(page);
+  const options = page.locator('[data-testid="whistle-pet"][data-pet="kitten"]');
+  await expect(options).toHaveCount(2);
+  const optionIds = await options.evaluateAll((els) =>
+    els.map((el) => (el as HTMLElement).dataset.petId),
+  );
+  expect(optionIds).toEqual(['pet-1', 'pet-2']);
+  await expect(options.nth(0)).toContainText('Mimi');
+  await expect(options.nth(1)).toContainText('Luna');
+  await options.nth(1).click();
+  await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
+  await expect(page.getByTestId('open-whistle')).toBeVisible();
+  await page.mouse.move(5, 5);
+
+  const afterFirst = await petPositionByPetId(page, 'pet-1');
+  const afterSecond = await petPositionByPetId(page, 'pet-2');
+  expect(afterFirst.xCqw).toBeCloseTo(startFirst.xCqw, 1);
+  expect(afterFirst.yPercent).toBeCloseTo(startFirst.yPercent, 1);
+  expect(Math.abs(afterSecond.xCqw - startSecond.xCqw)).toBeGreaterThan(50);
+  expect(afterSecond.yPercent).toBeCloseTo(startSecond.yPercent, 1);
+});
+
+test('Pet Exchange sends one of two same-definition Grown Pets and leaves the sibling with its outfits', async ({
+  browser,
+}) => {
+  const baseURL = test.info().project.use.baseURL;
+  const contextA = await browser.newContext({ baseURL });
+  const contextB = await browser.newContext({ baseURL });
+  const pageA = await contextA.newPage();
+  const pageB = await contextB.newPage();
+  try {
+    await routeConfig(pageA, freezePets);
+    await routeConfig(pageB, freezePets);
+
+    await startWithSave(pageA, (save) => {
+      growPet(save, {
+        name: 'Mimi',
+        coat: { palette: 'ginger', pattern: 'tabby', fur: 'ginger', belly: 'ginger', markings: 'ginger' },
+        position: { x: -20, y: 82 },
+        ownedOutfits: ['sunglasses-cool'],
+        equippedOutfits: ['sunglasses-cool'],
+      });
+      addSameDefinitionPet(save, {
+        name: 'Luna',
+        coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+        position: { x: 20, y: 82 },
+        ownedOutfits: ['hat-beanie'],
+        equippedOutfits: ['hat-beanie'],
+      });
+      save.coins = 4;
+    });
+
+    // Receiver B already owns a grown kitten, so receiving Luna is a duplicate.
+    await startWithSave(pageB, (save) => {
+      growPet(save, {
+        name: 'Coco',
+        coat: { palette: 'smoke', pattern: 'socks', fur: 'smoke', belly: 'smoke', markings: 'smoke' },
+        position: { x: 0, y: 80 },
+        ownedOutfits: ['shoes'],
+        equippedOutfits: ['shoes'],
+      });
+      save.coins = 2;
+    });
+    await switchLanguage(pageB, 'en');
+
+    await openExchangeSettings(pageA);
+    await pageA.getByTestId('exchange-send-action').click();
+    const options = pageA.locator('[data-testid="exchange-pet"][data-pet="kitten"]');
+    await expect(options).toHaveCount(2);
+    const optionIds = await options.evaluateAll((els) =>
+      els.map((el) => (el as HTMLElement).dataset.petId),
+    );
+    expect(optionIds).toEqual(['pet-1', 'pet-2']);
+    await expect(options.nth(0)).toContainText('Mimi');
+    await expect(options.nth(1)).toContainText('Luna');
+    await pageA.locator('[data-testid="exchange-pet"][data-pet-id="pet-2"]').click();
+    const exchangeQr = pageA.getByTestId('exchange-qr');
+    const exchangeCode = (await exchangeQr.getAttribute('data-code'))!;
+
+    await openExchangeSettings(pageB);
+    await pageB.getByTestId('exchange-receive-action').click();
+    await enterCode(pageB, 'exchange-code-input', 'exchange-receive', exchangeCode);
+    await expect(pageB.getByTestId('exchange-arrived')).toHaveText('Luna arrived!');
+    const thankYouQr = pageB.getByTestId('exchange-thankyou-qr');
+    await expect(thankYouQr).toHaveAttribute('data-code', exchangeCode);
+    const thankYouCode = (await thankYouQr.getAttribute('data-code'))!;
+
+    const receivedSave = await savedGame(pageB);
+    const receivedPets = receivedSave.pets;
+    expect(receivedPets.map((entry) => entry.definitionId)).toEqual(['kitten', 'kitten']);
+    expect(receivedPets[0]).toMatchObject({ id: 'pet-1', name: 'coco', ownedOutfits: ['shoes'] });
+    const received = receivedPets[1];
+    expect(received.id).not.toBe('pet-1');
+    expect(received).toMatchObject({
+      definitionId: 'kitten',
+      name: 'luna',
+      coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+      stage: 'grown',
+      ownedOutfits: [],
+      equippedOutfits: [],
+    });
+    await pageB.getByTestId('exchange-done').click();
+
+    await enterCode(pageA, 'exchange-thankyou-input', 'exchange-redeem', thankYouCode);
+    await expect(pageA.getByTestId('exchange-notice')).toContainText('Luna');
+    await expect(pageA.locator('.coins')).toHaveText('🪙 7');
+    const sentSave = await savedGame(pageA);
+    expect(sentSave.pets).toHaveLength(1);
+    expect(sentSave.pets[0]).toMatchObject({
+      id: 'pet-1',
+      definitionId: 'kitten',
+      name: 'mimi',
+      ownedOutfits: ['sunglasses-cool'],
+      equippedOutfits: ['sunglasses-cool'],
+    });
+
+    await pageA.reload();
+    await expect(pageA.locator('[data-testid="pet"][data-pet-id="pet-1"]')).toBeVisible();
+    await expect(pageA.locator('[data-testid="pet"][data-pet-id="pet-2"]')).toHaveCount(0);
+    await expect(
+      pageA.locator('[data-testid="pet"][data-pet-id="pet-1"] .pet-overlay-sunglasses-cool'),
+    ).toBeVisible();
+    await expect(pageA.locator('.coins')).toHaveText('🪙 7');
+
+    await pageB.reload();
+    await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toHaveCount(2);
+    const persistedReceiver = await savedGame(pageB);
+    expect(persistedReceiver.pets.map((entry) => entry.id)).toEqual(['pet-1', received.id]);
+  } finally {
+    await contextA.close();
+    await contextB.close();
+  }
+});
+

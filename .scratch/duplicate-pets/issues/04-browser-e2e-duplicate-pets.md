@@ -6,4 +6,9 @@
 
 **Blocked by:** 02 (Remove shop egg restriction) and 03 (Remove exchange already-owned restriction).
 
-**Status:** ready-for-agent
+**Status:** done
+
+
+## Comments
+
+Implemented on `ticket/dup-04`. Added duplicate-aware Playwright helpers (Pet-ID position/room lookup, Pet-ID drag/drop/snack/tap/Closet/Makeup Mirror/Whistle targeting, same-definition save seeding) without changing production code. Added seven focused browser tests covering: buying the same egg again while a grown copy exists (all priced eggs stay listed including the starter species, no all-pets-owned state, Coins deducted once, busy hint/card remains, one naming prompt for the new Hatchling, two grown same-definition Pets with valid own drawn Coats/names and distinct `data-pet-id`, reload persistence); independent tap, drag, dragged depth exception, snack targeting, and cookie count for two same-definition Pets; dropping one duplicate on a Room Item interacts only with that duplicate while the sibling's depth stays unchanged; separate Closet names/outfits with reload persistence; Makeup Mirror Coat Section edit affecting only the dropped duplicate with rendered CSS custom property check; Whistle chooser listing both same-definition grown Pets in acquisition order and calling only the chosen duplicate; and a two-context Pet Exchange where the receiver already owns a same-definition Pet, the chooser lists both duplicates, receiving succeeds, redeeming removes only the chosen duplicate and leaves its sibling with outfits, and both saves persist after reload. Existing duplicate-related browser assertions from tickets 02/03 cover reopened code/link duplicates and rejection screens. `npm run test:all`: typecheck, 468 unit tests, build pass; 224/225 e2e passed with the known pre-existing timing-sensitive `touch dragging follows the pointer and drop moves the kitten` flake (reproduced identically on baseline main and in ticket 01, unrelated to duplicate Pets; our seven new tests and all duplicate/exchange/shop tests pass).
