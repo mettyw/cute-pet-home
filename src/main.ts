@@ -14,7 +14,9 @@ import {
   grownPets,
   growingPet,
   interactionApproachSpot,
+  isInHiddenZone,
   isItemInUseByOtherPet,
+  isPetHidden,
   isPetReacting,
   movePetToward,
   petById,
@@ -1363,9 +1365,14 @@ async function main(): Promise<void> {
 
     const layout = activeLayout();
     const bounds = layout.bounds;
+    const hiddenZones = layout.hiddenZones;
     if (pet.interaction) {
       if (endPetInteractionIfDue(pet, elapsed)) {
-        motion.wanderTarget = petWanderTarget(bounds);
+        motion.wanderTarget = petWanderTarget(bounds, hiddenZones, {
+          from: pet.position,
+          layout,
+          requireReachableRandom: true,
+        });
         motion.autonomousTarget = null;
       }
       return;
@@ -1389,19 +1396,35 @@ async function main(): Promise<void> {
       motion.autonomousTarget = null;
     }
 
+    // Wandering must leave a completely-hidden position instead of lingering
+    // or starting a new autonomous approach from behind the item. An already
+    // active autonomous approach keeps its existing behavior.
+    const hidden = isPetHidden(layout, pet.position);
     if (!motion.autonomousTarget) {
       const target = motion.wanderTarget;
-      if (
+      const needsTarget =
         !target ||
+        isInHiddenZone(target.x, target.y, hiddenZones) ||
         Math.hypot(target.x - pet.position.x, target.y - pet.position.y) <
-          CALL_ARRIVAL_DISTANCE_CQW
-      ) {
+          CALL_ARRIVAL_DISTANCE_CQW;
+      if (hidden) {
+        if (needsTarget) {
+          motion.wanderTarget = petWanderTarget(bounds, hiddenZones, {
+            from: pet.position,
+            layout,
+            requireReachableRandom: true,
+          });
+        }
+      } else if (needsTarget) {
         const picked = pickAutonomousInteraction(state, pet, config);
         if (picked) {
           motion.autonomousTarget = picked;
           motion.wanderTarget = null;
         } else {
-          motion.wanderTarget = petWanderTarget(bounds);
+          motion.wanderTarget = petWanderTarget(bounds, hiddenZones, {
+            from: pet.position,
+            layout,
+          });
         }
       }
     }
@@ -1434,13 +1457,25 @@ async function main(): Promise<void> {
           motion.wanderTarget = null;
         } else if (!moved && speed * delta > 0) {
           motion.autonomousTarget = null;
-          motion.wanderTarget = petWanderTarget(bounds);
+          motion.wanderTarget = petWanderTarget(bounds, hiddenZones);
         }
       }
     } else if (motion.wanderTarget) {
-      const moved = movePetToward(pet, motion.wanderTarget, delta, speed, bounds, layout);
+      const moved = movePetToward(
+        pet,
+        motion.wanderTarget,
+        delta,
+        speed,
+        bounds,
+        layout,
+        { avoidHiddenZones: true },
+      );
       if (!moved && speed * delta > 0) {
-        motion.wanderTarget = petWanderTarget(bounds);
+        motion.wanderTarget = petWanderTarget(bounds, hiddenZones, {
+          from: pet.position,
+          layout,
+          requireReachableRandom: true,
+        });
       }
     }
   }

@@ -30,6 +30,8 @@ import {
   ROOM_MAX_Y,
   ROOM_MIN_X,
   ROOM_MIN_Y,
+  isInHiddenZone,
+  isPetHidden,
 } from '../src/engine/pet';
 import { calculateRoomLayout } from '../src/engine/room-layout';
 import type { Config, EngineState } from '../src/engine/types';
@@ -330,6 +332,242 @@ describe('wandering', () => {
     expect(pet(state).position.y).toBeLessThanOrEqual(ROOM_MAX_Y);
     expect(pet(state).position.x).toBeGreaterThanOrEqual(ROOM_MIN_X);
     expect(pet(state).position.x).toBeLessThanOrEqual(ROOM_MAX_X);
+  });
+});
+
+describe('hidden zones', () => {
+  const PET_SIZE_CQW = 10;
+  const ROOM_HEIGHT_CQW = 200;
+
+  const hiddenConfig: Config = {
+    ...config,
+    catalog: [
+      {
+        id: 'sofa',
+        kind: 'room',
+        price: 2,
+        position: { x: 0, y: 74 },
+        width: 3,
+        interaction: 'nap',
+      },
+      {
+        id: 'lamp',
+        kind: 'room',
+        price: 1,
+        position: { x: 40, y: 74 },
+        width: 3,
+        interaction: null,
+      },
+      {
+        id: 'trampoline',
+        kind: 'room',
+        price: 3,
+        position: { x: -40, y: 74 },
+        width: 3,
+        interaction: 'bounce',
+      },
+    ],
+  };
+
+  it('derives hidden zones only for placed interactables and excludes decorations', () => {
+    const layout = calculateRoomLayout(
+      hiddenConfig,
+      ['sofa', 'lamp', 'trampoline'],
+      PET_SIZE_CQW,
+      ROOM_HEIGHT_CQW,
+    );
+    expect(layout.hiddenZones.map((zone) => zone.id).sort()).toEqual([
+      'sofa',
+      'trampoline',
+    ]);
+    const sofa = layout.hiddenZones.find((zone) => zone.id === 'sofa')!;
+    // Sofa: width 30 cqw, height 30 * 80/140; footprint center y = 148 cqw.
+    const halfPet = PET_SIZE_CQW / 2;
+    expect(sofa.left).toBeCloseTo(0 - 15 + halfPet, 5);
+    expect(sofa.right).toBeCloseTo(0 + 15 - halfPet, 5);
+    expect(sofa.topPercent).toBeCloseTo(
+      (((74 / 100) * ROOM_HEIGHT_CQW - (30 * (80 / 140)) / 2 + halfPet) /
+        ROOM_HEIGHT_CQW) *
+        100,
+      5,
+    );
+    expect(sofa.bottomPercent).toBeCloseTo(
+      (((74 / 100) * ROOM_HEIGHT_CQW + (30 * (80 / 140)) / 2 - halfPet) /
+        ROOM_HEIGHT_CQW) *
+        100,
+      5,
+    );
+    // The hidden zone is the Pet-center region whose whole sprite box is
+    // covered and whose ground line is behind the object's ground line.
+    expect(isPetHidden(layout, { x: 0, y: 74 })).toBe(true);
+    expect(isInHiddenZone(sofa.right + 0.1, 74, layout.hiddenZones)).toBe(false);
+    expect(isInHiddenZone(0, sofa.bottomPercent, layout.hiddenZones)).toBe(false);
+    expect(isPetHidden(layout, { x: 0, y: sofa.bottomPercent + 1 })).toBe(false);
+  });
+
+  it('rejects random targets in hidden zones and recovers a visible target with bounded draws', () => {
+    const layout = calculateRoomLayout(hiddenConfig, ['sofa'], PET_SIZE_CQW, ROOM_HEIGHT_CQW);
+    const bounds = { minX: -20, maxX: 20, minY: 70, maxY: 92 };
+    // 0,0 is on the left edge outside the sofa zone; use a zone spanning the
+    // whole bounds width and most of the floor so every random draw is hidden.
+    const wideConfig: Config = {
+      ...config,
+      catalog: [
+        {
+          id: 'trampoline',
+          kind: 'room',
+          price: 3,
+          position: { x: 0, y: 72 },
+          width: 10,
+          interaction: 'bounce',
+        },
+      ],
+    };
+    const wideLayout = calculateRoomLayout(
+      wideConfig,
+      ['trampoline'],
+      PET_SIZE_CQW,
+      ROOM_HEIGHT_CQW,
+    );
+    expect(wideLayout.hiddenZones).toHaveLength(1);
+    expect(layout.hiddenZones[0].id).toBe('sofa');
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      const target = petWanderTarget(wideLayout.bounds, wideLayout.hiddenZones);
+      expect(isInHiddenZone(target.x, target.y, wideLayout.hiddenZones)).toBe(false);
+      expect(target.x).toBeGreaterThanOrEqual(wideLayout.bounds.minX);
+      expect(target.x).toBeLessThanOrEqual(wideLayout.bounds.maxX);
+      expect(target.y).toBeGreaterThanOrEqual(wideLayout.bounds.minY);
+      expect(target.y).toBeLessThanOrEqual(wideLayout.bounds.maxY);
+      // Bounded re-picks: two Math.random calls per attempt with a small cap.
+      expect(random.mock.calls.length).toBeLessThanOrEqual(64);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('recovers a reachable visible target when oversized zones cover the diagonal target', () => {
+    const wideConfig: Config = {
+      ...config,
+      catalog: [
+        {
+          id: 'trampoline',
+          kind: 'room',
+          price: 3,
+          position: { x: 0, y: 72 },
+          width: 10,
+          interaction: 'bounce',
+        },
+      ],
+    };
+    const layout = calculateRoomLayout(
+      wideConfig,
+      ['trampoline'],
+      PET_SIZE_CQW,
+      ROOM_HEIGHT_CQW,
+    );
+    const start = { x: 0, y: 90 };
+    expect(isPetHidden(layout, start)).toBe(false);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    let target;
+    try {
+      target = petWanderTarget(layout.bounds, layout.hiddenZones, {
+        from: start,
+        layout,
+      });
+    } finally {
+      random.mockRestore();
+    }
+    expect(isInHiddenZone(target.x, target.y, layout.hiddenZones)).toBe(false);
+    expect(target.y).toBeGreaterThanOrEqual(layout.hiddenZones[0].bottomPercent);
+    const state = grownState();
+    pet(state).position = { ...start };
+    for (let step = 0; step < 400; step++) {
+      movePetToward(pet(state), target, 0.1, 8, layout.bounds, layout, {
+        avoidHiddenZones: true,
+      });
+      expect(isInHiddenZone(pet(state).position.x, pet(state).position.y, layout.hiddenZones)).toBe(
+        false,
+      );
+      if (
+        Math.hypot(pet(state).position.x - target.x, pet(state).position.y - target.y) < 0.5
+      ) {
+        break;
+      }
+    }
+    expect(pet(state).position.x).toBeCloseTo(target.x, 0);
+    expect(pet(state).position.y).toBeCloseTo(target.y, 0);
+  });
+
+  it('routes a wander walk around a hidden zone without entering it', () => {
+    const layout = calculateRoomLayout(hiddenConfig, ['sofa'], PET_SIZE_CQW, ROOM_HEIGHT_CQW);
+    const zone = layout.hiddenZones[0];
+    const state = grownState();
+    pet(state).position = { x: -25, y: 74 };
+    expect(isPetHidden(layout, pet(state).position)).toBe(false);
+    const target = { x: 25, y: 74 };
+    let detouredVertically = false;
+    for (let step = 0; step < 200; step++) {
+      movePetToward(pet(state), target, 0.1, 8, layout.bounds, layout, {
+        avoidHiddenZones: true,
+      });
+      expect(isInHiddenZone(pet(state).position.x, pet(state).position.y, layout.hiddenZones)).toBe(
+        false,
+      );
+      if (
+        pet(state).position.y < zone.topPercent ||
+        pet(state).position.y >= zone.bottomPercent
+      ) {
+        detouredVertically = true;
+      }
+      if (Math.hypot(pet(state).position.x - target.x, pet(state).position.y - target.y) < 0.5) {
+        break;
+      }
+    }
+    expect(detouredVertically).toBe(true);
+    expect(pet(state).position.x).toBeCloseTo(target.x, 0);
+    expect(pet(state).position.y).toBeCloseTo(target.y, 0);
+  });
+
+  it('recovers a completely hidden Pet by walking to visible floor without lingering', () => {
+    const layout = calculateRoomLayout(hiddenConfig, ['sofa'], PET_SIZE_CQW, ROOM_HEIGHT_CQW);
+    const state = grownState();
+    pet(state).position = { x: 0, y: 74 };
+    expect(isPetHidden(layout, pet(state).position)).toBe(true);
+    const visibleTarget = { x: 25, y: 88 };
+    let leftHidden = false;
+    for (let step = 0; step < 200; step++) {
+      movePetToward(pet(state), visibleTarget, 0.1, 8, layout.bounds, layout, {
+        avoidHiddenZones: true,
+      });
+      if (!isPetHidden(layout, pet(state).position)) leftHidden = true;
+      if (leftHidden && isPetHidden(layout, pet(state).position)) {
+        throw new Error('Pet re-entered the hidden zone after leaving it');
+      }
+      if (Math.hypot(pet(state).position.x - visibleTarget.x, pet(state).position.y - visibleTarget.y) < 0.5) {
+        break;
+      }
+    }
+    expect(leftHidden).toBe(true);
+    expect(isPetHidden(layout, pet(state).position)).toBe(false);
+    expect(pet(state).position.x).toBeCloseTo(visibleTarget.x, 0);
+    expect(pet(state).position.y).toBeCloseTo(visibleTarget.y, 0);
+  });
+
+  it('returns a bounded in-bounds target when hidden zones cover the whole floor', () => {
+    const zone = { id: 'huge', left: -50, right: 50, topPercent: 0, bottomPercent: 100 };
+    const bounds = { minX: -45, maxX: 45, minY: 70, maxY: 92 };
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    try {
+      const target = petWanderTarget(bounds, [zone]);
+      expect(target.x).toBeGreaterThanOrEqual(bounds.minX);
+      expect(target.x).toBeLessThanOrEqual(bounds.maxX);
+      expect(target.y).toBeGreaterThanOrEqual(bounds.minY);
+      expect(target.y).toBeLessThanOrEqual(bounds.maxY);
+      expect(random.mock.calls.length).toBeLessThanOrEqual(64);
+    } finally {
+      random.mockRestore();
+    }
   });
 });
 

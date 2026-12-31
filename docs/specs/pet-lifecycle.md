@@ -54,9 +54,21 @@ a placed interactable object while its ground-contact point is horizontally over
 object's rendered footprint. When its destination is on the other side, the Pet walks
 around a reachable left or right edge of the object instead; if neither edge is
 reachable, it stops at the border on its current side and picks a new target (or abandons
-an unreachable autonomous approach) rather than stalling. Non-interactable decorations
-(rug, window) do not block walking, dragging or interaction snapping remains
-unrestricted, and the Pet resumes barrier-aware wandering afterwards.
+an unreachable autonomous approach) rather than stalling.
+
+Wandering also never stops with the Pet completely hidden behind an interactable object
+and never walks through such a completely-hidden zone. Random wander targets exclude every
+zone (with a bounded, deterministic visible fallback so even an oversized interactable
+object covering most of the floor still yields a target), and walking routes around zones
+through visible floor space within the walkable bounds, preserving the bottom-border
+barrier and partial-occlusion behavior. If no visible route to a target exists, the Pet
+re-picks a reachable visible target instead of stalling. A Pet that is already completely
+hidden when wandering resumes — restored save, player drop, layout/resize/collision shift,
+or end of an interaction — moves out to visible floor and continues wandering. Partial
+occlusion stays allowed. Non-interactable decorations (rug, window) do not block walking,
+dragging or interaction snapping remains unrestricted, and the Pet resumes barrier-aware,
+hidden-zone-aware wandering afterwards. Pet Call retains its unchanged direct movement
+rule.
 
 ### Call
 
@@ -145,5 +157,9 @@ Pets win ties. Non-interactable decorations (rug, window) stay beneath Pets. Dra
 paint above every interactable object and every other Pet. Interacting Pets paint above
 the object they are interacting with. A wandering Pet cannot cross an object's ground
 line while over its footprint, so it changes sides by walking around the object's edge
-(or via drag or interaction snapping). Depth is refreshed on movement, renders, drag
-state changes, and viewport resize/orientation.
+(or via drag or interaction snapping). The layout also derives each interactable object's
+**completely hidden zone** — Pet centers where the whole rendered sprite box is covered
+by the object's rendered footprint and the ground line is behind the object's — and
+wandering targets/paths stay outside those zones so a wandering Pet is never completely
+hidden, while partial occlusion remains unchanged. Depth is refreshed on movement,
+renders, drag state changes, and viewport resize/orientation.

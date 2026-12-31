@@ -6,6 +6,7 @@ import {
   ROOM_MAX_Y,
   ROOM_MIN_Y,
   VIEWPORT_WIDTH_CQW,
+  type HiddenZone,
   type ItemBottomBorder,
   type RoomLayout,
   type WalkBounds,
@@ -224,10 +225,177 @@ export function dragPetTo(
   };
 }
 
-export function petWanderTarget(bounds: WalkBounds = DEFAULT_WALK_BOUNDS): { x: number; y: number } {
-  const x = bounds.minX + Math.random() * (bounds.maxX - bounds.minX);
-  const y = bounds.minY + Math.random() * (bounds.maxY - bounds.minY);
-  return { x, y };
+/** Maximum random draws before the deterministic visible-target fallback. */
+const WANDER_TARGET_MAX_ATTEMPTS = 32;
+
+/**
+ * Whether a Pet centered at (x, y) is completely inside one of the layout's
+ * hidden zones: its whole rendered sprite box lies inside a placed interactable
+ * object's footprint and its ground line is farther back than the object's.
+ */
+export function isInHiddenZone(
+  x: number,
+  y: number,
+  hiddenZones: readonly HiddenZone[],
+): boolean {
+  return hiddenZones.some(
+    (zone) =>
+      x >= zone.left &&
+      x <= zone.right &&
+      y >= zone.topPercent &&
+      y < zone.bottomPercent,
+  );
+}
+
+/** Whether a Pet at the given Room position is completely hidden behind an item. */
+export function isPetHidden(
+  layout: Pick<RoomLayout, 'hiddenZones'>,
+  position: { x: number; y: number },
+): boolean {
+  return isInHiddenZone(position.x, position.y, layout.hiddenZones);
+}
+
+function clampValue(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+function uniqueSorted(values: readonly number[]): number[] {
+  return [...new Set(values)].sort((a, b) => a - b);
+}
+
+function axisWanderCandidates(
+  min: number,
+  max: number,
+  edges: readonly number[],
+): number[] {
+  const points = uniqueSorted([
+    min,
+    max,
+    ...edges.map((edge) => clampValue(edge, min, max)),
+  ]);
+  const midpoints: number[] = [];
+  for (let index = 0; index < points.length - 1; index++) {
+    if (points[index + 1] > points[index]) {
+      midpoints.push((points[index] + points[index + 1]) / 2);
+    }
+  }
+  return [...midpoints, ...points];
+}
+
+/**
+ * Deterministic visible target used after bounded random rejection: scans the
+ * cells formed by the walkable bounds and hidden-zone edges, so an oversized
+ * item covering most (or all across one axis) of the floor still recovers a
+ * valid visible point when one exists.
+ */
+function firstVisibleWanderPoint(
+  bounds: WalkBounds,
+  hiddenZones: readonly HiddenZone[],
+  accept?: (x: number, y: number) => boolean,
+): { x: number; y: number } | undefined {
+  const xs = axisWanderCandidates(
+    bounds.minX,
+    bounds.maxX,
+    hiddenZones.flatMap((zone) => [zone.left, zone.right]),
+  );
+  const ys = axisWanderCandidates(
+    bounds.minY,
+    bounds.maxY,
+    hiddenZones.flatMap((zone) => [zone.topPercent, zone.bottomPercent]),
+  );
+  for (const y of ys) {
+    for (const x of xs) {
+      if (isInHiddenZone(x, y, hiddenZones)) continue;
+      if (accept && !accept(x, y)) continue;
+      return { x, y };
+    }
+  }
+  if (accept) return undefined;
+  // Every point of the floor is covered by hidden zones: return a bounded
+  // in-bounds point so callers still receive a target and never loop.
+  return {
+    x: (bounds.minX + bounds.maxX) / 2,
+    y: (bounds.minY + bounds.maxY) / 2,
+  };
+}
+
+export interface WanderTargetOptions {
+  /** Current Pet position used for reachability checks and the visible fallback. */
+  from?: { x: number; y: number };
+  /** Shared layout with borders and zones used for the route check. */
+  layout?: Pick<
+    RoomLayout,
+    'itemBottomBorders' | 'hiddenZones' | 'petGroundOffsetPercent'
+  >;
+  /** Also reject random draws without a visible route, not just the fallback. */
+  requireReachableRandom?: boolean;
+}
+
+function hasVisibleWanderRoute(
+  from: { x: number; y: number },
+  target: { x: number; y: number },
+  bounds: WalkBounds,
+  layout: NonNullable<WanderTargetOptions['layout']>,
+): boolean {
+  const offset = layout.petGroundOffsetPercent;
+  const planningFrom = clampGroundPoint(
+    { x: from.x, groundY: from.y + offset },
+    bounds,
+    offset,
+  );
+  const goal = clampGroundPoint(
+    { x: target.x, groundY: target.y + offset },
+    bounds,
+    offset,
+  );
+  return (
+    detourAroundObstacles(
+      planningFrom,
+      goal,
+      layout.itemBottomBorders,
+      layout.hiddenZones,
+      bounds,
+      offset,
+    ) !== null
+  );
+}
+
+export function petWanderTarget(
+  bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
+  hiddenZones: readonly HiddenZone[] = [],
+  options?: WanderTargetOptions,
+): { x: number; y: number } {
+  const rangeX = bounds.maxX - bounds.minX;
+  const rangeY = bounds.maxY - bounds.minY;
+  const from = options?.from;
+  const layout = options?.layout;
+  const requireRoute = Boolean(from && layout);
+  if (hiddenZones.length === 0 && !requireRoute) {
+    return {
+      x: bounds.minX + Math.random() * rangeX,
+      y: bounds.minY + Math.random() * rangeY,
+    };
+  }
+  const hasRoute = (x: number, y: number): boolean => {
+    if (!requireRoute || !from || !layout) return true;
+    return hasVisibleWanderRoute(from, { x, y }, bounds, layout);
+  };
+  const randomAcceptable = (x: number, y: number): boolean => {
+    if (isInHiddenZone(x, y, hiddenZones)) return false;
+    if (!options?.requireReachableRandom) return true;
+    return hasRoute(x, y);
+  };
+  const fallbackAcceptable = (x: number, y: number): boolean =>
+    !isInHiddenZone(x, y, hiddenZones) && hasRoute(x, y);
+  for (let attempt = 0; attempt < WANDER_TARGET_MAX_ATTEMPTS; attempt++) {
+    const x = bounds.minX + Math.random() * rangeX;
+    const y = bounds.minY + Math.random() * rangeY;
+    if (randomAcceptable(x, y)) return { x, y };
+  }
+  return (
+    firstVisibleWanderPoint(bounds, hiddenZones, fallbackAcceptable) ??
+    firstVisibleWanderPoint(bounds, hiddenZones)!
+  );
 }
 
 export function effectiveWanderSpeed(config: Config, pointerOver: boolean): number {
@@ -471,6 +639,289 @@ function detourAroundBorders(
   return nodes[waypoint];
 }
 
+interface GroundRect {
+  left: number;
+  right: number;
+  /** Top edge in ground coordinates (inclusive hidden). */
+  top: number;
+  /** Bottom edge in ground coordinates (exclusive hidden: tie paints in front). */
+  bottom: number;
+}
+
+const HIDDEN_ZONE_CLEARANCE_X_CQW = 2;
+// Detour corners keep extra room so the Pet's CSS position easing cannot round
+// the corner through the hidden zone boundary on any viewport aspect.
+const HIDDEN_ZONE_CLEARANCE_Y_MIN_PERCENT = 0.75;
+// Edges keep a safety margin from the zone boundary (both inflated in cqw x and
+// in half-Pet-height-relative y) so greedy re-planning cannot graze the zone
+// and let the rendered easing slip inside it.
+const HIDDEN_ZONE_EDGE_MARGIN_X_CQW = 1.5;
+const HIDDEN_ZONE_EDGE_MARGIN_Y_OFFSET_FACTOR = 0.25;
+
+function hiddenZoneGroundRect(zone: HiddenZone, offset: number): GroundRect {
+  return {
+    left: zone.left,
+    right: zone.right,
+    top: zone.topPercent + offset,
+    bottom: zone.bottomPercent + offset,
+  };
+}
+
+function pointInHiddenGroundZone(point: GroundPoint, rect: GroundRect): boolean {
+  return (
+    point.x >= rect.left &&
+    point.x <= rect.right &&
+    point.groundY >= rect.top &&
+    point.groundY < rect.bottom
+  );
+}
+
+/** Liang-Barsky segment/axis-aligned-rectangle intersection test. */
+function segmentIntersectsGroundRect(
+  from: GroundPoint,
+  to: GroundPoint,
+  rect: GroundRect,
+): boolean {
+  const bottom = rect.bottom - 1e-9;
+  if (rect.right < rect.left || bottom < rect.top) return false;
+  const dx = to.x - from.x;
+  const dy = to.groundY - from.groundY;
+  let tMin = 0;
+  let tMax = 1;
+  const clip = (p: number, q: number): boolean => {
+    if (p === 0) return q >= 0;
+    const ratio = q / p;
+    if (p < 0) {
+      if (ratio > tMax) return false;
+      if (ratio > tMin) tMin = ratio;
+    } else {
+      if (ratio < tMin) return false;
+      if (ratio < tMax) tMax = ratio;
+    }
+    return true;
+  };
+  return (
+    clip(-dx, from.x - rect.left) &&
+    clip(dx, rect.right - from.x) &&
+    clip(-dy, from.groundY - rect.top) &&
+    clip(dy, bottom - from.groundY)
+  );
+}
+
+function segmentBlockedByHiddenZones(
+  from: GroundPoint,
+  to: GroundPoint,
+  hiddenZones: readonly HiddenZone[],
+  offset: number,
+): boolean {
+  const marginY = offset * HIDDEN_ZONE_EDGE_MARGIN_Y_OFFSET_FACTOR;
+  for (const zone of hiddenZones) {
+    const rect = hiddenZoneGroundRect(zone, offset);
+    const inflated: GroundRect = {
+      left: rect.left - HIDDEN_ZONE_EDGE_MARGIN_X_CQW,
+      right: rect.right + HIDDEN_ZONE_EDGE_MARGIN_X_CQW,
+      top: rect.top - marginY,
+      bottom: rect.bottom + marginY,
+    };
+    const fromInside = pointInHiddenGroundZone(from, rect);
+    if (fromInside) {
+      // A hidden start may exit its zone (the zone is convex, so the straight
+      // segment leaves once and never re-enters), but may not stay inside it.
+      if (!pointInHiddenGroundZone(to, rect)) continue;
+      return true;
+    }
+    if (pointInHiddenGroundZone(to, rect)) return true;
+    if (!segmentIntersectsGroundRect(from, to, inflated)) continue;
+    // Never cut through the actual hidden zone; the safety margin only allows
+    // a visible endpoint inside the margin (for example a narrow strip beside
+    // an oversized object) to be approached or left directly.
+    if (segmentIntersectsGroundRect(from, to, rect)) return true;
+    const fromInMargin = pointInHiddenGroundZone(from, inflated);
+    const toInMargin = pointInHiddenGroundZone(to, inflated);
+    if (fromInMargin || toInMargin) continue;
+    return true;
+  }
+  return false;
+}
+
+function clampAgainstHiddenZones(
+  from: GroundPoint,
+  to: GroundPoint,
+  hiddenZones: readonly HiddenZone[],
+  offset: number,
+): GroundPoint {
+  let point = to;
+  for (const zone of hiddenZones) {
+    const rect = hiddenZoneGroundRect(zone, offset);
+    // A Pet already inside a hidden zone is allowed to walk out of it.
+    if (pointInHiddenGroundZone(from, rect)) continue;
+    if (!pointInHiddenGroundZone(point, rect)) continue;
+    const hiddenAt = (t: number): boolean =>
+      pointInHiddenGroundZone(
+        {
+          x: from.x + (point.x - from.x) * t,
+          groundY: from.groundY + (point.groundY - from.groundY) * t,
+        },
+        rect,
+      );
+    let low = 0;
+    let high = 1;
+    for (let pass = 0; pass < 24; pass++) {
+      const mid = (low + high) / 2;
+      if (hiddenAt(mid)) high = mid;
+      else low = mid;
+    }
+    point = {
+      x: from.x + (point.x - from.x) * low,
+      groundY: from.groundY + (point.groundY - from.groundY) * low,
+    };
+  }
+  return point;
+}
+
+/**
+ * Visibility-graph detour around both bottom-border barriers and hidden zones.
+ * Returns the next waypoint, or null when no visible route reaches the goal.
+ * With no zones it keeps the existing barrier-only routing.
+ */
+function detourAroundObstacles(
+  start: GroundPoint,
+  goal: GroundPoint,
+  borders: readonly ItemBottomBorder[],
+  hiddenZones: readonly HiddenZone[],
+  bounds: WalkBounds,
+  offset: number,
+): GroundPoint | null {
+  if (
+    !borders.some((border) => segmentCrossesBorder(start, goal, border)) &&
+    !segmentBlockedByHiddenZones(start, goal, hiddenZones, offset)
+  ) {
+    return goal;
+  }
+
+  const nodes: GroundPoint[] = [start, goal];
+  const minGroundY = bounds.minY + offset;
+  const maxGroundY = bounds.maxY + offset;
+  const addNode = (point: GroundPoint, requireVerticalBounds = true): void => {
+    if (point.x < bounds.minX || point.x > bounds.maxX) return;
+    if (
+      requireVerticalBounds &&
+      (point.groundY < minGroundY || point.groundY > maxGroundY)
+    ) {
+      return;
+    }
+    if (
+      nodes.some(
+        (node) =>
+          Math.abs(node.x - point.x) < 1e-9 &&
+          Math.abs(node.groundY - point.groundY) < 1e-9,
+      )
+    ) {
+      return;
+    }
+    if (
+      hiddenZones.some((zone) =>
+        pointInHiddenGroundZone(point, hiddenZoneGroundRect(zone, offset)),
+      )
+    ) {
+      return;
+    }
+    nodes.push(point);
+  };
+
+  for (const border of borders) {
+    for (const x of [
+      border.left - BORDER_DETOUR_CLEARANCE_CQW,
+      border.right + BORDER_DETOUR_CLEARANCE_CQW,
+    ]) {
+      if (x < bounds.minX || x > bounds.maxX) continue;
+      if (
+        borders.some(
+          (other) =>
+            border.bottomPercent === other.bottomPercent &&
+            x >= other.left &&
+            x <= other.right,
+        )
+      ) {
+        continue;
+      }
+      addNode({ x, groundY: border.bottomPercent });
+    }
+  }
+
+  const clearanceY = Math.max(HIDDEN_ZONE_CLEARANCE_Y_MIN_PERCENT, offset * 0.5);
+  for (const zone of hiddenZones) {
+    const rect = hiddenZoneGroundRect(zone, offset);
+    const y = Math.max(minGroundY, rect.top - clearanceY);
+    for (const x of [
+      rect.left - HIDDEN_ZONE_CLEARANCE_X_CQW,
+      rect.right + HIDDEN_ZONE_CLEARANCE_X_CQW,
+    ]) {
+      addNode({ x, groundY: y });
+    }
+  }
+
+  const distances = new Array<number>(nodes.length).fill(Number.POSITIVE_INFINITY);
+  const previous = new Array<number>(nodes.length).fill(-1);
+  const visited = new Array<boolean>(nodes.length).fill(false);
+  distances[0] = 0;
+
+  for (let pass = 0; pass < nodes.length; pass++) {
+    let current = -1;
+    for (let index = 0; index < nodes.length; index++) {
+      if (visited[index] || distances[index] === Number.POSITIVE_INFINITY) continue;
+      if (current === -1 || distances[index] < distances[current]) current = index;
+    }
+    if (current === -1) break;
+    if (current === 1) break;
+    visited[current] = true;
+    for (let next = 0; next < nodes.length; next++) {
+      if (visited[next] || next === current) continue;
+      if (
+        borders.some((border) =>
+          segmentCrossesBorder(nodes[current], nodes[next], border),
+        )
+      ) {
+        continue;
+      }
+      if (
+        segmentBlockedByHiddenZones(
+          nodes[current],
+          nodes[next],
+          hiddenZones,
+          offset,
+        )
+      ) {
+        continue;
+      }
+      const cost = Math.hypot(
+        nodes[next].x - nodes[current].x,
+        nodes[next].groundY - nodes[current].groundY,
+      );
+      if (distances[current] + cost < distances[next]) {
+        distances[next] = distances[current] + cost;
+        previous[next] = current;
+      }
+    }
+  }
+
+  if (previous[1] === -1) return null;
+  let waypoint = 1;
+  while (previous[waypoint] !== 0 && previous[waypoint] !== -1) {
+    waypoint = previous[waypoint];
+  }
+  return nodes[waypoint];
+}
+
+export interface PetMoveOptions {
+  /**
+   * Route around completely-hidden zones (used for random wandering), keeping
+   * the Pet in visible floor space. Pet Call and autonomous approach leave this
+   * off so their existing direct movement is unchanged.
+   */
+  avoidHiddenZones?: boolean;
+}
+
 export function movePetToward(
   pet: PetState,
   target: { x: number; y: number },
@@ -478,21 +929,39 @@ export function movePetToward(
   speed: number,
   bounds: WalkBounds = DEFAULT_WALK_BOUNDS,
   layout?: RoomLayout,
+  options?: PetMoveOptions,
 ): boolean {
   const offset = layout?.petGroundOffsetPercent ?? 0;
   const borders = layout?.itemBottomBorders ?? [];
+  const hiddenZones = options?.avoidHiddenZones ? (layout?.hiddenZones ?? []) : [];
   const from: GroundPoint = { x: pet.position.x, groundY: pet.position.y + offset };
   const rawGoal: GroundPoint = { x: target.x, groundY: target.y + offset };
   if (rawGoal.x === from.x && rawGoal.groundY === from.groundY) return false;
 
-  const goal = borders.length > 0 ? clampGroundPoint(rawGoal, bounds, offset) : rawGoal;
-  const waypoint = detourAroundBorders(from, goal, borders, bounds);
+  const goal =
+    borders.length > 0 || hiddenZones.length > 0
+      ? clampGroundPoint(rawGoal, bounds, offset)
+      : rawGoal;
+  // A Pet outside the walkable floor (e.g. at an interaction spot above the
+  // floor) re-enters at the bounds first, so hidden-zone avoidance plans from
+  // that clamped floor position rather than through off-floor space.
+  const planningFrom =
+    hiddenZones.length > 0 ? clampGroundPoint(from, bounds, offset) : from;
+  const waypoint =
+    hiddenZones.length > 0
+      ? (detourAroundObstacles(planningFrom, goal, borders, hiddenZones, bounds, offset) ??
+        detourAroundBorders(planningFrom, goal, borders, bounds))
+      : detourAroundBorders(planningFrom, goal, borders, bounds);
   const rawStep = clampGroundPoint(
-    stepTowardGround(from, waypoint, speed * seconds),
+    stepTowardGround(planningFrom, waypoint, speed * seconds),
     bounds,
     offset,
   );
-  const safeStep = clampAgainstBorders(from, rawStep, borders);
+  const borderStep = clampAgainstBorders(planningFrom, rawStep, borders);
+  const safeStep =
+    hiddenZones.length > 0
+      ? clampAgainstHiddenZones(planningFrom, borderStep, hiddenZones, offset)
+      : borderStep;
   const nextX = safeStep.x;
   // Clamp to the walkable floor area so the pet never wanders onto the wall,
   // including when recovering from a stale save with an out-of-bounds position.
