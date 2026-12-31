@@ -62,9 +62,12 @@ unrestricted, and the Pet resumes barrier-aware wandering afterwards.
 
 Choosing a **Grown Pet** in the **Whistle chooser** sets a fixed **Pet Call** target for
 that Pet: the horizontal centre of the current **Room** viewport (the visible 100-cqw
-span mapped from the dynamic layout and current pan) at the Pet's floor height, clamped
-into the walkable floor bounds. The target is fixed at the moment of choosing; later
-panning does not move it. A Pet is visible in the viewport when its rendered sprite box
+span mapped from the dynamic layout and current pan) at a random floor height within the
+walkable floor bounds (`bounds.minY` to `bounds.maxY`), drawn once per call and clamped
+into the walkable floor bounds. The same drawn height is used for both the call target
+and any out-of-view auto-move start position, so a called Pet may walk diagonally to the
+viewport centre and arrive at a different height than it started. The target is fixed at
+the moment of choosing; later panning does not move it. A Pet is visible in the viewport when its rendered sprite box
 (width equal to the current Grown Pet size, centred on its position) overlaps the
 visible span. A Pet already visible (including partially visible at a viewport edge)
 stays put and walks to the target using the existing wandering movement rule — wander
@@ -75,8 +78,8 @@ Room Item play and random wander targets.
 A Pet whose whole sprite box lies outside the visible span is immediately auto-moved to
 just outside the nearer horizontal viewport edge — its centre half a Pet width plus a
 small named edge margin (1 cqw) beyond that edge (left edge for a Pet on the left, right
-edge for a Pet on the right), at its current floor height, clamped into the walkable
-floor bounds — and then walks into view from that side. At a Room edge with no space
+edge for a Pet on the right), at that same random floor height, clamped into the
+walkable floor bounds — and then walks into view from that side. At a Room edge with no space
 outside the viewport the auto-move clamps to the nearest valid walkable position and the
 Pet still walks into the viewport and reaches its centre. Combined with the shipped
 wander speed and pointer-over slowdown, the edge margin makes the called Pet visible in
@@ -116,7 +119,7 @@ target and never chosen for autonomous play.
 - The Pet occasionally uses pet-play items on its own; it never uses the Makeup Mirror on
   its own.
 - While dragged over an interactable placed object (including the Makeup Mirror), the
-  object wiggles and shows a soft shadow to indicate it is interactable.
+  object wiggles to indicate it is interactable.
 - Dropping on a highlighted pet-play object starts the item's play interaction.
   Dropping a Grown Pet on the Makeup Mirror moves the Pet to the drop point, records the
   room interaction, and opens the Makeup Mirror dialog without setting a play

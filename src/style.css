@@ -180,7 +180,6 @@ textarea {
 }
 
 .furniture.drag-over {
-  box-shadow: 0 6px 14px rgba(107, 58, 78, 0.18);
   animation: drag-wiggle 0.55s ease-in-out infinite;
 }
 
@@ -796,7 +795,10 @@ textarea {
   flex-direction: column;
   align-items: center;
   gap: 1rem;
-  padding: 1rem;
+  /* Match the Room's top action row (play/shop buttons at 4% inset of the
+     Room canvas) so the dialog back button takes the play button's place on
+     that same row and the decorations line up with the tasks button. */
+  padding: 4cqh 4cqw 1rem;
   background: #fff5f7;
 }
 
@@ -894,21 +896,16 @@ textarea {
   position: fixed;
   inset: 0;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
   background: rgba(107, 58, 78, 0.35);
 }
 
+/* The Settings overlay is outside the Room container, so its dialog screen
+   receives the Room's top-row padding in pixels from the host to line its
+   back button up with the main screen's play/shop row behind it. */
 .settings-overlay .dialog-screen {
-  position: relative;
-  inset: auto;
-  width: min(100%, 24rem);
-  max-height: 100%;
-  border: 3px solid #ffb3c6;
-  border-radius: 1.5rem;
-  box-shadow: 0 4px 0 #ffb3c6, 0 12px 32px rgba(107, 58, 78, 0.24);
+  padding: var(--settings-dialog-padding-top, 1rem)
+    var(--settings-dialog-padding-right, 1rem) 1rem
+    var(--settings-dialog-padding-left, 1rem);
 }
 
 .settings-content {

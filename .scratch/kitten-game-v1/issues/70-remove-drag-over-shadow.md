@@ -6,6 +6,9 @@
 
 **Blocked by:** None (can start immediately; the drag-over highlight predates the current tickets).
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Comments
+- Removed `box-shadow` from `.furniture.drag-over` in `src/style.css`; kept `drag-wiggle` animation and the `drag-over` class add/remove in `src/ui/pet-drag.ts` unchanged.
+- Updated `.scratch/kitten-game-v1/spec.md` (user story / Implementation Decisions drag-over wording: wiggle only, no shadow) and `docs/specs/pet-lifecycle.md` Interactions bullet.
+- Updated `test/e2e/game.spec.ts` drag-over assertions to check the `drag-over` class appears/clears instead of a non-`none` box-shadow; removed the now-unused `boxShadowOf` helper.

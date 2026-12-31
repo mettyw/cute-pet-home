@@ -6,6 +6,8 @@
 
 **Blocked by:** None (can start immediately; the HUD and dialog header predate the current tickets).
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Comments
+
+Implementation note: aligned the dialog header with the Room's upper action row (play/game and shop buttons). `.dialog-screen` now uses the Room action row's 4% inset via `4cqh`/`4cqw` padding so the shared back button (same `.minigame-button` size) sits exactly on the play button's position and vertical center, with the title centered on the same row and the decorations aligned to the tasks-button edge. The full-screen Settings overlay, which lives outside the Room container, receives the Room's measured inset as `--settings-dialog-padding-*` variables from `src/main.ts` (refreshed on resize), so its back button shares the same row as the buttons behind it. Updated `.scratch/kitten-game-v1/spec.md` (Dialog screens and Testing Decisions) and `docs/ui-style-guide.md` (Dialog screens alignment rule). Added a Playwright test at phone and desktop sizes asserting every dialog back button shares the play/shop action row's left/top, size, and vertical center (and the title center).
