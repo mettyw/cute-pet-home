@@ -795,7 +795,10 @@ textarea {
   flex-direction: column;
   align-items: center;
   gap: 1rem;
-  padding: 1rem;
+  /* Match the Room's top action row (play/shop buttons at 4% inset of the
+     Room canvas) so the dialog back button takes the play button's place on
+     that same row and the decorations line up with the tasks button. */
+  padding: 4cqh 4cqw 1rem;
   background: #fff5f7;
 }
 
@@ -894,6 +897,15 @@ textarea {
   inset: 0;
   z-index: 20;
   background: rgba(107, 58, 78, 0.35);
+}
+
+/* The Settings overlay is outside the Room container, so its dialog screen
+   receives the Room's top-row padding in pixels from the host to line its
+   back button up with the main screen's play/shop row behind it. */
+.settings-overlay .dialog-screen {
+  padding: var(--settings-dialog-padding-top, 1rem)
+    var(--settings-dialog-padding-right, 1rem) 1rem
+    var(--settings-dialog-padding-left, 1rem);
 }
 
 .settings-content {

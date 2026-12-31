@@ -3543,6 +3543,94 @@ test('dialog screens share the top-left arrow back button and fixed layout', asy
   expect(Math.max(...titleTops) - Math.min(...titleTops)).toBeLessThan(2);
 });
 
+for (const { name, viewport } of [
+  { name: 'phone', viewport: { width: 390, height: 844 } },
+  { name: 'desktop', viewport: { width: 1280, height: 720 } },
+]) {
+  test(`every dialog back button shares the main screen upper action row (${name})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await routeConfig(page, freezePets);
+    await startWithSave(page, (save) => {
+      startingPet(save).stage = 'grown';
+      startingPet(save).name = 'Mimi';
+      save.coins = 7;
+      save.ownedItems = ['makeup-mirror'];
+      save.placedFurniture = ['rug', 'wardrobe', 'makeup-mirror'];
+    });
+    await waitForRoomImages(page);
+    await waitForLayoutFrames(page);
+
+    const gameBox = (await page.getByTestId('open-minigame').boundingBox())!;
+    const shopBox = (await page.getByTestId('open-catalog').boundingBox())!;
+    // The play (game) and shop buttons sit side by side on the same upper row.
+    expect(Math.abs(shopBox.y - gameBox.y)).toBeLessThan(1);
+    expect(
+      Math.abs(
+        shopBox.y + shopBox.height / 2 - (gameBox.y + gameBox.height / 2),
+      ),
+    ).toBeLessThan(1);
+
+    const expectBackOnActionRow = async (testId: string): Promise<void> => {
+      const back = page.getByTestId(testId);
+      await expect(back).toBeVisible();
+      const backBox = (await back.boundingBox())!;
+      const rowCenter = gameBox.y + gameBox.height / 2;
+      expect(Math.abs(backBox.x - gameBox.x), `${testId} left`).toBeLessThan(1);
+      expect(Math.abs(backBox.y - gameBox.y), `${testId} top`).toBeLessThan(1);
+      expect(Math.abs(backBox.width - gameBox.width), `${testId} width`).toBeLessThan(1);
+      expect(Math.abs(backBox.height - gameBox.height), `${testId} height`).toBeLessThan(1);
+      expect(
+        Math.abs(backBox.y + backBox.height / 2 - rowCenter),
+        `${testId} vertical center`,
+      ).toBeLessThan(1);
+      const titleBox = (await page.locator('.dialog-screen .dialog-title').boundingBox())!;
+      expect(
+        Math.abs(titleBox.y + titleBox.height / 2 - rowCenter),
+        `${testId} title vertical center`,
+      ).toBeLessThan(2);
+    };
+
+    await page.getByTestId('open-catalog').click();
+    await expectBackOnActionRow('leave-catalog');
+    await page.getByTestId('leave-catalog').click();
+    await expect(page.getByTestId('leave-catalog')).toHaveCount(0);
+
+    await openCloset(page);
+    await expectBackOnActionRow('leave-closet');
+    await page.getByTestId('leave-closet').click();
+    await expect(page.getByTestId('leave-closet')).toHaveCount(0);
+
+    await openMakeupMirror(page);
+    await expectBackOnActionRow('leave-mirror');
+    await page.getByTestId('leave-mirror').click();
+    await expect(page.getByTestId('leave-mirror')).toHaveCount(0);
+
+    await page.evaluate(() => {
+      Math.random = () => 0.5;
+    });
+    await page.getByTestId('open-minigame').click();
+    await expectBackOnActionRow('leave-minigame');
+    await page.getByTestId('leave-minigame').click();
+    await expect(page.getByTestId('leave-minigame')).toHaveCount(0);
+
+    await page.getByTestId('open-settings').click();
+    await expectBackOnActionRow('leave-settings');
+    await page.getByTestId('exchange-send-action').click();
+    await expectBackOnActionRow('leave-exchange');
+    await page.getByTestId('leave-exchange').click();
+    await expect(page.getByTestId('settings-overlay')).toBeVisible();
+    await page.getByTestId('leave-settings').click();
+    await expect(page.getByTestId('leave-settings')).toHaveCount(0);
+
+    await openWhistleChooser(page);
+    await expectBackOnActionRow('leave-whistle');
+    await page.getByTestId('leave-whistle').click();
+    await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
+  });
+}
+
 test('the pet name is shown and editable in its Closet dialog', async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';
