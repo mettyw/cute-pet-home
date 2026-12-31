@@ -217,6 +217,30 @@
       "position": { "x": 0, "y": 0 },
       "interaction": null,
       "category": "scarf"
+    },
+    {
+      "id": "hat-bow",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "hat"
+    },
+    {
+      "id": "shoes-sneakers",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "shoes"
+    },
+    {
+      "id": "sunglasses-googly",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "sunglasses"
     }
   ],
   "roomPrompts": [

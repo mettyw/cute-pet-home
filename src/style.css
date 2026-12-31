@@ -1464,13 +1464,31 @@ textarea {
   left: 31.5%;
 }
 
+.closet-overlay-sunglasses-googly {
+  width: 38%;
+  top: 35%;
+  left: 31.5%;
+}
+
 .closet-overlay-shoes {
   width: 33%;
   bottom: 0.5%;
   left: 33.5%;
 }
 
+.closet-overlay-shoes-sneakers {
+  width: 33%;
+  bottom: 0.5%;
+  left: 33.5%;
+}
+
 .closet-overlay-hat-beanie {
+  width: 38%;
+  top: 10%;
+  left: 31%;
+}
+
+.closet-overlay-hat-bow {
   width: 38%;
   top: 10%;
   left: 31%;
@@ -1525,13 +1543,31 @@ textarea {
   left: 27.5%;
 }
 
+.pet-overlay-sunglasses-googly {
+  width: 45%;
+  top: 33.5%;
+  left: 27.5%;
+}
+
 .pet-overlay-shoes {
   width: 40%;
   bottom: -1%;
   left: 30%;
 }
 
+.pet-overlay-shoes-sneakers {
+  width: 40%;
+  bottom: -1%;
+  left: 30%;
+}
+
 .pet-overlay-hat-beanie {
+  width: 42%;
+  top: 8.6%;
+  left: 29%;
+}
+
+.pet-overlay-hat-bow {
   width: 42%;
   top: 8.6%;
   left: 29%;

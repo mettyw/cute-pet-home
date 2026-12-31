@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 24">
+  <defs>
+    <linearGradient id="sneakers-upper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6f0ff"/>
+      <stop offset="1" stop-color="#7fc8f5"/>
+    </linearGradient>
+  </defs>
+  <!-- Left shoe upper -->
+  <path d="M4 6 Q4 3 8 3 L20 3 Q24 3 24 7 L24 15 Q24 20 19 20 L9 20 Q4 20 4 15 Z" fill="url(#sneakers-upper)" stroke="#4a6fa5" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Left shoe outline -->
+  <path d="M4 6 Q4 3 8 3 L20 3 Q24 3 24 7 L24 15 Q24 20 19 20 L9 20 Q4 20 4 15 Z" fill="none" stroke="#4a6fa5" stroke-width="2"/>
+  <!-- Left shoe sole -->
+  <rect x="4" y="15" width="20" height="5" rx="2.5" fill="#fff"/>
+  <!-- Left shoe toe cap -->
+  <rect x="4" y="15" width="8" height="5" rx="2" fill="#fff"/>
+  <!-- Left shoe laces -->
+  <path d="M6 10 L22 10" stroke="#4a6fa5" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M8 8.5 L10 10.5 M10 8.5 L12 10.5 M12 8.5 L14 10.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.9"/>
+  <!-- Left shoe star accent -->
+  <path d="M14 8 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d" stroke="#f0b429" stroke-width="0.8"/>
+  <!-- Left shoe highlight -->
+  <path d="M8 6 Q12 4.5 16 6" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.7" stroke-linecap="round"/>
+
+  <!-- Right shoe upper -->
+  <path d="M36 6 Q36 3 40 3 L52 3 Q56 3 56 7 L56 15 Q56 20 51 20 L41 20 Q36 20 36 15 Z" fill="url(#sneakers-upper)" stroke="#4a6fa5" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Right shoe outline -->
+  <path d="M36 6 Q36 3 40 3 L52 3 Q56 3 56 7 L56 15 Q56 20 51 20 L41 20 Q36 20 36 15 Z" fill="none" stroke="#4a6fa5" stroke-width="2"/>
+  <!-- Right shoe sole -->
+  <rect x="36" y="15" width="20" height="5" rx="2.5" fill="#fff"/>
+  <!-- Right shoe toe cap -->
+  <rect x="48" y="15" width="8" height="5" rx="2" fill="#fff"/>
+  <!-- Right shoe laces -->
+  <path d="M38 10 L54 10" stroke="#4a6fa5" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M40 8.5 L42 10.5 M42 8.5 L44 10.5 M44 8.5 L46 10.5" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity="0.9"/>
+  <!-- Right shoe star accent -->
+  <path d="M46 8 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1 Z" fill="#ffd93d" stroke="#f0b429" stroke-width="0.8"/>
+  <!-- Right shoe highlight -->
+  <path d="M40 6 Q44 4.5 48 6" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.7" stroke-linecap="round"/>
+</svg>

@@ -39,9 +39,12 @@ const ANCHOR_BOXES = {
 const OUTFIT_ANCHORS: Record<string, 'eyes' | 'head' | 'neck' | 'paws'> = {
   'sunglasses-cool': 'eyes',
   'sunglasses-cute': 'eyes',
+  'sunglasses-googly': 'eyes',
   'hat-beanie': 'head',
+  'hat-bow': 'head',
   'scarf-cozy': 'neck',
   shoes: 'paws',
+  'shoes-sneakers': 'paws',
 };
 
 interface Box {

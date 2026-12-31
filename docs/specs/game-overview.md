@@ -25,7 +25,8 @@ animal already owned (one egg or Hatchling at a time); bought pets hatch and gro
 same way, and every grown pet lives in the room together. Two short,
 no-pressure minigames (memory and cannon) each award exactly one coin per completed round.
 Coins buy stable, always-available cosmetics: pet outfits (sunglasses, shoes, hats,
-scarfs), room items (sofa, trampoline, swing, and the 7-coin permanent Makeup Mirror) that
+scarfs — including the cute bow, cool sneakers, and funny googly glasses), room items
+(sofa, trampoline, swing, and the 7-coin permanent Makeup Mirror) that
 appear at defined center-relative placements in a Room that grows to fit them without
 overlap, pet eggs, and cookies that a pet can eat. Dropping a Grown Pet on the Makeup
 Mirror opens a close-up dialog that shares the Closet's close-up stage and lets the player

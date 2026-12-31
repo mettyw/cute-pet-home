@@ -36,7 +36,9 @@ The catalog contains room items, outfits, and fixtures:
   autonomous interaction, and is never a **Desire** target.
 - **Outfits** (`kind: "outfit"`): bought per Pet in that Pet's Closet. Categories:
   sunglasses, hats, scarfs, shoes. Accessories in the same category are mutually exclusive
-  per Pet.
+  per Pet. Shipped outfits: `sunglasses-cool` (2), `sunglasses-cute` (3),
+  `sunglasses-googly` (1), `hat-beanie` (3), `hat-bow` (1), `scarf-cozy` (2), `shoes` (1),
+  `shoes-sneakers` (1).
 - **Fixtures** (`kind: "fixture"`): always present, never for sale, never removable. The
   Wardrobe is the only fixture.
 

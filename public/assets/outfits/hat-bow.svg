@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">
+  <defs>
+    <linearGradient id="bow-ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd6e0"/>
+      <stop offset="1" stop-color="#ff8fab"/>
+    </linearGradient>
+  </defs>
+  <!-- Left loop -->
+  <path d="M14 14 Q8 14 8 20 Q8 26 14 26 Q20 26 20 20 Q20 14 14 14 Z" fill="url(#bow-ribbon)" stroke="#f06e93" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Right loop -->
+  <path d="M46 14 Q52 14 52 20 Q52 26 46 26 Q40 26 40 20 Q40 14 46 14 Z" fill="url(#bow-ribbon)" stroke="#f06e93" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Center knot -->
+  <circle cx="30" cy="20" r="6" fill="url(#bow-ribbon)" stroke="#e0526f" stroke-width="2.5"/>
+  <!-- Left ribbon tail -->
+  <path d="M26 26 Q24 30 24 34 Q22 38 26 38 Q28 38 28 34 Q28 30 26 26 Z" fill="url(#bow-ribbon)" stroke="#f06e93" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Right ribbon tail -->
+  <path d="M34 26 Q36 30 36 34 Q38 38 34 38 Q30 38 30 34 Q30 30 34 26 Z" fill="url(#bow-ribbon)" stroke="#f06e93" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Tiny golden heart accent at the knot -->
+  <path d="M30 18 l1.2 1.6 1.6 1.2 -1.6 1.2 -1.2 1.6 -1.2 -1.6 -1.6 -1.2 1.6 -1.2 Z" fill="#ffd93d" stroke="#f0b429" stroke-width="1"/>
+  <!-- White top-left highlight -->
+  <ellipse cx="24" cy="16" rx="4" ry="2.5" fill="#fff" opacity="0.55"/>
+</svg>

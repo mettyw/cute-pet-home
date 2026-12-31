@@ -3012,6 +3012,97 @@ test('closet buys and equips hat and scarf on the grown kitten', async ({ page }
   await expect(page.locator('.pet-overlay-scarf-cozy')).toBeVisible();
 });
 
+test('closet offers the cute bow, cool sneakers, and funny googly glasses at 1 Coin each', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 5;
+  });
+
+  await openCloset(page);
+  // Switch to hats.
+  await page.getByTestId('closet-category-hats').click();
+  await expect(page.getByTestId('closet-action-hat-bow')).toContainText('1');
+  // Switch to shoes.
+  await page.getByTestId('closet-category-shoes').click();
+  await expect(page.getByTestId('closet-action-shoes-sneakers')).toContainText('1');
+  // Switch to sunglasses.
+  await page.getByTestId('closet-category-sunglasses').click();
+  await expect(page.getByTestId('closet-action-sunglasses-googly')).toContainText('1');
+
+  // Buy and wear all three.
+  await page.getByTestId('closet-category-hats').click();
+  await page.getByTestId('closet-action-hat-bow').click();
+  await page.getByTestId('closet-action-hat-bow').click();
+  await expect(page.getByTestId('wearing-hat-bow')).toBeVisible();
+
+  await page.getByTestId('closet-category-shoes').click();
+  await page.getByTestId('closet-action-shoes-sneakers').click();
+  await page.getByTestId('closet-action-shoes-sneakers').click();
+  await expect(page.getByTestId('wearing-shoes-sneakers')).toBeVisible();
+
+  await page.getByTestId('closet-category-sunglasses').click();
+  await page.getByTestId('closet-action-sunglasses-googly').click();
+  await page.getByTestId('closet-action-sunglasses-googly').click();
+  await expect(page.getByTestId('wearing-sunglasses-googly')).toBeVisible();
+
+  await expect(page.locator('.coins')).toHaveText('🪙 2');
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('.pet-overlay-hat-bow')).toBeVisible();
+  await expect(page.locator('.pet-overlay-shoes-sneakers')).toBeVisible();
+  await expect(page.locator('.pet-overlay-sunglasses-googly')).toBeVisible();
+});
+
+test('wearing the bow takes off the beanie, sneakers take off shoes, googly glasses take off sunglasses', async ({ page }) => {
+  await startWithSave(page, (save) => {
+    startingPet(save).stage = 'grown';
+    save.coins = 10;
+  });
+
+  await openCloset(page);
+  // Buy and wear the beanie, then the bow: the beanie comes off.
+  await page.getByTestId('closet-category-hats').click();
+  await page.getByTestId('closet-action-hat-beanie').click();
+  await page.getByTestId('closet-action-hat-beanie').click();
+  await expect(page.getByTestId('wearing-hat-beanie')).toBeVisible();
+  await page.getByTestId('closet-action-hat-bow').click();
+  await page.getByTestId('closet-action-hat-bow').click();
+  await expect(page.getByTestId('wearing-hat-bow')).toBeVisible();
+  await expect(page.getByTestId('wearing-hat-beanie')).toHaveCount(0);
+
+  // Buy and wear shoes, then sneakers: the shoes come off.
+  await page.getByTestId('closet-category-shoes').click();
+  await page.getByTestId('closet-action-shoes').click();
+  await page.getByTestId('closet-action-shoes').click();
+  await expect(page.getByTestId('wearing-shoes')).toBeVisible();
+  await page.getByTestId('closet-action-shoes-sneakers').click();
+  await page.getByTestId('closet-action-shoes-sneakers').click();
+  await expect(page.getByTestId('wearing-shoes-sneakers')).toBeVisible();
+  await expect(page.getByTestId('wearing-shoes')).toHaveCount(0);
+
+  // Buy and wear cool sunglasses, then googly glasses: the cool pair comes off.
+  await page.getByTestId('closet-category-sunglasses').click();
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await page.getByTestId('closet-action-sunglasses-cool').click();
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toBeVisible();
+  await page.getByTestId('closet-action-sunglasses-googly').click();
+  await page.getByTestId('closet-action-sunglasses-googly').click();
+  await expect(page.getByTestId('wearing-sunglasses-googly')).toBeVisible();
+  await expect(page.getByTestId('wearing-sunglasses-cool')).toHaveCount(0);
+
+  // All three new accessories can be worn together across categories.
+  await expect(page.getByTestId('wearing-hat-bow')).toBeVisible();
+  await expect(page.getByTestId('wearing-shoes-sneakers')).toBeVisible();
+  await expect(page.getByTestId('wearing-sunglasses-googly')).toBeVisible();
+
+  await page.getByTestId('leave-closet').click();
+  await expect(page.locator('.pet-overlay-hat-bow')).toBeVisible();
+  await expect(page.locator('.pet-overlay-shoes-sneakers')).toBeVisible();
+  await expect(page.locator('.pet-overlay-sunglasses-googly')).toBeVisible();
+  await expect(page.locator('.pet-overlay-hat-beanie')).toHaveCount(0);
+  await expect(page.locator('.pet-overlay-shoes')).toHaveCount(0);
+  await expect(page.locator('.pet-overlay-sunglasses-cool')).toHaveCount(0);
+});
+
 test('pet sprite and equipped accessories share one inner layer without moving', async ({ page }) => {
   await startWithSave(page, (save) => {
     startingPet(save).stage = 'grown';

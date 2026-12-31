@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 24">
+  <defs>
+    <linearGradient id="googly-frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd6e0"/>
+      <stop offset="1" stop-color="#ff8fab"/>
+    </linearGradient>
+  </defs>
+  <!-- Bridge arc -->
+  <path d="M27 9 Q30 6 33 9" fill="none" stroke="#f06e93" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Temple arms -->
+  <path d="M5 8 L1 6" stroke="#f06e93" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M55 8 L59 6" stroke="#f06e93" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Left frame -->
+  <circle cx="15" cy="11.5" r="10.5" fill="url(#googly-frame)" stroke="#e0526f" stroke-width="2.5"/>
+  <!-- Right frame -->
+  <circle cx="45" cy="11.5" r="10.5" fill="url(#googly-frame)" stroke="#e0526f" stroke-width="2.5"/>
+  <!-- Left googly eye white -->
+  <circle cx="15" cy="11.5" r="8" fill="#fff"/>
+  <!-- Right googly eye white -->
+  <circle cx="45" cy="11.5" r="8" fill="#fff"/>
+  <!-- Left pupil (wobbly, offset up-left) -->
+  <circle cx="13" cy="10" r="2.6" fill="#4a3b32"/>
+  <circle cx="13.5" cy="10.5" r="0.9" fill="#fff"/>
+  <!-- Right pupil (wobbly, offset down-right) -->
+  <circle cx="47" cy="13" r="2.6" fill="#4a3b32"/>
+  <circle cx="47.5" cy="12.5" r="0.9" fill="#fff"/>
+  <!-- Highlight arc on left frame -->
+  <path d="M10 9 Q14 7.5 18 9" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.7" stroke-linecap="round"/>
+  <!-- Highlight arc on right frame -->
+  <path d="M40 9 Q44 7.5 48 9" stroke="#fff" stroke-width="1.5" fill="none" opacity="0.7" stroke-linecap="round"/>
+  <!-- Small golden star at bridge -->
+  <path d="M30 5 l1.2 2.8 2.8 1.2 -2.8 1.2 -1.2 2.8 -1.2 -2.8 -2.8 -1.2 2.8 -1.2 Z" fill="#ffd93d" stroke="#f0b429" stroke-width="0.8"/>
+</svg>

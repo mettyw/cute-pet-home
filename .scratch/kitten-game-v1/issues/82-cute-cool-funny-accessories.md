@@ -27,18 +27,20 @@
 
 **Blocked by:** None (the Closet, categories, overlay anchors, and per-Pet outfit rules already exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `hat-bow` (`hat`), `shoes-sneakers` (`shoes`), and `sunglasses-googly` (`sunglasses`) exist in `public/config/game.json` as `kind: "outfit"`, `price: 1`, `position: { x: 0, y: 0 }`, `interaction: null`
-- [ ] The German and English item names are added to `src/i18n.ts`
-- [ ] `hat-bow.svg`, `shoes-sneakers.svg`, and `sunglasses-googly.svg` exist under `public/assets/outfits/` with the specified viewBoxes and prefixed ids, following `docs/art-style-guide.md` (pastel gradients, darker-shade outlines never black, top-left highlight, one small star/heart accent at most, no text)
-- [ ] Room and Closet overlay CSS rules exist for all three ids at the specified anchor positions
-- [ ] `OUTFIT_ANCHORS` in `test/pet-asset.test.ts` maps the three ids to `head`, `paws`, and `eyes`; the asset contract test passes for every configured **Pet**
-- [ ] Each accessory appears in its Closet category, costs 1 **Coin**, can be bought per **Pet** (disabled at 0 Coins), equipped/taken off for free, and worn with the other categories' items
-- [ ] Wearing the bow replaces the beanie, the sneakers replace the shoes, and the googly glasses replace either sunglasses pair; all three can be worn at once
-- [ ] Bought/equipped state persists across reloads, and the overlays render in the Room and Closet close-up and follow walking/facing/Super-happy motion
-- [ ] Unit and Playwright e2e coverage confirms the 1-Coin purchase, closet/room overlays (`wearing-<id>` / `.pet-overlay-<id>`), category mutual exclusivity, and reload persistence for the three accessories
-- [ ] Specs and docs listed under **Spec** are updated in the same commit as the implementation
-- [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
+- [x] `hat-bow` (`hat`), `shoes-sneakers` (`shoes`), and `sunglasses-googly` (`sunglasses`) exist in `public/config/game.json` as `kind: "outfit"`, `price: 1`, `position: { x: 0, y: 0 }`, `interaction: null`
+- [x] The German and English item names are added to `src/i18n.ts`
+- [x] `hat-bow.svg`, `shoes-sneakers.svg`, and `sunglasses-googly.svg` exist under `public/assets/outfits/` with the specified viewBoxes and prefixed ids, following `docs/art-style-guide.md` (pastel gradients, darker-shade outlines never black, top-left highlight, one small star/heart accent at most, no text)
+- [x] Room and Closet overlay CSS rules exist for all three ids at the specified anchor positions
+- [x] `OUTFIT_ANCHORS` in `test/pet-asset.test.ts` maps the three ids to `head`, `paws`, and `eyes`; the asset contract test passes for every configured **Pet**
+- [x] Each accessory appears in its Closet category, costs 1 **Coin**, can be bought per **Pet** (disabled at 0 Coins), equipped/taken off for free, and worn with the other categories' items
+- [x] Wearing the bow replaces the beanie, the sneakers replace the shoes, and the googly glasses replace either sunglasses pair; all three can be worn at once
+- [x] Bought/equipped state persists across reloads, and the overlays render in the Room and Closet close-up and follow walking/facing/Super-happy motion
+- [x] Unit and Playwright e2e coverage confirms the 1-Coin purchase, closet/room overlays (`wearing-<id>` / `.pet-overlay-<id>`), category mutual exclusivity, and reload persistence for the three accessories
+- [x] Specs and docs listed under **Spec** are updated in the same commit as the implementation
+- [x] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
 
 ## Comments
+
+Implemented: added three 1-Coin accessories (hat-bow, shoes-sneakers, sunglasses-googly) to config/game.json, added i18n names, created outfit SVG assets, added overlay CSS rules to style.css, updated OUTFIT_ANCHORS in pet-asset.test.ts, added e2e tests for purchase/mutual exclusivity/reload persistence, and updated specs (pet-assets.md, closet-outfits.md, economy-catalog.md, game-overview.md, kitten-game-v1/spec.md).

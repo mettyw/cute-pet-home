@@ -21,7 +21,13 @@ that Pet's equipped outfits; it stays owned by that Pet and can be worn again fo
 The Closet groups accessories into categories (sunglasses, hats, scarfs, shoes) with a
 vertical category rail and a horizontal item list. Outfits are bought and equipped from
 the closet only; the shop has no outfit category. Accessories in the same category are
-mutually exclusive per Pet.
+mutually exclusive per Pet. The shipped outfit roster is:
+
+- **Sunglasses**: `sunglasses-cool` (2 coins), `sunglasses-cute` (3 coins),
+  `sunglasses-googly` (1 coin)
+- **Hats**: `hat-beanie` (3 coins), `hat-bow` (1 coin)
+- **Scarfs**: `scarf-cozy` (2 coins)
+- **Shoes**: `shoes` (1 coin), `shoes-sneakers` (1 coin)
 
 Dropping a Pet on the Wardrobe completes the optional 'visit the wardrobe' Room Prompt.
 
