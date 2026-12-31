@@ -60,7 +60,7 @@ src/
     hud.ts         HUD (coin and cookie counters, settings button)
     settings.ts    Settings dialog (language, pet exchange send/receive actions, reset)
     exchange.ts    Pet Exchange dialog screens (send chooser, code, receive, received)
-    whistle.ts     Whistle chooser dialog (Grown Pet picture list, Pet Call trigger)
+    whistle.ts     Whistle chooser dialog (Grown Pet picture list, Pet Call trigger, Call all pets)
     qr-code.ts     QR code SVG rendering (uqr adapter)
     qr-scanner.ts  Camera QR scanning (BarcodeDetector fast path, jsqr fallback)
     debug.ts       Debug menu UI

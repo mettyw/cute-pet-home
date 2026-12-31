@@ -8,8 +8,8 @@ location. It is the entry point for understanding the game's design.
 | Document | Domain | Status |
 |----------|--------|--------|
 | `docs/specs/game-overview.md` | Game overview, problem statement, solution, core principles | Current |
-| `docs/specs/pet-lifecycle.md` | Pet stage machine (egg → hatchling → grown), coat, wander, desire | Current |
-| `docs/specs/room-layout.md` | Room canvas, depth layering, placements, panning | Current |
+| `docs/specs/pet-lifecycle.md` | Pet stage machine (egg → hatchling → grown), coat, wander, desire, Pet Call / Call all pets | Current |
+| `docs/specs/room-layout.md` | Room canvas, depth layering, placements, panning, Whistle chooser / Call all pets | Current |
 | `docs/specs/economy-catalog.md` | Coins, shop, catalog, prices, purchases | Current |
 | `docs/specs/minigames.md` | Memory, cannon, cookie-jump minigames | Current |
 | `docs/specs/closet-outfits.md` | Closet, outfits, per-pet ownership, wardrobe, shared close-up and Makeup Mirror dialog | Current |

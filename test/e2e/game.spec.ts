@@ -10825,3 +10825,406 @@ for (const side of ['left', 'right'] as const) {
     });
   }
 }
+
+// ---------------------------------------------------------------------------
+// Whistle: Call all pets
+// ---------------------------------------------------------------------------
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`the Call all pets button is visible with a localized label and is a real button (${name})`, async ({
+    page,
+  }) => {
+    await seedWhistlePets(page, viewport);
+    await page.getByTestId('open-whistle').click();
+    const callAll = page.getByTestId('whistle-call-all');
+    await expect(callAll).toBeVisible();
+    expect(await callAll.evaluate((el) => el.tagName)).toBe('BUTTON');
+    await expect(callAll).toHaveAttribute('type', 'button');
+    await expect(callAll).toHaveAttribute('aria-label', 'Alle rufen');
+    await expect(callAll).toHaveAttribute('title', 'Alle rufen');
+
+    await callAll.focus();
+    await expect(callAll).toBeFocused();
+
+    // Full width like the chooser buttons.
+    const widths = await callAll.evaluate((el) => ({
+      button: el.getBoundingClientRect().width,
+      list: el.parentElement!.getBoundingClientRect().width,
+    }));
+    expect(widths.button).toBeCloseTo(widths.list, 0);
+
+    // English localization.
+    await switchLanguage(page, 'en');
+    await expect(callAll).toHaveAttribute('aria-label', 'Call all pets');
+    await expect(callAll).toHaveAttribute('title', 'Call all pets');
+    await expect(callAll).toContainText('Call all pets');
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`calling all pets calls every Grown Pet at once with independent heights and each arrives and resumes (${name})`, async ({
+    page,
+  }) => {
+    const placed = [...gameConfig.starterFurniture];
+    const layout = calculateRoomLayout(gameConfig, placed, petSizeForViewport(viewport));
+    const expectedYs = [
+      layout.bounds.minY + 0.2 * (layout.bounds.maxY - layout.bounds.minY),
+      layout.bounds.minY + 0.8 * (layout.bounds.maxY - layout.bounds.minY),
+    ];
+    await startCallRoom(page, viewport, {
+      placed,
+      configure: (config) => {
+        config.pet.expressionCooldownSeconds = 60;
+      },
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: { x: 0, y: 82 },
+        });
+        addSecondPet(save, {
+          coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
+          position: { x: 15, y: 84 },
+        });
+      },
+    });
+    await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+    await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
+    await waitForRoomImages(page);
+
+    const centre = await visibleViewportCenterCqw(page);
+    for (const id of ['kitten', 'capybara']) {
+      const start = await petPosition(page, id);
+      expect(start.xCqw, `${id} starts left of the viewport centre`).toBeLessThan(centre - 5);
+    }
+
+    await page.getByTestId('open-whistle').click();
+    const stats = await page.evaluate(
+      async ({ centreX, timeoutMs }) => {
+        let calls = 0;
+        Math.random = () => {
+          calls += 1;
+          if (calls === 1) return 0.2;
+          if (calls === 2) return 0.8;
+          return 0;
+        };
+        const button = document.querySelector<HTMLButtonElement>(
+          '[data-testid="whistle-call-all"]',
+        );
+        if (!button) throw new Error('Missing call-all button');
+        button.click();
+        const helpers = (window as unknown as {
+          __roomTest: { petRoomPosition(id: string): { xCqw: number; yPercent: number } };
+        }).__roomTest;
+        const ids = ['kitten', 'capybara'];
+        const result = ids.map((id) => ({
+          id,
+          nearDist: Number.POSITIVE_INFINITY,
+          yAtMin: 0,
+          reached: false,
+          resumed: false,
+        }));
+        const started = performance.now();
+        return await new Promise<typeof result>((resolve) => {
+          const tick = (): void => {
+            for (const entry of result) {
+              const position = helpers.petRoomPosition(entry.id);
+              const dist = Math.abs(position.xCqw - centreX);
+              if (dist < entry.nearDist) {
+                entry.nearDist = dist;
+                entry.yAtMin = position.yPercent;
+              }
+              if (dist < 5) entry.reached = true;
+              if (entry.reached && Math.abs(position.xCqw - centreX) > 8) {
+                entry.resumed = true;
+              }
+            }
+            if (
+              result.every((entry) => entry.resumed) ||
+              performance.now() - started > timeoutMs
+            ) {
+              resolve(result);
+              return;
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+      },
+      { centreX: centre, timeoutMs: 12000 },
+    );
+
+    expect(stats[0].id).toBe('kitten');
+    expect(stats[1].id).toBe('capybara');
+    for (const [index, entry] of stats.entries()) {
+      expect(entry.reached, `${entry.id} reached the viewport centre`).toBe(true);
+      expect(entry.resumed, `${entry.id} resumed wandering after arrival`).toBe(true);
+      expect(entry.nearDist, `${entry.id} near distance`).toBeLessThan(5);
+      expect(
+        Math.abs(entry.yAtMin - expectedYs[index]),
+        `${entry.id} kept its own drawn floor height`,
+      ).toBeLessThan(5);
+    }
+    expect(Math.abs(stats[0].yAtMin - stats[1].yAtMin)).toBeGreaterThan(6);
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`dragging one called pet cancels only that pet's call while the other keeps walking (${name})`, async ({
+    page,
+  }) => {
+    const placed = [...gameConfig.starterFurniture];
+    await startCallRoom(page, viewport, {
+      placed,
+      random: 0,
+      configure: (config) => {
+        config.pet.expressionCooldownSeconds = 60;
+      },
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: { x: 0, y: 82 },
+        });
+        addSecondPet(save, {
+          coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
+          position: { x: 15, y: 84 },
+        });
+      },
+    });
+    await expect(page.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+    await expect(page.locator('[data-testid="pet"][data-pet="capybara"]')).toBeVisible();
+    await waitForRoomImages(page);
+
+    const centre = await visibleViewportCenterCqw(page);
+    await page.getByTestId('open-whistle').click();
+    await page.evaluate(() => {
+      const button = document.querySelector<HTMLButtonElement>(
+        '[data-testid="whistle-call-all"]',
+      );
+      if (!button) throw new Error('Missing call-all button');
+      button.click();
+    });
+    await expect(page.getByTestId('leave-whistle')).toHaveCount(0);
+
+    await expect
+      .poll(async () => (await petPosition(page, 'kitten')).xCqw, { timeout: 6000 })
+      .toBeGreaterThan(5);
+    await expect
+      .poll(async () => (await petPosition(page, 'capybara')).xCqw, { timeout: 6000 })
+      .toBeGreaterThan(5);
+
+    await startPetDrag(page, 'kitten');
+    await waitForRoomImages(page);
+    await movePetDragToCqw(page, 'kitten', -5, 88);
+    await endPetDragAtCqw(page, -5, 88);
+    await waitForRoomImages(page);
+
+    let kittenCancelled = false;
+    let capybaraReached = false;
+    let minCapybaraDistance = Number.POSITIVE_INFINITY;
+    const deadline = Date.now() + 9000;
+    while (Date.now() < deadline) {
+      const kitten = await petPosition(page, 'kitten');
+      const capybara = await petPosition(page, 'capybara');
+      if (kitten.xCqw < -8) kittenCancelled = true;
+      const distance = Math.abs(capybara.xCqw - centre);
+      minCapybaraDistance = Math.min(minCapybaraDistance, distance);
+      if (distance < 6) capybaraReached = true;
+      if (kittenCancelled && capybaraReached) break;
+      await page.waitForTimeout(30);
+    }
+    expect(kittenCancelled, 'dragged kitten resumes normal wandering away from the call').toBe(true);
+    expect(
+      capybaraReached,
+      `capybara kept walking to the call centre (min distance ${minCapybaraDistance.toFixed(2)})`,
+    ).toBe(true);
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`call all pets auto-moves out-of-view pets on both sides and each arrives and resumes (${name})`, async ({
+    page,
+  }) => {
+    const petSize = petSizeForViewport(viewport);
+    const layout = calculateRoomLayout(gameConfig, WIDE_CALL_PLACED, petSize);
+    await startCallRoom(page, viewport, {
+      placed: WIDE_CALL_PLACED,
+      configure: (config) => {
+        config.pet.wanderSpeed = 20;
+        config.pet.expressionCooldownSeconds = 60;
+      },
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: { x: layout.bounds.minX, y: 82 },
+        });
+        addSecondPet(save, {
+          coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
+          position: { x: layout.bounds.maxX, y: 84 },
+        });
+      },
+    });
+    await waitForRoomImages(page);
+    const boundsMid = (layout.bounds.minX + layout.bounds.maxX) / 2;
+    await panRoomToCqw(page, boundsMid - 20);
+    await waitForRoomImages(page);
+
+    const kittenBox = await petViewportBox(page, 'kitten');
+    const capybaraBox = await petViewportBox(page, 'capybara');
+    expect(kittenBox.right).toBeLessThan(0);
+    expect(capybaraBox.left).toBeGreaterThan(kittenBox.viewportWidth);
+
+    const centre = await visibleViewportCenterCqw(page);
+    const expectedY = layout.bounds.minY + 0.5 * (layout.bounds.maxY - layout.bounds.minY);
+    await page.getByTestId('open-whistle').click();
+    const stats = await page.evaluate(
+      async ({ centreX, timeoutMs }) => {
+        const room = document.querySelector<HTMLElement>('#room')!;
+        const helpers = (window as unknown as {
+          __roomTest: { petRoomPosition(id: string): { xCqw: number; yPercent: number } };
+        }).__roomTest;
+        const button = document.querySelector<HTMLButtonElement>(
+          '[data-testid="whistle-call-all"]',
+        );
+        if (!button) throw new Error('Missing call-all button');
+        const started = performance.now();
+        button.click();
+        const ids = ['kitten', 'capybara'];
+        const result = ids.map((id) => ({
+          id,
+          visibleAtMs: null as number | null,
+          nearDist: Number.POSITIVE_INFINITY,
+          yAtMin: 0,
+          reached: false,
+          resumed: false,
+        }));
+        return await new Promise<typeof result>((resolve) => {
+          const tick = (): void => {
+            const now = performance.now();
+            const roomRect = room.getBoundingClientRect();
+            for (const entry of result) {
+              const pet = document.querySelector<HTMLElement>(
+                `[data-testid="pet"][data-pet="${entry.id}"]`,
+              );
+              if (pet) {
+                const rect = pet.getBoundingClientRect();
+                if (
+                  entry.visibleAtMs === null &&
+                  rect.right > roomRect.left + 0.01 &&
+                  rect.left < roomRect.right - 0.01
+                ) {
+                  entry.visibleAtMs = now - started;
+                }
+              }
+              const position = helpers.petRoomPosition(entry.id);
+              const dist = Math.abs(position.xCqw - centreX);
+              if (dist < entry.nearDist) {
+                entry.nearDist = dist;
+                entry.yAtMin = position.yPercent;
+              }
+              if (dist < 5) entry.reached = true;
+              if (entry.reached && Math.abs(position.xCqw - centreX) > 8) {
+                entry.resumed = true;
+              }
+            }
+            const complete = result.every(
+              (entry) =>
+                entry.visibleAtMs !== null && entry.reached && entry.resumed,
+            );
+            if (complete || now - started > timeoutMs) {
+              resolve(result);
+              return;
+            }
+            requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
+      },
+      { centreX: centre, timeoutMs: 12000 },
+    );
+
+    for (const entry of stats) {
+      expect(entry.visibleAtMs, `${entry.id} auto-moved into view`).not.toBeNull();
+      expect(entry.visibleAtMs!, `${entry.id} visible soon after the call`).toBeLessThan(1500);
+      expect(entry.reached, `${entry.id} reached the viewport centre`).toBe(true);
+      expect(entry.nearDist, `${entry.id} near distance`).toBeLessThan(5);
+      expect(entry.resumed, `${entry.id} resumed wandering after arrival`).toBe(true);
+      expect(
+        Math.abs(entry.yAtMin - expectedY),
+        `${entry.id} kept the called floor height`,
+      ).toBeLessThan(5);
+      expect(entry.yAtMin).toBeGreaterThanOrEqual(layout.bounds.minY);
+      expect(entry.yAtMin).toBeLessThanOrEqual(layout.bounds.maxY);
+    }
+  });
+}
+
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`call all pets has no Coins/Cookies/Desires/prompts side effects and no save fields (${name})`, async ({
+    page,
+  }) => {
+    const placed = [...gameConfig.starterFurniture, 'sofa', 'trampoline'];
+    const mid = midFloorPosition(placed, viewport);
+    await startCallRoom(page, viewport, {
+      placed,
+      configure: (config) => {
+        config.pet.snackCravingChance = 1;
+        config.pet.itemDesireChance = 0;
+        config.pet.snackCravingCooldownSeconds = 0.1;
+        config.pet.snackCravingSeconds = 60;
+        config.pet.expressionCooldownSeconds = 60;
+        config.pet.happyChance = 0;
+      },
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: mid,
+        });
+        addSecondPet(save, {
+          coat: { palette: 'golden', pattern: 'plain', fur: 'golden', belly: 'golden', markings: 'golden' },
+          position: mid,
+        });
+        save.coins = 9;
+        save.cookies = 2;
+      },
+    });
+    await expect
+      .poll(() => page.getByTestId('pet-desire').count(), { timeout: 3000 })
+      .toBe(2);
+    await waitForRoomImages(page);
+    const panBefore = await roomTranslateX(page);
+    await page.getByTestId('toggle-prompts').click();
+    await expect(page.locator('.prompt-card').first()).toBeVisible();
+
+    await page.getByTestId('open-whistle').click();
+    await page.getByTestId('whistle-call-all').click();
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(600);
+
+    await expect(page.locator('.coins')).toHaveText('🪙 9');
+    await expect(page.getByTestId('cookie-indicator')).toHaveText('🍪 2');
+    await expect(page.getByTestId('pet-desire')).toHaveCount(2);
+    await expect(page.getByTestId('pet-desire').first()).toBeVisible();
+    await expect(page.getByTestId('pet-hearts')).toHaveCount(0);
+    await expect(page.getByTestId('pet-cookie')).toHaveCount(0);
+    await expect(page.locator('[data-testid$="-done"]')).toHaveCount(0);
+    expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
+
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeunload')));
+    const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), SAVE_KEY);
+    expect(save.version).toBe(8);
+    expect(save.coins).toBe(9);
+    expect(save.cookies).toBe(2);
+    expect(save.completedPrompts).toEqual([]);
+    expect(save.interactedItems).toEqual([]);
+    const serialized = JSON.stringify(save);
+    expect(serialized).not.toMatch(/call|whistle/i);
+  });
+}

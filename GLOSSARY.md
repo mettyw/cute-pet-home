@@ -87,6 +87,9 @@ _Avoid_: pet menu, selector
 Choosing a **Grown Pet** in the **Whistle chooser** so it walks to the horizontal centre of the current **Room** viewport at a random floor height within the walkable floor bounds (drawn once per call and used for both the target and any out-of-view auto-move, clamped into the walkable floor bounds), so it may arrive at a different height than it started. A **Pet** already visible (including partially at a viewport edge) stays put and walks to the centre using the existing wandering movement; a **Pet** wholly outside the viewport is auto-moved first to just outside the nearer horizontal viewport edge (half a **Pet** width plus a small edge margin, at that same random floor height, clamped into the walkable floor bounds), so it enters from that side and is visible in the viewport within 1 second. A call is session-only and has no side effects.
 _Avoid_: summon, recall, command, teleport
 
+**Call all pets**:
+Choosing every **Grown Pet** at once from the **Whistle chooser** via the **Call all pets** button (`whistle-call-all`). Each **Grown Pet** is called independently using the same per-Pet **Pet Call** rule: each gets its own random floor height drawn once per call, its own auto-move to just outside the nearer viewport edge when out of view, and its own call target at the horizontal centre of the viewport. Each ends any active **Room Item** interaction without satisfying a **Desire** or completing a **Room Prompt**, resets its own wander/autonomous targets, and resumes normal wandering on arrival. Starting to drag one called **Pet** cancels only that **Pet**'s call. The call is session-only, free, unlimited, and adds no save/config fields.
+
 **Minigame**:
 A short, replayable activity that awards **Coins** when completed.
 _Avoid_: Task, chore

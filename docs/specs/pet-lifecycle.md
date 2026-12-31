@@ -97,6 +97,17 @@ session-only motion state stored beside the per-Pet wander targets, never saved;
 no save or config changes and causes no pan, **Coins**, **Cookies**, **Desires**,
 expressions, or **Room Prompt** side effects.
 
+**Call all pets.** The **Whistle chooser** also offers a **Call all pets** button that
+calls every **Grown Pet** at once. Each **Grown Pet** is called independently using the
+same per-Pet **Pet Call** rule above: each gets its own random floor height drawn once per
+call, its own auto-move to just outside the nearer viewport edge when out of view, and
+its own call target at the horizontal centre of the viewport. Each ends any active Room
+Item interaction without satisfying a **Desire** or completing a **Room Prompt**, resets
+its own wander/autonomous targets, and resumes normal wandering on arrival. Starting to
+drag one called Pet cancels only that Pet's call while the other called Pets keep
+walking. After all pets are called, the chooser closes and the Room renders once. It is
+session-only, free, unlimited, and adds no save/config fields.
+
 ## Expressions
 
 The Pet shows facial expressions (neutral, happy, very happy, super happy) with a cooldown
