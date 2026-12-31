@@ -135,8 +135,6 @@ describe('language selection', () => {
     expect(translate('en', 'exchangeSend')).toBe('Send a pet');
     expect(translate('de', 'exchangeReceive')).toBe('Haustier empfangen');
     expect(translate('en', 'exchangeReceive')).toBe('Receive a pet');
-    expect(translate('de', 'exchangeErrorAlreadyOwned')).toBe('Dieses Haustier hast du schon!');
-    expect(translate('en', 'exchangeErrorAlreadyOwned')).toBe('You already have this pet!');
     expect(translate('de', 'exchangeErrorMismatch')).toBe('Dieser Dankeschön-Code passt nicht.');
     expect(translate('en', 'exchangeErrorMismatch')).toBe('That thank-you code does not match.');
     expect(translate('de', 'exchangeEnterCode')).toBe(

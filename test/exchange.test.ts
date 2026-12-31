@@ -698,19 +698,73 @@ describe('receiving a Pet', () => {
     }
   });
 
-  it('rejects a Pet the receiver already owns in any stage without changing state', () => {
+  it('receives a duplicate of a Pet Definition already owned in any stage as a new independent Pet', () => {
     for (const stage of ['egg', 'hatchling', 'grown'] as const) {
       const state = withRandom(0, () => createEngine(config, null));
       pet(state).stage = stage;
-      const before = JSON.stringify(toSave(state));
+      pet(state).name = stage === 'egg' ? '' : 'mimi';
+      if (stage === 'grown') {
+        pet(state).ownedOutfits = ['sunglasses'];
+        pet(state).equippedOutfits = ['sunglasses'];
+      }
+      const existingId = pet(state).id;
+      state.coins = 7;
+      state.cookies = 4;
       const code = encodeExchangeCode(config, {
         definitionId: 'kitten',
         coat: uncustomizedCoat('cream', 'plain'),
         name: 'mimi',
       });
-      expect(receivePet(state, config, code), stage).toEqual({ ok: false, reason: 'already-owned' });
-      expect(JSON.stringify(toSave(state)), stage).toBe(before);
+      const result = receivePet(state, config, code);
+      expect(result.ok, stage).toBe(true);
+      if (!result.ok) continue;
+      expect(state.pets, stage).toHaveLength(2);
+      expect(state.pets[0].id, stage).toBe(existingId);
+      expect(state.pets[0].stage, stage).toBe(stage);
+      expect(state.pets[1].id, stage).not.toBe(existingId);
+      expect(state.pets[1], stage).toMatchObject({
+        definitionId: 'kitten',
+        name: 'mimi',
+        coat: uncustomizedCoat('cream', 'plain'),
+        stage: 'grown',
+        position: { x: 0, y: 60 },
+        ownedOutfits: [],
+        equippedOutfits: [],
+        babyFeedTarget: 0,
+        babyFeedsDone: 0,
+        eggTapsDone: 0,
+        eggTapTarget: 0,
+      });
+      expect(state.coins, stage).toBe(7);
+      expect(state.cookies, stage).toBe(4);
     }
+  });
+
+  it('creates another independent copy each time the same code or link is received', () => {
+    const state = twoPetState();
+    const code = puppyCode();
+    const link = exchangeLinkUrl('https://example.com/cute-pet-home/', code);
+    const first = receivePet(state, config, code);
+    const second = receivePet(state, config, link);
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    if (first.ok && second.ok) {
+      expect(first.pet.id).not.toBe(second.pet.id);
+      expect(second.pet).toMatchObject({
+        definitionId: 'puppy',
+        name: 'rex',
+        coat: uncustomizedCoat('brown', 'spots'),
+        stage: 'grown',
+        ownedOutfits: [],
+        equippedOutfits: [],
+      });
+    }
+    expect(state.pets.map((entry) => entry.definitionId)).toEqual([
+      'kitten',
+      'puppy',
+      'puppy',
+    ]);
+    expect(new Set(state.pets.map((entry) => entry.id)).size).toBe(3);
   });
 
   it('rejects an invalid code or unknown Pet Definition without changing state', () => {

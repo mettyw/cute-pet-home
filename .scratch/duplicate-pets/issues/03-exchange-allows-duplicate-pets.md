@@ -6,4 +6,9 @@
 
 **Blocked by:** 01 (Unique Pet ID identity, save version 9, and duplicate-preserving restore).
 
-**Status:** ready-for-agent
+**Status:** done
+
+
+## Comments
+
+Implemented on `ticket/dup-03`. Removed `already-owned` from `receivePet`, the exchange UI error type/mapping, and both German/English i18n tables. Receiving a valid Exchange Code or game link now appends a new independent **Grown Pet** with a freshly allocated **Pet ID**, decoded `definitionId`, **Coat**, and **Pet Name**, zeroed progress, no outfits, and fresh session state even when the definition exists in egg, hatchling, or grown stage (or while a same-definition egg/Hatchling waits); repeating the same code/link creates another copy. All other decode rejections still leave state unchanged. Send eligibility/chooser/redemption already target the exact **Pet ID**, so same-definition grown duplicates are listed and only the chosen sibling is removed with its outfits while siblings keep theirs and the thank-you Coins are added once. Updated/added unit tests for duplicate receipts across stages, same-code/link repeat, distinct Pet IDs, preserved other state and rejections; updated i18n tests and legacy exchange e2e assertions for successful duplicate receipt/link reopen, and made Closet/Makeup Mirror e2e helpers duplicate-safe. Updated `docs/specs/pet-exchange.md`, `docs/adr/0016-pet-exchange-codes.md`, `docs/architecture.md`, `docs/specs/pet-coats.md`, and `GLOSSARY.md` (**Pet Exchange**/**Exchange Code**). `npm run test:all` passes: typecheck, 468 unit tests, build, 218 e2e tests.

@@ -19,7 +19,7 @@ import { renderQrSvg } from './qr-code';
 import { startQrScanner, type ScannerErrorReason } from './qr-scanner';
 import type { PetViews } from './room';
 
-export type ExchangeViewError = RedeemThankYouRejection | ExchangeCodeRejection | 'already-owned';
+export type ExchangeViewError = RedeemThankYouRejection | ExchangeCodeRejection;
 
 export type ExchangeView =
   | { screen: 'send-list'; notice: { petName: string; coins: number } | null }
@@ -75,8 +75,6 @@ function errorMessage(language: Language, error: ExchangeViewError): string {
       return translate(language, 'exchangeErrorUnsupportedVersion');
     case 'unknown-pet':
       return translate(language, 'exchangeErrorUnknownPet');
-    case 'already-owned':
-      return translate(language, 'exchangeErrorAlreadyOwned');
     case 'mismatch':
       return translate(language, 'exchangeErrorMismatch');
     case 'pet-missing':

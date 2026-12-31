@@ -290,13 +290,14 @@ export function canSendPet(state: EngineState, config: Config, petId: string): b
 
 export type ReceivePetResult =
   | { ok: true; pet: PetState }
-  | { ok: false; reason: ExchangeCodeRejection | 'already-owned' };
+  | { ok: false; reason: ExchangeCodeRejection };
 
 /**
- * Receives the Pet carried by an Exchange Code as a Grown Pet at the Hatch
- * Center start spot, with no outfits and fresh session state. Rejects an
- * unknown Pet Definition or a Pet Definition the save already owns in any
- * stage; nothing else in the save changes.
+ * Receives the Pet carried by an Exchange Code as a new independent Grown Pet
+ * at the Hatch Center start spot, with a new Pet ID, no outfits, and fresh
+ * session state. Receiving is allowed even when the same Pet Definition is
+ * already owned in any stage, and the same self-contained code can be received
+ * repeatedly to create another copy; nothing else in the save changes.
  */
 export function receivePet(
   state: EngineState,
@@ -305,9 +306,6 @@ export function receivePet(
 ): ReceivePetResult {
   const decoded = decodeExchangeCode(config, input);
   if (!decoded.ok) return decoded;
-  if (state.pets.some((entry) => entry.definitionId === decoded.definitionId)) {
-    return { ok: false, reason: 'already-owned' };
-  }
 
   const pet: PetState = {
     id: allocatePetId(state),

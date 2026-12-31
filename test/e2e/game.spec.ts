@@ -279,7 +279,7 @@ async function startWithSave(
 /** Drags a grown Pet onto the always-present Wardrobe to open its Closet. */
 async function openCloset(page: Page, petId = 'kitten'): Promise<void> {
   await expect(page.getByTestId('placed-wardrobe')).toBeVisible();
-  await expect(page.locator(`[data-testid="pet"][data-pet="${petId}"]`)).toBeVisible();
+  await expect(page.locator(`[data-testid="pet"][data-pet="${petId}"]`).first()).toBeVisible();
   await page.evaluate((id) => {
     const pet = document.querySelector<HTMLElement>(`[data-testid="pet"][data-pet="${id}"]`)!;
     const wardrobe = document.querySelector<HTMLElement>('[data-testid="placed-wardrobe"]')!;
@@ -309,7 +309,7 @@ async function openCloset(page: Page, petId = 'kitten'): Promise<void> {
 /** Drags a grown Pet onto the placed Makeup Mirror to open its dialog. */
 async function openMakeupMirror(page: Page, petId = 'kitten'): Promise<void> {
   await expect(page.getByTestId('placed-makeup-mirror')).toBeVisible();
-  await expect(page.locator(`[data-testid="pet"][data-pet="${petId}"]`)).toBeVisible();
+  await expect(page.locator(`[data-testid="pet"][data-pet="${petId}"]`).first()).toBeVisible();
   const mirror = catalogPlacement('makeup-mirror');
   await panRoomToCqw(page, mirror.x);
   await waitForRoomImages(page);
@@ -8930,12 +8930,17 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await expect(pageB.locator('.dialog-title')).toHaveText('Mimi');
     await pageB.getByTestId('leave-closet').click();
 
-    // Receiving the same code again is refused: B already owns the Pet.
+    // Receiving the same code again succeeds: the reusable code creates a duplicate Pet.
     await openExchangeSettings(pageB);
     await pageB.getByTestId('exchange-receive-action').click();
     await enterCode(pageB, 'exchange-code-input', 'exchange-receive', exchangeCode);
-    await expect(pageB.getByTestId('exchange-error')).toHaveText('You already have this pet!');
-    await expect.poll(async () => (await savedGame(pageB)).pets.length).toBe(2);
+    await expect(pageB.getByTestId('exchange-arrived')).toHaveText('Mimi arrived!');
+    await expect.poll(async () => (await savedGame(pageB)).pets.length).toBe(3);
+    expect((await savedGame(pageB)).pets.map((pet) => pet.definitionId)).toEqual([
+      'reindeer',
+      'kitten',
+      'kitten',
+    ]);
     await pageB.getByTestId('leave-exchange').click();
     await expect(pageB.getByTestId('settings-overlay')).toBeVisible();
     await pageB.getByTestId('leave-settings').click();
@@ -8964,7 +8969,7 @@ test('a Pet Exchange sends a Grown Pet between two devices with codes', async ({
     await expect(pageA.locator('[data-testid="pet"][data-pet="kitten"]')).toHaveCount(0);
     await expect(pageA.getByTestId('hatchling')).toHaveAttribute('data-pet', 'capybara');
     await pageB.reload();
-    await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+    await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toHaveCount(2);
     await openCloset(pageB);
     await expect(pageB.locator('.dialog-title')).toHaveText('Mimi');
     await pageB.getByTestId('leave-closet').click();
@@ -9070,15 +9075,20 @@ test('an Exchange Code QR link opens the game and receives the Grown Pet directl
     await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
     await expect(pageB.getByTestId('leave-exchange')).toHaveCount(0);
 
-    // Reopening the same link reports the already-owned Pet without changing the save.
+    // Reopening the same link receives another independent copy of the Pet.
     await pageB.goto(expectedUrl);
-    await expect(pageB.getByTestId('exchange-error')).toHaveText('Dieses Haustier hast du schon!');
-    await expect.poll(async () => (await savedGame(pageB)).pets.length).toBe(2);
+    await expect(pageB.getByTestId('exchange-arrived')).toHaveText('Mimi ist angekommen!');
+    await expect.poll(async () => (await savedGame(pageB)).pets.length).toBe(3);
+    expect((await savedGame(pageB)).pets.map((pet) => pet.definitionId)).toEqual([
+      'reindeer',
+      'kitten',
+      'kitten',
+    ]);
     // Its top-left back button closes the link-opened exchange to the Room.
     await pageB.getByTestId('leave-exchange').click();
     await expect(pageB.getByTestId('leave-exchange')).toHaveCount(0);
     await expect(pageB.getByTestId('settings-overlay')).toHaveCount(0);
-    await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toBeVisible();
+    await expect(pageB.locator('[data-testid="pet"][data-pet="kitten"]')).toHaveCount(2);
   } finally {
     await contextA.close();
     await contextB.close();

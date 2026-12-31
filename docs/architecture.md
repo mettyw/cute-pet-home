@@ -259,12 +259,17 @@ only as a QR code encoding a game link built at runtime from the current page UR
 `?exchange=<code>`; opening that link consumes and strips the parameter and runs the
 same receive path, persisting the received screen with the **Thank-you Code**. The
 receiving device (by link, in-app camera scan, or hidden code form) decodes the raw code
-or link against its own config and adds the **Grown Pet** at the Hatch Center start spot
-with the decoded name and **Coat**, no outfits, fresh session fields, and zeroed
-progress, rejecting an unknown or already-owned **Pet Definition**. The receiver then
-displays the same code as the **Thank-you Code** (its QR stays the raw canonical string);
-redeeming it on the sending device removes the sent **Pet** and adds
-`exchange.thankYouCoins` **Coins** atomically while another **Pet** remains. The codec,
+or link against its own config and adds a new independent **Grown Pet** with a new **Pet
+ID** at the Hatch Center start spot with the decoded name and **Coat**, no outfits, fresh
+session fields, and zeroed progress, rejecting an unknown **Pet Definition** and allowing
+duplicates of a definition already owned in any stage. Codes carry the **Pet Definition**,
+**Coat**, and **Pet Name** rather than an individual identity, so reopening the same code
+or link receives another copy. The receiver then displays the same code as the
+**Thank-you Code** (its QR stays the raw canonical string); redeeming it on the sending
+device removes the exact chosen **Pet ID** and adds `exchange.thankYouCoins` **Coins**
+atomically while another **Pet** remains, leaving same-animal siblings and their outfits
+unchanged. Send eligibility, chooser entries, and open send-screen state are keyed by
+**Pet ID**, so every eligible grown duplicate is listed separately in acquisition order. The codec,
 game-link build/parse, and exchange rules live in the pure engine. The Settings dialog
 shows Send a Pet and Receive a Pet directly (no secondary Pet Exchange menu); each opens
 the shared-layout exchange dialog. Send shows a chooser of eligible Grown Pets with each

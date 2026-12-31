@@ -5,7 +5,7 @@
 > Consolidates the Coat, Palette, Pattern, and Coat Section rules from the living game
 > spec and the pet-coats and makeup-mirror feature specs. Implements ADR-0002
 > (config-driven content), ADR-0003 (layered SVG assets), ADR-0006 (versioned save
-> migration), ADR-0007 (i18n), ADR-0010 (one of each Pet), ADR-0013 (random starting Pet),
+> migration), ADR-0007 (i18n), ADR-0010 (purchasable pet eggs, one growing Pet at a time), ADR-0013 (random starting Pet),
 > and ADR-0019 (per-section coat palettes and reused Exchange Code colour digits).
 
 ## Coat
