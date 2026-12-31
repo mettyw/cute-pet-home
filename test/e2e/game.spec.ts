@@ -9916,7 +9916,7 @@ async function startCallRoom(
 }
 
 for (const { name, viewport } of WHISTLE_VIEWPORTS) {
-  test(`calling a visible Grown Pet walks it to the viewport centre at wander speed, keeps its floor height, and resumes wandering (${name})`, async ({
+  test(`calling a visible Grown Pet walks it to the viewport centre at wander speed, keeps its drawn floor height, and resumes wandering (${name})`, async ({
     page,
   }) => {
     const placed = [...gameConfig.starterFurniture, 'sofa'];
@@ -9943,6 +9943,8 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
     await waitForRoomImages(page);
 
     const start = await petPosition(page, 'kitten');
+    const layout = calculateRoomLayout(gameConfig, placed, petSizeForViewport(viewport));
+    const callY = layout.bounds.minY + 0.5 * (layout.bounds.maxY - layout.bounds.minY);
     const expectedCentre = await visibleViewportCenterCqw(page);
     expect(Math.abs(expectedCentre - start.xCqw)).toBeGreaterThan(5);
     const panBefore = await roomTranslateX(page);
@@ -9965,7 +9967,7 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
     expect(trace.length).toBeGreaterThan(10);
     const ys = trace.map((point) => point.y);
     expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.5);
-    expect(Math.min(...ys)).toBeCloseTo(start.yPercent, 0);
+    expect(Math.min(...ys)).toBeCloseTo(callY, 0);
 
     const nearIndex = trace.findIndex(
       (point) => Math.abs(point.x - expectedCentre) < 3,
@@ -10290,6 +10292,66 @@ for (const { name, viewport } of WHISTLE_VIEWPORTS) {
   });
 }
 
+for (const { name, viewport } of WHISTLE_VIEWPORTS) {
+  test(`calling a Pet draws a random floor height within the walkable bounds, and repeated calls land at different heights (${name})`, async ({
+    page,
+  }) => {
+    const placed = [...gameConfig.starterFurniture, 'sofa'];
+    const layout = calculateRoomLayout(gameConfig, placed, petSizeForViewport(viewport));
+    const mid = midFloorPosition(placed, viewport);
+    const startY = layout.bounds.minY + 2;
+    await startCallRoom(page, viewport, {
+      placed,
+      random: 0.9,
+      configure: (config) => {
+        config.pet.wanderSpeed = 20;
+      },
+      seed: (save) => {
+        growPet(save, {
+          id: 'kitten',
+          name: 'mimi',
+          coat: { palette: 'cream', pattern: 'plain', fur: 'cream', belly: 'cream', markings: 'cream' },
+          position: { x: mid.x, y: startY },
+        });
+      },
+    });
+    const kitten = page.locator('[data-testid="pet"][data-pet="kitten"]');
+    await expect(kitten).toBeVisible();
+    await waitForRoomImages(page);
+    const start = await petPosition(page, 'kitten');
+    expect(start.yPercent).toBeCloseTo(startY, 0);
+
+    const firstCallY = layout.bounds.minY + 0.9 * (layout.bounds.maxY - layout.bounds.minY);
+    await callPetViaWhistle(page, 'kitten');
+    await page.mouse.move(5, 5);
+    await expect
+      .poll(async () => Math.abs((await petPosition(page, 'kitten')).yPercent - firstCallY), {
+        timeout: 8000,
+      })
+      .toBeLessThan(1.5);
+    const afterFirst = await petPosition(page, 'kitten');
+    expect(Math.abs(afterFirst.yPercent - start.yPercent)).toBeGreaterThan(4);
+    expect(afterFirst.yPercent).toBeGreaterThanOrEqual(layout.bounds.minY);
+    expect(afterFirst.yPercent).toBeLessThanOrEqual(layout.bounds.maxY);
+
+    await page.evaluate(() => {
+      Math.random = () => 0.1;
+    });
+    const secondCallY = layout.bounds.minY + 0.1 * (layout.bounds.maxY - layout.bounds.minY);
+    await callPetViaWhistle(page, 'kitten');
+    await page.mouse.move(5, 5);
+    await expect
+      .poll(async () => Math.abs((await petPosition(page, 'kitten')).yPercent - secondCallY), {
+        timeout: 8000,
+      })
+      .toBeLessThan(1.5);
+    const afterSecond = await petPosition(page, 'kitten');
+    expect(Math.abs(afterSecond.yPercent - afterFirst.yPercent)).toBeGreaterThan(4);
+    expect(afterSecond.yPercent).toBeGreaterThanOrEqual(layout.bounds.minY);
+    expect(afterSecond.yPercent).toBeLessThanOrEqual(layout.bounds.maxY);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Whistle: Calling a Pet from outside the viewport
 // ---------------------------------------------------------------------------
@@ -10534,10 +10596,13 @@ for (const side of ['left', 'right'] as const) {
         side === 'left'
           ? edgeX - half - CALL_EDGE_MARGIN_CQW
           : edgeX + half + CALL_EDGE_MARGIN_CQW;
+      const callY = layout.bounds.minY + 0.5 * (layout.bounds.maxY - layout.bounds.minY);
       expect(Math.abs(probe.postCall!.xCqw - expectedAutoMoveX)).toBeLessThan(0.25);
       expect(probe.postCall!.xCqw).toBeGreaterThanOrEqual(layout.bounds.minX - 0.01);
       expect(probe.postCall!.xCqw).toBeLessThanOrEqual(layout.bounds.maxX + 0.01);
-      expect(Math.abs(probe.postCall!.yPercent - start.yPercent)).toBeLessThan(0.5);
+      expect(Math.abs(probe.postCall!.yPercent - callY)).toBeLessThan(0.5);
+      expect(probe.postCall!.yPercent).toBeGreaterThanOrEqual(layout.bounds.minY);
+      expect(probe.postCall!.yPercent).toBeLessThanOrEqual(layout.bounds.maxY);
       if (side === 'left') {
         expect(probe.postCall!.xCqw + half).toBeLessThan(edgeX);
         expect(probe.postCall!.xCqw + half).toBeGreaterThan(
@@ -10564,7 +10629,9 @@ for (const side of ['left', 'right'] as const) {
       );
       if (side === 'left') await movedIn.toBeGreaterThan(probe.postCall!.xCqw + 2);
       else await movedIn.toBeLessThan(probe.postCall!.xCqw - 2);
-      expect((await petPosition(page, 'kitten')).yPercent).toBeCloseTo(start.yPercent, 0);
+      const movedY = (await petPosition(page, 'kitten')).yPercent;
+      expect(movedY).toBeGreaterThanOrEqual(Math.min(start.yPercent, callY) - 0.5);
+      expect(movedY).toBeLessThanOrEqual(Math.max(start.yPercent, callY) + 0.5);
       expect(await roomTranslateX(page)).toBeCloseTo(panBefore, 1);
     });
   }
@@ -10572,7 +10639,7 @@ for (const side of ['left', 'right'] as const) {
 
 for (const side of ['left', 'right'] as const) {
   for (const { name, viewport } of WHISTLE_VIEWPORTS) {
-    test(`the Whistle walks a called Pet outside the ${side} side of a panned wide Room to the viewport centre at its floor height, then resumes wandering (${name})`, async ({
+    test(`the Whistle walks a called Pet outside the ${side} side of a panned wide Room to the viewport centre at its random floor height, then resumes wandering (${name})`, async ({
       page,
     }) => {
       const { layout, petSize } = await startWideCallRoom(page, viewport, side, {
@@ -10580,7 +10647,6 @@ for (const side of ['left', 'right'] as const) {
           config.pet.wanderSpeed = 20;
         },
       });
-      const start = await petPosition(page, 'kitten');
       const centre = await visibleViewportCenterCqw(page);
       const panBefore = await roomTranslateX(page);
       const half = petSize / 2;
@@ -10588,6 +10654,7 @@ for (const side of ['left', 'right'] as const) {
         side === 'left'
           ? Math.max(layout.bounds.minX, centre - 50 - half - CALL_EDGE_MARGIN_CQW)
           : Math.min(layout.bounds.maxX, centre + 50 + half + CALL_EDGE_MARGIN_CQW);
+      const callY = layout.bounds.minY + 0.5 * (layout.bounds.maxY - layout.bounds.minY);
 
       await installCallProbe(page, 'kitten');
       await callPetViaWhistle(page, 'kitten');
@@ -10596,7 +10663,9 @@ for (const side of ['left', 'right'] as const) {
       const probe = await readCallProbe(page);
       expect(probe.postCall).not.toBeNull();
       expect(Math.abs(probe.postCall!.xCqw - expectedAutoMoveX)).toBeLessThan(0.25);
-      expect(Math.abs(probe.postCall!.yPercent - start.yPercent)).toBeLessThan(0.5);
+      expect(Math.abs(probe.postCall!.yPercent - callY)).toBeLessThan(0.5);
+      expect(probe.postCall!.yPercent).toBeGreaterThanOrEqual(layout.bounds.minY);
+      expect(probe.postCall!.yPercent).toBeLessThanOrEqual(layout.bounds.maxY);
 
       const trace = probe.trace;
       expect(trace.length).toBeGreaterThan(10);

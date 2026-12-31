@@ -251,10 +251,12 @@ export interface PetCallPlan {
 /**
  * Plans a Pet Call in center-relative cqw: maps the visible viewport span from
  * the layout left edge and current pan, then targets the span's horizontal
- * centre at the Pet's clamped floor height. A Pet whose whole rendered sprite
- * box lies outside the span is auto-moved to just outside the nearer viewport
- * edge (half a Pet width plus the edge margin), clamped into the walkable
- * floor bounds.
+ * centre at a random floor height within the walkable floor bounds. Draws one
+ * random height per call (same style as petWanderTarget) and uses it for both
+ * the out-of-view auto-move start position and the call target, clamped into
+ * the walkable floor bounds. A Pet whose whole rendered sprite box lies outside
+ * the span is auto-moved to just outside the nearer viewport edge (half a Pet
+ * width plus the edge margin), clamped into the walkable floor bounds.
  */
 export function planPetCall(
   pet: Pick<PetState, 'position'>,
@@ -268,7 +270,10 @@ export function planPetCall(
   const viewportLeft = layout.left + panCqw;
   const viewportRight = viewportLeft + VIEWPORT_WIDTH_CQW;
   const bounds = layout.bounds;
-  const y = Math.min(Math.max(pet.position.y, bounds.minY), bounds.maxY);
+  const y = Math.min(
+    Math.max(bounds.minY + Math.random() * (bounds.maxY - bounds.minY), bounds.minY),
+    bounds.maxY,
+  );
   const halfWidth = petSizeCqw / 2;
   let position: { x: number; y: number } | null = null;
   if (pet.position.x + halfWidth <= viewportLeft) {
