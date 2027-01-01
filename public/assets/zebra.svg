@@ -49,7 +49,7 @@
     <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="url(#zb-fur)" stroke-width="8.5" stroke-linecap="round"/>
     <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="var(--pet-outline, #b0a795)" stroke-width="3" stroke-linecap="round" opacity="0.3" transform="translate(0 2)"/>
     <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="var(--pet-belly-light, #ffffff)" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
-    <path d="M100 46 C103.5 47.5 105.5 50.5 104.5 54 C103.5 57 100.5 58.5 97.5 57.5 C94.5 56.5 93 53.5 94.5 50.5 C95.5 48.5 97.5 47 100 46 Z" fill="var(--pet-marking, #101010)" opacity="0.9"/>
+    <path d="M100 46 C103.5 47.5 105.5 50.5 104.5 54 C103.5 57 100.5 58.5 97.5 57.5 C94.5 56.5 93 53.5 94.5 50.5 C95.5 48.5 97.5 47 100 46 Z" fill="var(--pet-marking, #101010)" opacity="0.95"/>
     <path d="M96 88 q6 -2 8 -8 M104 74 q5 -3 5 -9" stroke="var(--pet-outline, #b0a795)" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.55"/>
     <g id="zebra-pattern-stripes-tail" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-tail)" display="none">
       <path d="M96 92 L105 99" stroke="var(--pet-marking, #101010)" stroke-width="3.6" stroke-linecap="round" opacity="0.9"/>
@@ -67,10 +67,11 @@
   </g>
   <ellipse cx="60" cy="100" rx="28" ry="17" fill="url(#zb-fur)"/>
   <ellipse cx="60" cy="101" rx="18" ry="10" fill="url(#zb-cream)"/>
-  <!-- Base zebra leg stripes: visible on every coat, part of the species silhouette -->
-  <path d="M42 86 Q38 99 44 115 M50 85 Q46 99 52 116 M60 84 Q56 99 62 117 M70 85 Q66 99 72 116 M80 87 Q76 99 82 113" stroke="#34302e" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.85"/>
-  <!-- Upright zebra mane: species-defining feature, visible on every coat -->
-  <path d="M50 14 Q55 20 52 28 M58 16 Q63 22 60 30 M66 14 Q71 20 68 28" stroke="#34302e" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <!-- Base zebra body stripes: always visible, painted with marking role -->
+  <path d="M42 86 Q38 99 44 115 M50 85 Q46 99 52 116 M60 84 Q56 99 62 117 M70 85 Q66 99 72 116 M80 87 Q76 99 82 113" stroke="var(--pet-marking, #101010)" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.95"/>
+  <path d="M44 92 Q48 98 46 104 M52 90 Q56 96 54 102 M68 90 Q72 96 70 102 M76 92 Q80 98 78 104" stroke="var(--pet-marking, #101010)" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <!-- Upright zebra mane: always visible, dark ridge with light gaps -->
+  <path d="M50 14 Q55 20 52 28 M58 16 Q63 22 60 30 M66 14 Q71 20 68 28" stroke="var(--pet-marking, #101010)" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.95"/>
   <path d="M52 96 q2 -3 4 0 M58 95 q2 -3 4 0 M65 97 q2 -3 4 0" stroke="var(--pet-outline, #b0a795)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.45"/>
   <g id="zebra-pattern-stripes-body" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-body)" display="none">
     <path d="M40 86 Q36 99 42 115" stroke="var(--pet-marking, #101010)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
@@ -127,8 +128,9 @@
       <g id="zebra-pattern-dorsal-ear-l" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-clip-ear-l)" display="none">
         <path d="M25 27 Q33 21 37 12" stroke="var(--pet-marking, #101010)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/>
       </g>
-      <path d="M30 29 C28 23 30 17 35 16 C40 15 42 20 41 27 Z" fill="#f2b7a4"/>
-      <path d="M32 26 C31.5 22 33 19.5 35.5 19" stroke="var(--pet-belly-light, #ffffff)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>
+      <path d="M30 29 C28 23 30 17 35 16 C40 15 42 20 41 27 Z" fill="url(#zb-cream)"/>
+      <path d="M32 26 C31.5 22 33 19.5 35.5 19" stroke="var(--pet-outline, #b0a795)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>
+      <path d="M33 20 Q35 16 37 20 Q39 24 37 28 Q35 24 33 20 Z" fill="var(--pet-marking, #101010)" opacity="0.9"/>
     </g>
     <g class="ear-r">
       <path d="M93 32 C98 24 95 13 86 11 C77 10 73 18 75 28 Z" fill="url(#zb-fur)"/>
@@ -142,10 +144,11 @@
       <g id="zebra-pattern-dorsal-ear-r" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-clip-ear-r)" display="none">
         <path d="M95 27 Q87 21 83 12" stroke="var(--pet-marking, #101010)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/>
       </g>
-      <path d="M90 29 C92 23 90 17 85 16 C80 15 78 20 79 27 Z" fill="#f2b7a4"/>
-      <path d="M88 26 C88.5 22 87 19.5 84.5 19" stroke="var(--pet-belly-light, #ffffff)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>
+      <path d="M90 29 C92 23 90 17 85 16 C80 15 78 20 79 27 Z" fill="url(#zb-cream)"/>
+      <path d="M88 26 C88.5 22 87 19.5 84.5 19" stroke="var(--pet-outline, #b0a795)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>
+      <path d="M87 20 Q89 16 91 20 Q93 24 91 28 Q89 24 87 20 Z" fill="var(--pet-marking, #101010)" opacity="0.9"/>
     </g>
-    <path d="M47 25 C46 17 49 13 53 15 C55 9 60 9 62 14 C65 9 70 11 71 17 C74 16 75 21 73 25 Z" fill="var(--pet-marking, #101010)"/>
+    <path d="M47 25 C46 17 49 13 53 15 C55 9 60 9 62 14 C65 9 70 11 71 17 C74 16 75 21 73 25 Z" fill="var(--pet-marking, #101010)" opacity="0.95"/>
     <circle cx="60" cy="50" r="36" fill="url(#zb-fur)"/>
     <path d="M24.5 46 Q30 22 60 14 Q90 22 95.5 46 Q60 34 24.5 46 Z" fill="var(--pet-outline, #b0a795)" opacity="0.35"/>
     <g id="zebra-pattern-stripes-head" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-head)" display="none">
@@ -165,6 +168,7 @@
     <ellipse cx="60" cy="66.5" rx="14.5" ry="9.5" fill="url(#zb-cream)"/>
     <ellipse cx="54.5" cy="67.5" rx="1.6" ry="1.1" fill="#9c8b7a" opacity="0.6"/>
     <ellipse cx="65.5" cy="67.5" rx="1.6" ry="1.1" fill="#9c8b7a" opacity="0.6"/>
+    <path d="M54 62 Q60 60 66 62 Q60 64 54 62 Z" fill="var(--pet-marking, #101010)" opacity="0.95"/>
     <ellipse cx="33" cy="63" rx="8.5" ry="5.5" fill="url(#zb-blush)"/>
     <ellipse cx="87" cy="63" rx="8.5" ry="5.5" fill="url(#zb-blush)"/>
     <path d="M46 64 L40.5 63 M46.5 68 L41.5 69 M74 64 L79.5 63 M73.5 68 L78.5 69" stroke="var(--pet-outline, #b0a795)" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>

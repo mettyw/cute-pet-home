@@ -35,6 +35,7 @@ themes are reachable:
 - Reindeer: fawn (default), chestnut, pale, walnut
 - Sloth: honey (default), cocoa, moss, mist
 - Turtle: meadow (default), pond, sand, pebble
+- Zebra: snow (default), savanna, dusk, dun
 
 The first palette in a definition's list is that animal's default palette. Defaults exist
 only for deterministic fallback, not as a preference weight; draws are uniform over the
@@ -50,6 +51,7 @@ pattern, listed first):
 - Reindeer: plain, dappled, saddle, dark-legs
 - Sloth: plain, patches, mossy, socks
 - Turtle: plain, speckles, bands, socks
+- Zebra: plain, stripes, socks, dorsal
 
 ## Coat Sections
 

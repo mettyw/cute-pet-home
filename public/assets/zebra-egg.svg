@@ -5,17 +5,16 @@
       <stop offset="0.6" stop-color="#f1e8d6"/>
       <stop offset="1" stop-color="#d8c6a8"/>
     </radialGradient>
-    <clipPath id="zebra-egg-clip-body">
-      <ellipse cx="50" cy="65" rx="38" ry="48"/>
-    </clipPath>
   </defs>
   <ellipse cx="50" cy="112" rx="30" ry="4.5" fill="#e8a8c0" opacity="0.35"/>
   <g class="egg-body">
     <ellipse cx="50" cy="65" rx="38" ry="48" fill="url(#zb-egg-shell)"/>
     <g clip-path="url(#zebra-egg-clip-body)">
-      <path d="M12 48 Q32 56 54 44 Q72 34 88 44" stroke="#4a423d" stroke-width="5.5" fill="none" stroke-linecap="round" opacity="0.28"/>
-      <path d="M14 70 Q36 78 58 66 Q74 58 88 66" stroke="#4a423d" stroke-width="5.5" fill="none" stroke-linecap="round" opacity="0.26"/>
-      <path d="M22 92 Q42 98 62 88 Q76 82 86 88" stroke="#4a423d" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.24"/>
+      <!-- Bold zebra stripes wrapping the egg -->
+      <path d="M15 45 Q30 52 50 42 Q70 50 88 46 Q90 55 88 64 Q70 62 50 60 Q30 58 15 50 Q12 45 15 45 Z" fill="var(--pet-marking, #101010)" opacity="0.95"/>
+      <path d="M20 70 Q35 76 50 68 Q65 74 80 70 Q85 78 80 84 Q65 82 50 80 Q35 78 20 72 Q15 70 20 70 Z" fill="var(--pet-marking, #101010)" opacity="0.9"/>
+      <path d="M30 30 Q40 26 50 28 Q60 26 70 30 Q75 35 70 40 Q60 38 50 38 Q40 38 30 30 Z" fill="var(--pet-marking, #101010)" opacity="0.95"/>
+      <path d="M25 85 Q35 90 50 88 Q65 90 75 85 Q80 90 75 96 Q65 94 50 94 Q35 94 25 88 Q20 85 25 85 Z" fill="var(--pet-marking, #101010)" opacity="0.9"/>
     </g>
     <ellipse cx="50" cy="65" rx="38" ry="48" fill="none" stroke="#b9a583" stroke-width="3.5"/>
     <ellipse cx="62" cy="34" rx="4" ry="5.5" fill="#b9a583" opacity="0.4"/>

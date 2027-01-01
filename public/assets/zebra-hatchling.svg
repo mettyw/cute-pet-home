@@ -39,8 +39,6 @@
   <ellipse cx="60" cy="114" rx="40" ry="4.5" fill="#e8a8c0" opacity="0.3"/>
   <path d="M20 112 L30 78 L52 96 L72 68 L92 96 L102 112 Z" fill="url(#zb-hatch-shell)" stroke="#b9a583" stroke-width="3" stroke-linejoin="round"/>
   <path d="M30 78 L36 98 M52 96 L50 110 M72 68 L76 92 M92 96 L96 110" stroke="#b9a583" stroke-width="2" stroke-linecap="round"/>
-  <path d="M35 85 Q41 89 47 85" stroke="#4a423d" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.28"/>
-  <path d="M66 79 Q72 82 77 78" stroke="#4a423d" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.28"/>
   <path d="M34 100 q4 -3 8 0 M78 100 q4 -3 8 0" stroke="#e9dcc3" stroke-width="2" fill="none" stroke-linecap="round"/>
   <g class="hatch">
     <g class="ear-l">
@@ -54,7 +52,8 @@
       <g id="zebra-hatch-pattern-dorsal-ear-l" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-hatch-clip-ear-l)" display="none">
         <path d="M30 29 Q37 23 40 15" stroke="var(--pet-marking, #101010)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.75"/>
       </g>
-      <path d="M35 29 C33 24 35 19 39 19 C43 19 44 24 43 28 Z" fill="#f2b7a4"/>
+      <path d="M35 29 C33 24 35 19 39 19 C43 19 44 24 43 28 Z" fill="url(#zb-hatch-cream)"/>
+      <path d="M33 20 Q35 16 37 20 Q39 24 37 28 Q35 24 33 20 Z" fill="var(--pet-marking, #101010)" opacity="0.9"/>
     </g>
     <g class="ear-r">
       <path d="M88 32 C92 23 88 14 81 15 C74 16 72 24 75 32 Z" fill="url(#zb-hatch-fur)"/>
@@ -67,14 +66,15 @@
       <g id="zebra-hatch-pattern-dorsal-ear-r" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-hatch-clip-ear-r)" display="none">
         <path d="M90 29 Q83 23 80 15" stroke="var(--pet-marking, #101010)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.75"/>
       </g>
-      <path d="M85 29 C87 24 85 19 81 19 C77 19 76 24 77 28 Z" fill="#f2b7a4"/>
+      <path d="M85 29 C87 24 85 19 81 19 C77 19 76 24 77 28 Z" fill="url(#zb-hatch-cream)"/>
+      <path d="M87 20 Q89 16 91 20 Q93 24 91 28 Q89 24 87 20 Z" fill="var(--pet-marking, #101010)" opacity="0.9"/>
     </g>
-    <path d="M50 20 C49 13 53 10 56 13 C58 7 63 8 64 12 C67 7 72 10 71 15 C74 14 74 19 71 22 Z" fill="var(--pet-marking, #101010)"/>
+    <path d="M50 20 C49 13 53 10 56 13 C58 7 63 8 64 12 C67 7 72 10 71 15 C74 14 74 19 71 22 Z" fill="var(--pet-marking, #101010)" opacity="0.95"/>
     <ellipse cx="60" cy="48" rx="34" ry="32" fill="url(#zb-hatch-fur)"/>
-    <!-- Base zebra leg stripes: visible on every coat, part of the species silhouette -->
-    <path d="M27 60 Q33 60 36 63 M93 60 Q87 60 84 63" stroke="#34302e" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/>
-    <!-- Upright zebra mane: species-defining feature, visible on every coat -->
-    <path d="M52 16 Q55 22 52 30 M60 14 Q57 24 60 32 M68 16 Q65 22 68 30" stroke="#34302e" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.85"/>
+    <!-- Base zebra leg stripes: always visible -->
+    <path d="M27 60 Q33 60 36 63 M93 60 Q87 60 84 63" stroke="var(--pet-marking, #101010)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.95"/>
+    <!-- Upright zebra mane: always visible -->
+    <path d="M52 16 Q55 22 52 30 M60 14 Q57 24 60 32 M68 16 Q65 22 68 30" stroke="var(--pet-marking, #101010)" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.95"/>
     <path d="M27 44 Q32 22 60 16 Q88 22 93 44 Q60 33 27 44 Z" fill="var(--pet-outline, #b0a795)" opacity="0.32"/>
     <g id="zebra-hatch-pattern-stripes-head" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-hatch-clip-head)" display="none">
       <path d="M53 17 Q56 25 53 34" stroke="var(--pet-marking, #101010)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>
@@ -89,6 +89,7 @@
     <ellipse cx="60" cy="64.5" rx="13" ry="8" fill="url(#zb-hatch-cream)"/>
     <ellipse cx="55.5" cy="65.2" rx="1.4" ry="1" fill="#9c8b7a" opacity="0.6"/>
     <ellipse cx="64.5" cy="65.2" rx="1.4" ry="1" fill="#9c8b7a" opacity="0.6"/>
+    <path d="M54 60 Q60 58 66 60 Q60 62 54 60 Z" fill="var(--pet-marking, #101010)" opacity="0.95"/>
     <ellipse cx="38" cy="61" rx="8" ry="5" fill="url(#zb-hatch-blush)"/>
     <ellipse cx="82" cy="61" rx="8" ry="5" fill="url(#zb-hatch-blush)"/>
     <g class="eye">

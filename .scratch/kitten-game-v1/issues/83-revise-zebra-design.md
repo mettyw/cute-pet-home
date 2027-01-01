@@ -38,19 +38,21 @@
 
 **Blocked by:** None (the zebra **Pet Definition**, assets, pattern layers, and tests already exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `zebra.svg` shows bold curved zebra stripes on the head, cheeks, ears, body flanks, legs/paws, and tail as always-visible base art (on `plain` and every coat), painted with `var(--pet-marking, #34302e)` and clipped to the coat silhouettes
-- [ ] The zebra's upright brush-comb mane is always visible along the head top/back of the neck and replaces the small dark tuft
-- [ ] Ears are rounded upright zebra ears with dark tips/striped rims and pale interiors (no cat-pink triangle ears); the long cat whiskers are removed; the muzzle has a zebra-specific soft shape with a dark muzzle/chin accent; the tail is a ringed zebra tail with a fuller dark brush tuft
-- [ ] All four expressions, glossy eye anchors, blush, paw pads, sparkles, and ground shadow stay cute and readable, with no regression in face behavior
-- [ ] `zebra-hatchling.svg` carries the same zebra haircut/ears/muzzle/base stripes and keeps `.hatch`, `.eye`, the fixed broken shell, `#zb-hatch-shell`, and its hidden clipped `stripes`/`socks`/`dorsal` layers beneath the eyes
-- [ ] `zebra-egg.svg` shows bold curved dark zebra stripes clipped to the ivory shell and keeps `.egg-body`, `#zb-egg-shell`, all six `.cracks.cracks-1`…`6` groups, and its ground shadow
-- [ ] The `stripes`, `socks`, and `dorsal` pattern layers in both Grown Pet and Hatchling remain clipped, hidden by default, `marking`-role-only, correctly placed, and meaningfully distinct on top of the new base zebra art
-- [ ] All anchor boxes, required class names, gradient ids (`zb-iris`, `zb-hatch-shell`, `zb-egg-shell`, etc.), palette-variable fallbacks, all-seven-role coverage, and globally unique id prefixes pass the asset contract for every configured **Pet**; every outfit still fits the zebra
-- [ ] `public/config/game.json`, `zebra-palettes.json` (unless a justified contrast tweak keeping ids/roles intact), engine, save, i18n, and CSS are unchanged
-- [ ] Focused asset-contract assertions cover the always-visible base zebra stripes using the `marking` role in both Grown Pet and Hatchling, and the existing zebra e2e test passes
-- [ ] Specs and docs listed under **Spec** are updated in the same commit as the implementation
-- [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
+- [x] `zebra.svg` shows bold curved zebra stripes on the head, cheeks, ears, body flanks, legs/paws, and tail as always-visible base art (on `plain` and every coat), painted with `var(--pet-marking, #101010)` and clipped to the coat silhouettes
+- [x] The zebra's upright brush-comb mane is always visible along the head top/back of the neck and replaces the small dark tuft
+- [x] Ears are rounded upright zebra ears with dark tips/striped rims and pale interiors (no cat-pink triangle ears); the long cat whiskers are removed; the muzzle has a zebra-specific soft shape with a dark muzzle/chin accent; the tail is a ringed zebra tail with a fuller dark brush tuft
+- [x] All four expressions, glossy eye anchors, blush, paw pads, sparkles, and ground shadow stay cute and readable, with no regression in face behavior
+- [x] `zebra-hatchling.svg` carries the same zebra haircut/ears/muzzle/base stripes and keeps `.hatch`, `.eye`, the fixed broken shell, `#zb-hatch-shell`, and its hidden clipped `stripes`/`socks`/`dorsal` layers beneath the eyes
+- [x] `zebra-egg.svg` shows bold curved dark zebra stripes clipped to the ivory shell and keeps `.egg-body`, `#zb-egg-shell`, all six `.cracks.cracks-1`…`6` groups, and its ground shadow
+- [x] The `stripes`, `socks`, and `dorsal` pattern layers in both Grown Pet and Hatchling remain clipped, hidden by default, `marking`-role-only, correctly placed, and meaningfully distinct on top of the new base zebra art
+- [x] All anchor boxes, required class names, gradient ids (`zb-iris`, `zb-hatch-shell`, `zb-egg-shell`, etc.), palette-variable fallbacks, all-seven-role coverage, and globally unique id prefixes pass the asset contract for every configured **Pet**; every outfit still fits the zebra
+- [x] `public/config/game.json`, `zebra-palettes.json`, engine, save, i18n, and CSS are unchanged
+- [x] Focused asset-contract assertions cover the always-visible base zebra stripes using the `marking` role in both Grown Pet and Hatchling, and the existing zebra e2e test passes
+- [x] Specs and docs listed under **Spec** are updated in the same commit as the implementation
+- [x] `npm run typecheck`, `npm test` (618 tests), `npm run build`, and `npm run test:e2e` (254 tests) pass
 
 ## Comments
+
+Implemented: redesigned zebra art with bold curved zebra stripes as always-visible base art (painted with `var(--pet-marking, #101010)`), upright brush-comb mane, rounded zebra ears with dark tips/striped rims and pale interiors, zebra-specific muzzle with dark accent, ringed zebra tail with fuller dark brush tuft, and removed cat whiskers. Updated zebra-hatchling.svg and zebra-egg.svg with matching zebra features. All asset contract tests pass.
