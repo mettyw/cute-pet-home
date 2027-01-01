@@ -37,6 +37,7 @@ const config: Config = {
   },
   memory: {
     toyIds: ['ball', 'fish', 'star', 'heart'],
+    rewardCoins: 1,
   },
   cookieJump: {
     scrollSpeed: 12,
