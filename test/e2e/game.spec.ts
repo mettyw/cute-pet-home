@@ -1421,7 +1421,7 @@ test('completing the memory minigame awards one coin', async ({ page }) => {
   await expect(page.getByTestId('minigame-reward')).toBeHidden({ timeout: 4000 });
 });
 
-test('completing the cannon minigame awards one coin', async ({ page }) => {
+test('completing the cannon minigame awards two coins', async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.5;
   });
@@ -1451,12 +1451,12 @@ test('completing the cannon minigame awards one coin', async ({ page }) => {
   await page.getByTestId('cannon-fire').click();
 
   await expect(page.getByTestId('cannon-scene')).toBeHidden();
-  await expect(page.locator('.coins')).toHaveText('🪙 2');
+  await expect(page.locator('.coins')).toHaveText('🪙 3');
   await expect(page.getByTestId('minigame-reward')).toBeVisible();
   await expect(page.getByTestId('minigame-reward')).toBeHidden({ timeout: 4000 });
 });
 
-test('completing the cookie-jump minigame awards one coin', async ({ page }) => {
+test('completing the cookie-jump minigame awards three coins', async ({ page }) => {
   // Math.random() = 0.99 picks the third starter (cookie-jump) and keeps the
   // cookie layout deterministic.
   await page.addInitScript(() => {
@@ -1505,7 +1505,7 @@ test('completing the cookie-jump minigame awards one coin', async ({ page }) => 
   }
 
   await expect(page.getByTestId('cookie-jump-scene')).toBeHidden();
-  await expect(page.locator('.coins')).toHaveText('🪙 2');
+  await expect(page.locator('.coins')).toHaveText('🪙 4');
   await expect(page.getByTestId('minigame-reward')).toBeVisible();
   await expect(page.getByTestId('minigame-reward')).toBeHidden({ timeout: 4000 });
 });

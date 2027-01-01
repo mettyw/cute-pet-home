@@ -243,8 +243,8 @@ async function main(): Promise<void> {
         state,
         () => {
           if (state.minigame?.kind === 'memory' && isMemoryRoundComplete(state.minigame)) {
-            completeMemoryRound(state);
-            showMinigameReward();
+            completeMemoryRound(state, config);
+            showMinigameReward(config.memory.rewardCoins);
           }
           save();
           render();
@@ -270,8 +270,8 @@ async function main(): Promise<void> {
         },
         () => {
           if (state.minigame?.kind === 'cannon' && isCannonRoundComplete(state.minigame)) {
-            completeCannonRound(state);
-            showMinigameReward();
+            completeCannonRound(state, config);
+            showMinigameReward(config.cannon.rewardCoins);
           }
           save();
           render();
@@ -293,8 +293,8 @@ async function main(): Promise<void> {
         petViews[activePet.definitionId],
         () => {
           if (state.minigame?.kind === 'cookie-jump' && isCookieJumpRoundComplete(state.minigame)) {
-            completeCookieJumpRound(state);
-            showMinigameReward();
+            completeCookieJumpRound(state, config);
+            showMinigameReward(config.cookieJump.rewardCoins);
           }
           save();
           render();

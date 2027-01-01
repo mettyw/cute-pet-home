@@ -118,6 +118,8 @@ export interface Config {
   };
   memory: {
     toyIds: string[];
+    /** Coins awarded for a completed Memory round. */
+    rewardCoins: number;
   };
   cookieJump: {
     scrollSpeed: number; // percent of screen height per second
@@ -126,6 +128,8 @@ export interface Config {
     jumpArcSeconds: number; // duration of a jump arc
     cookieSpacingY: number; // vertical gap between cookies in percent
     cookieXRange: [number, number]; // horizontal range for cookie placement
+    /** Coins awarded for a completed Cookie Jump round. */
+    rewardCoins: number;
   };
   cannon: {
     gravity: number;
@@ -138,6 +142,8 @@ export interface Config {
     targetXRange: [number, number];
     targetYRange: [number, number];
     targetRadius: number;
+    /** Coins awarded for a completed Cannon round. */
+    rewardCoins: number;
   };
   cookies: {
     price: number;

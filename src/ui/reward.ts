@@ -1,13 +1,14 @@
 // A short, self-dismissing reward animation shown when a minigame round is
-// completed: a coin pops up with sparkles and confetti around it.
-export function showMinigameReward(): void {
+// completed: a coin pops up with sparkles and confetti around it, visibly
+// communicating the awarded coin count.
+export function showMinigameReward(coinCount: number): void {
   const reward = document.createElement('div');
   reward.className = 'minigame-reward';
   reward.dataset.testid = 'minigame-reward';
 
   const coin = document.createElement('div');
   coin.className = 'reward-coin';
-  coin.textContent = '🪙';
+  coin.textContent = coinCount === 1 ? '🪙' : `🪙 ×${coinCount}`;
   reward.appendChild(coin);
 
   for (let i = 0; i < 8; i++) {

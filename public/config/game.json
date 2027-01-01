@@ -8,7 +8,8 @@
     "feedCountRange": [2, 4]
   },
   "memory": {
-    "toyIds": ["ball", "fish", "star", "heart"]
+    "toyIds": ["ball", "fish", "star", "heart"],
+    "rewardCoins": 1
   },
   "cannon": {
     "gravity": 80,
@@ -20,7 +21,8 @@
     "cannonPosition": { "x": 10, "y": 85 },
     "targetXRange": [50, 85],
     "targetYRange": [25, 55],
-    "targetRadius": 6
+    "targetRadius": 6,
+    "rewardCoins": 2
   },
   "cookies": {
     "price": 1,
@@ -278,6 +280,7 @@
     "cookieXRange": [
       30,
       70
-    ]
+    ],
+    "rewardCoins": 3
   }
 }

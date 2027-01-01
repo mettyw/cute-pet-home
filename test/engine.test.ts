@@ -45,6 +45,7 @@ const config: Config = {
     jumpArcSeconds: 0.5,
     cookieSpacingY: 22,
     cookieXRange: [30, 70],
+    rewardCoins: 3,
   },
   cannon: {
     gravity: 80,
@@ -57,6 +58,7 @@ const config: Config = {
     targetXRange: [50, 85],
     targetYRange: [25, 55],
     targetRadius: 6,
+    rewardCoins: 2,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
   exchange: { thankYouCoins: 3 },

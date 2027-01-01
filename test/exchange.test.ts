@@ -20,7 +20,7 @@ const config: Config = {
   starterFurniture: ['rug'],
   egg: { tapCountRange: [3, 6] },
   baby: { feedCountRange: [2, 4] },
-  memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
+  memory: { toyIds: ['ball', 'fish', 'star', 'heart'], rewardCoins: 1 },
   cookieJump: {
     scrollSpeed: 12,
     targetCookies: 5,
@@ -28,6 +28,7 @@ const config: Config = {
     jumpArcSeconds: 0.5,
     cookieSpacingY: 22,
     cookieXRange: [30, 70],
+    rewardCoins: 3,
   },
   cannon: {
     gravity: 80,
@@ -40,6 +41,7 @@ const config: Config = {
     targetXRange: [50, 85],
     targetYRange: [25, 55],
     targetRadius: 6,
+    rewardCoins: 2,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
   exchange: { thankYouCoins: 3 },

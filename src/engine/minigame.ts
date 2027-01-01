@@ -57,10 +57,10 @@ export function isMemoryRoundComplete(round: MemoryRound): boolean {
   return round.matched.length === round.cards.length;
 }
 
-export function completeMemoryRound(state: EngineState): void {
+export function completeMemoryRound(state: EngineState, config: Config): void {
   const round = state.minigame;
   if (!round || round.kind !== 'memory' || !isMemoryRoundComplete(round)) return;
-  state.coins += 1;
+  state.coins += config.memory.rewardCoins;
   state.minigame = null;
 }
 
@@ -146,10 +146,10 @@ export function isCannonRoundComplete(round: CannonRound): boolean {
   return round.hit;
 }
 
-export function completeCannonRound(state: EngineState): void {
+export function completeCannonRound(state: EngineState, config: Config): void {
   const round = state.minigame;
   if (!round || round.kind !== 'cannon' || !isCannonRoundComplete(round)) return;
-  state.coins += 1;
+  state.coins += config.cannon.rewardCoins;
   state.minigame = null;
 }
 
@@ -249,10 +249,10 @@ export function isCookieJumpRoundComplete(round: CookieJumpRound): boolean {
   return round.completed;
 }
 
-export function completeCookieJumpRound(state: EngineState): void {
+export function completeCookieJumpRound(state: EngineState, config: Config): void {
   const round = state.minigame;
   if (!round || round.kind !== 'cookie-jump' || !isCookieJumpRoundComplete(round)) return;
-  state.coins += 1;
+  state.coins += config.cookieJump.rewardCoins;
   state.minigame = null;
 }
 

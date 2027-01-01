@@ -28,7 +28,7 @@ const config: Config = {
   starterFurniture: ['rug'],
   egg: { tapCountRange: [3, 6] },
   baby: { feedCountRange: [2, 4] },
-  memory: { toyIds: ['ball', 'fish', 'star', 'heart'] },
+  memory: { toyIds: ['ball', 'fish', 'star', 'heart'], rewardCoins: 1 },
   cookieJump: {
     scrollSpeed: 12,
     targetCookies: 5,
@@ -36,6 +36,7 @@ const config: Config = {
     jumpArcSeconds: 0.5,
     cookieSpacingY: 22,
     cookieXRange: [30, 70],
+    rewardCoins: 3,
   },
   cannon: {
     gravity: 80,
@@ -48,6 +49,7 @@ const config: Config = {
     targetXRange: [50, 85],
     targetYRange: [25, 55],
     targetRadius: 6,
+    rewardCoins: 2,
   },
   cookies: { price: 1, bundleSize: 3, startingCookies: 3 },
   exchange: { thankYouCoins: 3 },
@@ -197,14 +199,14 @@ describe('completing the round', () => {
       flipCard(state, pairIndex);
     }
     expect(isMemoryRoundComplete(round)).toBe(true);
-    completeMemoryRound(state);
-    expect(state.coins).toBe(coinsBefore + 1);
+    completeMemoryRound(state, config);
+    expect(state.coins).toBe(coinsBefore + config.memory.rewardCoins);
     expect(state.minigame).toBeNull();
   });
 
   it('refuses completion while pairs remain unmatched', () => {
     const state = startedRound();
-    completeMemoryRound(state);
+    completeMemoryRound(state, config);
     expect(state.minigame).not.toBeNull();
     expect(state.coins).toBe(config.startingCoins);
   });
@@ -222,9 +224,9 @@ describe('completing the round', () => {
         flipCard(state, i);
         flipCard(state, pairIndex);
       }
-      completeMemoryRound(state);
+      completeMemoryRound(state, config);
     }
-    expect(state.coins).toBe(config.startingCoins + 5);
+    expect(state.coins).toBe(config.startingCoins + 5 * config.memory.rewardCoins);
   });
 
   it('leaving mid-round clears it without awarding anything', () => {
@@ -326,8 +328,8 @@ describe('firing the cannon', () => {
     expect(round.lastShot?.hit).toBe(true);
     expect(isCannonRoundComplete(round)).toBe(true);
     const coinsBefore = state.coins;
-    completeCannonRound(state);
-    expect(state.coins).toBe(coinsBefore + 1);
+    completeCannonRound(state, config);
+    expect(state.coins).toBe(coinsBefore + config.cannon.rewardCoins);
     expect(state.minigame).toBeNull();
   });
 
@@ -339,7 +341,7 @@ describe('firing the cannon', () => {
     fireCannon(state, config);
     expect(round.lastShot?.hit).toBe(false);
     expect(isCannonRoundComplete(round)).toBe(false);
-    completeCannonRound(state);
+    completeCannonRound(state, config);
     expect(state.minigame).not.toBeNull();
     expect(state.coins).toBe(config.startingCoins);
 
@@ -513,15 +515,15 @@ describe('jumping cookies', () => {
     }
 
     expect(round.completed).toBe(true);
-    completeCookieJumpRound(state);
-    expect(state.coins).toBe(coinsBefore + 1);
+    completeCookieJumpRound(state, config);
+    expect(state.coins).toBe(coinsBefore + config.cookieJump.rewardCoins);
     expect(state.minigame).toBeNull();
   });
 
   it('refuses completion before the target height is reached', () => {
     const state = createEngine(config, null);
     startCookieJumpRound(state, config);
-    completeCookieJumpRound(state);
+    completeCookieJumpRound(state, config);
     expect(state.minigame).not.toBeNull();
     expect(state.coins).toBe(config.startingCoins);
   });
@@ -538,7 +540,7 @@ describe('jumping cookies', () => {
     tickCookieJump(state, config, config.cookieJump.jumpArcSeconds);
 
     expect(round.missed).toBe(true);
-    completeCookieJumpRound(state);
+    completeCookieJumpRound(state, config);
     expect(state.minigame).not.toBeNull();
     expect(state.coins).toBe(coinsBefore);
   });
