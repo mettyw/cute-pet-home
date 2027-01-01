@@ -118,9 +118,9 @@ async function movePetDragFor(
   yPercent: number,
   pointerId: number,
   byPetId: boolean,
-): Promise<void> {
-  await page.evaluate(
-    ({ xCqw, yPercent, pointerId }) => {
+): Promise<{ xCqw: number; yPercent: number }> {
+  return page.evaluate(
+    ({ petId, xCqw, yPercent, pointerId, byPetId }) => {
       const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
       const point = helpers.cqwPoint(xCqw, yPercent);
       window.dispatchEvent(
@@ -132,19 +132,9 @@ async function movePetDragFor(
           bubbles: true,
         }),
       );
+      return helpers.petRoomPosition(petId, byPetId);
     },
-    { xCqw, yPercent, pointerId },
-  );
-  await page.waitForFunction(
-    ({ petId, xCqw, yPercent, byPetId }) => {
-      const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-      const position = helpers.petRoomPosition(petId, byPetId);
-      return (
-        Math.abs(position.xCqw - xCqw) < 0.02 &&
-        Math.abs(position.yPercent - yPercent) < 0.02
-      );
-    },
-    { petId, xCqw, yPercent, byPetId },
+    { petId, xCqw, yPercent, pointerId, byPetId },
   );
 }
 
@@ -154,8 +144,8 @@ async function movePetDragToCqw(
   xCqw: number,
   yPercent: number,
   pointerId = 61,
-): Promise<void> {
-  await movePetDragFor(page, petId, xCqw, yPercent, pointerId, false);
+): Promise<{ xCqw: number; yPercent: number }> {
+  return movePetDragFor(page, petId, xCqw, yPercent, pointerId, false);
 }
 
 async function movePetDragByPetIdToCqw(
@@ -164,8 +154,8 @@ async function movePetDragByPetIdToCqw(
   xCqw: number,
   yPercent: number,
   pointerId = 71,
-): Promise<void> {
-  await movePetDragFor(page, petId, xCqw, yPercent, pointerId, true);
+): Promise<{ xCqw: number; yPercent: number }> {
+  return movePetDragFor(page, petId, xCqw, yPercent, pointerId, true);
 }
 
 async function endPetDragAtCqw(
@@ -4585,11 +4575,7 @@ test('touch dragging follows the pointer and drop moves the kitten', async ({ pa
   // Drag to a known floor spot away from placed objects and confirm the Pet moved there.
   await startPetDrag(page, 'kitten');
   await waitForRoomImages(page);
-  await movePetDragToCqw(page, 'kitten', -75, 84);
-  const during = await page.evaluate(() => {
-    const helpers = (window as unknown as { __roomTest: RoomTestHelpers }).__roomTest;
-    return helpers.petRoomPosition('kitten');
-  });
+  const during = await movePetDragToCqw(page, 'kitten', -75, 84);
   expect(during.xCqw).toBeCloseTo(-75, 1);
   expect(during.yPercent).toBeCloseTo(84, 1);
   await endPetDragAtCqw(page, -75, 84);
