@@ -27,7 +27,7 @@
       <stop offset="1" stop-color="var(--pet-fur-dark, #7a9a5e)"/>
     </linearGradient>
     <clipPath id="turtle-clip-tail">
-      <path d="M84 94.5 C108 94.5 118.5 82.5 113 66.5 C110 58.5 104.5 52.5 100.5 49.5 A3.8 3.8 0 0 0 97 55.5 C101 58 104.5 61.5 106.5 67.5 C111.5 81.5 107.5 101.5 84 101.5 Z"/>
+      <path d="M84 98 Q88 88 92 80 Q96 74 100 68 Q104 64 106 60 Q102 66 98 70 Q94 76 90 82 Q86 88 84 98 Z"/>
     </clipPath>
     <clipPath id="turtle-clip-head">
       <circle cx="60" cy="50" r="36"/>
@@ -50,21 +50,8 @@
   </defs>
   <ellipse cx="60" cy="115" rx="34" ry="4.5" fill="#e8a8c0" opacity="0.35"/>
   <g class="tail">
-    <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="url(#tr-tailFur)" stroke-width="8" stroke-linecap="round"/>
-    <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="var(--pet-outline, #5a6a3d)" stroke-width="3" stroke-linecap="round" opacity="0.35" transform="translate(0 2)"/>
-    <circle cx="100" cy="52" r="4.5" fill="var(--pet-belly-dark, #d8c8a8)"/>
-    <g id="turtle-pattern-speckles-tail" class="coat-pattern coat-pattern-speckles" clip-path="url(#turtle-clip-tail)" display="none">
-      <circle cx="98" cy="56" r="2.5" fill="var(--pet-marking, #6d8a4a)"/>
-      <circle cx="104" cy="62" r="2" fill="var(--pet-marking, #6d8a4a)"/>
-      <circle cx="100" cy="70" r="2.5" fill="var(--pet-marking, #6d8a4a)"/>
-    </g>
-    <g id="turtle-pattern-bands-tail" class="coat-pattern coat-pattern-bands" clip-path="url(#turtle-clip-tail)" display="none">
-      <path d="M96 88 Q100 84 104 80 M104 74 Q108 70 112 66" stroke="var(--pet-marking, #6d8a4a)" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
-    </g>
-    <g id="turtle-pattern-socks-tail" class="coat-pattern coat-pattern-socks" clip-path="url(#turtle-clip-tail)" display="none">
-      <circle cx="100" cy="52" r="7" fill="var(--pet-marking, #6d8a4a)"/>
-    </g>
-    <circle cx="98.5" cy="50.5" r="1.6" fill="#fff" opacity="0.8"/>
+    <path d="M84 98 C 88 88 92 80 96 74 C 100 68 104 64 106 60" fill="none" stroke="url(#tr-tailFur)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M84 98 C 88 88 92 80 96 74 C 100 68 104 64 106 60" fill="none" stroke="var(--pet-outline, #5a6a3d)" stroke-width="3" stroke-linecap="round" opacity="0.35" transform="translate(0 2)"/>
   </g>
   <!-- Domed turtle shell: always-present base art -->
   <ellipse cx="60" cy="100" rx="28" ry="17" fill="url(#tr-fur)"/>
