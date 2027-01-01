@@ -17,7 +17,7 @@
   <path d="M14 30 q8 -4 16 0 M90 30 q8 -4 16 0" stroke="#fff" stroke-width="2" fill="none" opacity="0.7" stroke-linecap="round"/>
   <line x1="16" y1="36" x2="10" y2="62" stroke="url(#leg)" stroke-width="2.5" stroke-linecap="round"/>
   <line x1="104" y1="36" x2="110" y2="62" stroke="url(#leg)" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="60" y1="44" x2="60" y2="64" stroke="url(#leg)" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="60" y1="36" x2="60" y2="62" stroke="url(#leg)" stroke-width="2.5" stroke-linecap="round"/>
   <circle cx="10" cy="62" r="4.5" fill="#ffd93d" stroke="#f0b429" stroke-width="1.5"/>
   <circle cx="10" cy="62" r="2" fill="#fff" opacity="0.8"/>
   <circle cx="110" cy="62" r="4.5" fill="#ffd93d" stroke="#f0b429" stroke-width="1.5"/>
