@@ -58,17 +58,10 @@ export function renderCloset(
     },
   });
 
-  const stage = renderCloseUpStage({
-    stageTestId: 'closet-stage',
-    petTestId: 'closet-pet',
-    language,
-    pet,
-    petView,
-  });
-
-  const rail = document.createElement('div');
-  rail.className = 'category-rail close-up-category-rail';
-  rail.dataset.testid = 'closet-category-rail';
+  // Category rail: vertical column of category buttons to the left of the pet picture.
+  const categoryRail = document.createElement('div');
+  categoryRail.className = 'category-rail close-up-category-rail';
+  categoryRail.dataset.testid = 'closet-category-rail';
 
   const categoryButtons = new Map<ClosetCategory, HTMLButtonElement>();
 
@@ -93,19 +86,30 @@ export function renderCloset(
       refreshCategory();
     });
     categoryButtons.set(category, button);
-    rail.appendChild(button);
+    categoryRail.appendChild(button);
   }
 
-  // Horizontal item list: overflow-x scroll, touch-friendly on phones.
+  const stage = renderCloseUpStage({
+    stageTestId: 'closet-stage',
+    petTestId: 'closet-pet',
+    language,
+    pet,
+    petView,
+  });
+
+  // Top group: category rail + pet picture, anchored at the top of the wardrobe.
+  const topGroup = document.createElement('div');
+  topGroup.className = 'closet-top-group';
+  topGroup.dataset.testid = 'closet-top-group';
+  topGroup.appendChild(categoryRail);
+  topGroup.appendChild(stage);
+
+  // Matrix item list: grid with vertical scroll on overflow.
   const list = document.createElement('div');
   list.className = 'closet-list';
   list.dataset.testid = 'closet-list';
 
-  const closeUpRow = document.createElement('div');
-  closeUpRow.className = 'close-up-layout';
-  closeUpRow.appendChild(rail);
-  closeUpRow.appendChild(stage);
-  content.appendChild(closeUpRow);
+  content.appendChild(topGroup);
   content.appendChild(list);
 
   function renderItemCard(item: { id: string; price: number }): HTMLDivElement {
