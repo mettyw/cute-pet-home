@@ -42,10 +42,10 @@
       <ellipse cx="74" cy="112" rx="8.5" ry="6"/>
     </clipPath>
     <clipPath id="turtle-clip-ear-l">
-      <path d="M27 36 L20 8 L47 20 Z"/>
+      <path d="M27 36 Q32 28 36 36 Q40 28 34 36 Z"/>
     </clipPath>
     <clipPath id="turtle-clip-ear-r">
-      <path d="M93 36 L100 8 L73 20 Z"/>
+      <path d="M93 36 Q88 28 84 36 Q80 28 86 36 Z"/>
     </clipPath>
   </defs>
   <ellipse cx="60" cy="115" rx="34" ry="4.5" fill="#e8a8c0" opacity="0.35"/>
@@ -127,7 +127,7 @@
   <g class="head">
     <circle cx="60" cy="50" r="36" fill="url(#tr-fur)"/>
     <g class="ear-l">
-      <path d="M27 36 L20 8 L47 20 Z" fill="url(#tr-fur)"/>
+      <path d="M27 36 Q32 28 36 36 Q40 28 34 36 Z" fill="url(#tr-fur)"/>
       <g id="turtle-pattern-speckles-ear-l" class="coat-pattern coat-pattern-speckles" clip-path="url(#turtle-clip-ear-l)" display="none">
         <circle cx="28" cy="20" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
       </g>
@@ -137,12 +137,10 @@
       <g id="turtle-pattern-socks-ear-l" class="coat-pattern coat-pattern-socks" clip-path="url(#turtle-clip-ear-l)" display="none">
         <ellipse cx="32" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #6d8a4a)" opacity="0.85"/>
       </g>
-      <path d="M29 31 L25 15 L41 22 Z" fill="#ffb3cd"/>
-      <path d="M28 28 L26 18 L34 21 Z" fill="#fff" opacity="0.5"/>
       <path d="M24 30 q2 -4 5 -2" stroke="var(--pet-belly-dark, #d8c8a8)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8"/>
     </g>
     <g class="ear-r">
-      <path d="M93 36 L100 8 L73 20 Z" fill="url(#tr-fur)"/>
+      <path d="M93 36 Q88 28 84 36 Q80 28 86 36 Z" fill="url(#tr-fur)"/>
       <g id="turtle-pattern-speckles-ear-r" class="coat-pattern coat-pattern-speckles" clip-path="url(#turtle-clip-ear-r)" display="none">
         <circle cx="92" cy="20" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
       </g>
@@ -152,8 +150,6 @@
       <g id="turtle-pattern-socks-ear-r" class="coat-pattern coat-pattern-socks" clip-path="url(#turtle-clip-ear-r)" display="none">
         <ellipse cx="88" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #6d8a4a)" opacity="0.85"/>
       </g>
-      <path d="M91 31 L95 15 L79 22 Z" fill="#ffb3cd"/>
-      <path d="M92 28 L94 18 L86 21 Z" fill="#fff" opacity="0.5"/>
       <path d="M96 30 q-2 -4 -5 -2" stroke="var(--pet-belly-dark, #d8c8a8)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8"/>
     </g>
     <!-- Soft green head / cream face area -->
