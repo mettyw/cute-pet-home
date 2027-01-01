@@ -3,7 +3,6 @@ import type { CoatSection, Config, EngineState, PetState } from '../engine/types
 import {
   getMakeupMirrorTitle,
   getMirrorOptionLabel,
-  getMirrorPatchLabel,
   getMirrorSectionLabel,
   translate,
   type Language,
@@ -70,15 +69,13 @@ export function renderMakeupMirror(root: HTMLElement, options: MakeupMirrorOptio
     onLeave,
   });
 
-  content.appendChild(
-    renderCloseUpStage({
-      stageTestId: 'mirror-stage',
-      petTestId: 'mirror-pet',
-      language,
-      pet,
-      petView,
-    }),
-  );
+  const stage = renderCloseUpStage({
+    stageTestId: 'mirror-stage',
+    petTestId: 'mirror-pet',
+    language,
+    pet,
+    petView,
+  });
 
   const resolvedCoat = resolvePetCoat(pet.coat, petView);
   const visibleSections = visibleCoatSections(pet.coat, petView);
@@ -87,7 +84,7 @@ export function renderMakeupMirror(root: HTMLElement, options: MakeupMirrorOptio
     : visibleSections[0];
 
   const rail = document.createElement('div');
-  rail.className = 'category-rail';
+  rail.className = 'category-rail close-up-category-rail';
   rail.dataset.testid = 'mirror-category-rail';
 
   const categoryButtons = new Map<CoatSection, HTMLButtonElement>();
@@ -141,19 +138,16 @@ export function renderMakeupMirror(root: HTMLElement, options: MakeupMirrorOptio
     button.type = 'button';
     button.className = 'category-button mirror-category-button';
     button.dataset.testid = `mirror-category-${section}`;
+    const label = getMirrorSectionLabel(language, section);
+    button.setAttribute('aria-label', label);
+    button.title = label;
 
     const patch = document.createElement('span');
     patch.className = 'mirror-swatch mirror-category-patch';
     patch.dataset.testid = `mirror-category-patch-${section}`;
-    patch.setAttribute('role', 'img');
-    patch.setAttribute('aria-label', getMirrorPatchLabel(language, section));
+    patch.setAttribute('aria-hidden', 'true');
     applyPatchColor(patch, sectionPatchColor(petView, resolvedCoat[section], section));
     button.appendChild(patch);
-
-    const label = document.createElement('span');
-    label.className = 'mirror-category-label';
-    label.textContent = getMirrorSectionLabel(language, section);
-    button.appendChild(label);
 
     button.addEventListener('click', () => {
       currentSection = section;
@@ -166,7 +160,11 @@ export function renderMakeupMirror(root: HTMLElement, options: MakeupMirrorOptio
   }
 
   refreshSection();
-  content.appendChild(rail);
+  const closeUpRow = document.createElement('div');
+  closeUpRow.className = 'close-up-layout';
+  closeUpRow.appendChild(rail);
+  closeUpRow.appendChild(stage);
+  content.appendChild(closeUpRow);
   content.appendChild(list);
 
   if (focusedTestId) {

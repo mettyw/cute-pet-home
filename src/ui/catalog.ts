@@ -42,9 +42,8 @@ export function renderCatalog(
     onLeave,
   });
 
-  // Vertical category rail: vertical swipe/scroll switches the active category.
   const rail = document.createElement('div');
-  rail.className = 'category-rail';
+  rail.className = 'category-rail catalog-category-rail';
   rail.dataset.testid = 'catalog-category-rail';
 
   let activeCategory = activeCategoryProp;
