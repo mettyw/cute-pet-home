@@ -243,6 +243,70 @@
       "position": { "x": 0, "y": 0 },
       "interaction": null,
       "category": "sunglasses"
+    },
+    {
+      "id": "sunglasses-star",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "sunglasses"
+    },
+    {
+      "id": "sunglasses-heart",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "sunglasses"
+    },
+    {
+      "id": "hat-beret",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "hat"
+    },
+    {
+      "id": "hat-crown",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "hat"
+    },
+    {
+      "id": "scarf-striped",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "scarf"
+    },
+    {
+      "id": "scarf-bow",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "scarf"
+    },
+    {
+      "id": "shoes-boots",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "shoes"
+    },
+    {
+      "id": "shoes-sandals",
+      "kind": "outfit",
+      "price": 1,
+      "position": { "x": 0, "y": 0 },
+      "interaction": null,
+      "category": "shoes"
     }
   ],
   "roomPrompts": [

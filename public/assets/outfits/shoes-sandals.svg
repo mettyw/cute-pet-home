@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 24">
+  <defs><linearGradient id="sandals-coral" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd6e0"/><stop offset="1" stop-color="#ff8fab"/></linearGradient></defs>
+  <path d="M3 16Q13 11 26 16l-2 6H5zM34 16q10-5 23 0l-2 6H36z" fill="url(#sandals-coral)" stroke="#f06e93" stroke-width="2"/>
+  <path d="M9 15l5-9h7l5 10M40 15l5-9h7l5 10" fill="none" stroke="#e0526f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M5 20h19M36 20h21" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="15" cy="13" r="2" fill="#ffd93d" stroke="#f0b429" stroke-width="1"/>
+  <circle cx="45" cy="13" r="2" fill="#ffd93d" stroke="#f0b429" stroke-width="1"/>
+</svg>

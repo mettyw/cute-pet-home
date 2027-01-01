@@ -38,7 +38,9 @@ The catalog contains room items, outfits, and fixtures:
   sunglasses, hats, scarfs, shoes. Accessories in the same category are mutually exclusive
   per Pet. Shipped outfits: `sunglasses-cool` (2), `sunglasses-cute` (3),
   `sunglasses-googly` (1), `hat-beanie` (3), `hat-bow` (1), `scarf-cozy` (2), `shoes` (1),
-  `shoes-sneakers` (1).
+  `shoes-sneakers` (1), `sunglasses-star` (1), `sunglasses-heart` (1), `hat-beret` (1),
+  `hat-crown` (1), `scarf-striped` (1), `scarf-bow` (1), `shoes-boots` (1),
+  `shoes-sandals` (1).
 - **Fixtures** (`kind: "fixture"`): always present, never for sale, never removable. The
   Wardrobe is the only fixture.
 

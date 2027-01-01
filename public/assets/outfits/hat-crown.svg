@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40">
+  <defs><linearGradient id="crown-gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a8"/><stop offset="1" stop-color="#ffd93d"/></linearGradient></defs>
+  <path d="M10 29L8 12l10 8 12-15 12 15 10-8-2 17Z" fill="url(#crown-gold)" stroke="#c99a20" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M10 29Q30 33 50 29v7H10Z" fill="#ffe066" stroke="#c99a20" stroke-width="2"/>
+  <circle cx="30" cy="22" r="3" fill="#ff8fab" stroke="#e0526f" stroke-width="1"/>
+  <ellipse cx="24" cy="14" rx="5" ry="2" fill="#fff" opacity=".7"/>
+</svg>

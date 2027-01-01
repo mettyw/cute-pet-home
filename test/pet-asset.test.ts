@@ -40,11 +40,19 @@ const OUTFIT_ANCHORS: Record<string, 'eyes' | 'head' | 'neck' | 'paws'> = {
   'sunglasses-cool': 'eyes',
   'sunglasses-cute': 'eyes',
   'sunglasses-googly': 'eyes',
+  'sunglasses-star': 'eyes',
+  'sunglasses-heart': 'eyes',
   'hat-beanie': 'head',
   'hat-bow': 'head',
+  'hat-beret': 'head',
+  'hat-crown': 'head',
   'scarf-cozy': 'neck',
+  'scarf-striped': 'neck',
+  'scarf-bow': 'neck',
   shoes: 'paws',
   'shoes-sneakers': 'paws',
+  'shoes-boots': 'paws',
+  'shoes-sandals': 'paws',
 };
 
 interface Box {
@@ -501,6 +509,18 @@ describe.each(config.pets.list.map((pet) => [pet.id, pet] as const))(
     });
 
     it('fits every outfit overlay over its anchor', () => {
+      const requiredIds = [
+        'sunglasses-star',
+        'sunglasses-heart',
+        'hat-beret',
+        'hat-crown',
+        'scarf-striped',
+        'scarf-bow',
+        'shoes-boots',
+        'shoes-sandals',
+      ];
+      expect(config.catalog.filter((item) => requiredIds.includes(item.id)).map((item) => item.id).sort()).toEqual(requiredIds.sort());
+
       const outfits = config.catalog.filter((item) => item.kind === 'outfit');
       expect(outfits.length).toBeGreaterThan(0);
       for (const outfit of outfits) {

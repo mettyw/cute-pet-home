@@ -54,11 +54,19 @@ Outfit overlays sit relative to the sprite box and assume the anchors above:
 | Sunglasses (cool) | left 31%, top 35%, width 38% | both eyes (centers 38.3% / 61.7% x, 43.3% y) |
 | Sunglasses (cute) | left 27.5%, top 33.5%, width 45% | both eyes |
 | Sunglasses (googly) | left 27.5%, top 33.5%, width 45% | both eyes |
+| Sunglasses (star) | left 27.5%, top 33.5%, width 45% | both eyes |
+| Sunglasses (heart) | left 27.5%, top 33.5%, width 45% | both eyes |
 | Hat | left 29%, top 8.6%, width 42% | top band of the head between the ears (head top y 11.7%) |
 | Hat (bow) | left 29%, top 8.6%, width 42% | top band of the head between the ears (head top y 11.7%) |
+| Hat (beret) | left 29%, top 8.6%, width 42% | top band of the head between the ears |
+| Hat (crown) | left 29%, top 8.6%, width 42% | top band of the head between the ears |
 | Scarf | left 27.5%, top 65.5%, width 45% | neck above the body (body top y 69.2%) |
+| Scarf (striped) | left 27.5%, top 65.5%, width 45% | neck above the body |
+| Scarf (bow) | left 27.5%, top 65.5%, width 45% | neck above the body |
 | Shoes | left 30%, bottom -1%, width 40% | both paws (centers 38.3% / 61.7% x, 93.3% y) |
 | Shoes (sneakers) | left 30%, bottom -1%, width 40% | both paws (centers 38.3% / 61.7% x, 93.3% y) |
+| Shoes (boots) | left 30%, bottom -1%, width 40% | both paws |
+| Shoes (sandals) | left 30%, bottom -1%, width 40% | both paws |
 
 Overlays may overhang the sprite box by up to 2% (e.g. shoes `bottom: -1%`). Keeping the anchors above fits every existing outfit; the asset contract test derives each overlay box from CSS and the outfit SVG's aspect ratio and asserts it covers the anchor center. In the closet the pet is shown larger (80% of the closet stage); the same anchors apply with the closet overlay positions scaled to match.
 

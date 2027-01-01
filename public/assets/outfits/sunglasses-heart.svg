@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 24">
+  <defs><linearGradient id="heart-glasses-frame" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a8"/><stop offset="1" stop-color="#ffd93d"/></linearGradient></defs>
+  <path d="M15 20C8 16 4 12 5.5 7.5C7 3 12 3.5 15 7C18 3.5 23 3 24.5 7.5C26 12 22 16 15 20Z" fill="url(#heart-glasses-frame)" stroke="#e0526f" stroke-width="2"/>
+  <path d="M45 20C38 16 34 12 35.5 7.5C37 3 42 3.5 45 7C48 3.5 53 3 54.5 7.5C56 12 52 16 45 20Z" fill="url(#heart-glasses-frame)" stroke="#e0526f" stroke-width="2"/>
+  <path d="M24 10Q30 7 36 10" fill="none" stroke="#e0526f" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="11" cy="7" rx="2.5" ry="1.2" fill="#fff" opacity=".8"/>
+  <ellipse cx="41" cy="7" rx="2.5" ry="1.2" fill="#fff" opacity=".8"/>
+</svg>

@@ -125,6 +125,38 @@ describe('game config shape', () => {
     }
   });
 
+  it('ships two one-coin accessories in each outfit category', () => {
+    const additions: Record<string, { ids: string[]; category: string }> = {
+      sunglasses: {
+        ids: ['sunglasses-star', 'sunglasses-heart'],
+        category: 'sunglasses',
+      },
+      hats: {
+        ids: ['hat-beret', 'hat-crown'],
+        category: 'hat',
+      },
+      scarfs: {
+        ids: ['scarf-striped', 'scarf-bow'],
+        category: 'scarf',
+      },
+      shoes: {
+        ids: ['shoes-boots', 'shoes-sandals'],
+        category: 'shoes',
+      },
+    };
+
+    for (const group of Object.values(additions)) {
+      for (const id of group.ids) {
+        expect(config.catalog.find((item) => item.id === id)).toMatchObject({
+          kind: 'outfit',
+          price: 1,
+          category: group.category,
+          interaction: null,
+        });
+      }
+    }
+  });
+
   it('has valid catalog entries and room prompts', () => {
     expect(Array.isArray(config.catalog)).toBe(true);
     for (const item of config.catalog) {
