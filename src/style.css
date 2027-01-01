@@ -1453,23 +1453,32 @@ textarea {
 
 /* Closet wardrobe: matrix grid of outfit cards with vertical scroll. */
 .closet-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-  align-content: start;
-  align-items: stretch;
-  overflow-x: hidden;
-  overflow-y: auto;
+  display: block;
   width: min(100%, 30rem);
   min-height: 0;
   flex: 1 1 auto;
   max-height: 100%;
   padding: 0.25rem 0.25rem 0.5rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.closet-list table {
+  display: table;
+  border-collapse: separate;
+  border-spacing: 0.5rem;
 }
 
 .closet-list .catalog-card {
-  width: 100%;
+  display: table-row;
+  width: auto;
   box-sizing: border-box;
-  flex: initial;
+}
+
+.closet-list .catalog-card td {
+  display: table-cell;
+  padding: 0.5rem;
+  vertical-align: middle;
 }
 
 .closet-list::-webkit-scrollbar {

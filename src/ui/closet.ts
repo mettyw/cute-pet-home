@@ -100,35 +100,42 @@ export function renderCloset(
     rail.appendChild(button);
   }
 
-  // Matrix item list: grid with vertical scroll on overflow.
-  const list = document.createElement('div');
-  list.className = 'closet-list';
-  list.dataset.testid = 'closet-list';
+  // Matrix item list: table with vertical scroll on overflow.
+  const listWrap = document.createElement('div');
+  listWrap.className = 'closet-list';
+  listWrap.dataset.testid = 'closet-list';
+
+  const list = document.createElement('table');
+  listWrap.appendChild(list);
 
   const closeUpRow = document.createElement('div');
   closeUpRow.className = 'close-up-layout';
   closeUpRow.appendChild(rail);
   closeUpRow.appendChild(stage);
   content.appendChild(closeUpRow);
-  content.appendChild(list);
+  content.appendChild(listWrap);
 
-  function renderItemCard(item: { id: string; price: number }): HTMLDivElement {
-    const card = document.createElement('div');
-    card.className = 'catalog-card';
-    card.dataset.testid = `closet-${item.id}`;
+  function renderItemCard(item: { id: string; price: number }): HTMLTableRowElement {
+    const row = document.createElement('tr');
+    row.className = 'catalog-card';
+    row.dataset.testid = `closet-${item.id}`;
 
+    const imgCell = document.createElement('td');
     const img = document.createElement('img');
     img.draggable = false;
     img.src = `assets/outfits/${item.id}.svg`;
     img.alt = getItemName(language, item.id);
-    card.appendChild(img);
+    imgCell.appendChild(img);
+    row.appendChild(imgCell);
 
+    const actionCell = document.createElement('td');
     const action = document.createElement('button');
     action.dataset.testid = `closet-action-${item.id}`;
     setupItemAction(action, item);
-    card.appendChild(action);
+    actionCell.appendChild(action);
+    row.appendChild(actionCell);
 
-    return card;
+    return row;
   }
 
   function setupItemAction(action: HTMLButtonElement, item: { id: string; price: number }): void {
