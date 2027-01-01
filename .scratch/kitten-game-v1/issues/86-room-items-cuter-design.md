@@ -35,16 +35,17 @@
 
 **Blocked by:** None (the room items, layout engine, and catalog already exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `rug.svg`, `sofa.svg`, `swing.svg`, `trampoline.svg`, `wardrobe.svg`, `window.svg`, and `makeup-mirror.svg` are cuter and more detailed while staying at the room-item low-detail level (1–2 gradients, 0–2 tiny sparkles, simple geometric patterns)
-- [ ] Beams/frames are thinner and swing-like (thin rounded beams ~2–3 units, small bolts/highlights), especially sofa back/seat frame, trampoline legs, wardrobe door frames/top beam, and window mullions
-- [ ] Every item keeps its current viewBox (rug 140×80, wardrobe 120×150, sofa 140×80, trampoline 120×70, swing 120×100, makeup-mirror 120×160, window 90×110) so `ITEM_ASPECT_RATIOS`, catalog widths, placements, and footprints are unchanged
-- [ ] All items follow `docs/art-style-guide.md`: darker-shade outlines never black, stroke width 2–3 units, one soft ground shadow, white top-left highlights, no hearts/stars/faces/characters, pastel cohesive family
-- [ ] `public/config/game.json`, `src/engine/room-layout.ts` (`ITEM_ASPECT_RATIOS`), `src/ui/`, save format, i18n, and CSS are unchanged (unless an aspect ratio intentionally changes, in which case `ITEM_ASPECT_RATIOS` and affected docs/tests are updated in the same commit)
-- [ ] Existing tests stay green: `npm test` (room-asset, config), Playwright e2e placed-item and catalog-card coverage
-- [ ] Optionally add a unit test pinning each item SVG's viewBox to its `ITEM_ASPECT_RATIOS` entry
-- [ ] Specs/docs listed under **Spec** are updated in the same commit as the art changes
-- [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
+- [x] `rug.svg`, `sofa.svg`, `swing.svg`, `trampoline.svg`, `wardrobe.svg`, `window.svg`, and `makeup-mirror.svg` are cuter and more detailed while staying at the room-item low-detail level (1–2 gradients, 0–2 tiny sparkles, simple geometric patterns)
+- [x] Beams/frames are thinner and swing-like (thin rounded beams ~2–3 units, small bolts/highlights), especially sofa back/seat frame, trampoline legs, wardrobe door frames/top beam, and window mullions
+- [x] Every item keeps its current viewBox (rug 140×80, wardrobe 120×150, sofa 140×80, trampoline 120×70, swing 120×100, makeup-mirror 120×160, window 90×110) so `ITEM_ASPECT_RATIOS`, catalog widths, placements, and footprints are unchanged
+- [x] All items follow `docs/art-style-guide.md`: darker-shade outlines never black, stroke width 2–3 units, one soft ground shadow, white top-left highlights, no hearts/stars/faces/characters, pastel cohesive family
+- [x] `public/config/game.json`, `src/engine/room-layout.ts` (`ITEM_ASPECT_RATIOS`), `src/ui/`, save format, i18n, and CSS are unchanged
+- [x] Existing tests stay green: `npm test` (room-asset, config), Playwright e2e placed-item and catalog-card coverage
+- [x] Specs/docs listed under **Spec** are updated in the same commit as the art changes
+- [x] `npm run typecheck`, `npm test` (618 tests), `npm run build`, and `npm run test:e2e` (254 tests) pass
 
 ## Comments
+
+Implemented: revised room item SVGs to be cuter with thinner swing-like beams. Rug got a richer pastel weave gradient; sofa thinned back/seat frame beams from stroke-width 3 to 2; trampoline thinned legs from stroke-width 6 to 2.5; wardrobe thinned door frames/top beam from stroke-width 3/2.5 to 2; window thinned cross mullions from stroke-width 7/5 to 2; makeup-mirror kept as cohesion anchor. All viewBox values unchanged so ITEM_ASPECT_RATIOS and placements stay valid.

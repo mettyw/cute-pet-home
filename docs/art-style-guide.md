@@ -66,7 +66,7 @@ coherent. The role-to-art mapping and asset shape are in `docs/pet-assets.md`.
 | Asset class | Detail and limits | Motifs |
 |-------------|-------------------|--------|
 | **Pet sprites** (every **Grown Pet**, **Hatchling**, and egg) | Highest detail: glossy eyes with two highlights, eyebrows, blush, fur gradients, paw pads, sparkles; 3–5 gradients, up to 6 sparkles. Kitten (`kitten.svg`) is the reference; follow `docs/pet-assets.md` | Faces and large decorative motifs live here only; fur stripes, blush |
-| **Room items** (rug, sofa, trampoline, swing, wardrobe, window, makeup-mirror) | Low detail, 1–2 gradients, 0–2 tiny sparkles; simple geometric patterns (stripes, dots, rings, dashes), soft gradients | No hearts, stars, faces, or characters; never pull the eye from the pet |
+| **Room items** (rug, sofa, trampoline, swing, wardrobe, window, makeup-mirror) | Low detail, 1–2 gradients, 0–2 tiny sparkles; simple geometric patterns (stripes, dots, rings, dashes), soft gradients; thin rounded beams ~2–3 units with small bolts/highlights (swing-like proportions) | No hearts, stars, faces, or characters; never pull the eye from the pet |
 | **Toys** (ball, fish, heart, star) | Medium detail, 1–2 gradients, 0–1 highlight; simple cute face | One highlight |
 | **Outfits** (sunglasses, shoes, hats, scarves) | Medium detail, 1–2 gradients, clean shapes, one highlight | One small accent (star or heart) at most |
 | **Consumables** (bottle, snack, cookie jar) | Medium detail, 1–2 gradients, one clear silhouette, a couple of highlights | One small emblem at most |
