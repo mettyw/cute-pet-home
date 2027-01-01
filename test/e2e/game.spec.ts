@@ -2153,9 +2153,18 @@ test('the makeup dialog shows localized section categories with current-color pa
   const furButton = page.getByTestId('mirror-category-fur');
   const bellyButton = page.getByTestId('mirror-category-belly');
   const markingsButton = page.getByTestId('mirror-category-markings');
-  await expect(furButton).toHaveText('Fell');
-  await expect(bellyButton).toHaveText('Bauch');
-  await expect(markingsButton).toHaveText('Muster');
+  await expect(furButton).toHaveText('');
+  await expect(bellyButton).toHaveText('');
+  await expect(markingsButton).toHaveText('');
+  await expect(furButton).toHaveAttribute('aria-label', 'Fell');
+  await expect(furButton).toHaveAttribute('title', 'Fell');
+  await expect(bellyButton).toHaveAttribute('aria-label', 'Bauch');
+  await expect(markingsButton).toHaveAttribute('aria-label', 'Muster');
+  const railBox = await rail.boundingBox();
+  const stageBox = await page.getByTestId('mirror-stage').boundingBox();
+  expect(railBox).not.toBeNull();
+  expect(stageBox).not.toBeNull();
+  expect(railBox!.x + railBox!.width).toBeLessThanOrEqual(stageBox!.x + 1);
   // The first visible section is active by default using the Closet active style.
   await expect(furButton).toHaveClass(/active/);
   await expect(furButton).toHaveAttribute('aria-pressed', 'true');
@@ -2170,8 +2179,7 @@ test('the makeup dialog shows localized section categories with current-color pa
   await expect(furPatch).toHaveAttribute('data-color', kitten.cream.furMid);
   await expect(bellyPatch).toHaveAttribute('data-color', kitten.smoke.bellyDark);
   await expect(markingsPatch).toHaveAttribute('data-color', kitten.ginger.marking);
-  await expect(furPatch).toHaveAttribute('role', 'img');
-  await expect(furPatch).toHaveAttribute('aria-label', 'Aktuelle Fellfarbe');
+  await expect(furPatch).toHaveAttribute('aria-hidden', 'true');
 
   // Selecting a category keeps its active marker through language switches.
   await bellyButton.click();
@@ -2179,11 +2187,13 @@ test('the makeup dialog shows localized section categories with current-color pa
   await expect(furButton).not.toHaveClass(/active/);
   await switchLanguage(page, 'en');
   await expect(page.getByTestId('mirror-stage')).toBeVisible();
-  await expect(furButton).toHaveText('Fur');
-  await expect(bellyButton).toHaveText('Belly');
-  await expect(markingsButton).toHaveText('Markings');
+  await expect(furButton).toHaveText('');
+  await expect(bellyButton).toHaveText('');
+  await expect(markingsButton).toHaveText('');
+  await expect(furButton).toHaveAttribute('aria-label', 'Fur');
+  await expect(bellyButton).toHaveAttribute('aria-label', 'Belly');
+  await expect(markingsButton).toHaveAttribute('aria-label', 'Markings');
   await expect(bellyButton).toHaveClass(/active/);
-  await expect(furPatch).toHaveAttribute('aria-label', 'Current fur color');
   await expect(page.getByTestId('mirror-option-belly-cream')).toHaveAttribute(
     'aria-label',
     'Belly: color 1 of 4',
@@ -2950,6 +2960,30 @@ test('closet offers the hat and scarf at their prices', async ({ page }) => {
   });
 
   await openCloset(page);
+  const closetLayout = await page.evaluate(() => {
+    const rail = document.querySelector<HTMLElement>('[data-testid="closet-category-rail"]')!;
+    const stage = document.querySelector<HTMLElement>('[data-testid="closet-stage"]')!;
+    const list = document.querySelector<HTMLElement>('[data-testid="closet-list"]')!;
+    const railBox = rail.getBoundingClientRect();
+    const stageBox = stage.getBoundingClientRect();
+    const listBox = list.getBoundingClientRect();
+    return {
+      railRight: railBox.right,
+      stageLeft: stageBox.left,
+      stageBottom: stageBox.bottom,
+      listTop: listBox.top,
+      horizontalOverflow: getComputedStyle(list).overflowX,
+    };
+  });
+  expect(closetLayout.railRight).toBeLessThanOrEqual(closetLayout.stageLeft + 1);
+  expect(closetLayout.stageBottom).toBeLessThanOrEqual(closetLayout.listTop + 1);
+  expect(closetLayout.horizontalOverflow).toBe('auto');
+  for (const category of ['sunglasses', 'hats', 'scarfs', 'shoes']) {
+    const button = page.getByTestId(`closet-category-${category}`);
+    await expect(button).toHaveText('');
+    await expect(button).toHaveAttribute('aria-label');
+    await expect(button).toHaveAttribute('title');
+  }
   // Switch to the hats/scarfs category.
   await page.getByTestId('closet-category-hats').click();
   await expect(page.getByTestId('closet-action-hat-beanie')).toContainText('3');
@@ -3183,6 +3217,29 @@ test('shop categories exist and switching changes visible items', async ({ page 
   // Default category is room items.
   await expect(page.getByTestId('catalog-sofa')).toBeVisible();
   await expect(page.getByTestId('catalog-action-cookies')).not.toBeVisible();
+  const shopLayout = await page.evaluate(() => {
+    const rail = document.querySelector<HTMLElement>('[data-testid="catalog-category-rail"]')!;
+    const list = document.querySelector<HTMLElement>('[data-testid="catalog-list"]')!;
+    const railBox = rail.getBoundingClientRect();
+    const listBox = list.getBoundingClientRect();
+    const railStyle = getComputedStyle(rail);
+    const listStyle = getComputedStyle(list);
+    return {
+      railBottom: railBox.bottom,
+      listTop: listBox.top,
+      flexWrap: railStyle.flexWrap,
+      overflowX: railStyle.overflowX,
+      display: listStyle.display,
+      overflowY: listStyle.overflowY,
+      columns: listStyle.gridTemplateColumns.split(' ').filter(Boolean).length,
+    };
+  });
+  expect(shopLayout.railBottom).toBeLessThanOrEqual(shopLayout.listTop + 1);
+  expect(shopLayout.flexWrap).toBe('nowrap');
+  expect(shopLayout.overflowX).toBe('auto');
+  expect(shopLayout.display).toBe('grid');
+  expect(shopLayout.overflowY).toBe('auto');
+  expect(shopLayout.columns).toBeGreaterThanOrEqual(2);
 
   // Switch to snacks: cookies card appears, room items disappear.
   await page.getByTestId('catalog-category-snacks').click();

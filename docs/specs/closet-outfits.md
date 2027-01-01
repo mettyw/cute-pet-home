@@ -18,8 +18,10 @@ Outfits are bought per Pet: an outfit bought in a Pet's Closet belongs to that P
 and another Pet needs its own copy. Taking off a wearable accessory removes it only from
 that Pet's equipped outfits; it stays owned by that Pet and can be worn again for free.
 
-The Closet groups accessories into categories (sunglasses, hats, scarfs, shoes) with a
-vertical category rail and a horizontal item list. Outfits are bought and equipped from
+The Closet groups accessories into categories (sunglasses, hats, scarfs, shoes) with an
+icon-only category rail to the left of the close-up Pet stage and a horizontal item list
+below the close-up row. Outfit category buttons keep localized `aria-label` and `title`
+values while decorative icons remain hidden from assistive technology. Outfits are bought and equipped from
 the closet only; the shop has no outfit category. Accessories in the same category are
 mutually exclusive per Pet. The shipped outfit roster is:
 
@@ -47,7 +49,8 @@ directly below the title in the same header as the top-left back button (`leave-
 `backToRoom` label), so it has no outfit purchase or equip controls. The Makeup Mirror dialog opens when a Grown Pet is dropped on the placed
 Makeup Mirror Room Item; it records the room interaction like the Wardrobe does.
 
-The Makeup Mirror dialog has a vertical category rail with one button per visible Coat
+The Makeup Mirror dialog has an icon-and-swatch-only category rail to the left of the
+shared close-up stage, with one button per visible Coat
 Section — Fur, Belly, and Markings, localized in German and English as "Fell", "Bauch",
 "Muster" / "Fur", "Belly", "Markings" — and the active category uses the Closet's active
 styling. Each category button carries a current-color patch in the section's

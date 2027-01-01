@@ -20,7 +20,7 @@
 
 **Blocked by:** None (the shared close-up stage, Closet, Makeup Mirror, and Shop dialogs already exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Closet and Makeup Mirror place the category rail to the left of the shared close-up Pet picture, with the Pet stage keeping its existing size/coat/outfit rendering
 - [ ] Closet category buttons show single-color category icons only (no visible category text); Makeup Mirror category buttons show only the single-color section patch (no visible section text); all keep localized accessible labels/tooltips and active/selected styling
@@ -34,3 +34,7 @@
 - [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
 
 ## Comments
+
+- Implemented the left close-up category rails, icon-only Closet controls, swatch-only
+  Makeup Mirror controls, horizontal Shop tabs, and responsive Shop grid in ticket
+  `81-shop-closet-layout`. Updated the living and domain specs for the layout contract.

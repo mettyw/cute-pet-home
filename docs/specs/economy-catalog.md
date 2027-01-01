@@ -44,6 +44,15 @@ The catalog contains room items, outfits, and fixtures:
 - **Fixtures** (`kind: "fixture"`): always present, never for sale, never removable. The
   Wardrobe is the only fixture.
 
+### Shop layout
+
+The Shop category rail is a horizontal, non-wrapping, scrollable tab row across the top
+of the dialog content. It retains `catalog-category-<category>` test ids and localized
+labels; the active tab has clear selected styling. The active category's cards render in
+the remaining dialog area as a responsive grid, using multiple columns on phones and
+desktop, and the grid area scrolls vertically while the dialog header and tabs stay fixed.
+Cookies, Eggs, empty egg messaging, and room items all use this grid layout.
+
 ## Pet eggs
 
 Every Pet Definition with an `eggPrice` can be bought as an egg in the shop's Eggs

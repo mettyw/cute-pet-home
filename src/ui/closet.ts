@@ -65,20 +65,28 @@ export function renderCloset(
     pet,
     petView,
   });
-  content.appendChild(stage);
 
-  // Vertical category rail: vertical swipe/scroll switches the active category.
   const rail = document.createElement('div');
-  rail.className = 'category-rail';
+  rail.className = 'category-rail close-up-category-rail';
   rail.dataset.testid = 'closet-category-rail';
 
   const categoryButtons = new Map<ClosetCategory, HTMLButtonElement>();
 
   for (const category of CLOSET_CATEGORIES) {
     const button = document.createElement('button');
+    button.type = 'button';
     button.className = 'category-button';
     button.dataset.testid = `closet-category-${category}`;
-    button.textContent = categoryLabel(language, category);
+    const label = categoryLabel(language, category);
+    button.setAttribute('aria-label', label);
+    button.title = label;
+
+    const icon = document.createElement('img');
+    icon.src = `assets/icons/closet-${category}.svg`;
+    icon.alt = '';
+    icon.setAttribute('aria-hidden', 'true');
+    button.appendChild(icon);
+
     button.addEventListener('click', () => {
       activeCategory = category;
       onCategoryChange(category);
@@ -88,12 +96,17 @@ export function renderCloset(
     rail.appendChild(button);
   }
 
-  content.appendChild(rail);
-
   // Horizontal item list: overflow-x scroll, touch-friendly on phones.
   const list = document.createElement('div');
   list.className = 'closet-list';
   list.dataset.testid = 'closet-list';
+
+  const closeUpRow = document.createElement('div');
+  closeUpRow.className = 'close-up-layout';
+  closeUpRow.appendChild(rail);
+  closeUpRow.appendChild(stage);
+  content.appendChild(closeUpRow);
+  content.appendChild(list);
 
   function renderItemCard(item: { id: string; price: number }): HTMLDivElement {
     const card = document.createElement('div');
@@ -148,6 +161,4 @@ export function renderCloset(
   }
 
   refreshCategory();
-
-  content.appendChild(list);
 }
