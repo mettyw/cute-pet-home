@@ -2973,11 +2973,13 @@ test('closet offers the hat and scarf at their prices', async ({ page }) => {
       stageBottom: stageBox.bottom,
       listTop: listBox.top,
       horizontalOverflow: getComputedStyle(list).overflowX,
+      verticalOverflow: getComputedStyle(list).overflowY,
     };
   });
   expect(closetLayout.railRight).toBeLessThanOrEqual(closetLayout.stageLeft + 1);
   expect(closetLayout.stageBottom).toBeLessThanOrEqual(closetLayout.listTop + 1);
-  expect(closetLayout.horizontalOverflow).toBe('auto');
+  expect(closetLayout.horizontalOverflow).toBe('hidden');
+  expect(closetLayout.verticalOverflow).toBe('auto');
   for (const category of ['sunglasses', 'hats', 'scarfs', 'shoes']) {
     const button = page.getByTestId(`closet-category-${category}`);
     await expect(button).toHaveText('');

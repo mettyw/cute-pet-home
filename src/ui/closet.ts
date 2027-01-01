@@ -100,7 +100,7 @@ export function renderCloset(
     rail.appendChild(button);
   }
 
-  // Horizontal item list: overflow-x scroll, touch-friendly on phones.
+  // Matrix item list: grid with vertical scroll on overflow.
   const list = document.createElement('div');
   list.className = 'closet-list';
   list.dataset.testid = 'closet-list';
