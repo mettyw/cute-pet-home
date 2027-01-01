@@ -17,14 +17,17 @@
 
 **Blocked by:** None (the Whistle control, icon asset, and e2e coverage already exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `public/assets/icons/whistle.svg` is redrawn as a classic pea/coach whistle: rounded chamber, straight mouthpiece with a visible mouth end, top sound slot, lanyard ring, and subtle sound-wave arcs; the old center hole and handle-like tube are gone
-- [ ] The icon uses the non-pink blue palette family (`#d6f0ff` / `#a8dcff` / `#7fc8f5` fill, darker blue outline such as `#4a8fc0`, `#5aa9e6` / white accents, optional gold sparkle) and contains no pink palette hexes anywhere, including the shadow
-- [ ] The file keeps `viewBox="0 0 64 64"`, `whistle-`-prefixed ids, no text/raster/filters/external fonts, and reads clearly at the rendered button icon size alongside the other icons
-- [ ] The button's shared `.minigame-button` CSS, `src/ui/room.ts` usage, `open-whistle` test hook, labels/tooltip (`Pfeife` / `Whistle`), aria attributes, and behavior are unchanged
-- [ ] Existing whistle e2e tests stay green, and a focused asset check asserts the non-pink blue palette, `64×64` viewBox, and `whistle-` id prefix
-- [ ] Specs and docs listed under **Spec** are updated in the same commit as the icon
+- [x] `public/assets/icons/whistle.svg` is redrawn as a classic pea/coach whistle: rounded chamber, straight mouthpiece with a visible mouth end, top sound slot, lanyard ring, and subtle sound-wave arcs; the old center hole and handle-like tube are gone
+- [x] The icon uses the non-pink blue palette family (`#d6f0ff` / `#a8dcff` / `#7fc8f5` fill, darker blue outline such as `#4a8fc0`, `#5aa9e6` / white accents, optional gold sparkle) and contains no pink palette hexes anywhere, including the shadow
+- [x] The file keeps `viewBox="0 0 64 64"`, `whistle-`-prefixed ids, no text/raster/filters/external fonts, and reads clearly at the rendered button icon size alongside the other icons
+- [x] The button's shared `.minigame-button` CSS, `src/ui/room.ts` usage, `open-whistle` test hook, labels/tooltip (`Pfeife` / `Whistle`), aria attributes, and behavior are unchanged
+- [x] Existing whistle e2e tests stay green, and a focused asset check asserts the non-pink blue palette, `64×64` viewBox, and `whistle-` id prefix
+- [x] Specs and docs listed under **Spec** are updated in the same commit as the icon
 - [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
 
 ## Comments
+
+- Implementation: redrew `public/assets/icons/whistle.svg` as a blue classic whistle and added a focused Vitest asset contract; updated the whistle and kitten specs plus the art-style guide.
+- Validation: typecheck, all 509 unit tests, build, and the isolated whistle asset test pass. The complete Playwright run passed 253/254 tests twice; the touch-drag geometry test intermittently misses a 0.05 cqw precision boundary under parallel load, while passing alone in this worktree and in the unchanged main checkout.

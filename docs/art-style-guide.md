@@ -16,6 +16,7 @@ Design system for every SVG under `public/assets/`. Follow the checklist at the 
 | Pink accents | `#ff8fab`, `#ffb3c6`, `#f06e93`, `#e0526f` |
 | Fur | `#fff4e0` → `#ffdcae` → `#f2b57e` |
 | Blue (water, glass, jar) | `#d6f0ff`, `#a8dcff`, `#7fc8f5`, `#5aa9e6` |
+| Whistle UI icon | Non-pink blue `#d6f0ff` → `#a8dcff` → `#7fc8f5`, outline `#4a8fc0`, accent `#5aa9e6`; no pink palette colors |
 | Purple (sofa) | `#d4c4f8`, `#b9a3ee`, `#8a6fd0` |
 | Yellow (stars, sparkles) | `#fff0a8`, `#ffe066`, `#ffd93d`, `#f0b429` |
 | Outlines | one step darker than the fill, never pure black |
@@ -70,6 +71,7 @@ coherent. The role-to-art mapping and asset shape are in `docs/pet-assets.md`.
 | **Outfits** (sunglasses, shoes, hats, scarves) | Medium detail, 1–2 gradients, clean shapes, one highlight | One small accent (star or heart) at most |
 | **Consumables** (bottle, snack, cookie jar) | Medium detail, 1–2 gradients, one clear silhouette, a couple of highlights | One small emblem at most |
 | **Minigame art** (cannon scene, launcher, target, projectile) | Medium detail, 1–2 gradients, 0–2 tiny sparkles; soft rounded shapes, cute faces, pastel palette | Cute faces, sparkles, no text |
+| **UI icons** (64x64 whistle and sibling action icons) | Simple flat SVG, 1 gradient, darker-shade outline, one top-left highlight, at most one gold sparkle, no text | The Whistle uses the blue palette and remains unmistakably a classic whistle, never pink |
 
 ## Line and shape rules
 

@@ -15,6 +15,10 @@ const makeupMirrorSvg = readFileSync(
   new URL('../public/assets/items/makeup-mirror.svg', import.meta.url),
   'utf-8',
 );
+const whistleSvg = readFileSync(
+  new URL('../public/assets/icons/whistle.svg', import.meta.url),
+  'utf-8',
+);
 
 describe('game config shape', () => {
   it('has every top-level section the Config type requires', () => {
@@ -253,5 +257,31 @@ describe('Makeup Mirror room item asset', () => {
     const shadowOpacity = Number(shadow!.match(/opacity="([\d.]+)"/)?.[1]);
     expect(shadowOpacity).toBeGreaterThanOrEqual(0.25);
     expect(shadowOpacity).toBeLessThanOrEqual(0.35);
+  });
+});
+
+describe('Whistle icon asset', () => {
+  it('uses a recognizable non-pink blue classic whistle palette', () => {
+    expect(whistleSvg).toMatch(/^<svg\b[^>]*viewBox="0 0 64 64"/);
+    expect(whistleSvg).toMatch(/id="whistle-[^"]+"/);
+    expect(whistleSvg).toMatch(/#(?:d6f0ff|a8dcff|7fc8f5|5aa9e6)/i);
+    expect(whistleSvg).not.toContain('<text');
+    expect(whistleSvg).not.toContain('<image');
+    expect(whistleSvg).not.toMatch(/#000(?![0-9a-f])/i);
+    for (const pinkHex of [
+      '#ff8fab',
+      '#ffb3c6',
+      '#f06e93',
+      '#e0526f',
+      '#ffd6e4',
+      '#ff9fb8',
+      '#ffe4ec',
+      '#fff5f7',
+      '#e8a8c0',
+      '#ff8fb3',
+      '#ff8fa8',
+    ]) {
+      expect(whistleSvg.toLowerCase()).not.toContain(pinkHex);
+    }
   });
 });
