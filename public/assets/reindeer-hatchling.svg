@@ -7,7 +7,7 @@
     </radialGradient>
     <radialGradient id="rd-hatch-cream" cx="0.5" cy="0.4" r="0.75">
       <stop offset="0" stop-color="var(--pet-belly-light, #fffaf0)"/>
-      <stop offset="1" stop-color="var(--pet-belly-dark, #f1dcba)"/>
+      <stop offset="1" stop-color="var(--pet-belly-dark, #ffffff)"/>
     </radialGradient>
     <radialGradient id="rd-hatch-shell" cx="0.4" cy="0.2" r="1.1">
       <stop offset="0" stop-color="#fffaf1"/>

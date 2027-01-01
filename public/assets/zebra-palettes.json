@@ -5,7 +5,7 @@
     "furDark": "#d6cfc1",
     "bellyLight": "#ffffff",
     "bellyDark": "#f6f2ea",
-    "marking": "#34302e",
+    "marking": "#101010",
     "outline": "#b0a795"
   },
   "savanna": {
@@ -13,8 +13,8 @@
     "furMid": "#ecd3aa",
     "furDark": "#cfae7e",
     "bellyLight": "#fff9ef",
-    "bellyDark": "#f3e3c8",
-    "marking": "#4a3525",
+    "bellyDark": "#f0e0c0",
+    "marking": "#7a5a30",
     "outline": "#a58356"
   },
   "dusk": {
@@ -22,17 +22,17 @@
     "furMid": "#c6beb1",
     "furDark": "#a09586",
     "bellyLight": "#f8f5ef",
-    "bellyDark": "#ded7cb",
-    "marking": "#3c3631",
+    "bellyDark": "#e0d8c8",
+    "marking": "#4a4038",
     "outline": "#7f7566"
   },
   "dun": {
     "furLight": "#e9d8c0",
-    "furMid": "#d0b694",
-    "furDark": "#ae8e68",
+    "furMid": "#907040",
+    "furDark": "#705030",
     "bellyLight": "#fbf2e3",
-    "bellyDark": "#e8d5b8",
-    "marking": "#44301f",
-    "outline": "#8a6b48"
+    "bellyDark": "#c8b088",
+    "marking": "#3a2a10",
+    "outline": "#5a4028"
   }
 }

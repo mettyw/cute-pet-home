@@ -1039,4 +1039,86 @@ describe('munching cookie size', () => {
     const desktopBlock = styleCss.match(/@media\s*\(min-width: 720px\)\s*\{([\s\S]*)/)?.[1] ?? '';
     expect(desktopBlock).not.toMatch(/\.pet-wrap\s*\{[^}]*\bwidth:/);
   });
+
+
+// CIE76 ΔE computation for palette distinctness
+function srgbToLinear(c: number): number {
+  c = c / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+function xyzToLab(x: number, y: number, z: number): [number, number, number] {
+  // D65 reference white
+  const xn = 0.95047, yn = 1.0, zn = 1.08883;
+  const fx = x / xn > 0.008856 ? (x / xn) ** (1 / 3) : (7.787 * x / xn) + 16 / 116;
+  const fy = y / yn > 0.008856 ? (y / yn) ** (1 / 3) : (7.787 * y / yn) + 16 / 116;
+  const fz = z / zn > 0.008856 ? (z / zn) ** (1 / 3) : (7.787 * z / zn) + 16 / 116;
+  return [
+    116 * fy - 16,
+    500 * (fx - fy),
+    200 * (fy - fz),
+  ];
+}
+
+function hexToLab(hex: string): [number, number, number] {
+  const r = srgbToLinear(parseInt(hex.slice(1, 3), 16));
+  const g = srgbToLinear(parseInt(hex.slice(3, 5), 16));
+  const b = srgbToLinear(parseInt(hex.slice(5, 7), 16));
+  // sRGB to XYZ (D65)
+  const x = r * 0.4124564 + g * 0.3575761 + b * 0.1804375;
+  const y = r * 0.2126729 + g * 0.7151522 + b * 0.0721750;
+  const z = r * 0.0193339 + g * 0.1191920 + b * 0.9503041;
+  return xyzToLab(x, y, z);
+}
+
+function deltaE(lab1: [number, number, number], lab2: [number, number, number]): number {
+  const dL = lab1[0] - lab2[0];
+  const dA = lab1[1] - lab2[1];
+  const dB = lab1[2] - lab2[2];
+  return Math.sqrt(dL * dL + dA * dA + dB * dB);
+}
+
+function combinations<T>(arr: T[]): [T, T][] {
+  const result: [T, T][] = [];
+  for (let i = 0; i < arr.length; i++) {
+    for (let j = i + 1; j < arr.length; j++) {
+      result.push([arr[i], arr[j]]);
+    }
+  }
+  return result;
+}
+
+describe('palette distinctness (CIE76 ΔE)', () => {
+  for (const pet of config.pets.list) {
+    const palettes = JSON.parse(
+      readFileSync(new URL(`../public/${pet.assets.palettes}`, import.meta.url), 'utf-8'),
+    ) as Record<string, Record<string, string>>;
+
+    const sectionRoles: Record<string, string> = {
+      Fur: 'furMid',
+      Belly: 'bellyDark',
+      Markings: 'marking',
+    };
+
+    const thresholds: Record<string, number> = {
+      Fur: 15,
+      Belly: 8,
+      Markings: 12,
+    };
+
+    for (const [section, role] of Object.entries(sectionRoles)) {
+      const threshold = thresholds[section];
+      const paletteIds = pet.palettes;
+      const labs = paletteIds.map((pid: string) => hexToLab(palettes[pid][role]));
+
+      for (const [i, j] of combinations(paletteIds)) {
+        const de = deltaE(labs[paletteIds.indexOf(i)], labs[paletteIds.indexOf(j)]);
+        it(`${pet.id} ${section} ${i} vs ${j} ΔE ≥ ${threshold}`, () => {
+          expect(de).toBeGreaterThanOrEqual(threshold);
+        });
+      }
+    }
+  }
+});
+
 });

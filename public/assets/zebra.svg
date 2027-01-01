@@ -49,19 +49,19 @@
     <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="url(#zb-fur)" stroke-width="8.5" stroke-linecap="round"/>
     <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="var(--pet-outline, #b0a795)" stroke-width="3" stroke-linecap="round" opacity="0.3" transform="translate(0 2)"/>
     <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="var(--pet-belly-light, #ffffff)" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
-    <path d="M100 46 C103.5 47.5 105.5 50.5 104.5 54 C103.5 57 100.5 58.5 97.5 57.5 C94.5 56.5 93 53.5 94.5 50.5 C95.5 48.5 97.5 47 100 46 Z" fill="var(--pet-marking, #34302e)" opacity="0.9"/>
+    <path d="M100 46 C103.5 47.5 105.5 50.5 104.5 54 C103.5 57 100.5 58.5 97.5 57.5 C94.5 56.5 93 53.5 94.5 50.5 C95.5 48.5 97.5 47 100 46 Z" fill="var(--pet-marking, #101010)" opacity="0.9"/>
     <path d="M96 88 q6 -2 8 -8 M104 74 q5 -3 5 -9" stroke="var(--pet-outline, #b0a795)" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.55"/>
     <g id="zebra-pattern-stripes-tail" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-tail)" display="none">
-      <path d="M96 92 L105 99" stroke="var(--pet-marking, #34302e)" stroke-width="3.6" stroke-linecap="round" opacity="0.9"/>
-      <path d="M104 82 L115 90" stroke="var(--pet-marking, #34302e)" stroke-width="3.6" stroke-linecap="round" opacity="0.9"/>
-      <path d="M105 66 L112 75" stroke="var(--pet-marking, #34302e)" stroke-width="3.4" stroke-linecap="round" opacity="0.9"/>
-      <path d="M101 56 L108 61" stroke="var(--pet-marking, #34302e)" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+      <path d="M96 92 L105 99" stroke="var(--pet-marking, #101010)" stroke-width="3.6" stroke-linecap="round" opacity="0.9"/>
+      <path d="M104 82 L115 90" stroke="var(--pet-marking, #101010)" stroke-width="3.6" stroke-linecap="round" opacity="0.9"/>
+      <path d="M105 66 L112 75" stroke="var(--pet-marking, #101010)" stroke-width="3.4" stroke-linecap="round" opacity="0.9"/>
+      <path d="M101 56 L108 61" stroke="var(--pet-marking, #101010)" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
     </g>
     <g id="zebra-pattern-socks-tail" class="coat-pattern coat-pattern-socks" clip-path="url(#zebra-clip-tail)" display="none">
-      <circle cx="100" cy="52" r="9" fill="var(--pet-marking, #34302e)" opacity="0.9"/>
+      <circle cx="100" cy="52" r="9" fill="var(--pet-marking, #101010)" opacity="0.9"/>
     </g>
     <g id="zebra-pattern-dorsal-tail" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-clip-tail)" display="none">
-      <path d="M82 95 C106 95 114 80 109 65 C106 57 103 54 100 52" stroke="var(--pet-marking, #34302e)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <path d="M82 95 C106 95 114 80 109 65 C106 57 103 54 100 52" stroke="var(--pet-marking, #101010)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"/>
     </g>
     <circle cx="98.5" cy="50.5" r="1.6" fill="#fff" opacity="0.85"/>
   </g>
@@ -73,26 +73,26 @@
   <path d="M50 14 Q55 20 52 28 M58 16 Q63 22 60 30 M66 14 Q71 20 68 28" stroke="#34302e" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>
   <path d="M52 96 q2 -3 4 0 M58 95 q2 -3 4 0 M65 97 q2 -3 4 0" stroke="var(--pet-outline, #b0a795)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.45"/>
   <g id="zebra-pattern-stripes-body" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-body)" display="none">
-    <path d="M40 86 Q36 99 42 115" stroke="var(--pet-marking, #34302e)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
-    <path d="M49 85 Q45 99 51 116" stroke="var(--pet-marking, #34302e)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
-    <path d="M59 84 Q55 99 61 117" stroke="var(--pet-marking, #34302e)" stroke-width="5.5" fill="none" stroke-linecap="round" opacity="0.9"/>
-    <path d="M69 85 Q65 99 71 116" stroke="var(--pet-marking, #34302e)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
-    <path d="M79 87 Q75 99 80 113" stroke="var(--pet-marking, #34302e)" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.9"/>
+    <path d="M40 86 Q36 99 42 115" stroke="var(--pet-marking, #101010)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
+    <path d="M49 85 Q45 99 51 116" stroke="var(--pet-marking, #101010)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
+    <path d="M59 84 Q55 99 61 117" stroke="var(--pet-marking, #101010)" stroke-width="5.5" fill="none" stroke-linecap="round" opacity="0.9"/>
+    <path d="M69 85 Q65 99 71 116" stroke="var(--pet-marking, #101010)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.9"/>
+    <path d="M79 87 Q75 99 80 113" stroke="var(--pet-marking, #101010)" stroke-width="4.5" fill="none" stroke-linecap="round" opacity="0.9"/>
   </g>
   <g id="zebra-pattern-socks-body" class="coat-pattern coat-pattern-socks" clip-path="url(#zebra-clip-body)" display="none">
-    <ellipse cx="45" cy="110" rx="11" ry="7" fill="var(--pet-marking, #34302e)" opacity="0.8"/>
-    <ellipse cx="75" cy="110" rx="11" ry="7" fill="var(--pet-marking, #34302e)" opacity="0.8"/>
+    <ellipse cx="45" cy="110" rx="11" ry="7" fill="var(--pet-marking, #101010)" opacity="0.8"/>
+    <ellipse cx="75" cy="110" rx="11" ry="7" fill="var(--pet-marking, #101010)" opacity="0.8"/>
   </g>
   <g id="zebra-pattern-dorsal-body" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-clip-body)" display="none">
-    <path d="M60 87 Q57 99 60 115" stroke="var(--pet-marking, #34302e)" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.8"/>
+    <path d="M60 87 Q57 99 60 115" stroke="var(--pet-marking, #101010)" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.8"/>
   </g>
   <g class="paw paw-l">
     <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="url(#zb-fur)"/>
     <g id="zebra-pattern-stripes-paw-l" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-paw-l)" display="none">
-      <path d="M37 109 Q46 114 55 109" stroke="var(--pet-marking, #34302e)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M37 109 Q46 114 55 109" stroke="var(--pet-marking, #101010)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.9"/>
     </g>
     <g id="zebra-pattern-socks-paw-l" class="coat-pattern coat-pattern-socks" clip-path="url(#zebra-clip-paw-l)" display="none">
-      <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="var(--pet-marking, #34302e)" opacity="0.9"/>
+      <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="var(--pet-marking, #101010)" opacity="0.9"/>
     </g>
     <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #b0a795)" stroke-width="1.2" opacity="0.6"/>
     <circle cx="43" cy="111" r="1.5" fill="url(#zb-pad)"/>
@@ -103,10 +103,10 @@
   <g class="paw paw-r">
     <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="url(#zb-fur)"/>
     <g id="zebra-pattern-stripes-paw-r" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-paw-r)" display="none">
-      <path d="M65 109 Q74 114 83 109" stroke="var(--pet-marking, #34302e)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M65 109 Q74 114 83 109" stroke="var(--pet-marking, #101010)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.9"/>
     </g>
     <g id="zebra-pattern-socks-paw-r" class="coat-pattern coat-pattern-socks" clip-path="url(#zebra-clip-paw-r)" display="none">
-      <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="var(--pet-marking, #34302e)" opacity="0.9"/>
+      <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="var(--pet-marking, #101010)" opacity="0.9"/>
     </g>
     <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #b0a795)" stroke-width="1.2" opacity="0.6"/>
     <circle cx="71" cy="111" r="1.5" fill="url(#zb-pad)"/>
@@ -118,14 +118,14 @@
     <g class="ear-l">
       <path d="M27 32 C22 24 25 13 34 11 C43 10 47 18 45 28 Z" fill="url(#zb-fur)"/>
       <g id="zebra-pattern-stripes-ear-l" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-ear-l)" display="none">
-        <path d="M29 24 Q35 27 41 25" stroke="var(--pet-marking, #34302e)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.9"/>
-        <path d="M31 16 Q36 19 42 17" stroke="var(--pet-marking, #34302e)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.85"/>
+        <path d="M29 24 Q35 27 41 25" stroke="var(--pet-marking, #101010)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.9"/>
+        <path d="M31 16 Q36 19 42 17" stroke="var(--pet-marking, #101010)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.85"/>
       </g>
       <g id="zebra-pattern-socks-ear-l" class="coat-pattern coat-pattern-socks" clip-path="url(#zebra-clip-ear-l)" display="none">
-        <ellipse cx="35" cy="13" rx="10" ry="7" fill="var(--pet-marking, #34302e)" opacity="0.85"/>
+        <ellipse cx="35" cy="13" rx="10" ry="7" fill="var(--pet-marking, #101010)" opacity="0.85"/>
       </g>
       <g id="zebra-pattern-dorsal-ear-l" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-clip-ear-l)" display="none">
-        <path d="M25 27 Q33 21 37 12" stroke="var(--pet-marking, #34302e)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/>
+        <path d="M25 27 Q33 21 37 12" stroke="var(--pet-marking, #101010)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/>
       </g>
       <path d="M30 29 C28 23 30 17 35 16 C40 15 42 20 41 27 Z" fill="#f2b7a4"/>
       <path d="M32 26 C31.5 22 33 19.5 35.5 19" stroke="var(--pet-belly-light, #ffffff)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>
@@ -133,34 +133,34 @@
     <g class="ear-r">
       <path d="M93 32 C98 24 95 13 86 11 C77 10 73 18 75 28 Z" fill="url(#zb-fur)"/>
       <g id="zebra-pattern-stripes-ear-r" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-ear-r)" display="none">
-        <path d="M91 24 Q85 27 79 25" stroke="var(--pet-marking, #34302e)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.9"/>
-        <path d="M89 16 Q84 19 78 17" stroke="var(--pet-marking, #34302e)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.85"/>
+        <path d="M91 24 Q85 27 79 25" stroke="var(--pet-marking, #101010)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.9"/>
+        <path d="M89 16 Q84 19 78 17" stroke="var(--pet-marking, #101010)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.85"/>
       </g>
       <g id="zebra-pattern-socks-ear-r" class="coat-pattern coat-pattern-socks" clip-path="url(#zebra-clip-ear-r)" display="none">
-        <ellipse cx="85" cy="13" rx="10" ry="7" fill="var(--pet-marking, #34302e)" opacity="0.85"/>
+        <ellipse cx="85" cy="13" rx="10" ry="7" fill="var(--pet-marking, #101010)" opacity="0.85"/>
       </g>
       <g id="zebra-pattern-dorsal-ear-r" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-clip-ear-r)" display="none">
-        <path d="M95 27 Q87 21 83 12" stroke="var(--pet-marking, #34302e)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/>
+        <path d="M95 27 Q87 21 83 12" stroke="var(--pet-marking, #101010)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/>
       </g>
       <path d="M90 29 C92 23 90 17 85 16 C80 15 78 20 79 27 Z" fill="#f2b7a4"/>
       <path d="M88 26 C88.5 22 87 19.5 84.5 19" stroke="var(--pet-belly-light, #ffffff)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.75"/>
     </g>
-    <path d="M47 25 C46 17 49 13 53 15 C55 9 60 9 62 14 C65 9 70 11 71 17 C74 16 75 21 73 25 Z" fill="var(--pet-marking, #34302e)"/>
+    <path d="M47 25 C46 17 49 13 53 15 C55 9 60 9 62 14 C65 9 70 11 71 17 C74 16 75 21 73 25 Z" fill="var(--pet-marking, #101010)"/>
     <circle cx="60" cy="50" r="36" fill="url(#zb-fur)"/>
     <path d="M24.5 46 Q30 22 60 14 Q90 22 95.5 46 Q60 34 24.5 46 Z" fill="var(--pet-outline, #b0a795)" opacity="0.35"/>
     <g id="zebra-pattern-stripes-head" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-clip-head)" display="none">
-      <path d="M52 16 Q55 24 52 31" stroke="var(--pet-marking, #34302e)" stroke-width="4.2" fill="none" stroke-linecap="round" opacity="0.9"/>
-      <path d="M60 14 Q57 24 60 33" stroke="var(--pet-marking, #34302e)" stroke-width="4.6" fill="none" stroke-linecap="round" opacity="0.9"/>
-      <path d="M68 16 Q65 24 68 31" stroke="var(--pet-marking, #34302e)" stroke-width="4.2" fill="none" stroke-linecap="round" opacity="0.9"/>
-      <path d="M40 36 Q46 39 52 37" stroke="var(--pet-marking, #34302e)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.85"/>
-      <path d="M80 36 Q74 39 68 37" stroke="var(--pet-marking, #34302e)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.85"/>
-      <path d="M27 46 Q34 48 37 53" stroke="var(--pet-marking, #34302e)" stroke-width="3.6" fill="none" stroke-linecap="round" opacity="0.85"/>
-      <path d="M93 46 Q86 48 83 53" stroke="var(--pet-marking, #34302e)" stroke-width="3.6" fill="none" stroke-linecap="round" opacity="0.85"/>
-      <path d="M27 60 Q33 60 36 63" stroke="var(--pet-marking, #34302e)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.8"/>
-      <path d="M93 60 Q87 60 84 63" stroke="var(--pet-marking, #34302e)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <path d="M52 16 Q55 24 52 31" stroke="var(--pet-marking, #101010)" stroke-width="4.2" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M60 14 Q57 24 60 33" stroke="var(--pet-marking, #101010)" stroke-width="4.6" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M68 16 Q65 24 68 31" stroke="var(--pet-marking, #101010)" stroke-width="4.2" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M40 36 Q46 39 52 37" stroke="var(--pet-marking, #101010)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M80 36 Q74 39 68 37" stroke="var(--pet-marking, #101010)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M27 46 Q34 48 37 53" stroke="var(--pet-marking, #101010)" stroke-width="3.6" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M93 46 Q86 48 83 53" stroke="var(--pet-marking, #101010)" stroke-width="3.6" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M27 60 Q33 60 36 63" stroke="var(--pet-marking, #101010)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <path d="M93 60 Q87 60 84 63" stroke="var(--pet-marking, #101010)" stroke-width="3.2" fill="none" stroke-linecap="round" opacity="0.8"/>
     </g>
     <g id="zebra-pattern-dorsal-head" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-clip-head)" display="none">
-      <path d="M60 15 Q57.5 29 60 42 Q60.8 48 60 54" stroke="var(--pet-marking, #34302e)" stroke-width="5.2" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M60 15 Q57.5 29 60 42 Q60.8 48 60 54" stroke="var(--pet-marking, #101010)" stroke-width="5.2" fill="none" stroke-linecap="round" opacity="0.85"/>
     </g>
     <ellipse cx="60" cy="66.5" rx="14.5" ry="9.5" fill="url(#zb-cream)"/>
     <ellipse cx="54.5" cy="67.5" rx="1.6" ry="1.1" fill="#9c8b7a" opacity="0.6"/>

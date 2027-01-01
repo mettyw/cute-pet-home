@@ -2,12 +2,12 @@
   <defs>
     <radialGradient id="tr-fur" cx="0.38" cy="0.28" r="1.05">
       <stop offset="0" stop-color="var(--pet-fur-light, #d9e8c9)"/>
-      <stop offset="0.5" stop-color="var(--pet-fur-mid, #a8c68a)"/>
+      <stop offset="0.5" stop-color="var(--pet-fur-mid, #b8d68a)"/>
       <stop offset="1" stop-color="var(--pet-fur-dark, #7a9a5e)"/>
     </radialGradient>
     <radialGradient id="tr-belly" cx="0.5" cy="0.35" r="0.75">
       <stop offset="0" stop-color="var(--pet-belly-light, #f7f3e0)"/>
-      <stop offset="1" stop-color="var(--pet-belly-dark, #e8e0c8)"/>
+      <stop offset="1" stop-color="var(--pet-belly-dark, #d8c8a8)"/>
     </radialGradient>
     <radialGradient id="tr-blush" cx="0.5" cy="0.5" r="0.5">
       <stop offset="0" stop-color="#ff8fb3" stop-opacity="0.8"/>
@@ -23,7 +23,7 @@
       <stop offset="1" stop-color="#f0a0b8"/>
     </radialGradient>
     <linearGradient id="tr-tailFur" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="var(--pet-fur-mid, #a8c68a)"/>
+      <stop offset="0" stop-color="var(--pet-fur-mid, #b8d68a)"/>
       <stop offset="1" stop-color="var(--pet-fur-dark, #7a9a5e)"/>
     </linearGradient>
     <clipPath id="turtle-clip-tail">
@@ -52,17 +52,17 @@
   <g class="tail">
     <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="url(#tr-tailFur)" stroke-width="8" stroke-linecap="round"/>
     <path d="M84 98 C110 98 118 82 112 66 C109 58 104 54 100 52" fill="none" stroke="var(--pet-outline, #5a6a3d)" stroke-width="3" stroke-linecap="round" opacity="0.35" transform="translate(0 2)"/>
-    <circle cx="100" cy="52" r="4.5" fill="var(--pet-belly-dark, #e8e0c8)"/>
+    <circle cx="100" cy="52" r="4.5" fill="var(--pet-belly-dark, #d8c8a8)"/>
     <g id="turtle-pattern-speckles-tail" class="coat-pattern coat-pattern-speckles" clip-path="url(#turtle-clip-tail)" display="none">
-      <circle cx="98" cy="56" r="2.5" fill="var(--pet-marking, #5d7a4a)"/>
-      <circle cx="104" cy="62" r="2" fill="var(--pet-marking, #5d7a4a)"/>
-      <circle cx="100" cy="70" r="2.5" fill="var(--pet-marking, #5d7a4a)"/>
+      <circle cx="98" cy="56" r="2.5" fill="var(--pet-marking, #6d8a4a)"/>
+      <circle cx="104" cy="62" r="2" fill="var(--pet-marking, #6d8a4a)"/>
+      <circle cx="100" cy="70" r="2.5" fill="var(--pet-marking, #6d8a4a)"/>
     </g>
     <g id="turtle-pattern-bands-tail" class="coat-pattern coat-pattern-bands" clip-path="url(#turtle-clip-tail)" display="none">
-      <path d="M96 88 Q100 84 104 80 M104 74 Q108 70 112 66" stroke="var(--pet-marking, #5d7a4a)" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M96 88 Q100 84 104 80 M104 74 Q108 70 112 66" stroke="var(--pet-marking, #6d8a4a)" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
     </g>
     <g id="turtle-pattern-socks-tail" class="coat-pattern coat-pattern-socks" clip-path="url(#turtle-clip-tail)" display="none">
-      <circle cx="100" cy="52" r="7" fill="var(--pet-marking, #5d7a4a)"/>
+      <circle cx="100" cy="52" r="7" fill="var(--pet-marking, #6d8a4a)"/>
     </g>
     <circle cx="98.5" cy="50.5" r="1.6" fill="#fff" opacity="0.8"/>
   </g>
@@ -72,29 +72,29 @@
   <path d="M40 88 Q60 82 80 88 M44 92 Q60 88 76 92 M48 96 Q60 94 72 96" stroke="var(--pet-outline, #5a6a3d)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.45"/>
   <path d="M50 96 q2 -3 4 0 M58 94 q2 -3 4 0 M66 96 q2 -3 4 0" stroke="var(--pet-outline, #5a6a3d)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.45"/>
   <g id="turtle-pattern-speckles-body" class="coat-pattern coat-pattern-speckles" clip-path="url(#turtle-clip-body)" display="none">
-    <circle cx="42" cy="88" r="2.5" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
-    <circle cx="52" cy="84" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
-    <circle cx="68" cy="86" r="2.5" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
-    <circle cx="78" cy="90" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
-    <circle cx="48" cy="94" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
+    <circle cx="42" cy="88" r="2.5" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
+    <circle cx="52" cy="84" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
+    <circle cx="68" cy="86" r="2.5" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
+    <circle cx="78" cy="90" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
+    <circle cx="48" cy="94" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
   </g>
   <g id="turtle-pattern-bands-body" class="coat-pattern coat-pattern-bands" clip-path="url(#turtle-clip-body)" display="none">
-    <path d="M34 88 Q40 84 46 88 M76 88 Q70 84 64 88" stroke="var(--pet-marking, #5d7a4a)" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
+    <path d="M34 88 Q40 84 46 88 M76 88 Q70 84 64 88" stroke="var(--pet-marking, #6d8a4a)" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
   </g>
   <g id="turtle-pattern-socks-body" class="coat-pattern coat-pattern-socks" clip-path="url(#turtle-clip-body)" display="none">
-    <path d="M47 85 Q60 92 73 85 Q75 98 69 106 Q60 112 51 106 Q45 98 47 85 Z" fill="var(--pet-marking, #5d7a4a)" opacity="0.95"/>
+    <path d="M47 85 Q60 92 73 85 Q75 98 69 106 Q60 112 51 106 Q45 98 47 85 Z" fill="var(--pet-marking, #6d8a4a)" opacity="0.95"/>
   </g>
   <g class="paw paw-l">
     <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="url(#tr-fur)"/>
     <g id="turtle-pattern-speckles-paw-l" class="coat-pattern coat-pattern-speckles" clip-path="url(#turtle-clip-paw-l)" display="none">
-      <circle cx="42" cy="109" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
-      <circle cx="50" cy="111" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
+      <circle cx="42" cy="109" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
+      <circle cx="50" cy="111" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
     </g>
     <g id="turtle-pattern-bands-paw-l" class="coat-pattern coat-pattern-bands" clip-path="url(#turtle-clip-paw-l)" display="none">
-      <path d="M38 108 Q46 106 54 108" stroke="var(--pet-marking, #5d7a4a)" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M38 108 Q46 106 54 108" stroke="var(--pet-marking, #6d8a4a)" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.9"/>
     </g>
     <g id="turtle-pattern-socks-paw-l" class="coat-pattern coat-pattern-socks" clip-path="url(#turtle-clip-paw-l)" display="none">
-      <rect x="36" y="111.5" width="20" height="10" fill="var(--pet-marking, #5d7a4a)"/>
+      <rect x="36" y="111.5" width="20" height="10" fill="var(--pet-marking, #6d8a4a)"/>
     </g>
     <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #5a6a3d)" stroke-width="1.2" opacity="0.6"/>
     <circle cx="43" cy="111" r="1.5" fill="url(#tr-pawPad)"/>
@@ -107,14 +107,14 @@
   <g class="paw paw-r">
     <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="url(#tr-fur)"/>
     <g id="turtle-pattern-speckles-paw-r" class="coat-pattern coat-pattern-speckles" clip-path="url(#turtle-clip-paw-r)" display="none">
-      <circle cx="70" cy="109" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
-      <circle cx="78" cy="111" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
+      <circle cx="70" cy="109" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
+      <circle cx="78" cy="111" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
     </g>
     <g id="turtle-pattern-bands-paw-r" class="coat-pattern coat-pattern-bands" clip-path="url(#turtle-clip-paw-r)" display="none">
-      <path d="M66 108 Q74 106 82 108" stroke="var(--pet-marking, #5d7a4a)" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M66 108 Q74 106 82 108" stroke="var(--pet-marking, #6d8a4a)" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.9"/>
     </g>
     <g id="turtle-pattern-socks-paw-r" class="coat-pattern coat-pattern-socks" clip-path="url(#turtle-clip-paw-r)" display="none">
-      <rect x="64" y="111.5" width="20" height="10" fill="var(--pet-marking, #5d7a4a)"/>
+      <rect x="64" y="111.5" width="20" height="10" fill="var(--pet-marking, #6d8a4a)"/>
     </g>
     <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #5a6a3d)" stroke-width="1.2" opacity="0.6"/>
     <circle cx="71" cy="111" r="1.5" fill="url(#tr-pawPad)"/>
@@ -129,32 +129,32 @@
     <g class="ear-l">
       <path d="M27 36 L20 8 L47 20 Z" fill="url(#tr-fur)"/>
       <g id="turtle-pattern-speckles-ear-l" class="coat-pattern coat-pattern-speckles" clip-path="url(#turtle-clip-ear-l)" display="none">
-        <circle cx="28" cy="20" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
+        <circle cx="28" cy="20" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
       </g>
       <g id="turtle-pattern-bands-ear-l" class="coat-pattern coat-pattern-bands" clip-path="url(#turtle-clip-ear-l)" display="none">
-        <path d="M24 28 Q28 24 32 28" stroke="var(--pet-marking, #5d7a4a)" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.9"/>
+        <path d="M24 28 Q28 24 32 28" stroke="var(--pet-marking, #6d8a4a)" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.9"/>
       </g>
       <g id="turtle-pattern-socks-ear-l" class="coat-pattern coat-pattern-socks" clip-path="url(#turtle-clip-ear-l)" display="none">
-        <ellipse cx="32" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #5d7a4a)" opacity="0.85"/>
+        <ellipse cx="32" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #6d8a4a)" opacity="0.85"/>
       </g>
       <path d="M29 31 L25 15 L41 22 Z" fill="#ffb3cd"/>
       <path d="M28 28 L26 18 L34 21 Z" fill="#fff" opacity="0.5"/>
-      <path d="M24 30 q2 -4 5 -2" stroke="var(--pet-belly-dark, #e8e0c8)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <path d="M24 30 q2 -4 5 -2" stroke="var(--pet-belly-dark, #d8c8a8)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8"/>
     </g>
     <g class="ear-r">
       <path d="M93 36 L100 8 L73 20 Z" fill="url(#tr-fur)"/>
       <g id="turtle-pattern-speckles-ear-r" class="coat-pattern coat-pattern-speckles" clip-path="url(#turtle-clip-ear-r)" display="none">
-        <circle cx="92" cy="20" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
+        <circle cx="92" cy="20" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
       </g>
       <g id="turtle-pattern-bands-ear-r" class="coat-pattern coat-pattern-bands" clip-path="url(#turtle-clip-ear-r)" display="none">
-        <path d="M96 28 Q92 24 88 28" stroke="var(--pet-marking, #5d7a4a)" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.9"/>
+        <path d="M96 28 Q92 24 88 28" stroke="var(--pet-marking, #6d8a4a)" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.9"/>
       </g>
       <g id="turtle-pattern-socks-ear-r" class="coat-pattern coat-pattern-socks" clip-path="url(#turtle-clip-ear-r)" display="none">
-        <ellipse cx="88" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #5d7a4a)" opacity="0.85"/>
+        <ellipse cx="88" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #6d8a4a)" opacity="0.85"/>
       </g>
       <path d="M91 31 L95 15 L79 22 Z" fill="#ffb3cd"/>
       <path d="M92 28 L94 18 L86 21 Z" fill="#fff" opacity="0.5"/>
-      <path d="M96 30 q-2 -4 -5 -2" stroke="var(--pet-belly-dark, #e8e0c8)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8"/>
+      <path d="M96 30 q-2 -4 -5 -2" stroke="var(--pet-belly-dark, #d8c8a8)" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.8"/>
     </g>
     <!-- Soft green head / cream face area -->
     <ellipse cx="60" cy="56" rx="22" ry="16" fill="url(#tr-belly)"/>
@@ -164,17 +164,17 @@
     <path d="M26 52 q-3 4 0 8 M28 62 q-3 3 -1 6" stroke="var(--pet-outline, #5a6a3d)" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
     <path d="M94 52 q3 4 0 8 M92 62 q3 3 1 6" stroke="var(--pet-outline, #5a6a3d)" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
     <g id="turtle-pattern-speckles-head" class="coat-pattern coat-pattern-speckles" clip-path="url(#turtle-clip-head)" display="none">
-      <circle cx="44" cy="44" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
-      <circle cx="52" cy="40" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
-      <circle cx="68" cy="42" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
-      <circle cx="76" cy="48" r="2" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
+      <circle cx="44" cy="44" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
+      <circle cx="52" cy="40" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
+      <circle cx="68" cy="42" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
+      <circle cx="76" cy="48" r="2" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
     </g>
     <g id="turtle-pattern-bands-head" class="coat-pattern coat-pattern-bands" clip-path="url(#turtle-clip-head)" display="none">
-      <path d="M34 48 Q40 44 46 48 M74 48 Q68 44 62 48" stroke="var(--pet-marking, #5d7a4a)" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M34 48 Q40 44 46 48 M74 48 Q68 44 62 48" stroke="var(--pet-marking, #6d8a4a)" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9"/>
     </g>
     <g id="turtle-pattern-socks-head" class="coat-pattern coat-pattern-socks" clip-path="url(#turtle-clip-head)" display="none">
-      <path d="M60 22 Q64 31 62 41 Q60 45 58 41 Q56 31 60 22 Z" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
-      <ellipse cx="60" cy="62" rx="10" ry="6.5" fill="var(--pet-marking, #5d7a4a)" opacity="0.9"/>
+      <path d="M60 22 Q64 31 62 41 Q60 45 58 41 Q56 31 60 22 Z" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
+      <ellipse cx="60" cy="62" rx="10" ry="6.5" fill="var(--pet-marking, #6d8a4a)" opacity="0.9"/>
     </g>
     <ellipse cx="33" cy="63" rx="8.5" ry="5.5" fill="url(#blush)"/>
     <ellipse cx="87" cy="63" rx="8.5" ry="5.5" fill="url(#blush)"/>

@@ -2,8 +2,8 @@
   <defs>
     <radialGradient id="cy-fur" cx="0.38" cy="0.28" r="1.05">
       <stop offset="0" stop-color="var(--pet-fur-light, #e3b98c)"/>
-      <stop offset="0.5" stop-color="var(--pet-fur-mid, #c9955f)"/>
-      <stop offset="1" stop-color="var(--pet-fur-dark, #9c6a42)"/>
+      <stop offset="0.5" stop-color="var(--pet-fur-mid, #8a6020)"/>
+      <stop offset="1" stop-color="var(--pet-fur-dark, #7a5020)"/>
     </radialGradient>
     <radialGradient id="cy-cream" cx="0.5" cy="0.4" r="0.75">
       <stop offset="0" stop-color="var(--pet-belly-light, #fbedd3)"/>
@@ -49,34 +49,34 @@
     <path d="M84 98 Q91 100 94 94" fill="none" stroke="url(#cy-fur)" stroke-width="7" stroke-linecap="round"/>
     <path d="M85.5 97 Q90 98 92.5 94.5" fill="none" stroke="var(--pet-belly-light, #fbedd3)" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
     <g id="capybara-pattern-mottled-tail" class="coat-pattern coat-pattern-mottled" clip-path="url(#capybara-clip-tail)" display="none">
-      <ellipse cx="90" cy="96" rx="4" ry="3" fill="var(--pet-marking, #7d5233)" opacity="0.65"/>
+      <ellipse cx="90" cy="96" rx="4" ry="3" fill="var(--pet-marking, #2a1808)" opacity="0.65"/>
     </g>
     <g id="capybara-pattern-dark-legs-tail" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#capybara-clip-tail)" display="none">
-      <path d="M81 94.5 Q90 95 94 90 A3.5 3.5 0 0 1 97.5 96 Q93 102.5 82 101.5 Z" fill="var(--pet-marking, #7d5233)" opacity="0.85"/>
+      <path d="M81 94.5 Q90 95 94 90 A3.5 3.5 0 0 1 97.5 96 Q93 102.5 82 101.5 Z" fill="var(--pet-marking, #2a1808)" opacity="0.85"/>
     </g>
   </g>
   <ellipse cx="60" cy="100" rx="28" ry="17" fill="url(#cy-fur)"/>
   <ellipse cx="60" cy="104" rx="17" ry="9" fill="url(#cy-cream)"/>
-  <path d="M52 102 q2 -2 4 0 M60 100 q2 -2 4 0 M68 102 q2 -2 4 0" stroke="var(--pet-outline, #8a5f3d)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.5"/>
+  <path d="M52 102 q2 -2 4 0 M60 100 q2 -2 4 0 M68 102 q2 -2 4 0" stroke="var(--pet-outline, #6a4020)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.5"/>
   <g id="capybara-pattern-mottled-body" class="coat-pattern coat-pattern-mottled" clip-path="url(#capybara-clip-body)" display="none">
-    <ellipse cx="46" cy="92" rx="9" ry="5.5" transform="rotate(-12 46 92)" fill="var(--pet-marking, #7d5233)" opacity="0.65"/>
-    <ellipse cx="72" cy="90" rx="8" ry="5" transform="rotate(10 72 90)" fill="var(--pet-marking, #7d5233)" opacity="0.65"/>
-    <ellipse cx="63" cy="101" rx="6" ry="4" fill="var(--pet-marking, #7d5233)" opacity="0.6"/>
-    <ellipse cx="52" cy="108" rx="6" ry="3.5" fill="var(--pet-marking, #7d5233)" opacity="0.6"/>
+    <ellipse cx="46" cy="92" rx="9" ry="5.5" transform="rotate(-12 46 92)" fill="var(--pet-marking, #2a1808)" opacity="0.65"/>
+    <ellipse cx="72" cy="90" rx="8" ry="5" transform="rotate(10 72 90)" fill="var(--pet-marking, #2a1808)" opacity="0.65"/>
+    <ellipse cx="63" cy="101" rx="6" ry="4" fill="var(--pet-marking, #2a1808)" opacity="0.6"/>
+    <ellipse cx="52" cy="108" rx="6" ry="3.5" fill="var(--pet-marking, #2a1808)" opacity="0.6"/>
   </g>
   <g id="capybara-pattern-dark-legs-body" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#capybara-clip-body)" display="none">
-    <ellipse cx="45" cy="109" rx="10" ry="6.5" fill="var(--pet-marking, #7d5233)" opacity="0.8"/>
-    <ellipse cx="75" cy="109" rx="10" ry="6.5" fill="var(--pet-marking, #7d5233)" opacity="0.8"/>
+    <ellipse cx="45" cy="109" rx="10" ry="6.5" fill="var(--pet-marking, #2a1808)" opacity="0.8"/>
+    <ellipse cx="75" cy="109" rx="10" ry="6.5" fill="var(--pet-marking, #2a1808)" opacity="0.8"/>
   </g>
   <g class="paw paw-l">
     <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="url(#cy-fur)"/>
     <g id="capybara-pattern-mottled-paw-l" class="coat-pattern coat-pattern-mottled" clip-path="url(#capybara-clip-paw-l)" display="none">
-      <ellipse cx="43" cy="109" rx="4" ry="2.5" fill="var(--pet-marking, #7d5233)" opacity="0.7"/>
+      <ellipse cx="43" cy="109" rx="4" ry="2.5" fill="var(--pet-marking, #2a1808)" opacity="0.7"/>
     </g>
     <g id="capybara-pattern-dark-legs-paw-l" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#capybara-clip-paw-l)" display="none">
-      <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="var(--pet-marking, #7d5233)" opacity="0.85"/>
+      <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="var(--pet-marking, #2a1808)" opacity="0.85"/>
     </g>
-    <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #8a5f3d)" stroke-width="1.2" opacity="0.6"/>
+    <ellipse cx="46" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #6a4020)" stroke-width="1.2" opacity="0.6"/>
     <circle cx="43" cy="111" r="1.5" fill="url(#cy-pad)"/>
     <circle cx="46" cy="109.5" r="1.5" fill="url(#cy-pad)"/>
     <circle cx="49" cy="111" r="1.5" fill="url(#cy-pad)"/>
@@ -85,12 +85,12 @@
   <g class="paw paw-r">
     <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="url(#cy-fur)"/>
     <g id="capybara-pattern-mottled-paw-r" class="coat-pattern coat-pattern-mottled" clip-path="url(#capybara-clip-paw-r)" display="none">
-      <ellipse cx="77" cy="109" rx="3.5" ry="2.2" fill="var(--pet-marking, #7d5233)" opacity="0.7"/>
+      <ellipse cx="77" cy="109" rx="3.5" ry="2.2" fill="var(--pet-marking, #2a1808)" opacity="0.7"/>
     </g>
     <g id="capybara-pattern-dark-legs-paw-r" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#capybara-clip-paw-r)" display="none">
-      <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="var(--pet-marking, #7d5233)" opacity="0.85"/>
+      <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="var(--pet-marking, #2a1808)" opacity="0.85"/>
     </g>
-    <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #8a5f3d)" stroke-width="1.2" opacity="0.6"/>
+    <ellipse cx="74" cy="112" rx="8.5" ry="6" fill="none" stroke="var(--pet-outline, #6a4020)" stroke-width="1.2" opacity="0.6"/>
     <circle cx="71" cy="111" r="1.5" fill="url(#cy-pad)"/>
     <circle cx="74" cy="109.5" r="1.5" fill="url(#cy-pad)"/>
     <circle cx="77" cy="111" r="1.5" fill="url(#cy-pad)"/>
@@ -100,7 +100,7 @@
     <g class="ear-l">
       <path d="M29 25 C26 15 32 9 39 10 C46 11 48 18 45 25 Z" fill="url(#cy-fur)"/>
       <g id="capybara-pattern-mottled-ear-l" class="coat-pattern coat-pattern-mottled" clip-path="url(#capybara-clip-ear-l)" display="none">
-        <path d="M28 24 C26 16 30 10 37 10 L36 16 C32 16 30 19 30 24 Z" fill="var(--pet-marking, #7d5233)" opacity="0.65"/>
+        <path d="M28 24 C26 16 30 10 37 10 L36 16 C32 16 30 19 30 24 Z" fill="var(--pet-marking, #2a1808)" opacity="0.65"/>
       </g>
       <path d="M32 23 C31 16 35 13 39 13 C43 14 44 18 42 23 Z" fill="#e7a98b"/>
       <path d="M33.5 21 C33.5 17.5 35.5 15.5 38 15.5" stroke="var(--pet-belly-light, #fbedd3)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.6"/>
@@ -108,30 +108,30 @@
     <g class="ear-r">
       <path d="M91 25 C94 15 88 9 81 10 C74 11 72 18 75 25 Z" fill="url(#cy-fur)"/>
       <g id="capybara-pattern-mottled-ear-r" class="coat-pattern coat-pattern-mottled" clip-path="url(#capybara-clip-ear-r)" display="none">
-        <path d="M92 24 C94 16 90 10 83 10 L84 16 C88 16 90 19 90 24 Z" fill="var(--pet-marking, #7d5233)" opacity="0.65"/>
+        <path d="M92 24 C94 16 90 10 83 10 L84 16 C88 16 90 19 90 24 Z" fill="var(--pet-marking, #2a1808)" opacity="0.65"/>
       </g>
       <path d="M88 23 C89 16 85 13 81 13 C77 14 76 18 78 23 Z" fill="#e7a98b"/>
       <path d="M86.5 21 C86.5 17.5 84.5 15.5 82 15.5" stroke="var(--pet-belly-light, #fbedd3)" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.6"/>
     </g>
     <circle cx="60" cy="50" r="36" fill="url(#cy-fur)"/>
-    <path d="M24.5 46 Q30 22 60 14 Q90 22 95.5 46 Q60 34 24.5 46 Z" fill="var(--pet-outline, #8a5f3d)" opacity="0.42"/>
-    <path d="M50 20 Q53 26 50 30 M60 17 Q63 23 60 27 M70 20 Q73 26 70 30" stroke="var(--pet-outline, #8a5f3d)" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.5"/>
-    <path d="M27 54 q-3 4 0 8 M29 64 q-3 3 -1 6" stroke="var(--pet-outline, #8a5f3d)" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <path d="M93 54 q3 4 0 8 M91 64 q3 3 1 6" stroke="var(--pet-outline, #8a5f3d)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M24.5 46 Q30 22 60 14 Q90 22 95.5 46 Q60 34 24.5 46 Z" fill="var(--pet-outline, #6a4020)" opacity="0.42"/>
+    <path d="M50 20 Q53 26 50 30 M60 17 Q63 23 60 27 M70 20 Q73 26 70 30" stroke="var(--pet-outline, #6a4020)" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.5"/>
+    <path d="M27 54 q-3 4 0 8 M29 64 q-3 3 -1 6" stroke="var(--pet-outline, #6a4020)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M93 54 q3 4 0 8 M91 64 q3 3 1 6" stroke="var(--pet-outline, #6a4020)" stroke-width="2" fill="none" stroke-linecap="round"/>
     <ellipse cx="60" cy="66.5" rx="14.5" ry="9" fill="url(#cy-cream)"/>
     <g id="capybara-pattern-mottled-head" class="coat-pattern coat-pattern-mottled" clip-path="url(#capybara-clip-head)" display="none">
-      <ellipse cx="45" cy="34" rx="8" ry="5" transform="rotate(-15 45 34)" fill="var(--pet-marking, #7d5233)" opacity="0.65"/>
-      <ellipse cx="72" cy="28" rx="7" ry="4.5" transform="rotate(12 72 28)" fill="var(--pet-marking, #7d5233)" opacity="0.65"/>
-      <ellipse cx="61" cy="42" rx="5" ry="3.5" fill="var(--pet-marking, #7d5233)" opacity="0.6"/>
+      <ellipse cx="45" cy="34" rx="8" ry="5" transform="rotate(-15 45 34)" fill="var(--pet-marking, #2a1808)" opacity="0.65"/>
+      <ellipse cx="72" cy="28" rx="7" ry="4.5" transform="rotate(12 72 28)" fill="var(--pet-marking, #2a1808)" opacity="0.65"/>
+      <ellipse cx="61" cy="42" rx="5" ry="3.5" fill="var(--pet-marking, #2a1808)" opacity="0.6"/>
     </g>
     <g id="capybara-pattern-dark-legs-head" class="coat-pattern coat-pattern-dark-legs" clip-path="url(#capybara-clip-head)" display="none">
-      <ellipse cx="60" cy="67.5" rx="12" ry="6.5" fill="var(--pet-marking, #7d5233)" opacity="0.8"/>
-      <ellipse cx="42" cy="66" rx="5" ry="3.5" fill="var(--pet-marking, #7d5233)" opacity="0.65"/>
-      <ellipse cx="78" cy="66" rx="5" ry="3.5" fill="var(--pet-marking, #7d5233)" opacity="0.65"/>
+      <ellipse cx="60" cy="67.5" rx="12" ry="6.5" fill="var(--pet-marking, #2a1808)" opacity="0.8"/>
+      <ellipse cx="42" cy="66" rx="5" ry="3.5" fill="var(--pet-marking, #2a1808)" opacity="0.65"/>
+      <ellipse cx="78" cy="66" rx="5" ry="3.5" fill="var(--pet-marking, #2a1808)" opacity="0.65"/>
     </g>
     <ellipse cx="33" cy="63" rx="8.5" ry="5.5" fill="url(#cy-blush)"/>
     <ellipse cx="87" cy="63" rx="8.5" ry="5.5" fill="url(#cy-blush)"/>
-    <path d="M45 65 L39.5 64 M45.5 68 L40.5 69 M75 65 L80.5 64 M74.5 68 L79.5 69" stroke="var(--pet-outline, #8a5f3d)" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
+    <path d="M45 65 L39.5 64 M45.5 68 L40.5 69 M75 65 L80.5 64 M74.5 68 L79.5 69" stroke="var(--pet-outline, #6a4020)" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>
     <path d="M55.5 59.5 Q60 56.5 64.5 59.5 Q60 65 55.5 59.5 Z" fill="#5a3a2a"/>
     <path d="M57.4 59.8 Q60 58.2 62.6 59.8" stroke="#8d6a58" stroke-width="0.9" fill="none" stroke-linecap="round"/>
     <g class="face face-neutral">
@@ -206,7 +206,7 @@
       <path class="sparkle sparkle-4" d="M103 43 l1.2 3.2 3.2 1.2 -3.2 1.2 -1.2 3.2 -1.2 -3.2 -3.2 -1.2 3.2 -1.2 Z" fill="#ffb3cd"/>
       <path class="sparkle sparkle-5" d="M60 18 l1.5 3.8 3.8 1.5 -3.8 1.5 -1.5 3.8 -1.5 -3.8 -3.8 -1.5 3.8 -1.5 Z" fill="#ffd93d"/>
     </g>
-    <path d="M24 58 L13 56 M24 63 L11 64 M96 58 L107 56 M96 63 L109 64" stroke="var(--pet-outline, #8a5f3d)" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
+    <path d="M24 58 L13 56 M24 63 L11 64 M96 58 L107 56 M96 63 L109 64" stroke="var(--pet-outline, #6a4020)" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
   </g>
   <path d="M14 30 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5 Z" fill="#ffd93d" opacity="0.9"/>
 </svg>

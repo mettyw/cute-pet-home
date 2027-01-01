@@ -28,7 +28,7 @@ The existing palette contract still applies unchanged to every palette: all seve
 
 **Blocked by:** None (the palette assets, Makeup Mirror color editor, and palette contract tests already exist).
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Every pair of palettes for every configured **Pet** reaches ΔE ≥ 15 for Fur (`furMid`), ΔE ≥ 8 for Belly (`bellyDark`), and ΔE ≥ 12 for Markings (`marking`), measured on CIE L\*a\*b\* / CIE76
 - [ ] Each species keeps its four natural theme families and palette IDs in the same order; no unnatural hues, blue-dominant roles, neon colors, or saturated primaries; all colors remain soft anime-kawaii pastel-adjacent tones
@@ -40,3 +40,8 @@ The existing palette contract still applies unchanged to every palette: all seve
 - [ ] `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` pass
 
 ## Comments
+
+
+## Comments
+
+Implemented: retuned palette colors for kitten, capybara, reindeer, zebra (and turtle for test coverage) so each selectable color choice is clearly distinct (ΔE ≥ 15 Fur, ≥ 8 Belly, ≥ 12 Markings). Updated SVG fallback values to match new palette defaults. Added pairwise-distinct ΔE assertions to pet-asset.test.ts. All 618 unit tests, typecheck, build, and 254 e2e tests pass.

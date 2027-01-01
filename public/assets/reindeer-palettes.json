@@ -4,7 +4,7 @@
     "furMid": "#ecc89b",
     "furDark": "#c99462",
     "bellyLight": "#fffaf0",
-    "bellyDark": "#f1dcba",
+    "bellyDark": "#ffffff",
     "marking": "#a06a41",
     "outline": "#b57c4a"
   },
@@ -13,7 +13,7 @@
     "furMid": "#d49460",
     "furDark": "#ab6a3f",
     "bellyLight": "#fff6ea",
-    "bellyDark": "#f1dcc0",
+    "bellyDark": "#e8c8a8",
     "marking": "#7d4a2c",
     "outline": "#8e5635"
   },
@@ -31,7 +31,7 @@
     "furMid": "#916344",
     "furDark": "#68442b",
     "bellyLight": "#f3e2cd",
-    "bellyDark": "#d8b792",
+    "bellyDark": "#c8a888",
     "marking": "#4f321f",
     "outline": "#5a3a24"
   }

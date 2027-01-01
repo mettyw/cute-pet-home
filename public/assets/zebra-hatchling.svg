@@ -46,30 +46,30 @@
     <g class="ear-l">
       <path d="M32 32 C28 23 32 14 39 15 C46 16 48 24 45 32 Z" fill="url(#zb-hatch-fur)"/>
       <g id="zebra-hatch-pattern-stripes-ear-l" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-hatch-clip-ear-l)" display="none">
-        <path d="M33 26 Q39 29 45 26" stroke="var(--pet-marking, #34302e)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
+        <path d="M33 26 Q39 29 45 26" stroke="var(--pet-marking, #101010)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
       </g>
       <g id="zebra-hatch-pattern-socks-ear-l" class="coat-pattern coat-pattern-socks" clip-path="url(#zebra-hatch-clip-ear-l)" display="none">
-        <ellipse cx="39" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #34302e)" opacity="0.85"/>
+        <ellipse cx="39" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #101010)" opacity="0.85"/>
       </g>
       <g id="zebra-hatch-pattern-dorsal-ear-l" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-hatch-clip-ear-l)" display="none">
-        <path d="M30 29 Q37 23 40 15" stroke="var(--pet-marking, #34302e)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.75"/>
+        <path d="M30 29 Q37 23 40 15" stroke="var(--pet-marking, #101010)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.75"/>
       </g>
       <path d="M35 29 C33 24 35 19 39 19 C43 19 44 24 43 28 Z" fill="#f2b7a4"/>
     </g>
     <g class="ear-r">
       <path d="M88 32 C92 23 88 14 81 15 C74 16 72 24 75 32 Z" fill="url(#zb-hatch-fur)"/>
       <g id="zebra-hatch-pattern-stripes-ear-r" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-hatch-clip-ear-r)" display="none">
-        <path d="M87 26 Q81 29 75 26" stroke="var(--pet-marking, #34302e)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
+        <path d="M87 26 Q81 29 75 26" stroke="var(--pet-marking, #101010)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
       </g>
       <g id="zebra-hatch-pattern-socks-ear-r" class="coat-pattern coat-pattern-socks" clip-path="url(#zebra-hatch-clip-ear-r)" display="none">
-        <ellipse cx="81" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #34302e)" opacity="0.85"/>
+        <ellipse cx="81" cy="17" rx="9" ry="6.5" fill="var(--pet-marking, #101010)" opacity="0.85"/>
       </g>
       <g id="zebra-hatch-pattern-dorsal-ear-r" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-hatch-clip-ear-r)" display="none">
-        <path d="M90 29 Q83 23 80 15" stroke="var(--pet-marking, #34302e)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.75"/>
+        <path d="M90 29 Q83 23 80 15" stroke="var(--pet-marking, #101010)" stroke-width="2.8" fill="none" stroke-linecap="round" opacity="0.75"/>
       </g>
       <path d="M85 29 C87 24 85 19 81 19 C77 19 76 24 77 28 Z" fill="#f2b7a4"/>
     </g>
-    <path d="M50 20 C49 13 53 10 56 13 C58 7 63 8 64 12 C67 7 72 10 71 15 C74 14 74 19 71 22 Z" fill="var(--pet-marking, #34302e)"/>
+    <path d="M50 20 C49 13 53 10 56 13 C58 7 63 8 64 12 C67 7 72 10 71 15 C74 14 74 19 71 22 Z" fill="var(--pet-marking, #101010)"/>
     <ellipse cx="60" cy="48" rx="34" ry="32" fill="url(#zb-hatch-fur)"/>
     <!-- Base zebra leg stripes: visible on every coat, part of the species silhouette -->
     <path d="M27 60 Q33 60 36 63 M93 60 Q87 60 84 63" stroke="#34302e" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75"/>
@@ -77,14 +77,14 @@
     <path d="M52 16 Q55 22 52 30 M60 14 Q57 24 60 32 M68 16 Q65 22 68 30" stroke="#34302e" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.85"/>
     <path d="M27 44 Q32 22 60 16 Q88 22 93 44 Q60 33 27 44 Z" fill="var(--pet-outline, #b0a795)" opacity="0.32"/>
     <g id="zebra-hatch-pattern-stripes-head" class="coat-pattern coat-pattern-stripes" clip-path="url(#zebra-hatch-clip-head)" display="none">
-      <path d="M53 17 Q56 25 53 34" stroke="var(--pet-marking, #34302e)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>
-      <path d="M60 16 Q57 26 60 37" stroke="var(--pet-marking, #34302e)" stroke-width="4.4" fill="none" stroke-linecap="round" opacity="0.9"/>
-      <path d="M67 17 Q64 25 67 34" stroke="var(--pet-marking, #34302e)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>
-      <path d="M28 44 Q34 46 37 51" stroke="var(--pet-marking, #34302e)" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="0.85"/>
-      <path d="M92 44 Q86 46 83 51" stroke="var(--pet-marking, #34302e)" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M53 17 Q56 25 53 34" stroke="var(--pet-marking, #101010)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M60 16 Q57 26 60 37" stroke="var(--pet-marking, #101010)" stroke-width="4.4" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M67 17 Q64 25 67 34" stroke="var(--pet-marking, #101010)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.9"/>
+      <path d="M28 44 Q34 46 37 51" stroke="var(--pet-marking, #101010)" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M92 44 Q86 46 83 51" stroke="var(--pet-marking, #101010)" stroke-width="3.4" fill="none" stroke-linecap="round" opacity="0.85"/>
     </g>
     <g id="zebra-hatch-pattern-dorsal-head" class="coat-pattern coat-pattern-dorsal" clip-path="url(#zebra-hatch-clip-head)" display="none">
-      <path d="M60 18 Q57 30 60 42 Q60.5 47 60 51" stroke="var(--pet-marking, #34302e)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85"/>
+      <path d="M60 18 Q57 30 60 42 Q60.5 47 60 51" stroke="var(--pet-marking, #101010)" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.85"/>
     </g>
     <ellipse cx="60" cy="64.5" rx="13" ry="8" fill="url(#zb-hatch-cream)"/>
     <ellipse cx="55.5" cy="65.2" rx="1.4" ry="1" fill="#9c8b7a" opacity="0.6"/>
